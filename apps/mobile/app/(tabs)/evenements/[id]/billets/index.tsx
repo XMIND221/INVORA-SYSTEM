@@ -1,9 +1,9 @@
 import { useLocalSearchParams, Redirect, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { AddTicketTypePanel } from '@/components/billets/AddTicketTypePanel';
-import { TicketTypeList } from '@/components/billets/TicketTypeList';
-import { TicketsDashboard } from '@/components/billets/TicketsDashboard';
-import { VendreSmartHub } from '@/components/billets/VendreSmartHub';
+import { AddTicketTypePanel } from '@/components/ticket-hub/AddTicketTypePanel';
+import { TicketTypeList } from '@/components/ticket-hub/TicketTypeList';
+import { TicketsDashboard } from '@/components/ticket-hub/TicketsDashboard';
+import { VendreSmartHub } from '@/components/ticket-hub/VendreSmartHub';
 import { HubScreenLayout } from '@/components/experience-hub/HubScreenLayout';
 import { getOrganizerEventById } from '@/services/events.service';
 import { fetchHubBillets } from '@/services/hub-operations.service';

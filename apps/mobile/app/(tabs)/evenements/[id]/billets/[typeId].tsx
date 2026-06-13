@@ -1,6 +1,6 @@
 import { useLocalSearchParams, Redirect, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { TicketTypeDetailSections } from '@/components/billets/TicketTypeDetailSections';
+import { TicketTypeDetailSections } from '@/components/ticket-hub/TicketTypeDetailSections';
 import { HubScreenLayout } from '@/components/experience-hub/HubScreenLayout';
 import { getOrganizerEventById } from '@/services/events.service';
 import { getTicketType } from '@/services/ticket-types.service';
