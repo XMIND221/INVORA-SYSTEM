@@ -47,7 +47,9 @@ BEGIN
   IF v_uid IS NULL THEN RAISE EXCEPTION 'auth_required'; END IF;
   IF p_title IS NULL OR length(trim(p_title)) < 2 THEN RAISE EXCEPTION 'invalid_title'; END IF;
 
-  v_slug := lower(regexp_replace(trim(p_title), '[^a-zA-Z0-9]+', '-', 'g')) || '-' || substr(encode(gen_random_bytes(4), 'hex'), 1, 8);
+  v_slug := lower(regexp_replace(trim(p_title), '[^a-zA-Z0-9]+', '-', 'g'))
+    || '-'
+    || substr(replace(gen_random_uuid()::text, '-', ''), 1, 8);
 
   INSERT INTO public.events (
     slug, title, description, universe, visibility, status,
@@ -203,7 +205,7 @@ BEGIN
   SELECT * INTO v_src FROM public.events WHERE id = p_event_id;
   IF NOT FOUND THEN RAISE EXCEPTION 'event_not_found'; END IF;
 
-  v_slug := v_src.slug || '-copy-' || substr(encode(gen_random_bytes(3), 'hex'), 1, 6);
+  v_slug := v_src.slug || '-copy-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 6);
 
   INSERT INTO public.events (
     slug, title, description, universe, visibility, status,
