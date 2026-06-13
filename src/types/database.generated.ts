@@ -1494,6 +1494,7 @@ export type Database = {
       }
       ticket_types: {
         Row: {
+          benefits: Json
           code: string | null
           commission_fcfa: number | null
           created_at: string
@@ -1506,10 +1507,15 @@ export type Database = {
           organizer_net_fcfa: number | null
           price_cents: number
           quantity: number | null
+          sale_ends_at: string | null
+          sale_starts_at: string | null
           sold_count: number
+          sort_order: number
           ticketing_status: Database["public"]["Enums"]["ticketing_status"]
+          updated_at: string
         }
         Insert: {
+          benefits?: Json
           code?: string | null
           commission_fcfa?: number | null
           created_at?: string
@@ -1522,10 +1528,15 @@ export type Database = {
           organizer_net_fcfa?: number | null
           price_cents?: number
           quantity?: number | null
+          sale_ends_at?: string | null
+          sale_starts_at?: string | null
           sold_count?: number
+          sort_order?: number
           ticketing_status?: Database["public"]["Enums"]["ticketing_status"]
+          updated_at?: string
         }
         Update: {
+          benefits?: Json
           code?: string | null
           commission_fcfa?: number | null
           created_at?: string
@@ -1538,8 +1549,12 @@ export type Database = {
           organizer_net_fcfa?: number | null
           price_cents?: number
           quantity?: number | null
+          sale_ends_at?: string | null
+          sale_starts_at?: string | null
           sold_count?: number
+          sort_order?: number
           ticketing_status?: Database["public"]["Enums"]["ticketing_status"]
+          updated_at?: string
         }
         Relationships: [
           {

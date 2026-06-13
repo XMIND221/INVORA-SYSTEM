@@ -1,0 +1,67 @@
+{
+  "expo": {
+    "name": "INVORA",
+    "slug": "invora-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "invora",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": false,
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#080808"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.invora.mobile",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSCameraUsageDescription": "INVORA utilise la caméra pour scanner les QR d'accès.",
+        "NSPhotoLibraryUsageDescription": "INVORA accède à vos photos pour la couverture d'une expérience.",
+        "NSLocationWhenInUseUsageDescription": "INVORA utilise votre position pour proposer les meilleurs lieux à proximité."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#080808"
+      },
+      "package": "com.invora.mobile",
+      "versionCode": 1,
+      "permissions": ["CAMERA", "READ_MEDIA_IMAGES", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "INVORA a besoin de la caméra pour valider les QR d'accès."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "INVORA accède à vos photos pour la couverture d'une expérience."
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "INVORA utilise votre position pour proposer les meilleurs lieux à proximité."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "tsconfigPaths": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "invora-mobile-production"
+      }
+    }
+  }
+}

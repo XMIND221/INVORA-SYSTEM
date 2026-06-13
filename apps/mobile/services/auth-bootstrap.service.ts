@@ -1,0 +1,36 @@
+import type { User } from '@supabase/supabase-js';
+import { ensureInvoraId } from '@/services/ecosystem-identity.service';
+import { linkGuestAccessesToUser } from '@/services/guest-access.service';
+import { logAuthSession, type OtpChannel } from '@/services/passwordless-auth.service';
+import { upsertDeviceSession } from '@/services/device-session.service';
+import { supabase } from '@/lib/supabase';
+
+async function reconcileWallet(user: User): Promise<void> {
+  try {
+    await (
+      supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+    )('reconcile_user_wallet', {
+      p_user_id: user.id,
+      p_phone: user.phone ?? null,
+      p_email: user.email ?? null,
+    });
+  } catch {
+    /* wallet reconcile best-effort */
+  }
+}
+
+export async function bootstrapAuthenticatedSession(
+  user: User,
+  channel: OtpChannel = 'email',
+  isNewUser = false,
+): Promise<void> {
+  await upsertDeviceSession(user.id);
+  try {
+    await ensureInvoraId(user.id);
+  } catch {
+    /* identity provisioning best-effort */
+  }
+  await linkGuestAccessesToUser();
+  await reconcileWallet(user);
+  await logAuthSession({ userId: user.id, channel, isNewUser });
+}

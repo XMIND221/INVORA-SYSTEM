@@ -1,0 +1,46 @@
+import { useRouter, useSegments } from 'expo-router';
+import { useEffect, type ReactNode } from 'react';
+import { View, StyleSheet } from 'react-native';
+import { useRole, useRouteAccess } from '@/contexts/RoleContext';
+import { LoadingState } from '@/components/states/LoadingState';
+import { logSecurityEvent } from '@/services/permissions.service';
+import { colors } from '@/constants/theme';
+
+type Props = {
+  children: ReactNode;
+  /** Sous-route protégée ex. `finance`, `scanner`, `evenements/create` */
+  routeKey?: string;
+};
+
+export function RouteGuard({ children, routeKey }: Props) {
+  const segments = useSegments();
+  const router = useRouter();
+  const { routeKey: resolved, redirectTo, loading } = useRouteAccess(segments);
+  const { canAccess } = useRole();
+  const key = routeKey ?? resolved;
+  const allowed = canAccess(key);
+
+  useEffect(() => {
+    if (loading) return;
+    if (!allowed) {
+      void logSecurityEvent('route_denied', { route: key });
+      router.replace(redirectTo as never);
+    }
+  }, [allowed, loading, redirectTo, router, key]);
+
+  if (loading) {
+    return (
+      <View style={styles.loader}>
+        <LoadingState message="Vérification accès…" />
+      </View>
+    );
+  }
+
+  if (!allowed) return null;
+
+  return <>{children}</>;
+}
+
+const styles = StyleSheet.create({
+  loader: { flex: 1, backgroundColor: colors.background },
+});

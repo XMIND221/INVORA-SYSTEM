@@ -22,10 +22,10 @@ export const TICKETING_STATUS_LABEL: Record<TicketingStatus, string> = {
 export const TICKET_PRESETS = [
   { code: 'standard', name: 'Standard' },
   { code: 'vip', name: 'VIP' },
-  { code: 'premium', name: 'Premium' },
-  { code: 'backstage', name: 'Backstage' },
-  { code: 'corporate', name: 'Corporate' },
-  { code: 'custom', name: 'Custom' },
+  { code: 'vvip', name: 'VVIP' },
+  { code: 'early_bird', name: 'Early Bird' },
+  { code: 'sponsor', name: 'Sponsor' },
+  { code: 'custom', name: 'Personnalisé' },
 ] as const;
 
 export function assertVendreUniverse(universe: EventUniverse): void {
