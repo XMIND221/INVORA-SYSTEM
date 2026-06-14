@@ -1,0 +1,86 @@
+import { buildCategoryStyleKits } from '@/lib/style-kits/factory';
+import { slotToDefinition, surfacePalette } from '@/lib/style-kits/catalog/archetypes';
+
+/** 10 identités — recueillement, dignité, hommage (≠ baptême) */
+export const FUNERAILLES_STYLE_KITS = buildCategoryStyleKits('funerailles', [
+  slotToDefinition('funerailles', 1, {
+    name: 'recueillement',
+    label: 'Recueillement',
+    mood: ['elegant', 'intimate'],
+    brief: 'Charbon doux, silence respectueux, typographie serif sobre.',
+    palette: surfacePalette('#1C1917', '#A8A29E', '#FAFAF9'),
+    tags: ['hairline', 'libre-baskerville', 'memorial'],
+  }),
+  slotToDefinition('funerailles', 2, {
+    name: 'lumiere_eternelle',
+    label: 'Lumière éternelle',
+    mood: ['elegant', 'intimate'],
+    brief: 'Crème lumineuse, or discret, paix et permanence.',
+    palette: surfacePalette('#FFFBEB', '#B45309', '#44403C'),
+    tags: ['gold-foil', 'cormorant', 'light'],
+  }),
+  slotToDefinition('funerailles', 3, {
+    name: 'hommage_floral',
+    label: 'Hommage floral',
+    mood: ['intimate'],
+    brief: 'Sauge et olive, fleurs délicates, nature apaisante.',
+    palette: surfacePalette('#14532D', '#86EFAC', '#F0FDF4'),
+    tags: ['floral-frame', 'dancing-script', 'garden'],
+  }),
+  slotToDefinition('funerailles', 4, {
+    name: 'dignite_minimal',
+    label: 'Dignité minimal',
+    mood: ['elegant', 'modern'],
+    brief: 'Noir et blanc pur, espace respirant, gravité moderne.',
+    palette: surfacePalette('#0A0A0A', '#737373', '#FAFAFA'),
+    tags: ['swiss-grid', 'space-grotesk', 'minimal'],
+  }),
+  slotToDefinition('funerailles', 5, {
+    name: 'heritage_memorial',
+    label: 'Heritage mémorial',
+    mood: ['cultural', 'elegant'],
+    brief: 'Terre chaude, mémoire familiale, tradition respectueuse.',
+    palette: surfacePalette('#44403C', '#D6D3D1', '#FAFAF9'),
+    tags: ['editorial-rule', 'libre-baskerville', 'heritage'],
+  }),
+  slotToDefinition('funerailles', 6, {
+    name: 'ciel_paisible',
+    label: 'Ciel paisible',
+    mood: ['intimate', 'elegant'],
+    brief: 'Bleu gris apaisant, horizon calme, sérénité.',
+    palette: surfacePalette('#334155', '#94A3B8', '#F8FAFC'),
+    tags: ['glass-prism', 'cormorant', 'sky'],
+  }),
+  slotToDefinition('funerailles', 7, {
+    name: 'lettre_hommage',
+    label: 'Lettre hommage',
+    mood: ['elegant', 'intimate'],
+    brief: 'Format lettre, serif émotionnelle, intimité partagée.',
+    palette: surfacePalette('#292524', '#E7E5E4', '#FAFAF9'),
+    tags: ['editorial-rule', 'playfair', 'letter'],
+  }),
+  slotToDefinition('funerailles', 8, {
+    name: 'bougie_souvenir',
+    label: 'Bougie & souvenir',
+    mood: ['intimate'],
+    brief: 'Ambre chaud, lumière de bougie, chaleur du souvenir.',
+    palette: surfacePalette('#1C1917', '#F59E0B', '#FFFBEB'),
+    tags: ['film-grain', 'libre-baskerville', 'candle'],
+  }),
+  slotToDefinition('funerailles', 9, {
+    name: 'union_silencieuse',
+    label: 'Union silencieuse',
+    mood: ['intimate', 'cultural'],
+    brief: 'Gris perle, cercle de proches, unité dans le recueillement.',
+    palette: surfacePalette('#525252', '#D4D4D4', '#FAFAFA'),
+    tags: ['laurel-corners', 'cormorant', 'unity'],
+  }),
+  slotToDefinition('funerailles', 10, {
+    name: 'jardin_paix',
+    label: 'Jardin de paix',
+    mood: ['intimate', 'elegant'],
+    brief: 'Vert profond, jardin mémorial, nature consolante.',
+    palette: surfacePalette('#052E16', '#4ADE80', '#ECFDF5'),
+    tags: ['floral-frame', 'playfair', 'peace'],
+  }),
+]);

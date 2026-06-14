@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "masterCount": 50,
+  "lineCount": 15,
+  "familyCount": 5,
+  "note": "Mobile runtime resolves packs via lib/signature-studio. Regenerate SQL presets with: cd apps/mobile && npx tsx scripts/export-signature-studio-seed.ts"
+}

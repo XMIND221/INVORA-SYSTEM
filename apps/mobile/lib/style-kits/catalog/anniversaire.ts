@@ -1,0 +1,15 @@
+import { buildCategoryStyleKits } from '@/lib/style-kits/factory';
+import { slotToDefinition, surfacePalette } from '@/lib/style-kits/catalog/archetypes';
+
+export const ANNIVERSAIRE_STYLE_KITS = buildCategoryStyleKits('anniversaire', [
+  slotToDefinition('anniversaire', 1, { name: 'festif_neon', label: 'Festif Néon', mood: ['festive'], brief: 'Néon rose, nuit de fête, énergie maximale.', palette: surfacePalette('#1A1028', '#FF6B9D', '#FFFFFF'), tags: ['neon-grid', 'bebas', 'festive'] }),
+  slotToDefinition('anniversaire', 2, { name: 'elegant_or', label: 'Élégant Or', mood: ['elegant'], brief: 'Or noir, milestone premium, sophistication.', palette: surfacePalette('#0C0A09', '#D4AF37', '#FAFAF9'), tags: ['gold-frame', 'playfair', 'prestige'] }),
+  slotToDefinition('anniversaire', 3, { name: 'pop_color', label: 'Pop Color', mood: ['festive', 'modern'], brief: 'Violet pop, confettis graphiques, fun total.', palette: surfacePalette('#1E1B4B', '#A855F7', '#F5F3FF'), tags: ['prism-scatter', 'space-grotesk', 'pop'] }),
+  slotToDefinition('anniversaire', 4, { name: 'minimal_chic', label: 'Minimal Chic', mood: ['modern', 'elegant'], brief: 'Noir et blanc, typographie nette, chic absolu.', palette: surfacePalette('#FAFAFA', '#171717', '#171717'), tags: ['swiss-grid', 'hairline', 'minimal'] }),
+  slotToDefinition('anniversaire', 5, { name: 'vip_exclusive', label: 'VIP Exclusive', mood: ['elegant'], brief: 'Accès VIP, or profond, exclusivité totale.', palette: surfacePalette('#09090B', '#EAB308', '#FAFAFA'), tags: ['diamond-frame', 'noir-luxe', 'vip'] }),
+  slotToDefinition('anniversaire', 6, { name: 'retro_party', label: 'Retro Party', mood: ['festive', 'cultural'], brief: 'Grain vintage, couleurs chaudes, nostalgia party.', palette: surfacePalette('#FFFBEB', '#D97706', '#78350F'), tags: ['film-grain', 'libre-baskerville', 'retro'] }),
+  slotToDefinition('anniversaire', 7, { name: 'garden_celebration', label: 'Garden Celebration', mood: ['intimate', 'festive'], brief: 'Jardin fleuri, fête en plein air, douceur.', palette: surfacePalette('#F8F6F0', '#C9A962', '#1A1A1A'), tags: ['floral-frame', 'dancing-script', 'garden'] }),
+  slotToDefinition('anniversaire', 8, { name: 'afrobeat_birthday', label: 'Afrobeat Birthday', mood: ['cultural', 'festive'], brief: 'Kente festif, rythmes afro, joie culturelle.', palette: surfacePalette('#1A1028', '#F59E0B', '#FFFBEB'), tags: ['kente-band', 'cormorant', 'afro'] }),
+  slotToDefinition('anniversaire', 9, { name: 'polaroid_years', label: 'Polaroid Years', mood: ['intimate'], brief: 'Années en images, polaroid empilés, souvenirs.', palette: surfacePalette('#1C1917', '#FB7185', '#FAFAF9'), tags: ['polaroid-stack', 'intimate', 'memories'] }),
+  slotToDefinition('anniversaire', 10, { name: 'ticket_moment', label: 'Ticket Moment', mood: ['modern', 'festive'], brief: 'Ticket perforé, moment à célébrer, typographie bold.', palette: surfacePalette('#18181B', '#F59E0B', '#FAFAFA'), tags: ['ticket-perforation', 'bebas', 'ticket'] }),
+]);

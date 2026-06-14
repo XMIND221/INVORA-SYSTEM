@@ -35,7 +35,7 @@ export default function CreatePhotoScreen() {
   const router = useRouter();
   const { draft, updateDraft } = useExperienceCreate();
   const previewVariant = draft.selectedVariant ?? (draft.categorySlug
-    ? variantsForCategory(draft.categorySlug as CreativeCategorySlug)[0]
+    ? variantsForCategory(draft.categorySlug as CreativeCategorySlug, draft.universe)[0]
     : null);
 
   async function setCover(source: 'camera' | 'library') {
@@ -60,6 +60,8 @@ export default function CreatePhotoScreen() {
               <LiveSupportRender
                 kind="affiche"
                 variant={previewVariant}
+                categorySlug={draft.categorySlug as CreativeCategorySlug | undefined}
+                subStyleId={draft.selectedSubStyleId || undefined}
                 title={draft.title || draft.categoryLabel || 'Votre expérience'}
                 coverUri={draft.coverUri}
                 compact

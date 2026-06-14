@@ -1,0 +1,86 @@
+import { buildCategoryStyleKits } from '@/lib/style-kits/factory';
+import { slotToDefinition, surfacePalette } from '@/lib/style-kits/catalog/archetypes';
+
+/** 10 identités — sacré, communauté, rite (≠ baptême pastel) */
+export const CEREMONIE_RELIGIEUSE_STYLE_KITS = buildCategoryStyleKits('ceremonie_religieuse', [
+  slotToDefinition('ceremonie_religieuse', 1, {
+    name: 'sacre_classique',
+    label: 'Sacré classique',
+    mood: ['elegant', 'cultural'],
+    brief: 'Or liturgique, serif majestueuse, tradition solennelle.',
+    palette: surfacePalette('#0C0A09', '#D4AF37', '#FAFAF9'),
+    tags: ['laurel-corners', 'playfair', 'sacred'],
+  }),
+  slotToDefinition('ceremonie_religieuse', 2, {
+    name: 'lumiere_divine',
+    label: 'Lumière divine',
+    mood: ['elegant', 'intimate'],
+    brief: 'Blanc pur, rayons dorés, élévation spirituelle.',
+    palette: surfacePalette('#FFFBEB', '#CA8A04', '#422006'),
+    tags: ['gold-foil', 'cormorant', 'divine'],
+  }),
+  slotToDefinition('ceremonie_religieuse', 3, {
+    name: 'tradition_or',
+    label: 'Tradition & or',
+    mood: ['cultural', 'elegant'],
+    brief: 'Héritage spirituel, cadre laurier, respect du rite.',
+    palette: surfacePalette('#1C1917', '#EAB308', '#FAFAF9'),
+    tags: ['gold-frame', 'libre-baskerville', 'tradition'],
+  }),
+  slotToDefinition('ceremonie_religieuse', 4, {
+    name: 'foi_moderne',
+    label: 'Foi moderne',
+    mood: ['modern', 'elegant'],
+    brief: 'Grille épurée, communauté contemporaine, clarté.',
+    palette: surfacePalette('#F8FAFC', '#6366F1', '#0F172A'),
+    tags: ['swiss-grid', 'space-grotesk', 'modern'],
+  }),
+  slotToDefinition('ceremonie_religieuse', 5, {
+    name: 'communaute_unie',
+    label: 'Communauté unie',
+    mood: ['intimate', 'cultural'],
+    brief: 'Chaleur humaine, rassemblement, fraternité.',
+    palette: surfacePalette('#431407', '#FB923C', '#FFF7ED'),
+    tags: ['editorial-rule', 'cormorant', 'community'],
+  }),
+  slotToDefinition('ceremonie_religieuse', 6, {
+    name: 'heritage_rite',
+    label: 'Heritage du rite',
+    mood: ['cultural'],
+    brief: 'Motifs culturels discrets, racines et transmission.',
+    palette: surfacePalette('#1A1028', '#F59E0B', '#FFFBEB'),
+    tags: ['kente-band', 'cormorant', 'heritage'],
+  }),
+  slotToDefinition('ceremonie_religieuse', 7, {
+    name: 'priere_minimal',
+    label: 'Prière minimal',
+    mood: ['intimate', 'elegant'],
+    brief: 'Silence visuel, hairline, recueillement pur.',
+    palette: surfacePalette('#FAFAFA', '#525252', '#171717'),
+    tags: ['hairline', 'libre-baskerville', 'prayer'],
+  }),
+  slotToDefinition('ceremonie_religieuse', 8, {
+    name: 'vitrail_lumiere',
+    label: 'Vitrail & lumière',
+    mood: ['elegant', 'cultural'],
+    brief: 'Prisme cristal, couleurs sacrées, lumière filtrée.',
+    palette: surfacePalette('#0F172A', '#818CF8', '#EEF2FF'),
+    tags: ['prism-scatter', 'glass-edge', 'stained'],
+  }),
+  slotToDefinition('ceremonie_religieuse', 9, {
+    name: 'procession_solennelle',
+    label: 'Procession solennelle',
+    mood: ['elegant', 'cultural'],
+    brief: 'Verticalité, marche rituelle, solennité marchée.',
+    palette: surfacePalette('#18181B', '#A1A1AA', '#FAFAFA'),
+    tags: ['monument-center', 'playfair', 'procession'],
+  }),
+  slotToDefinition('ceremonie_religieuse', 10, {
+    name: 'benediction_claire',
+    label: 'Bénédiction claire',
+    mood: ['intimate', 'elegant'],
+    brief: 'Bleu ciel doux, bénédiction apaisante, espoir.',
+    palette: surfacePalette('#EFF6FF', '#3B82F6', '#1E3A8A'),
+    tags: ['floral-frame', 'dancing-script', 'blessing'],
+  }),
+]);

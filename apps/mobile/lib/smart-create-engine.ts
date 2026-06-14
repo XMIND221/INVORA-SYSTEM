@@ -1,4 +1,5 @@
 import { cloneParticipantRoles } from '@/lib/access-types';
+import { resolveBrandingPlan } from '@/lib/branding-resolver';
 import { defaultBusinessUniverse } from '@/lib/business-universe';
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import { universeForCategory } from '@/lib/category-universe';
@@ -57,11 +58,21 @@ export function applyCategorySmartDefaults(
   options?: { universe?: ExperienceCreateDraft['universe'] },
 ): Partial<ExperienceCreateDraft> {
   const defaults = CATEGORY_DEFAULTS[categorySlug] ?? CATEGORY_DEFAULTS.experience_vip!;
-  const variants = variantsForCategory(categorySlug);
-  const variant = variants[(defaults.variantIndex - 1) % variants.length] ?? variants[0]!;
-  const subStyle = defaultSubStyleForVariant(variant);
   const visual = universeForCategory(categorySlug);
   const universe = options?.universe ?? defaultBusinessUniverse(categorySlug);
+
+  const branding = resolveBrandingPlan({
+    categorySlug,
+    categoryLabel,
+    title: '',
+    subtitle: visual.tagline,
+    coverUri: null,
+    organizer: '',
+    universe,
+  });
+  const variants = variantsForCategory(categorySlug, universe);
+  const variant = branding?.recommendedVariant ?? variants[0]!;
+  const subStyle = defaultSubStyleForVariant(variant);
 
   return {
     categorySlug,
@@ -120,7 +131,7 @@ export function applyExpressFinalizeDefaults(
 
 /** Applique un blueprint complet en un clic */
 export function applyBlueprintToDraft(blueprint: EventBlueprint): Partial<ExperienceCreateDraft> {
-  const variants = variantsForCategory(blueprint.categorySlug);
+  const variants = variantsForCategory(blueprint.categorySlug, blueprint.universe);
   const variant = variants[(blueprint.variantIndex - 1) % variants.length] ?? variants[0]!;
   const systemId = graphicSystemIdForVariant(variant);
   const subStyles = subStylesForSystem(systemId);
