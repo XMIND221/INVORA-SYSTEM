@@ -146,13 +146,13 @@ export function computeSmartHubState(input: Input): SmartHubState {
   const contextualRoutes =
     universe === 'inviter'
       ? phase === 'event_day'
-        ? ['scanner-share', 'participants']
+        ? ['scanner-share', 'statistiques']
         : currentStep.id === 'track'
-          ? ['participants', 'invitations']
+          ? ['statistiques', 'invites']
           : currentStep.id === 'distribute' ||
               currentStep.id === 'assign' ||
               currentStep.id === 'guests'
-            ? ['invitations', 'pass-digitaux']
+            ? ['invites', 'pass-digitaux']
             : [currentStep.route]
       : phase === 'event_day'
         ? ['scanner-share', 'statistiques', 'equipe']

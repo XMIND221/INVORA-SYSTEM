@@ -25,7 +25,7 @@ export default function PartenairesPage() {
 
 function PartnerDashboard() {
   const { isAuthenticated } = useAuth();
-  const { data, isLoading, isError } = usePartnerDashboard();
+  const { data, isBlocking, isError } = usePartnerDashboard();
 
   if (!isAuthenticated) {
     return (
@@ -35,10 +35,10 @@ function PartnerDashboard() {
     );
   }
 
-  if (isLoading) {
+  if (isBlocking) {
     return (
-      <div className="min-h-screen bg-background">
-        <LoadingPage />
+      <div className="min-h-screen bg-background px-6 flex items-center justify-center">
+        <LoadingPage label="Collaborations…" />
       </div>
     );
   }

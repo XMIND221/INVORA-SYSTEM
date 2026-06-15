@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import type { EventUniverse } from '@/types/event';
-import { LOVABLE_ROUTES } from '@/lib/constants';
+import { lovableEventHub, LOVABLE_ROUTES } from '@/lib/constants';
 import { UNIVERSE_COPY } from '@/integration/lovable/product-copy';
 import { FlowStrip } from './FlowStrip';
 
@@ -13,13 +13,11 @@ interface UniverseCardProps {
 
 export function UniverseCard({ universe, currentStep = 0, eventId }: UniverseCardProps) {
   const copy = UNIVERSE_COPY[universe];
-  const parcoursTo = eventId
-    ? `${LOVABLE_ROUTES.parcours}?univers=${universe}&event=${eventId}`
-    : `${LOVABLE_ROUTES.parcours}?univers=${universe}`;
+  const to = eventId ? lovableEventHub(eventId) : LOVABLE_ROUTES.creer;
 
   return (
     <Link
-      to={parcoursTo}
+      to={to}
       className="block p-4 mb-3 rounded-2xl bg-surface border border-border hover:border-border-strong transition"
     >
       <div className="flex items-start justify-between mb-3">

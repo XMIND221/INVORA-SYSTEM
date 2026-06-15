@@ -12,11 +12,19 @@ const PREFS_UI: { key: keyof NotificationPreferences; label: string }[] = [
 const KIND_TOGGLES = ['event_reminder', 'access_used', 'payment_confirmed'] as const;
 
 export function WalletNotificationPrepList() {
-  const { data: prefs, isLoading } = useNotificationPreferences();
+  const { data: prefs, isBlocking } = useNotificationPreferences();
   const save = useSaveNotificationPreferences();
 
-  if (isLoading || !prefs) {
+  if (isBlocking) {
     return <p className="text-sm text-muted-foreground py-4">Chargement des préférences…</p>;
+  }
+
+  if (!prefs) {
+    return (
+      <p className="text-sm text-muted-foreground py-4">
+        Impossible de charger les préférences. Réessayez plus tard.
+      </p>
+    );
   }
 
   const toggleChannel = (key: keyof NotificationPreferences) => {

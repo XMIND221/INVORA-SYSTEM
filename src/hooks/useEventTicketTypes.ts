@@ -1,15 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
 import { vendreService } from '@/services/vendre.service';
+import { isQueryBlocking, useTimedQuery } from '@/hooks/useTimedQuery';
 
 export function useEventTicketTypes(eventKey: string | undefined) {
-  return useQuery({
+  const enabled = !!eventKey;
+  const query = useTimedQuery({
     queryKey: ['ticket-types', eventKey],
     queryFn: async () => {
-      if (!eventKey) return { types: [], status: 'draft' as const };
-      const types = await vendreService.listTicketTypes(eventKey);
-      const status = await vendreService.getTicketingStatus(eventKey);
+      const types = await vendreService.listTicketTypes(eventKey!);
+      const status = await vendreService.getTicketingStatus(eventKey!);
       return { types, status };
     },
-    enabled: !!eventKey,
+    enabled,
   });
+
+  return { ...query, isBlocking: isQueryBlocking(query, enabled) };
 }

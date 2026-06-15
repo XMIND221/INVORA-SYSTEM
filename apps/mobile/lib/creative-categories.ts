@@ -2,19 +2,11 @@
 export const CREATIVE_CATEGORIES = [
   { slug: 'mariage', label: 'Mariage' },
   { slug: 'bapteme', label: 'Baptême' },
-  { slug: 'fiancailles', label: 'Fiançailles' },
   { slug: 'anniversaire', label: 'Anniversaire' },
-  { slug: 'reunion_familiale', label: 'Réunion familiale' },
-  { slug: 'funerailles', label: 'Funérailles / Hommage' },
   { slug: 'ceremonie_religieuse', label: 'Cérémonie religieuse' },
   { slug: 'gala_prive', label: 'Gala privé' },
   { slug: 'diner_prive', label: 'Dîner privé' },
   { slug: 'cocktail_prive', label: 'Cocktail privé' },
-  { slug: 'reunion_privee', label: 'Réunion privée' },
-  { slug: 'assemblee_associative', label: 'Assemblée associative' },
-  { slug: 'rencontre_vip', label: 'Rencontre VIP' },
-  { slug: 'lancement_prive', label: 'Lancement privé' },
-  { slug: 'entreprise_prive', label: 'Événement d\'entreprise privé' },
   { slug: 'conference', label: 'Conférence' },
   { slug: 'seminaire', label: 'Séminaire' },
   { slug: 'formation', label: 'Formation' },
@@ -26,23 +18,62 @@ export const CREATIVE_CATEGORIES = [
   { slug: 'concert', label: 'Concert' },
   { slug: 'festival', label: 'Festival' },
   { slug: 'spectacle', label: 'Spectacle' },
-  { slug: 'match', label: 'Match' },
-  { slug: 'tournoi', label: 'Tournoi' },
-  { slug: 'salon_professionnel', label: 'Salon professionnel' },
+  { slug: 'sport', label: 'Événement sportif' },
   { slug: 'foire', label: 'Foire' },
-  { slug: 'masterclass', label: 'Masterclass' },
-  { slug: 'atelier', label: 'Atelier payant' },
   { slug: 'showcase', label: 'Showcase' },
   { slug: 'projection', label: 'Projection' },
   { slug: 'soiree_payante', label: 'Soirée payante' },
   { slug: 'evenement_culturel', label: 'Événement culturel' },
-  { slug: 'sport', label: 'Événement sportif' },
-  /** Legacy — fallback creative engine */
-  { slug: 'soiree_privee', label: 'Soirée privée' },
-  { slug: 'experience_vip', label: 'Expérience VIP' },
 ] as const;
 
 export type CreativeCategorySlug = (typeof CREATIVE_CATEGORIES)[number]['slug'];
+
+/** Slugs retirés du catalogue — compat données historiques */
+export const LEGACY_CATEGORY_SLUGS = [
+  'fiancailles',
+  'reunion_familiale',
+  'funerailles',
+  'reunion_privee',
+  'assemblee_associative',
+  'rencontre_vip',
+  'lancement_prive',
+  'entreprise_prive',
+  'match',
+  'tournoi',
+  'salon_professionnel',
+  'masterclass',
+  'atelier',
+  'soiree_privee',
+  'experience_vip',
+] as const;
+
+export type LegacyCategorySlug = (typeof LEGACY_CATEGORY_SLUGS)[number];
+
+const LEGACY_TO_CANONICAL: Partial<Record<LegacyCategorySlug, CreativeCategorySlug>> = {
+  fiancailles: 'mariage',
+  reunion_familiale: 'anniversaire',
+  funerailles: 'ceremonie_religieuse',
+  reunion_privee: 'entreprise',
+  assemblee_associative: 'conference',
+  rencontre_vip: 'gala_prive',
+  lancement_prive: 'lancement',
+  entreprise_prive: 'entreprise',
+  match: 'sport',
+  tournoi: 'sport',
+  salon_professionnel: 'exposition',
+  masterclass: 'formation',
+  atelier: 'formation',
+  soiree_privee: 'soiree_payante',
+  experience_vip: 'gala_prive',
+};
+
+export function normalizeCategorySlug(slug: string): CreativeCategorySlug {
+  const direct = CREATIVE_CATEGORIES.find((c) => c.slug === slug);
+  if (direct) return direct.slug;
+  const legacy = LEGACY_TO_CANONICAL[slug as LegacyCategorySlug];
+  if (legacy) return legacy;
+  return 'entreprise';
+}
 
 export function categorySlugFromLabel(label: string): CreativeCategorySlug {
   const found = CREATIVE_CATEGORIES.find(
@@ -55,8 +86,7 @@ export function categorySlugFromLabel(label: string): CreativeCategorySlug {
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[^a-z0-9]+/g, '_');
-  const bySlug = CREATIVE_CATEGORIES.find((c) => c.slug === normalized);
-  return bySlug?.slug ?? 'experience_vip';
+  return normalizeCategorySlug(normalized);
 }
 
 export const KIT_ASSET_LABELS: Record<string, string> = {

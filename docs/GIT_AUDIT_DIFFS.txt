@@ -1,0 +1,269 @@
+﻿git.exe : warning: in the working copy of 'src/contexts/AuthProvider.tsx', LF will be replaced by CRLF the next time 
+Git touches it
+Au caractère C:\Users\Momo\AppData\Local\Temp\ps-script-28ce67b4-dff0-418a-8930-ef412d08272d.ps1:80 : 52
++ ... RA SYSTEM"; & "C:\Program Files\Git\cmd\git.exe" diff HEAD -- src/con ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (warning: in the... Git touches it:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: in the working copy of 'src/hooks/useScannerData.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/pages/lovable/ScannerPage.tsx', LF will be replaced by CRLF the next time Git 
+touches it
+diff --git a/src/contexts/AuthProvider.tsx b/src/contexts/AuthProvider.tsx
+index 6d56fa0..9d9c3d2 100644
+--- a/src/contexts/AuthProvider.tsx
++++ b/src/contexts/AuthProvider.tsx
+@@ -3,44 +3,61 @@ import { getSession, onAuthStateChange } from '@/supabase/auth';
+ import { profilesService } from '@/services';
+ import { useAuthStore } from '@/store/auth.store';
+ 
++const SESSION_INIT_TIMEOUT_MS = 10_000;
++
++function loadProfile(userId: string, setProfile: (p: Awaited<ReturnType<typeof profilesService.getProfile>>) => void) {
++  void profilesService
++    .getProfile(userId)
++    .then(setProfile)
++    .catch(() => setProfile(null));
++}
++
+ export function AuthProvider({ children }: { children: ReactNode }) {
+   const { setSession, setUser, setProfile, setLoading } = useAuthStore();
+ 
+   useEffect(() => {
++    let mounted = true;
++    const unblockTimer = window.setTimeout(() => {
++      if (mounted) setLoading(false);
++    }, SESSION_INIT_TIMEOUT_MS);
++
+     void getSession()
+-      .then(async (session) => {
+-        if (session) {
+-          setSession(session);
+-          setUser(session.user);
+-          try {
+-            const profile = await profilesService.getProfile(session.user.id);
+-            setProfile(profile);
+-          } catch {
+-            setProfile(null);
+-          }
++      .then((session) => {
++        if (!mounted) return;
++        setSession(session);
++        setUser(session?.user ?? null);
++        if (session?.user) {
++          loadProfile(session.user.id, setProfile);
++        } else {
++          setProfile(null);
+         }
+       })
+-      .finally(() => setLoading(false));
++      .catch(() => {
++        if (!mounted) return;
++        setSession(null);
++        setUser(null);
++        setProfile(null);
++      })
++      .finally(() => {
++        window.clearTimeout(unblockTimer);
++        if (mounted) setLoading(false);
++      });
+ 
+-    const { data: subscription } = onAuthStateChange(async (_event, session) => {
++    const { data: subscription } = onAuthStateChange((_event, session) => {
+       setSession(session);
+       setUser(session?.user ?? null);
++      setLoading(false);
+ 
+       if (session?.user) {
+-        try {
+-          const profile = await profilesService.getProfile(session.user.id);
+-          setProfile(profile);
+-        } catch {
+-          setProfile(null);
+-        }
++        loadProfile(session.user.id, setProfile);
+       } else {
+         setProfile(null);
+       }
+-
+-      setLoading(false);
+     });
+ 
+     return () => {
++      mounted = false;
++      window.clearTimeout(unblockTimer);
+       subscription.subscription.unsubscribe();
+     };
+   }, [setSession, setUser, setProfile, setLoading]);
+diff --git a/src/hooks/useScannerData.ts b/src/hooks/useScannerData.ts
+index 98fde3c..91a2cec 100644
+--- a/src/hooks/useScannerData.ts
++++ b/src/hooks/useScannerData.ts
+@@ -1,9 +1,10 @@
+-import { useQuery, useQueryClient } from '@tanstack/react-query';
++import { useQueryClient } from '@tanstack/react-query';
+ import { scannerService } from '@/services/scanner.service';
+ import { useScannerStore } from '@/store/scanner.store';
++import { isQueryBlocking, useTimedQuery } from '@/hooks/useTimedQuery';
+ 
+ export function useScannerSession(eventId?: string) {
+-  return useQuery({
++  const query = useTimedQuery({
+     queryKey: ['scanner-session', eventId],
+     queryFn: async () => {
+       const session = await scannerService.fetchSession(eventId);
+@@ -12,33 +13,50 @@ export function useScannerSession(eventId?: string) {
+     },
+     staleTime: 60_000,
+   });
++
++  return {
++    ...query,
++    isBlocking: isQueryBlocking(query, true),
++  };
+ }
+ 
+ export function useScannerLive(eventId: string | undefined) {
+-  return useQuery({
++  const enabled = !!eventId;
++  const query = useTimedQuery({
+     queryKey: ['scanner-live', eventId],
+-    queryFn: () => (eventId ? scannerService.fetchLiveStats(eventId) : Promise.reject()),
+-    enabled: !!eventId,
++    queryFn: () => scannerService.fetchLiveStats(eventId!),
++    enabled,
+     refetchInterval: 5000,
+   });
++
++  return { ...query, isBlocking: isQueryBlocking(query, enabled) };
+ }
+ 
+ export function useScannerHistory(eventId: string | undefined) {
+-  return useQuery({
++  const enabled = !!eventId;
++  const query = useTimedQuery({
+     queryKey: ['scanner-history', eventId],
+-    queryFn: () => (eventId ? scannerService.fetchHistory(eventId) : Promise.resolve([])),
+-    enabled: !!eventId,
++    queryFn: () => scannerService.fetchHistory(eventId!),
++    enabled,
+     refetchInterval: 8000,
+   });
++
++  return {
++    ...query,
++    data: query.data ?? [],
++    isBlocking: isQueryBlocking(query, enabled),
++  };
+ }
+ 
+ export function useScannerAnalytics(eventId: string | undefined) {
+-  return useQuery({
++  const enabled = !!eventId;
++  const query = useTimedQuery({
+     queryKey: ['scanner-analytics', eventId],
+-    queryFn: () =>
+-      eventId ? scannerService.fetchFieldAnalytics(eventId) : Promise.reject(),
+-    enabled: !!eventId,
++    queryFn: () => scannerService.fetchFieldAnalytics(eventId!),
++    enabled,
+   });
++
++  return { ...query, isBlocking: isQueryBlocking(query, enabled) };
+ }
+ 
+ export function useInvalidateScanner() {
+diff --git a/src/pages/lovable/ScannerPage.tsx b/src/pages/lovable/ScannerPage.tsx
+index 814191f..de90af0 100644
+--- a/src/pages/lovable/ScannerPage.tsx
++++ b/src/pages/lovable/ScannerPage.tsx
+@@ -1,5 +1,5 @@
+ import { useCallback, useEffect, useRef, useState } from 'react';
+-import { Link, useSearchParams } from 'react-router-dom';
++import { Link, useParams } from 'react-router-dom';
+ import { Check, Pause, Play, RotateCcw, Search, X, Zap, ZapOff } from 'lucide-react';
+ import { RoleContextBar } from '@/components/lovable/RoleContextBar';
+ import { ScannerGatePicker } from '@/components/lovable/ScannerGatePicker';
+@@ -9,9 +9,11 @@ import { Stat } from '@/components/lovable/Stat';
+ import { gateLabel } from '@/features/engines/scanner.engine';
+ import { SCANNER_ENGINE_COPY } from '@/integration/lovable/product-copy';
+ import {
+-  lovableScannerAnalytics,
+-  lovableScannerHistory,
+-  lovableScannerSearch,
++  lovableEventHub,
++  lovableEventScannerAnalytics,
++  lovableEventScannerHistory,
++  lovableEventScannerSearch,
++  LOVABLE_ROUTES,
+ } from '@/lib/constants';
+ import { pendingOfflineCount } from '@/lib/scanner-offline-queue';
+ import { scannerService } from '@/services/scanner.service';
+@@ -25,10 +27,11 @@ import { LoadingPage, PermissionDeniedState } from '@/components/lovable/ui-stat
+ import type { ScannerGateCode, ScannerValidationDisplay } from '@/types/scanner';
+ 
+ export default function ScannerPage() {
+-  const [params] = useSearchParams();
+-  const eventParam = params.get('event') ?? undefined;
+-  const { data: session, isLoading, isError } = useScannerSession(eventParam);
+-  const eventId = session?.eventId;
++  const { eventId: routeEventId } = useParams<{ eventId: string }>();
++  const sessionQuery = useScannerSession(routeEventId);
++  const session = sessionQuery.data;
++  const isError = sessionQuery.isError;
++  const eventId = routeEventId ?? session?.eventId;
+   const { data: live } = useScannerLive(eventId);
+   const { data: history = [] } = useScannerHistory(eventId);
+   const invalidate = useInvalidateScanner();
+@@ -89,10 +92,10 @@ export default function ScannerPage() {
+     };
+   }, []);
+ 
+-  if (isLoading) {
++  if (sessionQuery.isBlocking && !session) {
+     return (
+-      <div className="min-h-screen bg-background">
+-        <LoadingPage />
++      <div className="min-h-screen bg-background px-6 flex flex-col items-center justify-center gap-3">
++        <LoadingPage label="Pr├®paration du scannerÔÇª" />
+       </div>
+     );
+   }
+@@ -100,7 +103,7 @@ export default function ScannerPage() {
+   if (isError || !session || !eventId) {
+     return (
+       <div className="min-h-screen bg-background px-6 flex items-center">
+-        <PermissionDeniedState description="Aucun ├®v├®nement scanner accessible. Connectez-vous avec un r├┤le scanner ou staff." />
++        <PermissionDeniedState description="Aucune exp├®rience scanner accessible. Connectez-vous avec un r├┤le scanner ou staff." />
+       </div>
+     );
+   }
+@@ -193,7 +196,7 @@ export default function ScannerPage() {
+           />
+           <CtrlBtn icon={<RotateCcw className="size-4" />} label="Reset" onClick={() => setResult(null)} />
+           <Link
+-            to={lovableScannerSearch()}
++            to={lovableEventScannerSearch(eventId)}
+             className="flex flex-col items-center justify-center gap-1.5 py-3 rounded-xl border bg-surface border-border"
+           >
+             <Search className="size-4" />
+@@ -226,8 +229,8 @@ export default function ScannerPage() {
+ 
+         <ScannerLivePanel
+           stats={stats}
+-          historyLink={lovableScannerHistory()}
+-          analyticsLink={lovableScannerAnalytics()}
++          historyLink={lovableEventScannerHistory(eventId)}
++          analyticsLink={lovableEventScannerAnalytics(eventId)}
+         />
+ 
+         {stats.recentIncidents > 0 && (
+@@ -239,7 +242,7 @@ export default function ScannerPage() {
+         <p className="eyebrow mt-6 mb-3">{SCANNER_ENGINE_COPY.recent}</p>
+         <ul className="space-y-2">
+           {history.length === 0 ? (
+-            <li className="text-sm text-muted-foreground text-center py-4">Aucun scan pour cet ├®v├®nement.</li>
++            <li className="text-sm text-muted-foreground text-center py-4">Aucun scan pour cette exp├®rience.</li>
+           ) : (
+             history.slice(0, 5).map((r) => (
+               <li key={r.id} className="flex items-center gap-3 p-3 bg-surface border border-border rounded-xl">

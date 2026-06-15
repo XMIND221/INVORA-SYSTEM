@@ -10,13 +10,13 @@ type Props = {
   onSelect: (sub: SubStyle) => void;
 };
 
-/** 5 sous-styles exclusifs par variante — raffine sans changer le système graphique */
+/** Affinage visuel — 5 nuances par style (ne remplace pas le choix des 10 Style Kits) */
 export function SubStylePicker({ subStyles, selectedId, onSelect }: Props) {
   const activeId = selectedId ?? subStyles[0]?.id;
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>Sous-style</Text>
+      <Text style={styles.label}>Affinage</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         {subStyles.map((sub) => {
           const active = sub.id === activeId;

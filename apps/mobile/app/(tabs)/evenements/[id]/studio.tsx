@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect, useRef } from 'react';
 import { Alert, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LiveSupportRender } from '@/components/create/LiveSupportRender';
 import { HubCompactHeader } from '@/components/experience-hub/HubCompactHeader';
@@ -15,6 +15,7 @@ import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
 import { LoadingState } from '@/components/states/LoadingState';
 import { useCreativeStudio } from '@/hooks/useCreativeStudio';
+import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import { useAuth } from '@/contexts/AuthContext';
 import {
   supportKindFromAssetKind,
@@ -47,6 +48,21 @@ export default function CreativeStudioScreen() {
 
   const event = eventQuery.data;
   const publicUrl = `https://invora.app/e/${event?.slug ?? eventId}`;
+
+  const categorySlug = (studio.data?.category ?? event?.categorySlug ?? 'entreprise') as CreativeCategorySlug;
+
+  const refreshAttemptedRef = useRef(false);
+
+  useEffect(() => {
+    refreshAttemptedRef.current = false;
+  }, [eventId]);
+
+  useEffect(() => {
+    if (!eventId || !studio.needsVariantRefresh) return;
+    if (refreshAttemptedRef.current) return;
+    refreshAttemptedRef.current = true;
+    studio.refreshVariantsOnce();
+  }, [eventId, studio.needsVariantRefresh, studio.refreshVariantsOnce]);
 
   const selectedVariant = useMemo(
     () => studio.data?.variants.find((v) => v.id === studio.data?.selectedVariantId) ?? studio.data?.variants[0],
@@ -171,6 +187,8 @@ export default function CreativeStudioScreen() {
     return {
       kind,
       variant,
+      categorySlug,
+      subStyleId: undefined,
       title: event?.title ?? 'Événement',
       organizer: user?.email ?? undefined,
       dateLabel,
@@ -183,7 +201,15 @@ export default function CreativeStudioScreen() {
   if (studio.isLoading || eventQuery.isLoading) {
     return (
       <Screen title="Studio créatif">
-        <LoadingState message="Génération des variantes…" skeleton count={3} />
+        <LoadingState message="Chargement du studio…" skeleton count={3} />
+      </Screen>
+    );
+  }
+
+  if (studio.refreshVariants.isPending && (studio.data?.variants.length ?? 0) === 0) {
+    return (
+      <Screen title="Studio créatif">
+        <LoadingState message="Génération des 10 styles visuels…" skeleton count={3} />
       </Screen>
     );
   }
@@ -200,18 +226,25 @@ export default function CreativeStudioScreen() {
   }
 
   const data = studio.data;
-  if (!data || data.variants.length === 0) {
+  if (!data || (data.variants.length === 0 && !studio.refreshVariants.isPending)) {
     return (
       <Screen title="Studio créatif">
         <EmptyState
           icon="color-palette-outline"
           title="Studio en préparation"
-          description="Activez la Mother Card pour générer automatiquement tous les supports."
-          actionLabel="Retour au hub"
-          onAction={() => router.back()}
+          description="Générez le kit communication depuis votre Mother Card (10 styles visuels)."
+          actionLabel={studio.refreshVariants.isError ? 'Réessayer' : 'Générer les supports'}
+          onAction={() => {
+            refreshAttemptedRef.current = false;
+            studio.refreshVariantsOnce();
+          }}
         />
       </Screen>
     );
+  }
+
+  if (!data) {
+    return null;
   }
 
   const allAssets: Array<CreativeAsset | SupportAssetCopy> = [...copies, ...data.assets];
@@ -228,10 +261,28 @@ export default function CreativeStudioScreen() {
         </View>
       </FadeInView>
 
-      <Text style={styles.section}>Style visuel · glisser pour comparer</Text>
+      <Text style={styles.section}>Style visuel · 10 identités INVORA</Text>
+      {studio.refreshVariants.isPending ? (
+        <Text style={styles.syncHint}>Synchronisation des styles en cours…</Text>
+      ) : null}
+      {studio.refreshVariants.isError ? (
+        <PressableClean
+          style={styles.syncRetry}
+          onPress={() => {
+            refreshAttemptedRef.current = false;
+            studio.refreshVariantsOnce();
+          }}
+        >
+          <Text style={styles.syncRetryTxt}>
+            Mise à jour des styles indisponible — appuyez pour réessayer
+          </Text>
+        </PressableClean>
+      ) : null}
       <VariantPickerStrip
         variants={data.variants}
         selectedId={data.selectedVariantId}
+        categorySlug={categorySlug}
+        previewTitle={event?.title ?? 'INVORA'}
         loading={studio.selectVariant.isPending}
         onSelect={(variantId) => void handleSelectVariant(variantId)}
       />
@@ -320,6 +371,26 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.mutedForeground,
     marginBottom: spacing.md,
+  },
+  syncHint: {
+    fontFamily: fonts.sans,
+    fontSize: 11,
+    color: colors.mutedForeground,
+    marginBottom: spacing.sm,
+  },
+  syncRetry: {
+    marginBottom: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  syncRetryTxt: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: colors.foreground,
+    textAlign: 'center',
   },
   assetBlock: {
     marginBottom: spacing.md,

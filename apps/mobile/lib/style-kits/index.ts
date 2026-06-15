@@ -1,53 +1,16 @@
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import type { MotherCardUniverse } from '@/lib/mother-card';
 import type { StyleKit, StyleKitMoodFilter, VariantPresetProjection } from '@/lib/style-kits/types';
-import { MARIAGE_STYLE_KITS } from '@/lib/style-kits/catalog/mariage';
-import { BAPTEME_STYLE_KITS } from '@/lib/style-kits/catalog/bapteme';
-import { ANNIVERSAIRE_STYLE_KITS } from '@/lib/style-kits/catalog/anniversaire';
-import { CONFERENCE_STYLE_KITS } from '@/lib/style-kits/catalog/conference';
-import { FORMATION_STYLE_KITS } from '@/lib/style-kits/catalog/formation';
-import { CONCERT_STYLE_KITS } from '@/lib/style-kits/catalog/concert';
-import { FESTIVAL_STYLE_KITS } from '@/lib/style-kits/catalog/festival';
-import { NETWORKING_STYLE_KITS } from '@/lib/style-kits/catalog/networking';
-import { GALA_STYLE_KITS } from '@/lib/style-kits/catalog/gala';
-import { ENTREPRISE_STYLE_KITS } from '@/lib/style-kits/catalog/entreprise';
-import { EXPOSITION_STYLE_KITS } from '@/lib/style-kits/catalog/exposition';
-import { SPORT_STYLE_KITS } from '@/lib/style-kits/catalog/sport';
-import { SOIREE_PRIVEE_STYLE_KITS } from '@/lib/style-kits/catalog/soiree_privee';
-import { EXPERIENCE_VIP_STYLE_KITS } from '@/lib/style-kits/catalog/experience_vip';
-import { FUNERAILLES_STYLE_KITS } from '@/lib/style-kits/catalog/funerailles';
-import { CEREMONIE_RELIGIEUSE_STYLE_KITS } from '@/lib/style-kits/catalog/ceremonie_religieuse';
 import {
-  personalizationCacheKey,
-  type ParentCategoryKey,
-} from '@/lib/style-kits/category-template';
+  invoraCatalogSlugs,
+  invoraKitsForCategory,
+} from '@/lib/style-kits/catalog/invora-kit-catalogs';
 import { buildStyleKitsFromSignaturePack } from '@/lib/signature-studio/resolver';
-
-/** Catalogues dédiés — sous-catégories à identité propre (≠ héritage parent) */
-const SUBCATEGORY_STYLE_KITS: Partial<Record<CreativeCategorySlug, StyleKit[]>> = {
-  funerailles: FUNERAILLES_STYLE_KITS,
-  ceremonie_religieuse: CEREMONIE_RELIGIEUSE_STYLE_KITS,
-};
-
-/** 14 catégories parentes × 10 Style Kits */
-export const PARENT_STYLE_KITS: Record<ParentCategoryKey, StyleKit[]> = {
-  mariage: MARIAGE_STYLE_KITS,
-  bapteme: BAPTEME_STYLE_KITS,
-  anniversaire: ANNIVERSAIRE_STYLE_KITS,
-  conference: CONFERENCE_STYLE_KITS,
-  formation: FORMATION_STYLE_KITS,
-  concert: CONCERT_STYLE_KITS,
-  festival: FESTIVAL_STYLE_KITS,
-  networking: NETWORKING_STYLE_KITS,
-  gala: GALA_STYLE_KITS,
-  entreprise: ENTREPRISE_STYLE_KITS,
-  exposition: EXPOSITION_STYLE_KITS,
-  sport: SPORT_STYLE_KITS,
-  soiree_privee: SOIREE_PRIVEE_STYLE_KITS,
-  experience_vip: EXPERIENCE_VIP_STYLE_KITS,
-};
+import { personalizationCacheKey } from '@/lib/style-kits/category-template';
 
 const kitCache = new Map<string, StyleKit[]>();
+
+const INVORA_SLUGS = new Set(invoraCatalogSlugs());
 
 export function styleKitsForCategory(
   slug: CreativeCategorySlug,
@@ -57,15 +20,15 @@ export function styleKitsForCategory(
   const cached = kitCache.get(cacheKey);
   if (cached) return cached;
 
-  const dedicated = SUBCATEGORY_STYLE_KITS[slug];
-  if (dedicated) {
-    kitCache.set(cacheKey, dedicated);
-    return dedicated;
+  if (INVORA_SLUGS.has(slug)) {
+    const kits = invoraKitsForCategory(slug, universe);
+    kitCache.set(cacheKey, kits);
+    return kits;
   }
 
-  const signatureKits = buildStyleKitsFromSignaturePack(slug, universe);
-  kitCache.set(cacheKey, signatureKits);
-  return signatureKits;
+  const fallback = buildStyleKitsFromSignaturePack(slug, universe);
+  kitCache.set(cacheKey, fallback);
+  return fallback;
 }
 
 export { parentCategoryForStyleKit } from '@/lib/style-kits/category-template';
@@ -78,17 +41,20 @@ export function styleKitForCategory(
   return styleKitsForCategory(slug, universe).find((k) => k.index === index);
 }
 
-export function styleKitByName(name: string): StyleKit | undefined {
-  for (const kits of Object.values(PARENT_STYLE_KITS)) {
-    const found = kits.find((k) => k.name === name);
+export function styleKitByName(name: string, slug?: CreativeCategorySlug): StyleKit | undefined {
+  if (slug) {
+    return styleKitsForCategory(slug).find((k) => k.name === name || k.invoraKitId === name);
+  }
+  for (const s of INVORA_SLUGS) {
+    const found = styleKitsForCategory(s).find((k) => k.name === name || k.invoraKitId === name);
     if (found) return found;
   }
   return undefined;
 }
 
 export function styleKitById(id: string): StyleKit | undefined {
-  for (const kits of Object.values(PARENT_STYLE_KITS)) {
-    const found = kits.find((k) => k.id === id);
+  for (const s of INVORA_SLUGS) {
+    const found = styleKitsForCategory(s).find((k) => k.id === id || k.invoraKitId === id);
     if (found) return found;
   }
   return undefined;

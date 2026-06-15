@@ -1,33 +1,33 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { lovableCheckout } from '@/lib/constants';
+import { lovableCheckout, lovableEventHub } from '@/lib/constants';
 import { initiateInviterCheckout } from '@/services/payment.service';
 import { InviterPricingCard } from '@/components/lovable/InviterPricingCard';
 import { PageHeader } from '@/components/lovable/PageHeader';
-import { RoleContextBar } from '@/components/lovable/RoleContextBar';
 import { FINANCE_ENGINE_COPY } from '@/integration/lovable/product-copy';
-import { lovableEventInviter, LOVABLE_ROUTES } from '@/lib/constants';
-import { useOrganizerEventParam } from '@/hooks/useOrganizerEvent';
-import { inviterService } from '@/services/inviter.service';
+import { useInviterGuests } from '@/hooks/useInviter';
+import { OrganizerEventShell } from '@/components/lovable/OrganizerEventShell';
 
 export default function InviterPricingPage() {
+  return (
+    <OrganizerEventShell location="Tarifs INVITER">
+      {({ eventId }) => <InviterPricingContent eventId={eventId} />}
+    </OrganizerEventShell>
+  );
+}
+
+function InviterPricingContent({ eventId }: { eventId: string }) {
   const navigate = useNavigate();
-  const { eventId, event } = useOrganizerEventParam();
   const [addQty, setAddQty] = useState(12);
   const [paying, setPaying] = useState(false);
-  const guests = eventId ? inviterService.listGuests(eventId) : [];
+  const { data: guests = [] } = useInviterGuests(eventId);
   const existing = guests.length;
 
-  if (!eventId) return <Navigate to={LOVABLE_ROUTES.evenements} replace />;
-  if (!event) return <Navigate to={LOVABLE_ROUTES.evenements} replace />;
-
   return (
-    <div className="pb-4">
-      <RoleContextBar location="Tarifs INVITER" />
-      <div className="px-6">
+    <div className="px-6">
         <Link
-          to={lovableEventInviter(eventId)}
+          to={lovableEventHub(eventId)}
           className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-4"
         >
           <ArrowLeft className="size-3" />
@@ -39,7 +39,7 @@ export default function InviterPricingPage() {
           description={FINANCE_ENGINE_COPY.inviterDesc}
         />
         <p className="text-sm text-muted-foreground mb-4">
-          {existing} accès déjà créés sur cet événement.
+          {existing} accès déjà créés sur cette expérience.
         </p>
         <label className="block mb-4">
           <span className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
@@ -69,7 +69,7 @@ export default function InviterPricingPage() {
               amount: String(result.amountFcfa),
               tx: result.transactionId,
               eventId,
-              back: lovableEventInviter(eventId),
+              back: lovableEventHub(eventId),
             });
             navigate(`${lovableCheckout(result.paymentAttemptId)}?${qs.toString()}`);
           }}
@@ -80,7 +80,6 @@ export default function InviterPricingPage() {
         <p className="text-[11px] text-muted-foreground mt-3 text-center">
           Aucune distribution avant validation du paiement (Phase 10).
         </p>
-      </div>
     </div>
   );
 }

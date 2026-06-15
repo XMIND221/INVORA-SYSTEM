@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import { useState } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { formatTicketDateShort } from '@/lib/ticket-type-visuals';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 
 type Props = {
@@ -8,26 +10,20 @@ type Props = {
   onChangeStarts: (value: string | null) => void;
   onChangeEnds: (value: string | null) => void;
   readOnly?: boolean;
+  embedded?: boolean;
 };
 
-function formatDisplay(iso: string | null): string {
-  if (!iso) return '';
+type PickerTarget = 'start' | 'end' | null;
+
+function toDate(iso: string | null): Date {
+  if (!iso) return new Date();
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const dd = String(d.getDate()).padStart(2, '0');
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const yyyy = d.getFullYear();
-  return `${dd}/${mm}/${yyyy}`;
+  return Number.isNaN(d.getTime()) ? new Date() : d;
 }
 
-function parseDateInput(text: string): string | null {
-  const trimmed = text.trim();
-  if (!trimmed) return null;
-  const match = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (!match) return null;
-  const [, dd, mm, yyyy] = match;
-  const d = new Date(Number(yyyy), Number(mm) - 1, Number(dd));
-  if (Number.isNaN(d.getTime())) return null;
+function toIso(date: Date): string {
+  const d = new Date(date);
+  d.setHours(12, 0, 0, 0);
   return d.toISOString();
 }
 
@@ -37,64 +33,121 @@ export function TicketSalePeriodEditor({
   onChangeStarts,
   onChangeEnds,
   readOnly,
+  embedded,
 }: Props) {
-  const [startsText, setStartsText] = useState(() => formatDisplay(saleStartsAt));
-  const [endsText, setEndsText] = useState(() => formatDisplay(saleEndsAt));
+  const [picker, setPicker] = useState<PickerTarget>(null);
+  const [tempDate, setTempDate] = useState(new Date());
 
-  useEffect(() => {
-    setStartsText(formatDisplay(saleStartsAt));
-  }, [saleStartsAt]);
-
-  useEffect(() => {
-    setEndsText(formatDisplay(saleEndsAt));
-  }, [saleEndsAt]);
-
-  function commitStarts(text: string) {
-    setStartsText(text);
-    onChangeStarts(parseDateInput(text));
+  function openPicker(target: PickerTarget) {
+    if (readOnly || !target) return;
+    setTempDate(toDate(target === 'start' ? saleStartsAt : saleEndsAt));
+    setPicker(target);
   }
 
-  function commitEnds(text: string) {
-    setEndsText(text);
-    onChangeEnds(parseDateInput(text));
+  function onPickerChange(event: DateTimePickerEvent, date?: Date) {
+    if (Platform.OS === 'android') setPicker(null);
+    if (event.type === 'dismissed' || !date) return;
+    setTempDate(date);
+    if (Platform.OS === 'android') {
+      applyDate(date);
+    }
   }
+
+  function applyDate(date: Date) {
+    const iso = toIso(date);
+    if (picker === 'start') onChangeStarts(iso);
+    if (picker === 'end') onChangeEnds(iso);
+    setPicker(null);
+  }
+
+  function clearDate(target: 'start' | 'end') {
+    if (readOnly) return;
+    if (target === 'start') onChangeStarts(null);
+    else onChangeEnds(null);
+  }
+
+  const wrapStyle = embedded ? undefined : styles.wrap;
 
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.title}>Période de vente</Text>
+    <View style={wrapStyle}>
+      {!embedded ? <Text style={styles.title}>Période de vente</Text> : null}
       <View style={styles.row}>
-        <View style={styles.field}>
-          <Text style={styles.label}>Début</Text>
-          {readOnly ? (
-            <Text style={styles.value}>{formatDisplay(saleStartsAt) || '—'}</Text>
-          ) : (
-            <TextInput
-              value={startsText}
-              onChangeText={commitStarts}
-              style={styles.input}
-              placeholder="01/07/2026"
-              placeholderTextColor={colors.mutedForeground}
-            />
-          )}
-        </View>
-        <View style={styles.field}>
-          <Text style={styles.label}>Fin</Text>
-          {readOnly ? (
-            <Text style={styles.value}>{formatDisplay(saleEndsAt) || '—'}</Text>
-          ) : (
-            <TextInput
-              value={endsText}
-              onChangeText={commitEnds}
-              style={styles.input}
-              placeholder="15/08/2026"
-              placeholderTextColor={colors.mutedForeground}
-            />
-          )}
-        </View>
+        <DateField
+          label="Début"
+          value={formatTicketDateShort(saleStartsAt) || '—'}
+          readOnly={readOnly}
+          onPress={() => openPicker('start')}
+          onClear={() => clearDate('start')}
+        />
+        <DateField
+          label="Fin"
+          value={formatTicketDateShort(saleEndsAt) || '—'}
+          readOnly={readOnly}
+          onPress={() => openPicker('end')}
+          onClear={() => clearDate('end')}
+        />
       </View>
-      {!readOnly ? (
-        <Text style={styles.hint}>Format JJ/MM/AAAA — laissez vide pour vente ouverte.</Text>
+
+      {picker && Platform.OS === 'ios' ? (
+        <Modal transparent animationType="slide">
+          <View style={styles.modalBackdrop}>
+            <View style={styles.modalSheet}>
+              <DateTimePicker
+                value={tempDate}
+                mode="date"
+                display="spinner"
+                onChange={onPickerChange}
+              />
+              <View style={styles.modalActions}>
+                <Pressable onPress={() => setPicker(null)}>
+                  <Text style={styles.modalBtn}>Annuler</Text>
+                </Pressable>
+                <Pressable onPress={() => applyDate(tempDate)}>
+                  <Text style={[styles.modalBtn, styles.modalBtnPrimary]}>OK</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </Modal>
       ) : null}
+
+      {picker && Platform.OS === 'android' ? (
+        <DateTimePicker value={tempDate} mode="date" display="default" onChange={onPickerChange} />
+      ) : null}
+    </View>
+  );
+}
+
+function DateField({
+  label,
+  value,
+  readOnly,
+  onPress,
+  onClear,
+}: {
+  label: string;
+  value: string;
+  readOnly?: boolean;
+  onPress: () => void;
+  onClear: () => void;
+}) {
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      {readOnly ? (
+        <Text style={styles.value}>{value}</Text>
+      ) : (
+        <View style={styles.fieldRow}>
+          <Pressable style={styles.dateBtn} onPress={onPress}>
+            <Text style={styles.dateBtnText}>{value === '—' ? 'Choisir' : value}</Text>
+          </Pressable>
+          {value !== '—' ? (
+            <Pressable onPress={onClear}>
+              <Text style={styles.clear}>Effacer</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      )}
     </View>
   );
 }
@@ -120,15 +173,32 @@ const styles = StyleSheet.create({
   field: { flex: 1 },
   label: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, marginBottom: 4 },
   value: { fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.foreground },
-  input: {
+  fieldRow: { gap: spacing.xs },
+  dateBtn: {
     backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
     padding: spacing.sm,
-    fontFamily: fonts.sans,
-    fontSize: 15,
-    color: colors.foreground,
   },
-  hint: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
+  dateBtnText: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.foreground },
+  clear: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
+  modalBackdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.4)',
+  },
+  modalSheet: {
+    backgroundColor: colors.card,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    padding: spacing.md,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: spacing.sm,
+  },
+  modalBtn: { fontFamily: fonts.sansMedium, fontSize: 16, color: colors.mutedForeground, padding: spacing.sm },
+  modalBtnPrimary: { color: '#3B82F6' },
 });

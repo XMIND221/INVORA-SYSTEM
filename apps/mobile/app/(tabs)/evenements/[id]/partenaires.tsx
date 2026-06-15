@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams, Redirect, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { HubActionList } from '@/components/experience-hub/HubActionList';
 import { HubModuleShell } from '@/components/experience-hub/HubModuleShell';
@@ -33,6 +33,10 @@ export default function EventPartenairesScreen() {
   const event = eventQuery.data;
   const partners = partnerQuery.data;
   const universe = event?.universe === 'vendre' ? 'vendre' : 'inviter';
+
+  if (universe === 'inviter') {
+    return <Redirect href={`/(tabs)/evenements/${eventId}` as never} />;
+  }
 
   return (
     <HubScreenLayout

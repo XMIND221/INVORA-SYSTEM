@@ -61,12 +61,11 @@ export function hubGroupsForUniverse(universe: MotherCardUniverse): HubGroup[] {
   return [
     {
       id: 'gerer',
-      label: 'Gestion événement',
+      label: 'Gestion',
       items: [
-        { id: 'invitations', label: 'Invitations', route: 'invitations', hint: 'Capacités & invités' },
+        { id: 'invitations', label: 'Invitations', route: 'invitations', hint: 'Types & accès' },
+        { id: 'invites', label: 'Invités', route: 'invites', hint: 'Liste & ajout' },
         { id: 'distribution', label: 'Distribution', route: 'pass-digitaux', hint: 'Envoyer les cartes' },
-        { id: 'participants', label: 'Participants', route: 'participants', hint: 'Suivi' },
-        { id: 'equipe', label: 'Équipe', route: 'equipe', hint: 'Badges' },
         { id: 'scanner', label: 'Scanner', route: 'scanner-share', hint: 'Jour J' },
         { id: 'stats', label: 'Statistiques', route: 'statistiques', hint: 'Bilan' },
       ],
@@ -75,9 +74,9 @@ export function hubGroupsForUniverse(universe: MotherCardUniverse): HubGroup[] {
       id: 'suivre',
       label: 'Outils',
       items: [
+        { id: 'equipe', label: 'Équipe', route: 'equipe', hint: 'Staff & sécurité' },
         { id: 'studio', label: 'Supports', route: 'studio', hint: 'Kit com' },
-        { id: 'partenaires', label: 'Partenaires', route: 'partenaires', hint: 'Commissions' },
-        { id: 'parametres', label: 'Paramètres', route: 'parametres', hint: 'Mother Card' },
+        { id: 'parametres', label: 'Modifier l\'événement', route: 'parametres', hint: 'Titre, date, lieu' },
       ],
     },
   ];

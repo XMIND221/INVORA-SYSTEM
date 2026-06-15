@@ -1,10 +1,10 @@
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import type { VariantPreset } from '@/lib/creative-variants';
-import { styleBriefForCategory, type BrandingDirection } from '@/lib/style-brief';
+import { styleBriefForCategory } from '@/lib/style-brief';
 import { styleKitToVariantPreset, styleKitsForCategory } from '@/lib/style-kits';
 import type { StyleKit } from '@/lib/style-kits/types';
 import type { CreativeFamilyId, CreativeLineId } from '@/lib/signature-studio/lines';
-import { CREATIVE_FAMILIES, familyForLine, lineById } from '@/lib/signature-studio/lines';
+import { CREATIVE_FAMILIES, familyForLine } from '@/lib/signature-studio/lines';
 import { defaultFamilyForSlug, defaultLineForSlug } from '@/lib/signature-studio/resolver';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
 
@@ -18,9 +18,7 @@ export type BrandingFamilyGroup = {
 
 export type BrandingPlan = {
   brief: ReturnType<typeof styleBriefForCategory>;
-  directions: Array<BrandingDirection & { kits: StyleKit[] }>;
   families: BrandingFamilyGroup[];
-  recommendedDirectionId: string;
   recommendedFamilyId: CreativeFamilyId;
   recommendedLineId: CreativeLineId;
   recommendedKit: StyleKit;
@@ -62,6 +60,9 @@ export function brandingSeedFromDraft(
 }
 
 function buildFamilyGroups(allKits: StyleKit[]): BrandingFamilyGroup[] {
+  const withLines = allKits.some((k) => k.signatureLineId);
+  if (!withLines) return [];
+
   return CREATIVE_FAMILIES.map((family) => ({
     id: family.id,
     label: family.label,
@@ -84,17 +85,11 @@ export function resolveBrandingPlan(
   const slug = draft.categorySlug as CreativeCategorySlug;
   const brief = styleBriefForCategory(slug, draft.universe);
   const allKits = styleKitsForCategory(slug, draft.universe);
+  if (allKits.length === 0) return null;
+
   const seed = brandingSeedFromDraft(draft);
   const families = buildFamilyGroups(allKits);
 
-  const directions = brief.directions.map((d) => ({
-    ...d,
-    kits: d.kitIndices
-      .map((idx) => allKits.find((k) => k.index === idx))
-      .filter((k): k is StyleKit => !!k),
-  }));
-
-  const nonEmptyDirections = directions.filter((d) => d.kits.length > 0);
   const recommendedFamilyId = defaultFamilyForSlug(slug, draft.universe);
   const recommendedLineId = defaultLineForSlug(slug, draft.universe);
 
@@ -104,7 +99,7 @@ export function resolveBrandingPlan(
     allKits;
 
   const lineKits = familyKits.filter((k) => k.signatureLineId === recommendedLineId);
-  const pool = lineKits.length > 0 ? lineKits : familyKits;
+  const pool = lineKits.length > 0 ? lineKits : familyKits.length > 0 ? familyKits : allKits;
 
   const titleLen = (draft.title || draft.categoryLabel).trim().length;
   const photoBoost = draft.coverUri ? 1 : 0;
@@ -112,14 +107,9 @@ export function resolveBrandingPlan(
   const signatureOrder = rotate(pool.length > 0 ? pool : allKits, kitOffset);
   const recommendedKit = signatureOrder[0] ?? allKits[0]!;
 
-  const directionPick = seed % Math.max(nonEmptyDirections.length, 1);
-  const recommendedDirection = nonEmptyDirections[directionPick] ?? nonEmptyDirections[0];
-
   return {
     brief,
-    directions: nonEmptyDirections,
     families,
-    recommendedDirectionId: recommendedDirection?.id ?? 'default',
     recommendedFamilyId,
     recommendedLineId,
     recommendedKit,
@@ -134,5 +124,15 @@ export function variantPresetForKit(_slug: CreativeCategorySlug, kit: StyleKit):
 }
 
 export function lineLabelForKit(kit: StyleKit): string {
-  return kit.signatureLineId ? lineById(kit.signatureLineId).label : '';
+  if (kit.primarySupportKind) {
+    const labels: Record<string, string> = {
+      affiche: 'Affiche',
+      invitation: 'Invitation',
+      digital: 'Pass',
+      billet: 'Billet',
+      story: 'Story',
+    };
+    return labels[kit.primarySupportKind] ?? kit.primarySupportKind;
+  }
+  return '';
 }

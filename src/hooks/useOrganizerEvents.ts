@@ -1,22 +1,25 @@
-import { useQuery } from '@tanstack/react-query';
 import { getOrganizerEvents } from '@/services/events.service';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuthReady } from '@/hooks/useAuthReady';
+import { isQueryBlocking, useTimedQuery } from '@/hooks/useTimedQuery';
 
 export function useOrganizerEvents() {
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { canFetch, userId, isAuthenticated, authLoading } = useAuthReady();
 
-  const query = useQuery({
-    queryKey: ['organizer-events', user?.id],
-    queryFn: () => getOrganizerEvents(user!.id),
-    enabled: isAuthenticated && !!user?.id,
+  const query = useTimedQuery({
+    queryKey: ['organizer-events', userId],
+    queryFn: () => getOrganizerEvents(userId!),
+    enabled: canFetch,
+    staleTime: 30_000,
   });
 
   return {
     events: query.data ?? [],
-    isLoading: authLoading || query.isLoading,
+    isLoading: isQueryBlocking(query, canFetch),
+    isFetching: query.isFetching,
     isError: query.isError,
-    error: query.error as Error | null,
+    error: query.error,
     refetch: query.refetch,
     isAuthenticated,
+    authLoading,
   };
 }

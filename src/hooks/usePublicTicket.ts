@@ -1,10 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
 import { getPublicTicketByToken } from '@/services/tickets.service';
+import { isQueryBlocking, useTimedQuery } from '@/hooks/useTimedQuery';
 
 export function usePublicTicket(token: string | undefined) {
-  return useQuery({
+  const enabled = !!token;
+  const query = useTimedQuery({
     queryKey: ['public-ticket', token],
-    queryFn: () => (token ? getPublicTicketByToken(token) : Promise.resolve(null)),
-    enabled: !!token,
+    queryFn: () => getPublicTicketByToken(token!),
+    enabled,
   });
+
+  return { ...query, isBlocking: isQueryBlocking(query, enabled) };
 }

@@ -14,8 +14,12 @@ export function validatePublication(input: {
   const blockers: string[] = [];
   if (!input.title?.trim()) blockers.push('title_required');
   if (!input.universe) blockers.push('universe_required');
-  if (!input.visibility) blockers.push('visibility_required');
-  if (input.visibility === 'public' && !input.startsAt) blockers.push('starts_at_required_for_public');
+  if (!input.visibility) blockers.push('universe_required');
+  const needsPublicDate =
+    input.visibility === 'public' &&
+    input.universe === 'inviter' &&
+    !input.startsAt;
+  if (needsPublicDate) blockers.push('starts_at_required_for_public');
 
   return { canPublish: blockers.length === 0, blockers };
 }

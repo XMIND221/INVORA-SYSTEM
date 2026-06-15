@@ -1,26 +1,22 @@
-import { ArrowUpRight, Sparkles, Ticket, Coins, ScanLine } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, Navigate } from 'react-router-dom';
+import { ArrowUpRight } from 'lucide-react';
 import { LOVABLE_ROUTES } from '@/lib/constants';
-import { ROLE_INTENT } from '@/integration/lovable/product-copy';
-import { setStoredRole, type LovableRole } from '@/integration/lovable/use-role';
+import { useAuth } from '@/hooks/useAuth';
 
-const roles: {
-  id: LovableRole;
-  icon: typeof Sparkles;
-}[] = [
-  { id: 'organisateur', icon: Sparkles },
-  { id: 'participant', icon: Ticket },
-  { id: 'partenaire', icon: Coins },
-  { id: 'scanner', icon: ScanLine },
-];
-
+/** Phase 12B — plus de choix de rôle ; entrée auth ou dashboard. */
 export default function WelcomePage() {
-  const navigate = useNavigate();
+  const { isAuthenticated, isLoading } = useAuth();
 
-  const choose = (role: LovableRole) => {
-    setStoredRole(role);
-    navigate(LOVABLE_ROUTES.accueil);
-  };
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem('invora.role');
+    }
+  }, []);
+
+  if (!isLoading && isAuthenticated) {
+    return <Navigate to={LOVABLE_ROUTES.accueil} replace />;
+  }
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-background text-foreground">
@@ -33,44 +29,36 @@ export default function WelcomePage() {
         </div>
 
         <div className="mt-16">
-          <div className="eyebrow mb-4">Qui êtes-vous ?</div>
+          <div className="eyebrow mb-4">Système d’expériences</div>
           <h1 className="text-[40px] leading-[1.02] font-light tracking-tight">
-            Choisissez votre
+            Un compte.
             <br />
-            <span className="font-serif italic">espace.</span>
+            <span className="font-serif italic">Plusieurs contextes.</span>
           </h1>
           <p className="mt-4 text-sm text-muted-foreground max-w-xs">
-            Chaque espace a un objectif clair. Pas de tutoriel — tout est indiqué à l’écran.
+            Organisez, invitez, vendez, diffusez et scannez — sans choisir qui vous êtes.
           </p>
         </div>
 
         <div className="mt-10 space-y-3">
-          {roles.map(({ id, icon: Icon }) => {
-            const intent = ROLE_INTENT[id];
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => choose(id)}
-                className="group w-full p-4 bg-surface/70 border border-border rounded-2xl flex items-center justify-between text-left hover:border-border-strong transition"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="size-10 rounded-xl border border-border bg-surface-2 flex items-center justify-center shrink-0">
-                    <Icon className="size-4 text-muted-foreground" strokeWidth={1.5} />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-base font-medium">{intent.label}</div>
-                    <div className="text-xs text-muted-foreground mt-0.5 truncate">{intent.verb}</div>
-                  </div>
-                </div>
-                <ArrowUpRight className="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
-              </button>
-            );
-          })}
+          <Link
+            to={LOVABLE_ROUTES.auth}
+            className="group w-full p-4 bg-primary text-primary-foreground rounded-2xl flex items-center justify-between"
+          >
+            <span className="text-base font-medium">Connexion / inscription</span>
+            <ArrowUpRight className="size-4" />
+          </Link>
+          <Link
+            to={LOVABLE_ROUTES.accueil}
+            className="group w-full p-4 bg-surface/70 border border-border rounded-2xl flex items-center justify-between text-left hover:border-border-strong transition"
+          >
+            <span className="text-sm text-muted-foreground">Explorer sans compte</span>
+            <ArrowUpRight className="size-4 text-muted-foreground" />
+          </Link>
         </div>
 
         <p className="mt-auto pt-8 text-center text-[11px] text-muted-foreground">
-          Mes accès = portefeuille invité, pas un rôle à choisir ici.
+          Wallet transversal · INVITER · VENDRE · DIFFUSION · SCANNER
         </p>
       </div>
     </main>

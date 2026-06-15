@@ -65,7 +65,26 @@ const VENDRE_LINE_PRIORITY: Partial<Record<CreativeCategorySlug, [CreativeLineId
 
 const FORBIDDEN_LINES: Partial<Record<CreativeCategorySlug, CreativeLineId[]>> = {
   funerailles: ['festive_pop', 'urban_pulse', 'street_culture', 'sport_arena', 'afro_futurism'],
-  ceremonie_religieuse: ['street_culture', 'urban_pulse'],
+  ceremonie_religieuse: ['street_culture', 'urban_pulse', 'festive_pop'],
+  mariage: ['urban_pulse', 'street_culture', 'sport_arena', 'corporate_clarity'],
+  concert: ['sacred_reverence', 'romance', 'bohemian_warm', 'royal_court'],
+  festival: ['sacred_reverence', 'corporate_clarity', 'minimal_zen'],
+  conference: ['festive_pop', 'street_culture', 'sport_arena', 'romance'],
+  gala: ['festive_pop', 'street_culture', 'sport_arena', 'corporate_clarity'],
+  anniversaire: ['sacred_reverence', 'corporate_clarity'],
+  entreprise: ['festive_pop', 'street_culture', 'romance', 'bohemian_warm'],
+  networking: ['festive_pop', 'street_culture', 'sport_arena', 'romance'],
+};
+
+const WILDCARD_LINE: Partial<Record<CreativeCategorySlug, CreativeLineId>> = {
+  mariage: 'royal_court',
+  concert: 'street_culture',
+  festival: 'afro_futurism',
+  conference: 'glass_future',
+  gala: 'royal_court',
+  anniversaire: 'festive_pop',
+  entreprise: 'glass_future',
+  networking: 'noir_luxe',
 };
 
 function defaultLines(universe?: MotherCardUniverse): [CreativeLineId, CreativeLineId, CreativeLineId] {
@@ -82,13 +101,27 @@ export function topLinesForSlug(
   return map[slug] ?? defaultLines(universe);
 }
 
-function pickFromLine(lineId: CreativeLineId, count: number, used: Set<string>): SignatureMasterId[] {
+function pickFromLine(
+  lineId: CreativeLineId,
+  count: number,
+  used: Set<string>,
+  usedSlots: Set<number>,
+): SignatureMasterId[] {
   const pool = SIGNATURE_MASTERS.filter((m) => m.lineId === lineId);
   const picked: SignatureMasterId[] = [];
+
+  for (const m of pool) {
+    if (picked.length >= count) break;
+    if (used.has(m.id) || usedSlots.has(m.archetypeSlot)) continue;
+    used.add(m.id);
+    usedSlots.add(m.archetypeSlot);
+    picked.push(m.id);
+  }
   for (const m of pool) {
     if (picked.length >= count) break;
     if (used.has(m.id)) continue;
     used.add(m.id);
+    usedSlots.add(m.archetypeSlot);
     picked.push(m.id);
   }
   return picked;
@@ -107,24 +140,30 @@ export function resolveSignaturePack(
   const [l1, l2, l3] = topLinesForSlug(slug, universe);
   const forbidden = new Set(FORBIDDEN_LINES[slug] ?? []);
   const used = new Set<string>();
+  const usedSlots = new Set<number>();
 
   const pack: SignatureMasterId[] = [
-    ...pickFromLine(l1, 4, used).filter((id) => !forbidden.has(SIGNATURE_MASTER_MAP[id]!.lineId)),
-    ...pickFromLine(l2, 3, used).filter((id) => !forbidden.has(SIGNATURE_MASTER_MAP[id]!.lineId)),
-    ...pickFromLine(l3, 2, used).filter((id) => !forbidden.has(SIGNATURE_MASTER_MAP[id]!.lineId)),
+    ...pickFromLine(l1, 4, used, usedSlots).filter((id) => !forbidden.has(SIGNATURE_MASTER_MAP[id]!.lineId)),
+    ...pickFromLine(l2, 3, used, usedSlots).filter((id) => !forbidden.has(SIGNATURE_MASTER_MAP[id]!.lineId)),
+    ...pickFromLine(l3, 2, used, usedSlots).filter((id) => !forbidden.has(SIGNATURE_MASTER_MAP[id]!.lineId)),
   ];
 
-  const wildcardLine = universe === 'vendre' ? 'festive_pop' : 'afro_heritage';
+  const wildcardLine =
+    WILDCARD_LINE[slug] ?? (universe === 'vendre' ? 'festive_pop' : 'afro_heritage');
   if (!forbidden.has(wildcardLine)) {
-    const wild = pickFromLine(wildcardLine, 1, used);
-    pack.push(...wild);
+    pack.push(...pickFromLine(wildcardLine, 1, used, usedSlots));
   }
 
   while (pack.length < 10) {
-    const next = SIGNATURE_MASTERS.find((m) => !used.has(m.id) && !forbidden.has(m.lineId));
-    if (!next) break;
-    used.add(next.id);
-    pack.push(next.id);
+    const next = SIGNATURE_MASTERS.find(
+      (m) => !used.has(m.id) && !forbidden.has(m.lineId) && !usedSlots.has(m.archetypeSlot),
+    );
+    const fallback = SIGNATURE_MASTERS.find((m) => !used.has(m.id) && !forbidden.has(m.lineId));
+    const chosen = next ?? fallback;
+    if (!chosen) break;
+    used.add(chosen.id);
+    usedSlots.add(chosen.archetypeSlot);
+    pack.push(chosen.id);
   }
 
   const seed = hashPersonalizationSeed(personalizationCacheKey(slug, universe));

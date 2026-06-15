@@ -70,7 +70,7 @@ export function computeEventReadiness(input: Input): EventReadiness {
       id: 'invite',
       label: isInviter ? 'Distribuer invitations' : 'Distribuer billets',
       done: isInviter ? invitationsDistributed : ticketsDistributed,
-      route: isInviter ? 'invitations' : 'billets',
+      route: isInviter ? 'pass-digitaux' : 'billets',
     },
     {
       id: 'scanner',

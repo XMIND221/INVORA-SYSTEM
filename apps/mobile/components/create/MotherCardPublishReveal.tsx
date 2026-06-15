@@ -10,6 +10,7 @@ import { Screen } from '@/components/Screen';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { motionForPreset } from '@/design/motion-system';
 import { LIVE_PREVIEW_SUPPORTS } from '@/lib/support-formats';
+import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import type { VariantPreset } from '@/lib/creative-variants';
 import { useAuth } from '@/contexts/AuthContext';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
@@ -19,6 +20,7 @@ export type PublishSnapshot = {
   subtitle?: string;
   coverUri?: string | null;
   variant: VariantPreset;
+  categorySlug?: CreativeCategorySlug;
   subStyleId?: string | null;
   date: string;
   time: string;
@@ -156,6 +158,7 @@ export function MotherCardPublishReveal({ eventId, snapshot, durationLabel }: Pr
               <LiveSupportRender
                 kind={kind}
                 variant={snapshot.variant}
+                categorySlug={snapshot.categorySlug}
                 subStyleId={snapshot.subStyleId}
                 title={snapshot.title}
                 subtitle={snapshot.subtitle}

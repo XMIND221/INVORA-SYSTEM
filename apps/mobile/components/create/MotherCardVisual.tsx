@@ -6,6 +6,7 @@ import { LiveSupportRender } from '@/components/create/LiveSupportRender';
 import { FadeInView } from '@/components/public/landing/FadeInView';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
 import { participantTotals } from '@/lib/access-types';
+import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import { universeForCategory } from '@/lib/category-universe';
 import { accentBarHeightForVariant, titleFontForVariant, qrSizeForVariant } from '@/lib/variant-preview-style';
 import { variantDna } from '@/lib/variant-dna';
@@ -83,6 +84,7 @@ export function MotherCardVisual({ draft, amountLabel }: Props) {
             <LiveSupportRender
               kind="affiche"
               variant={variant}
+              categorySlug={draft.categorySlug as CreativeCategorySlug | undefined}
               subStyleId={draft.selectedSubStyleId || null}
               title={draft.title || 'Aperçu'}
               subtitle={draft.subtitle}

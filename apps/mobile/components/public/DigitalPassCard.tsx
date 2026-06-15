@@ -3,6 +3,8 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import type { DigitalPass, DigitalPassType } from '@/types/digital-pass';
 import { formatPassStatus } from '@/lib/digital-pass-display';
+import type { StyleKit } from '@/lib/style-kits/types';
+import { StyleKitOrnamentLayer } from '@/components/creative/ornaments/StyleKitOrnaments';
 import { colors, fonts, radius, shadows, spacing } from '@/constants/theme';
 
 const PASS_LABELS: Record<DigitalPassType, string> = {
@@ -38,10 +40,11 @@ type Props = {
   pass: DigitalPass;
   variant?: 'compact' | 'full';
   showQr?: boolean;
+  styleKit?: StyleKit;
 };
 
-export function DigitalPassCard({ pass, variant = 'full', showQr = true }: Props) {
-  const accent = STATUS_COLORS[pass.status] ?? colors.mutedForeground;
+export function DigitalPassCard({ pass, variant = 'full', showQr = true, styleKit }: Props) {
+  const accent = styleKit?.palette.accent ?? STATUS_COLORS[pass.status] ?? colors.mutedForeground;
   const statusLabel = formatPassStatus(pass.status);
   const typeLabel = PASS_LABELS[pass.passType] ?? pass.passType;
   const qrValue = pass.qrPayload || pass.reference || pass.publicToken;
@@ -77,15 +80,20 @@ export function DigitalPassCard({ pass, variant = 'full', showQr = true }: Props
     );
   }
 
+  const cardGradient = styleKit
+    ? [styleKit.palette.primary, `${styleKit.palette.primary}DD`, '#09090b']
+    : ['#1c1c1e', '#111114', '#09090b'];
+
   return (
     <View style={styles.fullWrap}>
-      <LinearGradient colors={['#1c1c1e', '#111114', '#09090b']} style={styles.fullCard}>
+      <LinearGradient colors={cardGradient as [string, string, ...string[]]} style={styles.fullCard}>
         {pass.event.coverUrl ? (
           <Image source={{ uri: pass.event.coverUrl }} style={styles.cover} resizeMode="cover" />
         ) : (
           <View style={styles.coverPlaceholder} />
         )}
         <View style={styles.fullOverlay}>
+          {styleKit ? <StyleKitOrnamentLayer kit={styleKit} width={360} height={640} /> : null}
           <View style={styles.fullHeader}>
             <Text style={styles.brand}>INVORA PASS</Text>
             <View style={[styles.badge, { borderColor: accent }]}>

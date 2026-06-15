@@ -1,4 +1,13 @@
-import { GUEST_ACCESS_TYPES, PARTICIPANT_ROLES } from '@/lib/access-types';
+import {
+  GUEST_ACCESS_TYPES,
+  INVITER_GUEST_TYPE_CODES,
+  PARTICIPANT_ROLES,
+  cloneParticipantRoles,
+  inviterGuestRoleTemplates,
+  loadParticipantRolesFromEvent,
+  patchAccessRole,
+} from '@/lib/access-types';
+import { guestStatusLabel } from '@/lib/inviter-access-visuals';
 import {
   buildGuestQrPayload,
   generateGuestToken,
@@ -11,6 +20,7 @@ import {
 import { randomUUID } from '@/lib/random-id';
 import { supabase } from '@/lib/supabase';
 import { fetchHubParticipants } from '@/services/hub-operations.service';
+import { saveEventAccessGroupConfig } from '@/services/experience.service';
 
 export type GuestAccessTypeOption = {
   code: string;
@@ -19,6 +29,76 @@ export type GuestAccessTypeOption = {
   issued: number;
   remaining: number;
 };
+
+export type EventGuestListItem = {
+  id: string;
+  guestName: string;
+  phone: string;
+  email: string | null;
+  accessTypeCode: string;
+  accessLabel: string;
+  status: string;
+  statusLabel: string;
+};
+
+export async function listEventGuests(eventId: string): Promise<EventGuestListItem[]> {
+  const { data, error } = await supabase
+    .from('invitations')
+    .select(
+      'id, guest_name, guest_first_name, guest_last_name, guest_phone, guest_email, access_type_code, status, distributed_at',
+    )
+    .eq('event_id', eventId)
+    .order('created_at', { ascending: false });
+
+  if (error) throw error;
+
+  return (data ?? []).map((row) => {
+    const raw = row as Record<string, unknown>;
+    const name =
+      String(raw.guest_name ?? '').trim() ||
+      `${String(raw.guest_first_name ?? '')} ${String(raw.guest_last_name ?? '')}`.trim() ||
+      'Invité';
+    const code = String(raw.access_type_code ?? 'standard');
+    const statusRaw = String(raw.status ?? 'created');
+    const distributedAt = raw.distributed_at != null ? String(raw.distributed_at) : null;
+    const status =
+      statusRaw === 'scanned'
+        ? 'scanned'
+        : statusRaw === 'claimed'
+          ? 'claimed'
+          : statusRaw === 'opened'
+            ? 'opened'
+            : statusRaw === 'distributed' || distributedAt
+              ? 'sent'
+              : statusRaw;
+
+    return {
+      id: String(raw.id),
+      guestName: name,
+      phone: String(raw.guest_phone ?? ''),
+      email: raw.guest_email != null ? String(raw.guest_email) : null,
+      accessTypeCode: code,
+      accessLabel: PARTICIPANT_ROLES.find((r) => r.code === code)?.label ?? code,
+      status,
+      statusLabel: guestStatusLabel(status),
+    };
+  });
+}
+
+export async function createStarterAccessPack(eventId: string): Promise<void> {
+  const serverRoles = await loadParticipantRolesFromEvent(eventId);
+  let roles = serverRoles.length > 0 ? serverRoles : cloneParticipantRoles();
+
+  for (const code of INVITER_GUEST_TYPE_CODES) {
+    const template = inviterGuestRoleTemplates().find((r) => r.code === code);
+    if (!template) continue;
+    const existing = roles.find((r) => r.code === code);
+    if (existing && existing.quantity > 0) continue;
+    roles = patchAccessRole(roles, code, { quantity: template.defaultQty });
+  }
+
+  await saveEventAccessGroupConfig(eventId, 'guest', roles);
+}
 
 export async function listGuestAccessTypes(eventId: string): Promise<GuestAccessTypeOption[]> {
   const participants = await fetchHubParticipants(eventId);

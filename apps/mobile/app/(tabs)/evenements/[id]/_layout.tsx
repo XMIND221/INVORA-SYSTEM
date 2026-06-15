@@ -11,6 +11,7 @@ export default function EventIdLayout() {
     >
       <Stack.Screen name="index" />
       <Stack.Screen name="invitations" />
+      <Stack.Screen name="invites" />
       <Stack.Screen name="billets" />
       <Stack.Screen name="participants" />
       <Stack.Screen name="badges" />

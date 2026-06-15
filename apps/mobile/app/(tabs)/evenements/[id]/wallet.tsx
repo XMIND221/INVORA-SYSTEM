@@ -18,7 +18,7 @@ export default function ExperienceWalletScreen() {
   const eventId = String(id ?? '');
 
   if (event?.universe === 'inviter') {
-    return <Redirect href={`/(tabs)/evenements/${eventId}/participants` as never} />;
+    return <Redirect href={`/(tabs)/evenements/${eventId}/invites` as never} />;
   }
 
   return (

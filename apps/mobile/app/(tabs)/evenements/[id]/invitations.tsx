@@ -59,7 +59,6 @@ export default function ExperienceInvitationsScreen() {
 
   const eventTitle = event?.title ?? settings?.title ?? '…';
   const coverUrl = event?.coverUrl ?? settings?.coverUrl;
-  const slug = event?.slug ?? eventId;
   const data = dataQuery.data;
   const participants = participantsQuery.data;
   const guestCodes = new Set(GUEST_ACCESS_TYPES.map((r) => r.code));
@@ -77,7 +76,7 @@ export default function ExperienceInvitationsScreen() {
       activeId="invitations"
       universe="inviter"
       title="Invitations"
-      subtitle="Distribuer des accès"
+      subtitle="Types & accès"
       eventTitle={eventTitle}
       coverUrl={coverUrl}
       isLoading={!eventId}
@@ -86,8 +85,6 @@ export default function ExperienceInvitationsScreen() {
     >
       <InviterSmartHub
         eventId={eventId}
-        eventTitle={eventTitle}
-        slug={slug}
         data={data}
         guestsAdded={guestsAdded}
         onRefresh={refresh}

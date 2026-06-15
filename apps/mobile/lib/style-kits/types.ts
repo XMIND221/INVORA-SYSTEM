@@ -1,6 +1,7 @@
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import type { GraphicSystemId } from '@/lib/design-graphic-systems';
 import type { PhotoTreatmentSpec } from '@/lib/design-graphic-systems';
+import type { SupportKind } from '@/lib/support-formats';
 
 export type StyleMood = 'elegant' | 'festive' | 'cultural' | 'modern' | 'intimate';
 
@@ -96,6 +97,11 @@ export type StyleKit = {
   differentiationTags: string[];
   signatureMasterId?: string;
   signatureLineId?: import('@/lib/signature-studio/lines').CreativeLineId;
+  /** Kit INVORA — identité design + format natif */
+  invoraKitId?: string;
+  primarySupportKind?: SupportKind;
+  /** Canvas signature INVORA — template artistique dédié */
+  signatureTemplateId?: import('@/lib/signature-canvas/types').SignatureTemplateId;
 };
 
 /** Input partiel pour construire un StyleKit */

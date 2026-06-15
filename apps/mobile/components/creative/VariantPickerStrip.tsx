@@ -1,8 +1,11 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
+import { StyleKitRenderer } from '@/components/creative/StyleKitRenderer';
 import { variantPresetFromCreative } from '@/lib/creative-asset-map';
-import { variantDna } from '@/lib/variant-dna';
+import type { CreativeCategorySlug } from '@/lib/creative-categories';
+import { STYLE_KIT_COUNT, styleKitsForCategory } from '@/lib/style-kits';
+import type { StyleKit } from '@/lib/style-kits/types';
 import type { CreativeVariant } from '@/types/creative';
 import { hapticLight } from '@/lib/haptics';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
@@ -12,6 +15,8 @@ const PALETTE_FALLBACK = ['#0C0A09', '#1E3A5F', '#14532D', '#4C1D95', '#7F1D1D']
 type Props = {
   variants: CreativeVariant[];
   selectedId: string | null;
+  categorySlug?: CreativeCategorySlug;
+  previewTitle?: string;
   loading?: boolean;
   onSelect: (variantId: string) => void;
 };
@@ -26,9 +31,7 @@ function swatchColors(variant: CreativeVariant, index: number): [string, string,
 
 function SwatchPreview({ variant, index }: { variant: CreativeVariant; index: number }) {
   const [primary, accent, text] = swatchColors(variant, index);
-  const preset = variantPresetFromCreative(variant);
-  const dna = variantDna(preset);
-  const tag = dna.mood.split(' ')[0]?.slice(0, 4).toUpperCase() ?? 'DNA';
+  const tag = variant.label.slice(0, 4).toUpperCase();
 
   switch (index % 5) {
     case 0:
@@ -72,19 +75,113 @@ function SwatchPreview({ variant, index }: { variant: CreativeVariant; index: nu
   }
 }
 
-export function VariantPickerStrip({ variants, selectedId, loading, onSelect }: Props) {
-  const activeId = selectedId ?? variants.find((v) => v.isSelected)?.id ?? variants[0]?.id;
+function KitTile({
+  kit,
+  dbVariant,
+  selected,
+  loading,
+  previewTitle,
+  onSelect,
+}: {
+  kit: StyleKit;
+  dbVariant?: CreativeVariant;
+  selected: boolean;
+  loading?: boolean;
+  previewTitle: string;
+  onSelect: (variantId: string) => void;
+}) {
+  const preset = dbVariant ? variantPresetFromCreative(dbVariant) : null;
+  const pending = !dbVariant;
 
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      contentContainerStyle={styles.row}
+    <PressableClean
+      style={[
+        styles.tile,
+        selected && styles.tileSelected,
+        (loading || pending) && styles.tileBusy,
+        pending && styles.tilePending,
+      ]}
+      onPress={() => {
+        if (!dbVariant) return;
+        hapticLight();
+        onSelect(dbVariant.id);
+      }}
+      disabled={loading || pending}
+      pressedOpacity={0.92}
     >
+      <View style={styles.miniRender}>
+        <StyleKitRenderer kind="affiche" styleKit={kit} compact title={previewTitle} />
+      </View>
+      <View style={styles.tileBody}>
+        <Text style={styles.tileIndex}>S{kit.index}</Text>
+        <Text style={styles.tileLabel} numberOfLines={1}>
+          {kit.label}
+        </Text>
+        <Text style={styles.tileMeta} numberOfLines={1}>
+          {kit.brief}
+        </Text>
+        {pending ? <Text style={styles.pendingTxt}>Synchronisation…</Text> : null}
+      </View>
+      {selected ? (
+        <View style={styles.check}>
+          <Text style={styles.checkTxt}>✓</Text>
+        </View>
+      ) : null}
+      {!selected && preset ? (
+        <View style={styles.swatchDot}>
+          <View style={[styles.dotPrimary, { backgroundColor: preset.palette.primary }]} />
+          <View style={[styles.dotAccent, { backgroundColor: preset.palette.accent }]} />
+        </View>
+      ) : null}
+    </PressableClean>
+  );
+}
+
+export function VariantPickerStrip({
+  variants,
+  selectedId,
+  categorySlug,
+  previewTitle = 'INVORA',
+  loading,
+  onSelect,
+}: Props) {
+  const kits = categorySlug ? styleKitsForCategory(categorySlug) : [];
+  const showAllKits = kits.length >= STYLE_KIT_COUNT;
+
+  const activeId = selectedId ?? variants.find((v) => v.isSelected)?.id ?? variants[0]?.id;
+  const activeIndex =
+    variants.find((v) => v.id === activeId)?.index ??
+    variants.find((v) => v.isSelected)?.index ??
+    kits[0]?.index ??
+    1;
+
+  if (showAllKits) {
+    return (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        {kits.map((kit) => {
+          const dbVariant = variants.find((v) => v.index === kit.index);
+          const selected = dbVariant ? dbVariant.id === activeId : kit.index === activeIndex;
+          return (
+            <KitTile
+              key={kit.index}
+              kit={kit}
+              dbVariant={dbVariant}
+              selected={selected}
+              loading={loading}
+              previewTitle={previewTitle}
+              onSelect={onSelect}
+            />
+          );
+        })}
+      </ScrollView>
+    );
+  }
+
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
       {variants.map((variant, index) => {
         const selected = variant.id === activeId;
         const preset = variantPresetFromCreative(variant);
-        const dna = variantDna(preset);
 
         return (
           <PressableClean
@@ -104,10 +201,14 @@ export function VariantPickerStrip({ variants, selectedId, loading, onSelect }: 
                 {variant.label}
               </Text>
               <Text style={styles.tileMeta} numberOfLines={1}>
-                {dna.typography.split('·')[0]?.trim() ?? dna.mood}
+                {preset.label}
               </Text>
             </View>
-            {selected ? <View style={styles.check}><Text style={styles.checkTxt}>✓</Text></View> : null}
+            {selected ? (
+              <View style={styles.check}>
+                <Text style={styles.checkTxt}>✓</Text>
+              </View>
+            ) : null}
           </PressableClean>
         );
       })}
@@ -135,6 +236,8 @@ const styles = StyleSheet.create({
     borderWidth: 2,
   },
   tileBusy: { opacity: 0.65 },
+  tilePending: { opacity: 0.5 },
+  miniRender: { height: 72, overflow: 'hidden' },
   swatch: {
     height: 44,
     flexDirection: 'row',
@@ -187,6 +290,12 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     marginTop: 2,
   },
+  pendingTxt: {
+    marginTop: 4,
+    fontFamily: fonts.sans,
+    fontSize: 9,
+    color: colors.mutedForeground,
+  },
   check: {
     position: 'absolute',
     top: 6,
@@ -203,4 +312,13 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontFamily: fonts.sansSemiBold,
   },
+  swatchDot: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    flexDirection: 'row',
+    gap: 2,
+  },
+  dotPrimary: { width: 8, height: 8, borderRadius: 4 },
+  dotAccent: { width: 8, height: 8, borderRadius: 4 },
 });

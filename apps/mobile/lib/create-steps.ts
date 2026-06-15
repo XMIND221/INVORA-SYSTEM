@@ -26,13 +26,14 @@ export const CREATE_STEPS = [
   { step: 9, key: 'publish' as const, label: 'Mother Card' },
 ] as const;
 
-/** Mode Express — 5 étapes · cible < 3 min */
+/** Mode Express — 6 étapes · cible < 3 min (inclut choix du style) */
 export const EXPRESS_CREATE_STEPS = [
   { step: 1, key: 'universe' as const, label: 'Modèle' },
   { step: 2, key: 'category' as const, label: 'Catégorie' },
   { step: 3, key: 'photo' as const, label: 'Photo' },
   { step: 4, key: 'info' as const, label: 'Infos' },
-  { step: 5, key: 'publish' as const, label: 'Mother Card' },
+  { step: 5, key: 'variant' as const, label: 'Style' },
+  { step: 6, key: 'publish' as const, label: 'Mother Card' },
 ] as const;
 
 export function activeCreateSteps(express: boolean) {

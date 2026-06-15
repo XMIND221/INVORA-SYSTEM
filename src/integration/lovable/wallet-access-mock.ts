@@ -1,6 +1,7 @@
 /** @deprecated Production : notification.service + get_notification_preferences. Tests uniquement. */
 import type { WalletNotificationPrep } from '@/types/access';
 
+/** @deprecated Phase 12C — wallet reads Supabase RPC only. */
 export const MOCK_WALLET_USER_ID = 'demo-user';
 
 export const WALLET_RECONCILE_DEMO = {

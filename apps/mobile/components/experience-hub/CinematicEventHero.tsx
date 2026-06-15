@@ -3,8 +3,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { FadeInView } from '@/components/public/landing/FadeInView';
 import { PressableClean } from '@/components/PressableClean';
+import type { CreativeCategorySlug } from '@/lib/creative-categories';
+import { categorySlugFromLabel } from '@/lib/creative-categories';
 import { parseEventCountdown } from '@/lib/event-countdown';
 import { formatEventStatus, formatUniverseModeLabel, formatUniversePrinciple } from '@/lib/format-event-status';
+import { styleKitForCategory } from '@/lib/style-kits';
+import type { StyleKit } from '@/lib/style-kits/types';
 import type { OrganizerEventListItem } from '@/services/events.service';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 
@@ -12,11 +16,20 @@ type Props = {
   event: OrganizerEventListItem;
   startsAt?: string | null;
   onSettings?: () => void;
+  categorySlug?: CreativeCategorySlug;
+  variantIndex?: number;
 };
 
-export function CinematicEventHero({ event, startsAt, onSettings }: Props) {
+export function CinematicEventHero({ event, startsAt, onSettings, categorySlug, variantIndex = 1 }: Props) {
   const isInviter = event.universe === 'inviter';
-  const accent = isInviter ? '#D4AF37' : '#3B82F6';
+  const slug =
+    categorySlug ??
+    categorySlugFromLabel(String((event as { creativeCategory?: string }).creativeCategory ?? 'entreprise'));
+  const styleKit: StyleKit | undefined = styleKitForCategory(slug, variantIndex);
+  const accent = styleKit?.palette.accent ?? (isInviter ? '#D4AF37' : '#3B82F6');
+  const heroGradient = styleKit
+    ? [styleKit.palette.primary, `${styleKit.palette.primary}CC`, '#0C0A09']
+    : ['#1A1028', '#0C0A09'];
   const countdown = parseEventCountdown(startsAt);
   const city = event.location?.split(',')[0]?.trim() || event.location || '—';
 
@@ -26,7 +39,7 @@ export function CinematicEventHero({ event, startsAt, onSettings }: Props) {
         {event.coverUrl ? (
           <Image source={{ uri: event.coverUrl }} style={styles.cover} resizeMode="cover" />
         ) : (
-          <LinearGradient colors={['#1A1028', '#0C0A09']} style={styles.cover} />
+          <LinearGradient colors={heroGradient as [string, string, ...string[]]} style={styles.cover} />
         )}
         <LinearGradient
           colors={['rgba(0,0,0,0.15)', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.95)']}

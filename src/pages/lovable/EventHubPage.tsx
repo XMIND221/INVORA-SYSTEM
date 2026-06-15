@@ -1,17 +1,12 @@
 import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
-import {
-  lovableEventAnalytics,
-  LOVABLE_ROUTES,
-} from '@/lib/constants';
+import { ArrowLeft } from 'lucide-react';
+import { LOVABLE_ROUTES } from '@/lib/constants';
+import { fetchTimeoutMessage } from '@/lib/fetch-timeout';
 import { PageHeader } from '@/components/lovable/PageHeader';
 import { RoleContextBar } from '@/components/lovable/RoleContextBar';
-import { Stat } from '@/components/lovable/Stat';
 import { EventStatusBadge } from '@/components/lovable/EventStatusBadge';
-import { OrganizerJourneyStrip } from '@/components/lovable/OrganizerJourneyStrip';
-import { EventHubQuickActions } from '@/components/lovable/EventHubQuickActions';
-import { FlowStrip } from '@/components/lovable/FlowStrip';
-import { UNIVERSE_COPY } from '@/integration/lovable/product-copy';
+import { EventHubSpaces } from '@/components/lovable/EventHubSpaces';
+import { VOCAB } from '@/integration/lovable/product-vocabulary';
 import { useOrganizerEventParam } from '@/hooks/useOrganizerEvent';
 import { archiveExperience, reactivateExperience } from '@/services/events.service';
 import { useQueryClient } from '@tanstack/react-query';
@@ -29,32 +24,32 @@ export default function EventHubPage() {
   const [actionBusy, setActionBusy] = useState(false);
 
   if (!eventId) {
-    return <NotFoundState description="Identifiant d’événement manquant." />;
+    return <NotFoundState description="Identifiant d’expérience manquant." />;
   }
 
-  if (isLoading) {
+  if (isLoading && !event) {
     return (
       <div className="pb-4">
-        <RoleContextBar location="Centre de contrôle" />
-        <LoadingPage />
+        <RoleContextBar location={VOCAB.experience} />
+        <div className="px-6">
+          <LoadingPage label="Chargement de l’expérience…" />
+        </div>
       </div>
     );
   }
 
-  if (isError) {
+  if (isError && !event) {
     const msg = error?.message ?? 'Erreur réseau';
     if (msg === 'forbidden') {
       return (
         <div className="pb-4">
-          <RoleContextBar location="Centre de contrôle" />
-          <PermissionDeniedState description="Vous n’avez pas accès à cet événement." />
+          <PermissionDeniedState description="Vous n’avez pas accès à cette expérience." />
         </div>
       );
     }
     return (
       <div className="pb-4">
-        <RoleContextBar location="Centre de contrôle" />
-        <NetworkErrorState message={msg} onRetry={() => void refetch()} />
+        <NetworkErrorState message={fetchTimeoutMessage(error) || msg} onRetry={() => void refetch()} />
       </div>
     );
   }
@@ -62,22 +57,10 @@ export default function EventHubPage() {
   if (!event) {
     return (
       <div className="pb-4">
-        <RoleContextBar location="Centre de contrôle" />
-        <NotFoundState
-          title="Événement introuvable"
-          description="Cet événement n’existe pas ou n’est plus accessible."
-        />
+        <NotFoundState title="Expérience introuvable" backTo={LOVABLE_ROUTES.evenements} />
       </div>
     );
   }
-
-  const copy = UNIVERSE_COPY[event.universe];
-  const m = event.metrics;
-  const accessLabel = event.universe === 'inviter' ? 'Accès' : 'Billets';
-  const accessValue =
-    event.universe === 'inviter'
-      ? `${m.accesses}/${m.accessesMax}`
-      : `${m.tickets}/${m.ticketsMax}`;
 
   const runArchive = async () => {
     setActionBusy(true);
@@ -102,55 +85,34 @@ export default function EventHubPage() {
   };
 
   return (
-    <div className="pb-4">
-      <RoleContextBar location="Centre de contrôle" />
-      <div className="px-6">
+    <div className="pb-8">
+      <RoleContextBar location={VOCAB.experience} />
+      <div className="px-6 max-w-lg mx-auto">
         <Link
           to={LOVABLE_ROUTES.evenements}
           className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-4"
         >
           <ArrowLeft className="size-3" />
-          Mes expériences
+          {VOCAB.experiences}
         </Link>
 
-        <div className="flex items-start justify-between gap-3 mb-2">
+        <p className="eyebrow mb-1">Expérience</p>
+        <div className="flex items-start justify-between gap-3 mb-1">
           <PageHeader
-            eyebrow={`${copy.title} · ${copy.badge}`}
-            title={
-              <>
-                {event.title.split(' ')[0]}
-                <br />
-                <span className="font-serif italic">
-                  {event.title.split(' ').slice(1).join(' ') || event.title}
-                </span>
-              </>
-            }
-            description={`${event.dateLabel} · ${event.location}`}
+            eyebrow={event.universe === 'inviter' ? 'INVITER' : 'VENDRE'}
+            title={<span className="text-2xl font-medium leading-tight">{event.title}</span>}
+            description=""
           />
           <EventStatusBadge status={event.status} size="md" />
         </div>
-
-        <OrganizerJourneyStrip currentStep={event.journeyStep} />
-
-        <div className="grid grid-cols-2 gap-2 mb-3">
-          <Stat label="Accès / Billets" value={accessValue} />
-          <Stat label="Scans" value={String(m.scans)} />
-          <Stat label="Conversions" value={`${m.conversions}%`} />
-          <Stat
-            label="Revenus"
-            value={m.revenueEur > 0 ? `${(m.revenueEur / 1000).toFixed(1)}k€` : '—'}
-          />
-        </div>
-        <p className="text-[10px] text-muted-foreground mb-6">
-          {accessLabel} · {m.partners} partenaires actifs
+        <p className="text-sm text-muted-foreground mb-1">
+          {event.dateLabel || 'Date à définir'}
+          {event.location ? ` · ${event.location}` : ''}
         </p>
 
-        <FlowStrip universe={event.universe} currentStep={event.universeFlowStep} compact />
+        <EventHubSpaces event={event} />
 
-        <p className="eyebrow mt-6 mb-3">Actions rapides</p>
-        <EventHubQuickActions eventId={event.id} universe={event.universe} />
-
-        <div className="flex gap-2 mt-4">
+        <div className="flex gap-2 mt-8">
           {event.status !== 'archived' ? (
             <button
               type="button"
@@ -171,17 +133,6 @@ export default function EventHubPage() {
             </button>
           )}
         </div>
-
-        <Link
-          to={lovableEventAnalytics(event.id)}
-          className="mt-6 flex items-center justify-between p-4 rounded-xl bg-primary text-primary-foreground"
-        >
-          <div>
-            <p className="text-[10px] uppercase tracking-[0.25em] opacity-70">Pilotage</p>
-            <p className="font-serif italic text-lg">Analyser l’expérience</p>
-          </div>
-          <ArrowUpRight className="size-5 shrink-0" />
-        </Link>
       </div>
     </div>
   );

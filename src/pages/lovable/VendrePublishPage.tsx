@@ -1,25 +1,39 @@
 import { Link, Navigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import {
-  lovableEventVendre,
+  lovableEventHub,
   lovablePublicTicketing,
-  LOVABLE_ROUTES,
 } from '@/lib/constants';
 import { PageHeader } from '@/components/lovable/PageHeader';
-import { RoleContextBar } from '@/components/lovable/RoleContextBar';
 import { TicketingStatusBadge } from '@/components/lovable/TicketingStatusBadge';
-import { useOrganizerEventParam } from '@/hooks/useOrganizerEvent';
 import { useEventTicketTypes } from '@/hooks/useEventTicketTypes';
 import { vendreService } from '@/services/vendre.service';
 import { useQueryClient } from '@tanstack/react-query';
+import { OrganizerEventShell } from '@/components/lovable/OrganizerEventShell';
+import type { OrganizerEventRecord } from '@/hooks/useOrganizerEvent';
 
 export default function VendrePublishPage() {
-  const { eventId, event } = useOrganizerEventParam();
+  return (
+    <OrganizerEventShell location="Publication">
+      {({ eventId, event }) => {
+        if (event.universe !== 'vendre') {
+          return <Navigate to={lovableEventHub(eventId)} replace />;
+        }
+        return <VendrePublishContent eventId={eventId} event={event} />;
+      }}
+    </OrganizerEventShell>
+  );
+}
+
+function VendrePublishContent({
+  eventId,
+  event,
+}: {
+  eventId: string;
+  event: OrganizerEventRecord;
+}) {
   const { data: catalog } = useEventTicketTypes(eventId);
   const qc = useQueryClient();
-
-  if (!eventId || !event) return <Navigate to={LOVABLE_ROUTES.evenements} replace />;
-  if (event.universe !== 'vendre') return <Navigate to={lovableEventVendre(eventId)} replace />;
 
   const status = catalog?.status ?? 'draft';
   const types = catalog?.types ?? [];
@@ -39,11 +53,11 @@ export default function VendrePublishPage() {
       <RoleContextBar location="Publication" />
       <div className="px-6">
         <Link
-          to={lovableEventVendre(eventId)}
+          to={lovableEventHub(eventId)}
           className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-4"
         >
           <ArrowLeft className="size-3" />
-          VENDRE
+          Expérience
         </Link>
 
         <PageHeader

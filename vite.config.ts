@@ -6,16 +6,19 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    port: 8080,
+    port: Number(process.env.VITE_DEV_PORT) || 8080,
     strictPort: false,
-    open: true,
+    open: process.env.VITE_NO_OPEN !== '1',
     host: true,
+    // Requis pour ngrok : en-tête Host du tunnel accepté par Vite
     allowedHosts: [
       'localhost',
       '127.0.0.1',
       'retention-imprudent-whisking.ngrok-free.dev',
+      '.ngrok-free.app',
       '.ngrok-free.dev',
       '.ngrok.io',
+      '.ngrok.app',
     ],
   },
   preview: {

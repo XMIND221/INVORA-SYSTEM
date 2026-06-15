@@ -4,8 +4,8 @@ import { defaultBusinessUniverse } from '@/lib/business-universe';
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import { universeForCategory } from '@/lib/category-universe';
 import { variantsForCategory } from '@/lib/creative-variants';
-import { defaultSubStyleForVariant, graphicSystemIdForVariant } from '@/lib/design-identity-engine';
-import { subStylesForSystem } from '@/lib/design-substyles';
+import { draftFieldsFromStyleKit } from '@/lib/signature-selection';
+import { styleKitsForCategory } from '@/lib/style-kits';
 import type { EventBlueprint } from '@/types/event-os';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
 
@@ -33,8 +33,16 @@ const CATEGORY_DEFAULTS: Partial<
   formation: { capacity: 40, accessCount: '40', variantIndex: 3, roleCodes: ['standard', 'staff', 'scanner'], roleQty: { standard: 35, staff: 4, scanner: 1 } },
   entreprise: { capacity: 120, accessCount: '120', variantIndex: 2, roleCodes: ['standard', 'vip', 'partner', 'press', 'staff', 'scanner'], roleQty: { standard: 70, vip: 25, partner: 15, press: 8, staff: 6, scanner: 2 } },
   exposition: { capacity: 300, accessCount: '300', variantIndex: 2, roleCodes: ['standard', 'vip', 'press', 'staff', 'scanner'], roleQty: { standard: 220, vip: 40, press: 20, staff: 10, scanner: 3 } },
-  experience_vip: { capacity: 50, accessCount: '50', variantIndex: 1, roleCodes: ['standard', 'vip', 'vvip', 'staff'], roleQty: { standard: 20, vip: 20, vvip: 10, staff: 5 } },
+  seminaire: { capacity: 40, accessCount: '40', variantIndex: 1, roleCodes: ['standard', 'staff', 'scanner'], roleQty: { standard: 35, staff: 4, scanner: 1 } },
+  spectacle: { capacity: 400, accessCount: '400', variantIndex: 1, roleCodes: ['standard', 'vip', 'staff', 'scanner'], roleQty: { standard: 320, vip: 60, staff: 10, scanner: 3 } },
+  soiree_payante: { capacity: 200, accessCount: '200', variantIndex: 1, roleCodes: ['standard', 'vip', 'staff', 'scanner', 'security'], roleQty: { standard: 150, vip: 30, staff: 10, scanner: 3, security: 4 } },
+  evenement_culturel: { capacity: 500, accessCount: '500', variantIndex: 2, roleCodes: ['standard', 'vip', 'press', 'staff', 'scanner'], roleQty: { standard: 400, vip: 60, press: 20, staff: 10, scanner: 3 } },
+  foire: { capacity: 300, accessCount: '300', variantIndex: 1, roleCodes: ['standard', 'staff', 'scanner'], roleQty: { standard: 280, staff: 12, scanner: 3 } },
+  gala_prive: { capacity: 80, accessCount: '80', variantIndex: 1, roleCodes: ['standard', 'vip', 'vvip', 'staff'], roleQty: { standard: 40, vip: 25, vvip: 10, staff: 5 } },
+  ceremonie_religieuse: { capacity: 120, accessCount: '120', variantIndex: 1, roleCodes: ['standard', 'vip', 'staff'], roleQty: { standard: 90, vip: 20, staff: 5 } },
 };
+
+const DEFAULT_CATEGORY_FALLBACK = CATEGORY_DEFAULTS.entreprise!;
 
 function applyRoles(
   roles: ReturnType<typeof cloneParticipantRoles>,
@@ -57,7 +65,7 @@ export function applyCategorySmartDefaults(
   categoryLabel: string,
   options?: { universe?: ExperienceCreateDraft['universe'] },
 ): Partial<ExperienceCreateDraft> {
-  const defaults = CATEGORY_DEFAULTS[categorySlug] ?? CATEGORY_DEFAULTS.experience_vip!;
+  const defaults = CATEGORY_DEFAULTS[categorySlug] ?? DEFAULT_CATEGORY_FALLBACK;
   const visual = universeForCategory(categorySlug);
   const universe = options?.universe ?? defaultBusinessUniverse(categorySlug);
 
@@ -71,8 +79,15 @@ export function applyCategorySmartDefaults(
     universe,
   });
   const variants = variantsForCategory(categorySlug, universe);
-  const variant = branding?.recommendedVariant ?? variants[0]!;
-  const subStyle = defaultSubStyleForVariant(variant);
+  const kit = branding?.recommendedKit;
+  const identity = kit
+    ? draftFieldsFromStyleKit(kit)
+    : {
+        selectedVariant: variants[0]!,
+        selectedSubStyleId: '',
+        signatureMasterId: null,
+        signatureLineId: null,
+      };
 
   return {
     categorySlug,
@@ -80,8 +95,7 @@ export function applyCategorySmartDefaults(
     universe,
     capacity: String(defaults.capacity),
     accessCount: defaults.accessCount,
-    selectedVariant: variant,
-    selectedSubStyleId: subStyle.id,
+    ...identity,
     participantRoles: applyRoles(cloneParticipantRoles(), defaults.roleCodes, defaults.roleQty),
     subtitle: visual.tagline,
     previewRoleCode: 'standard',
@@ -131,19 +145,17 @@ export function applyExpressFinalizeDefaults(
 
 /** Applique un blueprint complet en un clic */
 export function applyBlueprintToDraft(blueprint: EventBlueprint): Partial<ExperienceCreateDraft> {
-  const variants = variantsForCategory(blueprint.categorySlug, blueprint.universe);
-  const variant = variants[(blueprint.variantIndex - 1) % variants.length] ?? variants[0]!;
-  const systemId = graphicSystemIdForVariant(variant);
-  const subStyles = subStylesForSystem(systemId);
-  const subStyle = subStyles[(blueprint.subStyleIndex - 1) % subStyles.length] ?? defaultSubStyleForVariant(variant);
+  const kits = styleKitsForCategory(blueprint.categorySlug, blueprint.universe);
+  const kit = kits[(blueprint.variantIndex - 1) % kits.length] ?? kits[0]!;
 
   return {
-    ...applyCategorySmartDefaults(blueprint.categorySlug, blueprint.label.split(' ')[0] ?? blueprint.label),
+    ...applyCategorySmartDefaults(blueprint.categorySlug, blueprint.label.split(' ')[0] ?? blueprint.label, {
+      universe: blueprint.universe,
+    }),
+    ...draftFieldsFromStyleKit(kit),
     universe: blueprint.universe,
     capacity: String(blueprint.capacity),
     accessCount: blueprint.accessCount,
-    selectedVariant: variant,
-    selectedSubStyleId: subStyle.id,
     participantRoles: applyRoles(
       cloneParticipantRoles(),
       blueprint.enabledRoleCodes,

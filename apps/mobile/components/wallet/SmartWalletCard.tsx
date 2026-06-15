@@ -11,6 +11,8 @@ import {
   getSmartWalletStatus,
   inferPassVisualType,
 } from '@/lib/wallet-premium';
+import type { StyleKit } from '@/lib/style-kits/types';
+import { StyleKitOrnamentLayer } from '@/components/creative/ornaments/StyleKitOrnaments';
 import type { WalletAccess } from '@/types/wallet';
 import { fonts, radius, shadows, spacing } from '@/constants/theme';
 
@@ -30,14 +32,23 @@ export const SmartWalletCard = memo(function SmartWalletCard({
   onPress,
   variant = 'compact',
   featured = false,
+  styleKit,
 }: {
   access: WalletAccess;
   onPress?: () => void;
   variant?: 'compact' | 'full' | 'hero';
   featured?: boolean;
+  styleKit?: StyleKit;
 }) {
   const passType = inferPassVisualType(access);
-  const theme = PASS_THEMES[passType];
+  const baseTheme = PASS_THEMES[passType];
+  const theme = styleKit
+    ? {
+        ...baseTheme,
+        gradient: [styleKit.palette.primary, `${styleKit.palette.primary}CC`, '#0A0A0A'] as [string, string, string],
+        accent: styleKit.palette.accent,
+      }
+    : baseTheme;
   const smartStatus = getSmartWalletStatus(access);
   const qrValue = access.qrCode || access.accessCode || access.accessId;
 
@@ -45,6 +56,7 @@ export const SmartWalletCard = memo(function SmartWalletCard({
     const card = (
       <View style={[styles.fullWrap, featured && styles.heroWrap]}>
         <LinearGradient colors={theme.gradient} style={styles.fullCard}>
+          {styleKit ? <StyleKitOrnamentLayer kit={styleKit} width={360} height={520} /> : null}
           {access.eventCoverUrl ? (
             <Image source={{ uri: access.eventCoverUrl }} style={styles.cover} resizeMode="cover" />
           ) : null}
@@ -66,11 +78,9 @@ export const SmartWalletCard = memo(function SmartWalletCard({
             <Text style={styles.meta}>{formatDate(access.eventDate)}</Text>
             {access.eventLocation ? <Text style={styles.meta}>{access.eventLocation}</Text> : null}
             <EventCountdown eventDate={access.eventDate} />
-            {variant !== 'compact' ? (
-              <View style={styles.qrWrap}>
-                <QRCode value={qrValue} size={variant === 'hero' ? 180 : 210} backgroundColor="#fff" color="#080808" />
-              </View>
-            ) : null}
+            <View style={styles.qrWrap}>
+              <QRCode value={qrValue} size={variant === 'hero' ? 180 : 210} backgroundColor="#fff" color="#080808" />
+            </View>
             <Text style={styles.code}>{access.accessCode}</Text>
             <Text style={styles.holder}>{access.holderName}</Text>
             {access.organizerName ? (

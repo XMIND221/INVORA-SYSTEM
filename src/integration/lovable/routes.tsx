@@ -1,32 +1,41 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import type { RouteObject } from 'react-router-dom';
+import { Navigate, useParams, type RouteObject } from 'react-router-dom';
 import { LovableAppLayout } from '@/layouts/LovableAppLayout';
-import { LOVABLE_ROUTES } from '@/lib/constants';
+import { LOVABLE_ROUTES, ROUTES } from '@/lib/constants';
 import { registerLovableManifest } from './registry';
+import {
+  ExperiencesAliasRedirect,
+  GlobalScannerRedirect,
+  PartenairesRootRedirect,
+  DesignDiversityRedirect,
+  InviterAnalyticsRedirect,
+  InviterHubRedirect,
+  ParcoursRedirect,
+  RayonnerToDiffusionRedirect,
+  ScannerAnalyticsRedirect,
+  UniverseShortcutRedirect,
+  VendreAnalyticsRedirect,
+  VendreHubRedirect,
+  WalletRouteRedirect,
+} from '@/pages/lovable/LegacyRouteRedirects';
 
 const WelcomePage = lazy(() => import('@/pages/lovable/WelcomePage'));
-const AccueilPage = lazy(() => import('@/pages/lovable/AccueilPage'));
+const AccountDashboardPage = lazy(() => import('@/pages/lovable/AccountDashboardPage'));
 const EvenementsPage = lazy(() => import('@/pages/lovable/EvenementsPage'));
 const CreerPage = lazy(() => import('@/pages/lovable/CreerPage'));
 const AccesPage = lazy(() => import('@/pages/lovable/AccesPage'));
-const ScannerPage = lazy(() => import('@/pages/lovable/ScannerPage'));
-const ParcoursPage = lazy(() => import('@/pages/lovable/ParcoursPage'));
-const PartenairesPage = lazy(() => import('@/pages/lovable/PartenairesPage'));
+const CollaborationsPage = lazy(() => import('@/pages/lovable/CollaborationsPage'));
 const ParametresPage = lazy(() => import('@/pages/lovable/ParametresPage'));
 const EventHubPage = lazy(() => import('@/pages/lovable/EventHubPage'));
-const EventAnalyticsPage = lazy(() => import('@/pages/lovable/EventAnalyticsPage'));
-const EventRayonnerPage = lazy(() => import('@/pages/lovable/EventRayonnerPage'));
+const ExperienceAnalyticsPage = lazy(() => import('@/pages/lovable/ExperienceAnalyticsPage'));
+const DiffusionHubPage = lazy(() => import('@/pages/lovable/DiffusionHubPage'));
+const DiffusionPartenairesPage = lazy(() => import('@/pages/lovable/DiffusionPartenairesPage'));
 const EventMediasPage = lazy(() => import('@/pages/lovable/EventMediasPage'));
-const InviterHubPage = lazy(() => import('@/pages/lovable/InviterHubPage'));
 const InviterGuestsPage = lazy(() => import('@/pages/lovable/InviterGuestsPage'));
 const InviterDistributePage = lazy(() => import('@/pages/lovable/InviterDistributePage'));
-const InviterAnalyticsPage = lazy(() => import('@/pages/lovable/InviterAnalyticsPage'));
 const InvitePublicPage = lazy(() => import('@/pages/lovable/InvitePublicPage'));
-const VendreHubPage = lazy(() => import('@/pages/lovable/VendreHubPage'));
 const VendreTicketsPage = lazy(() => import('@/pages/lovable/VendreTicketsPage'));
 const VendrePublishPage = lazy(() => import('@/pages/lovable/VendrePublishPage'));
-const VendreAnalyticsPage = lazy(() => import('@/pages/lovable/VendreAnalyticsPage'));
-const VendreRayonnerPage = lazy(() => import('@/pages/lovable/VendreRayonnerPage'));
 const PublicTicketingPage = lazy(() => import('@/pages/lovable/PublicTicketingPage'));
 const TicketPurchasePage = lazy(() => import('@/pages/lovable/TicketPurchasePage'));
 const TicketPublicPage = lazy(() => import('@/pages/lovable/TicketPublicPage'));
@@ -34,22 +43,24 @@ const PartnerCampaignPage = lazy(() => import('@/pages/lovable/PartnerCampaignPa
 const PartnerWalletPage = lazy(() => import('@/pages/lovable/PartnerWalletPage'));
 const PartnerWithdrawalsPage = lazy(() => import('@/pages/lovable/PartnerWithdrawalsPage'));
 const PartnerAnalyticsPage = lazy(() => import('@/pages/lovable/PartnerAnalyticsPage'));
-const PartnerRayonnerPage = lazy(() => import('@/pages/lovable/PartnerRayonnerPage'));
 const PartnerRedirectPage = lazy(() => import('@/pages/lovable/PartnerRedirectPage'));
+const ScannerPage = lazy(() => import('@/pages/lovable/ScannerPage'));
 const ScannerHistoryPage = lazy(() => import('@/pages/lovable/ScannerHistoryPage'));
-const ScannerAnalyticsPage = lazy(() => import('@/pages/lovable/ScannerAnalyticsPage'));
 const ScannerSearchPage = lazy(() => import('@/pages/lovable/ScannerSearchPage'));
 const AccessDetailPage = lazy(() => import('@/pages/lovable/AccessDetailPage'));
 const WalletHistoryPage = lazy(() => import('@/pages/lovable/WalletHistoryPage'));
 const WalletAnalyticsPage = lazy(() => import('@/pages/lovable/WalletAnalyticsPage'));
 const WalletSearchPage = lazy(() => import('@/pages/lovable/WalletSearchPage'));
 const DesignStudioPage = lazy(() => import('@/pages/lovable/DesignStudioPage'));
-const DesignDiversityPage = lazy(() => import('@/pages/lovable/DesignDiversityPage'));
 const OrganizerFinancePage = lazy(() => import('@/pages/lovable/OrganizerFinancePage'));
 const FinanceReportsPage = lazy(() => import('@/pages/lovable/FinanceReportsPage'));
 const InviterPricingPage = lazy(() => import('@/pages/lovable/InviterPricingPage'));
 const CheckoutPage = lazy(() => import('@/pages/lovable/CheckoutPage'));
 const PaymentStatusPage = lazy(() => import('@/pages/lovable/PaymentStatusPage'));
+const NotFoundPage = lazy(() => import('@/pages/lovable/NotFoundPage'));
+const AuthPage = lazy(() => import('@/pages/lovable/AuthPage'));
+
+const E = LOVABLE_ROUTES.evenements;
 
 function PageFallback() {
   return (
@@ -68,15 +79,17 @@ const wrap = (el: ReactNode) => (
   <Suspense fallback={<PageFallback />}>{el}</Suspense>
 );
 
+function MediasLegacyRedirect() {
+  const { eventId } = useParams<{ eventId: string }>();
+  if (!eventId) return <Navigate to={LOVABLE_ROUTES.evenements} replace />;
+  return <Navigate to={`${E}/${eventId}/diffusion/medias`} replace />;
+}
+
 export const lovableRoutes: RouteObject[] = [
-  {
-    path: LOVABLE_ROUTES.root,
-    element: wrap(<WelcomePage />),
-  },
-  {
-    path: '/invite/:token',
-    element: wrap(<InvitePublicPage />),
-  },
+  { path: LOVABLE_ROUTES.root, element: wrap(<WelcomePage />) },
+  { path: LOVABLE_ROUTES.auth, element: wrap(<AuthPage />) },
+  { path: ROUTES.auth, element: wrap(<AuthPage />) },
+  { path: '/invite/:token', element: wrap(<InvitePublicPage />) },
   { path: '/billetterie/:eventId', element: wrap(<PublicTicketingPage />) },
   { path: '/billetterie/:eventId/acheter', element: wrap(<TicketPurchasePage />) },
   { path: '/checkout/:attemptId', element: wrap(<CheckoutPage />) },
@@ -86,62 +99,62 @@ export const lovableRoutes: RouteObject[] = [
   {
     element: wrap(<LovableAppLayout />),
     children: [
-      { path: LOVABLE_ROUTES.accueil, element: <AccueilPage /> },
-      { path: LOVABLE_ROUTES.evenements, element: <EvenementsPage /> },
-      { path: `${LOVABLE_ROUTES.evenements}/:eventId`, element: <EventHubPage /> },
-      { path: `${LOVABLE_ROUTES.evenements}/:eventId/analytics`, element: <EventAnalyticsPage /> },
-      { path: `${LOVABLE_ROUTES.evenements}/:eventId/rayonner`, element: <EventRayonnerPage /> },
-      { path: `${LOVABLE_ROUTES.evenements}/:eventId/medias`, element: <EventMediasPage /> },
-      { path: `${LOVABLE_ROUTES.evenements}/:eventId/design`, element: <DesignStudioPage /> },
-      { path: '/design/diversity', element: <DesignDiversityPage /> },
-      { path: `${LOVABLE_ROUTES.evenements}/:eventId/inviter`, element: <InviterHubPage /> },
-      { path: `${LOVABLE_ROUTES.evenements}/:eventId/inviter/guests`, element: <InviterGuestsPage /> },
-      {
-        path: `${LOVABLE_ROUTES.evenements}/:eventId/inviter/distribuer`,
-        element: <InviterDistributePage />,
-      },
-      {
-        path: `${LOVABLE_ROUTES.evenements}/:eventId/inviter/analytics`,
-        element: <InviterAnalyticsPage />,
-      },
-      {
-        path: `${LOVABLE_ROUTES.evenements}/:eventId/inviter/tarifs`,
-        element: <InviterPricingPage />,
-      },
-      { path: `${LOVABLE_ROUTES.evenements}/:eventId/vendre`, element: <VendreHubPage /> },
-      { path: `${LOVABLE_ROUTES.evenements}/:eventId/vendre/billets`, element: <VendreTicketsPage /> },
-      { path: `${LOVABLE_ROUTES.evenements}/:eventId/vendre/publier`, element: <VendrePublishPage /> },
-      {
-        path: `${LOVABLE_ROUTES.evenements}/:eventId/vendre/analytics`,
-        element: <VendreAnalyticsPage />,
-      },
-      { path: `${LOVABLE_ROUTES.evenements}/:eventId/vendre/rayonner`, element: <VendreRayonnerPage /> },
-      { path: LOVABLE_ROUTES.creer, element: <CreerPage /> },
+      { path: '/u/:universe', element: <UniverseShortcutRedirect /> },
+      { path: LOVABLE_ROUTES.wallet, element: <WalletRouteRedirect /> },
+      { path: LOVABLE_ROUTES.accueil, element: <AccountDashboardPage /> },
+      { path: E, element: <EvenementsPage /> },
+      { path: `${E}/:eventId`, element: <EventHubPage /> },
+      { path: `${E}/:eventId/analytics`, element: <ExperienceAnalyticsPage /> },
+      { path: `${E}/:eventId/diffusion`, element: <DiffusionHubPage /> },
+      { path: `${E}/:eventId/diffusion/partenaires`, element: <DiffusionPartenairesPage /> },
+      { path: `${E}/:eventId/diffusion/medias`, element: <EventMediasPage /> },
+      { path: `${E}/:eventId/rayonner`, element: <RayonnerToDiffusionRedirect /> },
+      { path: `${E}/:eventId/medias`, element: <MediasLegacyRedirect /> },
+      { path: `${E}/:eventId/design`, element: <DesignStudioPage /> },
+      { path: '/design/diversity', element: <DesignDiversityRedirect /> },
+      { path: `${E}/:eventId/inviter`, element: <InviterHubRedirect /> },
+      { path: `${E}/:eventId/inviter/guests`, element: <InviterGuestsPage /> },
+      { path: `${E}/:eventId/inviter/distribuer`, element: <InviterDistributePage /> },
+      { path: `${E}/:eventId/inviter/analytics`, element: <InviterAnalyticsRedirect /> },
+      { path: `${E}/:eventId/inviter/tarifs`, element: <InviterPricingPage /> },
+      { path: `${E}/:eventId/vendre`, element: <VendreHubRedirect /> },
+      { path: `${E}/:eventId/vendre/billets`, element: <VendreTicketsPage /> },
+      { path: `${E}/:eventId/vendre/publier`, element: <VendrePublishPage /> },
+      { path: `${E}/:eventId/vendre/analytics`, element: <VendreAnalyticsRedirect /> },
+      { path: `${E}/:eventId/vendre/rayonner`, element: <RayonnerToDiffusionRedirect /> },
+      { path: `${E}/:eventId/scanner`, element: <ScannerPage /> },
+      { path: `${E}/:eventId/scanner/historique`, element: <ScannerHistoryPage /> },
+      { path: `${E}/:eventId/scanner/analytics`, element: <ScannerAnalyticsRedirect /> },
+      { path: `${E}/:eventId/scanner/recherche`, element: <ScannerSearchPage /> },
+      { path: `${LOVABLE_ROUTES.experiences}/*`, element: <ExperiencesAliasRedirect /> },
+      { path: LOVABLE_ROUTES.creer, element: wrap(<CreerPage />) },
       { path: LOVABLE_ROUTES.acces, element: <AccesPage /> },
       { path: `${LOVABLE_ROUTES.acces}/:accessId`, element: <AccessDetailPage /> },
       { path: `${LOVABLE_ROUTES.acces}/historique`, element: <WalletHistoryPage /> },
       { path: `${LOVABLE_ROUTES.acces}/analytics`, element: <WalletAnalyticsPage /> },
       { path: `${LOVABLE_ROUTES.acces}/recherche`, element: <WalletSearchPage /> },
-      { path: LOVABLE_ROUTES.scanner, element: <ScannerPage /> },
-      { path: `${LOVABLE_ROUTES.scanner}/historique`, element: <ScannerHistoryPage /> },
-      { path: `${LOVABLE_ROUTES.scanner}/analytics`, element: <ScannerAnalyticsPage /> },
-      { path: `${LOVABLE_ROUTES.scanner}/recherche`, element: <ScannerSearchPage /> },
-      { path: LOVABLE_ROUTES.parcours, element: <ParcoursPage /> },
-      { path: LOVABLE_ROUTES.partenaires, element: <PartenairesPage /> },
+      { path: LOVABLE_ROUTES.scanner, element: <GlobalScannerRedirect /> },
+      { path: `${LOVABLE_ROUTES.scanner}/historique`, element: <GlobalScannerRedirect /> },
+      { path: `${LOVABLE_ROUTES.scanner}/analytics`, element: <GlobalScannerRedirect /> },
+      { path: `${LOVABLE_ROUTES.scanner}/recherche`, element: <GlobalScannerRedirect /> },
+      { path: LOVABLE_ROUTES.parcours, element: <ParcoursRedirect /> },
+      { path: LOVABLE_ROUTES.partenaires, element: <PartenairesRootRedirect /> },
+      { path: LOVABLE_ROUTES.collaborations, element: <CollaborationsPage /> },
       { path: `${LOVABLE_ROUTES.partenaires}/campagnes/:campaignId`, element: <PartnerCampaignPage /> },
       { path: `${LOVABLE_ROUTES.partenaires}/wallet`, element: <PartnerWalletPage /> },
       { path: `${LOVABLE_ROUTES.partenaires}/retraits`, element: <PartnerWithdrawalsPage /> },
       { path: `${LOVABLE_ROUTES.partenaires}/analytics`, element: <PartnerAnalyticsPage /> },
-      { path: `${LOVABLE_ROUTES.partenaires}/rayonner/:eventId`, element: <PartnerRayonnerPage /> },
+      { path: `${LOVABLE_ROUTES.partenaires}/rayonner/:eventId`, element: <RayonnerToDiffusionRedirect /> },
       { path: LOVABLE_ROUTES.finance, element: <OrganizerFinancePage /> },
       { path: `${LOVABLE_ROUTES.finance}/rapports`, element: <FinanceReportsPage /> },
       { path: LOVABLE_ROUTES.parametres, element: <ParametresPage /> },
       { path: '/acces', element: <AccesPage /> },
     ],
   },
+  { path: '*', element: wrap(<NotFoundPage />), errorElement: wrap(<NotFoundPage />) },
 ];
 
 registerLovableManifest({
-  version: '11.0.0-phase11f-notifications-engine',
+  version: '12.0.0-phase12d-ux-consolidation',
   routes: lovableRoutes,
 });

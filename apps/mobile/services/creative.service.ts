@@ -70,10 +70,39 @@ export async function logCreativeDownload(assetId: string, format: string): Prom
   if (error) throw error;
 }
 
+/** Queue export PNG HD (RPC export_creative_asset) puis audit download */
+export async function exportCreativeAsset(assetId: string): Promise<{
+  assetId: string;
+  storagePath: string;
+  status: string;
+}> {
+  const { data, error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('export_creative_asset', { p_asset_id: assetId });
+
+  if (error) throw error;
+  const row = (data ?? {}) as Record<string, unknown>;
+  return {
+    assetId: String(row.assetId ?? assetId),
+    storagePath: String(row.storagePath ?? ''),
+    status: String(row.status ?? 'queued'),
+  };
+}
+
 /** Reconstruit le kit avec la variante / DNA / Mother Card actuels (RPC existante) */
 export async function regenerateCreativeKit(
   eventId: string,
   variantId: string,
 ): Promise<CreativeStudio | null> {
   return selectCreativeVariant(eventId, variantId);
+}
+
+/** Regénère les 10 variantes depuis creative_templates (événements créés avant migration 10 styles) */
+export async function refreshCreativeVariants(eventId: string): Promise<{ variantsGenerated?: number }> {
+  const { data, error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('refresh_creative_variants', { p_event_id: eventId });
+
+  if (error) throw error;
+  return (data ?? {}) as { variantsGenerated?: number };
 }

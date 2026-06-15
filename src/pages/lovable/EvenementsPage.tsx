@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom';
 import { ArrowUpRight } from 'lucide-react';
 import { lovableEventHub, LOVABLE_ROUTES } from '@/lib/constants';
+import { fetchTimeoutMessage } from '@/lib/fetch-timeout';
 import { PageHeader } from '@/components/lovable/PageHeader';
 import { RoleContextBar } from '@/components/lovable/RoleContextBar';
-import { OrganizerJourneyStrip } from '@/components/lovable/OrganizerJourneyStrip';
 import { EventStatusBadge } from '@/components/lovable/EventStatusBadge';
 import { UNIVERSE_COPY } from '@/integration/lovable/product-copy';
+import { VOCAB } from '@/integration/lovable/product-vocabulary';
 import { useOrganizerEvents } from '@/hooks/useOrganizerEvents';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -20,16 +21,12 @@ export default function EvenementsPage() {
   const { profile, isAuthenticated, isLoading: authLoading } = useAuth();
   const { events, isLoading, isError, error, refetch } = useOrganizerEvents();
 
-  if (authLoading || isLoading) {
+  if (authLoading) {
     return (
       <div className="pb-4">
-        <RoleContextBar location="Mes événements" />
+        <RoleContextBar location={VOCAB.experiences} />
         <div className="px-6">
-          <LoadingPage label="Chargement de vos expériences…" />
-          <div className="space-y-3 mt-4">
-            <LoadingCard />
-            <LoadingCard />
-          </div>
+          <LoadingPage label="Connexion à votre compte…" />
         </div>
       </div>
     );
@@ -38,20 +35,8 @@ export default function EvenementsPage() {
   if (!isAuthenticated) {
     return (
       <div className="pb-4">
-        <RoleContextBar location="Mes événements" />
-        <PermissionDeniedState />
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <div className="pb-4">
-        <RoleContextBar location="Mes événements" />
-        <NetworkErrorState
-          message={error?.message ?? 'Impossible de charger les événements'}
-          onRetry={() => void refetch()}
-        />
+        <RoleContextBar location={VOCAB.experiences} />
+        <PermissionDeniedState description="Connectez-vous pour voir vos expériences." />
       </div>
     );
   }
@@ -62,7 +47,7 @@ export default function EvenementsPage() {
 
   return (
     <div className="pb-4">
-      <RoleContextBar location="Mes événements" />
+      <RoleContextBar location={VOCAB.experiences} />
       <div className="px-6">
         <PageHeader
           eyebrow="Catalogue"
@@ -75,33 +60,47 @@ export default function EvenementsPage() {
           }
           description={
             profile?.full_name
-              ? `${profile.full_name} · ${events.length} expérience(s)`
-              : 'Statuts unifiés · accès direct au centre de contrôle.'
+              ? `${profile.full_name} · ${isLoading ? '…' : events.length} expérience(s)`
+              : 'INVITER · VENDRE · Diffusion · Scanner'
           }
         />
 
-        <OrganizerJourneyStrip currentStep={3} compact />
-
-        {events.length === 0 ? (
+        {isLoading ? (
+          <div className="space-y-3 mt-4">
+            <LoadingCard />
+            <LoadingCard />
+            <LoadingCard />
+          </div>
+        ) : isError ? (
+          <NetworkErrorState
+            message={fetchTimeoutMessage(error)}
+            onRetry={() => void refetch()}
+          />
+        ) : events.length === 0 ? (
           <EmptyState
             title="Aucune expérience"
-            description="Créez votre première expérience INVORA. Elle sera enregistrée dans Supabase."
+            description="Créez votre première expérience INVORA."
             ctaLabel="Créer une expérience"
             ctaTo={LOVABLE_ROUTES.creer}
           />
         ) : (
-          <div className="space-y-6">
-            {drafts.length > 0 ? (
-              <EventSection title="Brouillons" items={drafts} />
-            ) : null}
+          <div className="space-y-6 mt-2">
+            {drafts.length > 0 ? <EventSection title="Brouillons" items={drafts} /> : null}
             {published.length > 0 ? (
               <EventSection title="Publiés & actifs" items={published} />
             ) : null}
-            {archived.length > 0 ? (
-              <EventSection title="Archivés" items={archived} />
-            ) : null}
+            {archived.length > 0 ? <EventSection title="Archivés" items={archived} /> : null}
           </div>
         )}
+
+        {!isLoading && !isError && events.length > 0 ? (
+          <Link
+            to={LOVABLE_ROUTES.creer}
+            className="mt-8 block w-full py-4 text-center bg-primary text-primary-foreground rounded-2xl text-sm font-medium"
+          >
+            Créer une expérience
+          </Link>
+        ) : null}
       </div>
     </div>
   );

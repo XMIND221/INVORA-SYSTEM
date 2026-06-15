@@ -1,26 +1,29 @@
-import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'react-router-dom';
 import { getOrganizerEventView } from '@/services/events.service';
+import { isQueryBlocking, useTimedQuery } from '@/hooks/useTimedQuery';
 import type { OrganizerEventRecord } from '@/types/organizer-event';
 
 export function useOrganizerEventParam() {
   const { eventId } = useParams<{ eventId: string }>();
-  const query = useQuery({
+  const enabled = !!eventId;
+
+  const query = useTimedQuery({
     queryKey: ['organizer-event', eventId],
     queryFn: () => getOrganizerEventView(eventId!),
-    enabled: !!eventId,
+    enabled,
     retry: (count, err) => {
       if (err instanceof Error && err.message === 'forbidden') return false;
-      return count < 2;
+      return count < 1;
     },
+    staleTime: 30_000,
   });
 
   return {
     eventId,
     event: query.data as OrganizerEventRecord | undefined,
-    isLoading: query.isLoading,
+    isLoading: isQueryBlocking(query, enabled),
     isError: query.isError,
-    error: query.error as Error | null,
+    error: query.error,
     refetch: query.refetch,
   };
 }

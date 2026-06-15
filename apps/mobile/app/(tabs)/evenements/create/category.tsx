@@ -40,7 +40,7 @@ export default function CreateCategoryScreen() {
 
       <PressableClean style={styles.modeToggle} onPress={() => setExpressMode(!expressMode)}>
         <Text style={styles.modeToggleTxt}>
-          {expressMode ? 'Passer en mode complet (9 étapes)' : 'Revenir au mode Express (5 étapes)'}
+          {expressMode ? 'Passer en mode complet (9 étapes)' : 'Revenir au mode Express (6 étapes)'}
         </Text>
       </PressableClean>
 

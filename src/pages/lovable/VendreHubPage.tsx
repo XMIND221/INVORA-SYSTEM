@@ -4,33 +4,46 @@ import {
   lovableEventHub,
   lovableEventVendreAnalytics,
   lovableEventVendrePublish,
-  lovableEventVendreRayonner,
+  lovableEventDiffusion,
   lovableEventVendreTickets,
   lovablePublicTicketing,
-  LOVABLE_ROUTES,
 } from '@/lib/constants';
 import { PageHeader } from '@/components/lovable/PageHeader';
-import { RoleContextBar } from '@/components/lovable/RoleContextBar';
+import { EventSpaceTabs } from '@/components/lovable/EventSpaceTabs';
 import { VendreWorkflowStrip } from '@/components/lovable/VendreWorkflowStrip';
 import { TicketingStatusBadge } from '@/components/lovable/TicketingStatusBadge';
 import { Stat } from '@/components/lovable/Stat';
 import { VENDRE_ENGINE_COPY } from '@/integration/lovable/product-copy';
-import { useOrganizerEventParam } from '@/hooks/useOrganizerEvent';
 import { assertVendreUniverse } from '@/features/engines/vendre.engine';
 import { useEventTicketTypes } from '@/hooks/useEventTicketTypes';
 import { useVendreAnalytics } from '@/hooks/useVendreAnalytics';
+import { OrganizerEventShell } from '@/components/lovable/OrganizerEventShell';
+import type { OrganizerEventRecord } from '@/hooks/useOrganizerEvent';
 
 export default function VendreHubPage() {
-  const { eventId, event } = useOrganizerEventParam();
+  return (
+    <OrganizerEventShell location="VENDRE">
+      {({ eventId, event }) => {
+        try {
+          assertVendreUniverse(event.universe);
+        } catch {
+          return <Navigate to={lovableEventHub(eventId)} replace />;
+        }
+        return <VendreHubContent eventId={eventId} event={event} />;
+      }}
+    </OrganizerEventShell>
+  );
+}
+
+function VendreHubContent({
+  eventId,
+  event,
+}: {
+  eventId: string;
+  event: OrganizerEventRecord;
+}) {
   const { data: catalog } = useEventTicketTypes(eventId);
   const { data: analytics } = useVendreAnalytics(eventId);
-
-  if (!eventId || !event) return <Navigate to={LOVABLE_ROUTES.evenements} replace />;
-  try {
-    assertVendreUniverse(event.universe);
-  } catch {
-    return <Navigate to={lovableEventHub(eventId)} replace />;
-  }
 
   const status = catalog?.status ?? 'draft';
   const a = analytics ?? {
@@ -45,16 +58,18 @@ export default function VendreHubPage() {
   };
 
   return (
-    <div className="pb-4">
-      <RoleContextBar location="VENDRE" />
-      <div className="px-6">
+    <div className="px-6">
         <Link
           to={lovableEventHub(eventId)}
           className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-4"
         >
           <ArrowLeft className="size-3" />
-          Centre de contrôle
+          Hub expérience
         </Link>
+
+        <div className="mb-4">
+          <EventSpaceTabs universe={event.universe} />
+        </div>
 
         <div className="flex items-center justify-between gap-2 mb-2">
           <PageHeader
@@ -109,13 +124,12 @@ export default function VendreHubPage() {
             description="CA, commission, conversion"
           />
           <HubLink
-            to={lovableEventVendreRayonner(eventId)}
+            to={lovableEventDiffusion(eventId)}
             icon={<Sparkles className="size-4" />}
-            title="RAYONNER · Promo"
+            title="DIFFUSION · Promo"
             description="Affiches, stories, QR partenaires"
           />
         </div>
-      </div>
     </div>
   );
 }

@@ -1,0 +1,29 @@
+{
+  "date": "2026-06-06T15:28:55.887Z",
+  "project": "https://njucvyxucacgiztaczkn.supabase.co",
+  "testUser": "invoratest@1.com",
+  "checks": [
+    {
+      "name": "RPC list_user_wallet_accesses existe (cloud)",
+      "ok": false,
+      "detail": "PGRST202: Could not find the function public.list_user_wallet_accesses(p_user_id) in the schema cache"
+    },
+    {
+      "name": "SUPABASE_SERVICE_ROLE_KEY",
+      "ok": false,
+      "detail": "Absent — vérif RPC limitée"
+    },
+    {
+      "name": "Connexion invoratest@1.com",
+      "ok": false,
+      "detail": "Invalid login credentials"
+    }
+  ],
+  "walletRpcMissing": {
+    "code": "PGRST202",
+    "message": "Could not find the function public.list_user_wallet_accesses(p_user_id) in the schema cache",
+    "details": "Searched for the function public.list_user_wallet_accesses with parameter p_user_id or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache.",
+    "hint": "Perhaps you meant to call the function public.list_public_ticket_types"
+  },
+  "signInError": "Invalid login credentials"
+}

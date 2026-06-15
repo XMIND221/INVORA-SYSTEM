@@ -1,39 +1,41 @@
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { DesignLuxuryPreview } from '@/components/lovable/DesignLuxuryPreview';
 import { DesignToneControls } from '@/components/lovable/DesignToneControls';
 import { PageHeader } from '@/components/lovable/PageHeader';
-import { RoleContextBar } from '@/components/lovable/RoleContextBar';
 import { LUXURY_DESIGN_COPY } from '@/integration/lovable/product-copy';
-import { lovableEventHub, LOVABLE_ROUTES } from '@/lib/constants';
+import { lovableEventHub } from '@/lib/constants';
 import { buildDesignInputFromEvent, designService } from '@/services/design.service';
-import { useOrganizerEventParam } from '@/hooks/useOrganizerEvent';
 import type { DesignToneAxis } from '@/types/design';
 import { useMemo, useState } from 'react';
+import { OrganizerEventShell } from '@/components/lovable/OrganizerEventShell';
+import type { OrganizerEventRecord } from '@/hooks/useOrganizerEvent';
 
 export default function DesignStudioPage() {
-  const { eventId, event } = useOrganizerEventParam();
+  return (
+    <OrganizerEventShell location="Studio design" loadingLabel="Studio design…">
+      {({ event }) => <DesignStudioContent event={event} />}
+    </OrganizerEventShell>
+  );
+}
+
+function DesignStudioContent({ event }: { event: OrganizerEventRecord }) {
   const [, setTick] = useState(0);
 
-  const input = useMemo(() => {
-    if (!event) return null;
-    return buildDesignInputFromEvent({
-      id: event.id,
-      title: event.title,
-      description: event.description,
-      dateLabel: event.dateLabel,
-      location: event.location,
-      universe: event.universe,
-    });
-  }, [event]);
+  const input = useMemo(
+    () =>
+      buildDesignInputFromEvent({
+        id: event.id,
+        title: event.title,
+        description: event.description,
+        dateLabel: event.dateLabel,
+        location: event.location,
+        universe: event.universe,
+      }),
+    [event],
+  );
 
-  const pkg = useMemo(() => {
-    if (!input) return null;
-    return designService.generate(input);
-  }, [input]);
-
-  if (!eventId) return <Navigate to={LOVABLE_ROUTES.evenements} replace />;
-  if (!event || !pkg || !input) return <Navigate to={LOVABLE_ROUTES.evenements} replace />;
+  const pkg = useMemo(() => designService.generate(input), [input]);
 
   const onTone = (axis: DesignToneAxis, delta: number) => {
     designService.adjustTone(event.id, axis, delta);
@@ -41,9 +43,7 @@ export default function DesignStudioPage() {
   };
 
   return (
-    <div className="pb-4">
-      <RoleContextBar location="Design Engine" />
-      <div className="px-6">
+    <div className="px-6">
         <Link
           to={lovableEventHub(event.id)}
           className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-4"
@@ -70,7 +70,6 @@ export default function DesignStudioPage() {
         <p className="mt-6 text-[10px] text-muted-foreground font-mono truncate">
           Fingerprint · {pkg.identity.fingerprint}
         </p>
-      </div>
     </div>
   );
 }

@@ -8,7 +8,6 @@ import { CtaButton } from '@/components/ux/CtaButton';
 import { useExperienceCreate } from '@/contexts/ExperienceCreateContext';
 import { createStepRoute } from '@/lib/create-steps';
 import { validateInfoStep } from '@/lib/experience-validation';
-import { applyExpressFinalizeDefaults } from '@/lib/smart-create-engine';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -30,8 +29,7 @@ export default function CreateInfoScreen() {
     setTouched(true);
     if (errors.length > 0) return;
     if (expressMode) {
-      updateDraft(applyExpressFinalizeDefaults(draft));
-      router.push(createStepRoute('publish'));
+      router.push(createStepRoute('variant'));
       return;
     }
     router.push(createStepRoute('location'));
@@ -102,7 +100,7 @@ export default function CreateInfoScreen() {
         ) : null}
 
         <CtaButton
-          label={expressMode ? 'Voir ma Mother Card' : 'Choisir le lieu'}
+          label={expressMode ? 'Choisir mon style' : 'Choisir le lieu'}
           onPress={continueFlow}
           style={{ marginTop: spacing.md }}
         />

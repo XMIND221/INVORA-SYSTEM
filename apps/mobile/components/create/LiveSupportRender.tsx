@@ -6,9 +6,14 @@ import { Alert, Image, ImageBackground, Linking, StyleSheet, Text, View } from '
 import QRCode from 'react-native-qrcode-svg';
 import { PressableClean } from '@/components/PressableClean';
 import type { VariantPreset } from '@/lib/creative-variants';
+import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import type { InvoraDesignIdentity } from '@/lib/design-identity-engine';
 import { resolveDesignIdentity } from '@/lib/design-identity-engine';
-import type { TypographyToken } from '@/lib/design-graphic-systems';
+import { resolveStyleKitIdentity } from '@/lib/style-kit-identity';
+import { styleKitForCategory } from '@/lib/style-kits';
+import type { StyleKit } from '@/lib/style-kits/types';
+import { fontFamilyFromToken } from '@/lib/style-kits/font-registry';
+import { StyleKitOrnamentLayer } from '@/components/creative/ornaments/StyleKitOrnaments';
 import { formatForKind, SUPPORT_FORMATS, type SupportKind } from '@/lib/support-formats';
 import { googleMapsUrl } from '@/lib/location-cities';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
@@ -18,6 +23,8 @@ export type { SupportKind };
 type Props = {
   kind: SupportKind;
   variant: VariantPreset;
+  styleKit?: StyleKit;
+  categorySlug?: CreativeCategorySlug;
   subStyleId?: string | null;
   title: string;
   subtitle?: string;
@@ -32,6 +39,10 @@ type Props = {
   roleCode?: string;
   organizer?: string;
   compact?: boolean;
+  /** Studio identité — rendu à résolution export puis scale */
+  studioPreview?: boolean;
+  /** Ratio previewSize.width / format.width — passé par StudioLiveCanvas */
+  studioScale?: number;
 };
 
 function kindAccentColor(kind: SupportKind): string {
@@ -61,7 +72,22 @@ function roleAccent(code?: string, fallback?: string): string {
   return code ? map[code] ?? fallback ?? '#F5F5F5' : fallback ?? '#F5F5F5';
 }
 
-function fontFamily(token: TypographyToken): string {
+export type LiveSupportRenderProps = Props;
+
+function fontFamily(
+  token: { family: string; weight?: string },
+  kit?: StyleKit,
+  role: 'display' | 'body' | 'accent' = 'body',
+): string {
+  if (kit) {
+    const t =
+      role === 'display'
+        ? kit.typography.display
+        : role === 'accent'
+          ? kit.typography.accent
+          : kit.typography.body;
+    return fontFamilyFromToken(t);
+  }
   if (token.family === 'serif') return fonts.serif;
   return token.weight === 'semibold' || token.weight === 'bold' ? fonts.sansSemiBold : fonts.sans;
 }
@@ -72,9 +98,16 @@ function qrValue(props: Props, geo = false): string {
 }
 
 export function LiveSupportRender(props: Props) {
-  const { kind, variant, compact, subStyleId } = props;
+  const { kind, variant, compact, studioPreview, subStyleId, categorySlug } = props;
   if (!variant?.palette) return null;
-  const identity = resolveDesignIdentity(variant, kind, subStyleId);
+
+  const resolvedKit =
+    props.styleKit ??
+    (categorySlug ? styleKitForCategory(categorySlug, variant.index) : undefined);
+
+  const identity: InvoraDesignIdentity & { styleKit?: StyleKit } = resolvedKit
+    ? resolveStyleKitIdentity(resolvedKit, kind, subStyleId)
+    : resolveDesignIdentity(variant, kind, subStyleId);
   const fmt = formatForKind(kind);
   const pad = identity.system.frame.innerPadding * identity.subStyle.modifiers.spacingScale;
   const borderR = Math.max(0, identity.system.frame.borderRadius + identity.subStyle.modifiers.borderRadiusDelta);
@@ -86,13 +119,17 @@ export function LiveSupportRender(props: Props) {
     <View
       style={[
         styles.frame,
-        { aspectRatio: fmt.aspectRatio, borderRadius: borderR },
-        compact && styles.frameCompact,
+        studioPreview
+          ? { width: fmt.width, height: fmt.height }
+          : { aspectRatio: fmt.aspectRatio },
+        { borderRadius: borderR },
+        compact && !studioPreview && styles.frameCompact,
         identity.composition.cardShape === 'terminal' && styles.terminalFrame,
-        { borderColor: `${kindAccent}55` },
+        !studioPreview && { borderColor: `${kindAccent}55` },
+        studioPreview && { borderColor: `${identity.palette.accent}44` },
       ]}
     >
-      {!compact ? (
+      {!compact && !studioPreview ? (
         <View style={[styles.kindRibbon, { backgroundColor: kindAccent }]}>
           <Text style={styles.kindRibbonTxt}>{kindLabel.toUpperCase()}</Text>
         </View>
@@ -101,10 +138,35 @@ export function LiveSupportRender(props: Props) {
     </View>
   );
 
+  if (studioPreview) {
+    const scale = Math.max(0.08, Math.min(1, props.studioScale ?? 1));
+    const scaledW = fmt.width * scale;
+    const scaledH = fmt.height * scale;
+    return (
+      <View style={[styles.wrap, styles.wrapStudio]}>
+        <View style={[styles.studioClip, { width: scaledW, height: scaledH }]}>
+          <View
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              width: fmt.width,
+              height: fmt.height,
+              transform: [{ scale }],
+              transformOrigin: 'top left',
+            }}
+          >
+            {frame}
+          </View>
+        </View>
+      </View>
+    );
+  }
+
   return <View style={styles.wrap}>{frame}</View>;
 }
 
-function renderKindBody(props: Props, identity: InvoraDesignIdentity, pad: number) {
+function renderKindBody(props: Props, identity: InvoraDesignIdentity & { styleKit?: StyleKit }, pad: number) {
   switch (props.kind) {
     case 'affiche': return <AfficheBody props={props} identity={identity} pad={pad} />;
     case 'invitation': return <InvitationBody props={props} identity={identity} pad={pad} />;
@@ -129,9 +191,10 @@ function Background({
   children,
 }: {
   props: Props;
-  identity: InvoraDesignIdentity;
+  identity: InvoraDesignIdentity & { styleKit?: StyleKit };
   children: ReactNode;
 }) {
+  const styleKit = identity.styleKit;
   const { coverUri } = props;
   const { primary, accent } = identity.palette;
   const photo = identity.system.photo;
@@ -147,7 +210,9 @@ function Background({
     : sys === 'future' ? [primary, '#111', accent]
     : [primary, `${primary}CC`, '#0A0A0A'];
 
-  const ornaments = (
+  const ornaments = styleKit ? (
+    <StyleKitOrnamentLayer kit={styleKit} />
+  ) : (
     <>
       {identity.system.ornament.style === 'kente' ? (
         <View style={styles.africanBand}>
@@ -199,13 +264,15 @@ function TypographyBlock({
   zone,
 }: {
   props: Props;
-  identity: InvoraDesignIdentity;
+  identity: InvoraDesignIdentity & { styleKit?: StyleKit };
   zone?: 'title' | 'meta';
 }) {
   const { title, subtitle, dateLabel, location } = props;
   const { text, accent } = identity.palette;
   const t = identity.system.typography;
+  const kit = identity.styleKit;
   const scale = identity.subStyle.modifiers.titleScale;
+  const studio = props.studioPreview;
   const align =
     identity.composition.titleZone === 'left-third' || identity.composition.titleZone === 'right-panel'
       ? 'left'
@@ -219,12 +286,33 @@ function TypographyBlock({
     return (
       <View style={align === 'center' && styles.alignCenter}>
         {dateLabel ? (
-          <Text style={[styles.meta, { color: text, textAlign: align, fontFamily: fontFamily(t.meta) }]}>
+          <Text
+            style={[
+              styles.meta,
+              {
+                color: text,
+                textAlign: align,
+                fontFamily: fontFamily(t.meta, kit, 'body'),
+                fontSize: t.meta.size,
+              },
+            ]}
+            numberOfLines={studio ? 1 : 2}
+            adjustsFontSizeToFit={studio}
+            minimumFontScale={0.65}
+          >
             {dateLabel}
           </Text>
         ) : null}
         {location ? (
-          <Text style={[styles.meta, { color: text, textAlign: align, fontFamily: fontFamily(t.meta) }]} numberOfLines={2}>
+          <Text
+            style={[
+              styles.meta,
+              { color: text, textAlign: align, fontFamily: fontFamily(t.meta), fontSize: t.meta.size },
+            ]}
+            numberOfLines={studio ? 1 : 2}
+            adjustsFontSizeToFit={studio}
+            minimumFontScale={0.65}
+          >
             {location}
           </Text>
         ) : null}
@@ -239,11 +327,13 @@ function TypographyBlock({
           styles.eyebrow,
           {
             color: accent,
-            fontFamily: fontFamily(t.eyebrow),
+            fontFamily: fontFamily(t.eyebrow, kit, 'accent'),
+            fontSize: t.eyebrow.size,
             letterSpacing: t.eyebrow.letterSpacing,
             textTransform: t.eyebrow.transform,
           },
         ]}
+        numberOfLines={1}
       >
         INVORA
       </Text>
@@ -252,17 +342,35 @@ function TypographyBlock({
           styles.title,
           {
             color: text,
-            fontFamily: fontFamily(t.title),
+            fontFamily: fontFamily(t.title, kit, 'display'),
             fontSize: t.title.size * scale,
+            lineHeight: t.title.lineHeight * scale,
             textAlign: align,
             letterSpacing: t.title.letterSpacing,
           },
         ]}
+        numberOfLines={studio ? 2 : 3}
+        adjustsFontSizeToFit={studio}
+        minimumFontScale={0.55}
       >
         {title}
       </Text>
       {subtitle ? (
-        <Text style={[styles.sub, { color: text, textAlign: align, fontFamily: fontFamily(t.subtitle) }]}>
+        <Text
+          style={[
+            styles.sub,
+            {
+              color: text,
+              textAlign: align,
+              fontFamily: fontFamily(t.subtitle, kit, 'body'),
+              fontSize: t.subtitle.size,
+              lineHeight: t.subtitle.lineHeight,
+            },
+          ]}
+          numberOfLines={studio ? 1 : 2}
+          adjustsFontSizeToFit={studio}
+          minimumFontScale={0.65}
+        >
           {subtitle}
         </Text>
       ) : null}
@@ -271,6 +379,7 @@ function TypographyBlock({
 }
 
 function QrBlock({ props, identity, size = 52 }: { props: Props; identity: InvoraDesignIdentity; size?: number }) {
+  if (props.studioPreview) return null;
   const { text } = identity.palette;
   const qrSize = Math.round(size * identity.subStyle.modifiers.qrScale);
   if (identity.composition.qrZone === 'none') return null;
@@ -282,6 +391,7 @@ function QrBlock({ props, identity, size = 52 }: { props: Props; identity: Invor
 }
 
 function MapActions({ props, identity }: { props: Props; identity: InvoraDesignIdentity }) {
+  if (props.studioPreview) return null;
   if (!identity.composition.showMapActions) return null;
   const { lat, lng, location, locationAddress, mapsUrl } = props;
   const maps = mapsUrl || (lat != null && lng != null ? googleMapsUrl(lat, lng, location) : null);
@@ -310,6 +420,7 @@ function MapActions({ props, identity }: { props: Props; identity: InvoraDesignI
 function AfficheBody({ props, identity, pad }: { props: Props; identity: InvoraDesignIdentity; pad: number }) {
   const { structure, contentFlow } = identity.composition;
   const { accent, text } = identity.palette;
+  const hideTag = props.studioPreview;
 
   if (structure === 'affiche-editorial' || contentFlow === 'row' || contentFlow === 'split') {
     return (
@@ -349,7 +460,9 @@ function AfficheBody({ props, identity, pad }: { props: Props; identity: InvoraD
         <TypographyBlock props={props} identity={identity} />
         <TypographyBlock props={props} identity={identity} zone="meta" />
         <MapActions props={props} identity={identity} />
-        <Text style={[styles.formatTag, { color: accent }]}>AFFICHE · {identity.system.label.toUpperCase()}</Text>
+        {!hideTag ? (
+          <Text style={[styles.formatTag, { color: accent }]}>AFFICHE · {identity.system.label.toUpperCase()}</Text>
+        ) : null}
       </View>
     </Background>
   );
@@ -589,6 +702,19 @@ function StoryBody({
   const label = platform === 'whatsapp' ? 'WHATSAPP STATUS' : 'INSTAGRAM STORY';
 
   if (identity.composition.structure === 'social-split') {
+    if (props.studioPreview) {
+      return (
+        <Background props={props} identity={identity}>
+          <View style={[styles.storyLayout, { padding: pad }]}>
+            <Text style={[styles.storyPlatform, { color: accent }]} numberOfLines={1}>
+              {label}
+            </Text>
+            <TypographyBlock props={props} identity={identity} />
+            <TypographyBlock props={props} identity={identity} zone="meta" />
+          </View>
+        </Background>
+      );
+    }
     return (
       <Background props={props} identity={identity}>
         <View style={[styles.rowLayout, { padding: pad }]}>
@@ -608,7 +734,9 @@ function StoryBody({
   return (
     <Background props={props} identity={identity}>
       <View style={[styles.pad, { padding: pad }, styles.storyLayout]}>
-        <Text style={[styles.storyPlatform, { color: accent }]}>{label}</Text>
+        <Text style={[styles.storyPlatform, { color: accent }]} numberOfLines={1}>
+          {label}
+        </Text>
         <TypographyBlock props={props} identity={identity} />
         <MapActions props={props} identity={identity} />
         <QrBlock props={props} identity={identity} size={40} />
@@ -685,6 +813,8 @@ function BannerBody({
 
 const styles = StyleSheet.create({
   wrap: { width: '100%' },
+  wrapStudio: { flex: 1, width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center' },
+  studioClip: { overflow: 'hidden', position: 'relative' },
   frame: { width: '100%', overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
   kindRibbon: {
     position: 'absolute',

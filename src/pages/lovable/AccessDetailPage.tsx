@@ -20,16 +20,17 @@ import { LoadingPage, NotFoundState } from '@/components/lovable/ui-states';
 export default function AccessDetailPage() {
   const { accessId } = useParams<{ accessId: string }>();
   const { user } = useAuth();
-  const { data: accesses = [], isLoading } = useWalletAccesses();
+  const walletQuery = useWalletAccesses();
+  const accesses = walletQuery.data;
   const invalidate = useInvalidateWallet();
   const [claiming, setClaiming] = useState(false);
 
   const access = accessId ? accesses.find((a) => a.accessId === accessId) : undefined;
 
-  if (isLoading) {
+  if (walletQuery.isBlocking) {
     return (
-      <div className="min-h-screen bg-background">
-        <LoadingPage />
+      <div className="min-h-screen bg-background px-6 flex flex-col items-center justify-center">
+        <LoadingPage label="Chargement de l’accès…" />
       </div>
     );
   }

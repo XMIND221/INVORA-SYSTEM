@@ -1,33 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
-import { PressableClean } from '@/components/PressableClean';
-import { StyleKitRenderer } from '@/components/creative/StyleKitRenderer';
-import { SubStylePicker } from '@/components/create/SubStylePicker';
-import { CreativeFamilyRail } from '@/components/create/studio/CreativeFamilyRail';
-import { CreativeLinePills } from '@/components/create/studio/CreativeLinePills';
-import { KitThumbnail } from '@/components/create/studio/KitThumbnail';
-import { StudioContextStrip } from '@/components/create/studio/StudioContextStrip';
+import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StudioLiveCanvas } from '@/components/create/studio/StudioLiveCanvas';
+import { InvoraKitRail } from '@/components/create/studio/InvoraKitRail';
+import { fontPairLabel } from '@/components/create/studio/SignatureLayoutThumb';
+import { layoutLabelForKit } from '@/lib/style-kit-composition';
 import type { BrandingPlan } from '@/lib/branding-resolver';
-import { lineLabelForKit, resolveBrandingPlan, variantPresetForKit } from '@/lib/branding-resolver';
+import { lineLabelForKit, resolveBrandingPlan } from '@/lib/branding-resolver';
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import type { VariantPreset } from '@/lib/creative-variants';
-import { defaultSubStyleForVariant, graphicSystemIdForVariant } from '@/lib/design-identity-engine';
+import { defaultSubStyleForVariant } from '@/lib/design-identity-engine';
 import { hapticLight } from '@/lib/haptics';
-import { subStylesForSystem, type SubStyle } from '@/lib/design-substyles';
-import { previewSupportsForUniverse } from '@/lib/style-brief';
+import { hasSignatureCanvas } from '@/lib/signature-canvas';
 import type { StyleKit } from '@/lib/style-kits/types';
-import type { CreativeFamilyId, CreativeLineId } from '@/lib/signature-studio/lines';
-import { familyForLine } from '@/lib/signature-studio/lines';
 import type { SupportKind } from '@/lib/support-formats';
 import type { ExperienceCreateDraft, ExperienceUniverse } from '@/types/experience-create';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, spacing } from '@/constants/theme';
 
 type PreviewProps = {
   title: string;
@@ -54,9 +41,9 @@ type Props = {
   >;
   variants: VariantPreset[];
   selected: VariantPreset | null;
+  signatureMasterId?: string | null;
   selectedSubStyleId: string;
-  onSelect: (v: VariantPreset) => void;
-  onSelectSubStyle: (sub: SubStyle) => void;
+  onSelectKit: (kit: StyleKit) => void;
   preview: PreviewProps;
 };
 
@@ -76,6 +63,10 @@ const SUPPORT_LABELS: Record<SupportKind, string> = {
   mediakit: 'Media kit',
 };
 
+function kitPreviewKind(kit: StyleKit): SupportKind {
+  return kit.primarySupportKind ?? 'affiche';
+}
+
 export function StyleAtelierGallery({
   categorySlug,
   categoryLabel,
@@ -83,9 +74,9 @@ export function StyleAtelierGallery({
   draftContext,
   variants,
   selected,
+  signatureMasterId,
   selectedSubStyleId,
-  onSelect,
-  onSelectSubStyle,
+  onSelectKit,
   preview,
 }: Props) {
   const { width } = useWindowDimensions();
@@ -105,343 +96,122 @@ export function StyleAtelierGallery({
     [categorySlug, categoryLabel, draftContext, universe],
   );
 
-  const [familyId, setFamilyId] = useState<CreativeFamilyId | 'all'>('all');
-  const [lineId, setLineId] = useState<CreativeLineId | 'all'>('all');
-  const [previewKind, setPreviewKind] = useState<SupportKind>(
-    previewSupportsForUniverse(universe)[universe === 'vendre' ? 1 : 0] ?? 'affiche',
-  );
-  const [showAffinage, setShowAffinage] = useState(false);
-
-  useEffect(() => {
-    if (!plan) return;
-    setFamilyId(plan.recommendedFamilyId);
-    setLineId(plan.recommendedLineId);
-  }, [plan?.recommendedFamilyId, plan?.recommendedLineId, categorySlug]);
-
   const active = selected ?? plan?.recommendedVariant ?? variants[0];
   const activeKit =
-    plan?.allKits.find((k) => k.index === active?.index) ?? plan?.recommendedKit;
+    (signatureMasterId
+      ? plan?.allKits.find(
+          (k) => k.invoraKitId === signatureMasterId || k.name === signatureMasterId || k.id === signatureMasterId,
+        )
+      : undefined) ??
+    plan?.allKits.find((k) => k.index === active?.index) ??
+    plan?.recommendedKit;
 
-  const filteredKits = useMemo(() => {
-    if (!plan) return [];
-    let kits = plan.allKits;
-    if (familyId !== 'all') {
-      kits = kits.filter(
-        (k) => k.signatureLineId && familyForLine(k.signatureLineId).id === familyId,
-      );
+  const [previewKind, setPreviewKind] = useState<SupportKind>(
+    activeKit ? kitPreviewKind(activeKit) : 'affiche',
+  );
+
+  useEffect(() => {
+    if (activeKit) {
+      setPreviewKind(kitPreviewKind(activeKit));
     }
-    if (lineId !== 'all') {
-      kits = kits.filter((k) => k.signatureLineId === lineId);
-    }
-    return kits;
-  }, [plan, familyId, lineId]);
+  }, [activeKit?.id, categorySlug]);
 
-  const familyCounts = useMemo(() => {
-    const counts: Partial<Record<CreativeFamilyId, number>> = {};
-    plan?.families.forEach((f) => {
-      counts[f.id] = f.kits.length;
-    });
-    return counts;
-  }, [plan]);
-
-  const subStyles = active ? subStylesForSystem(graphicSystemIdForVariant(active)) : [];
-  const previewSupports = plan?.brief.previewSupports ?? previewSupportsForUniverse(universe);
+  const displayKits = plan?.allKits ?? [];
   const eventTitle = preview.title || categoryLabel || 'Votre événement';
   const isRecommended = activeKit?.id === plan?.recommendedKit.id;
 
   const selectKit = (kit: StyleKit) => {
     hapticLight();
-    const preset =
-      variants.find((v) => v.index === kit.index) ?? variantPresetForKit(categorySlug, kit);
-    onSelect(preset);
-    onSelectSubStyle(defaultSubStyleForVariant(preset));
+    setPreviewKind(kitPreviewKind(kit));
+    onSelectKit(kit);
   };
 
-  const header = (
-    <View style={styles.header}>
-      <Text style={styles.headline}>Studio identité · {categoryLabel ?? 'Événement'}</Text>
-      <Text style={styles.subheadline}>
-        {plan?.brief.subheadline ?? '3 univers · 1 signature · prêt en 30 secondes'}
-      </Text>
-    </View>
+  const stepKit = (delta: number) => {
+    if (displayKits.length === 0 || !activeKit) return;
+    const idx = displayKits.findIndex((k) => k.id === activeKit.id);
+    const next = displayKits[(idx + delta + displayKits.length) % displayKits.length];
+    if (next) selectKit(next);
+  };
+
+  if (!plan || !activeKit || !active || displayKits.length === 0) {
+    return null;
+  }
+
+  const canvasProps = {
+    kit: activeKit,
+    variant: active,
+    subStyleId: selectedSubStyleId || defaultSubStyleForVariant(active).id,
+    previewKind,
+    supportLabels: SUPPORT_LABELS,
+    isRecommended,
+    formatLabel: lineLabelForKit(activeKit),
+    fontPair: fontPairLabel(activeKit),
+    layoutLabel: layoutLabelForKit(activeKit),
+    onPrev: () => stepKit(-1),
+    onNext: () => stepKit(1),
+    title: eventTitle,
+    ...preview,
+  };
+
+  const rail = (
+    <InvoraKitRail kits={displayKits} activeKitId={activeKit.id} onSelectKit={selectKit} />
   );
-
-  const contextStrip = (
-    <StudioContextStrip
-      title={draftContext.title}
-      categoryLabel={categoryLabel}
-      universe={universe}
-      coverUri={preview.coverUri}
-    />
-  );
-
-  const supportTabs = (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.supportTabs}>
-      {previewSupports.map((kind) => (
-        <PressableClean
-          key={kind}
-          style={[styles.supportTab, previewKind === kind && styles.supportTabActive]}
-          onPress={() => setPreviewKind(kind)}
-        >
-          <Text style={[styles.supportTabTxt, previewKind === kind && styles.supportTabTxtActive]}>
-            {SUPPORT_LABELS[kind]}
-          </Text>
-        </PressableClean>
-      ))}
-    </ScrollView>
-  );
-
-  const heroNode = activeKit ? (
-    <View style={[styles.heroBox, isWide && styles.heroBoxWide]}>
-      {isRecommended ? (
-        <View style={styles.recoBadge}>
-          <Text style={styles.recoBadgeTxt}>★ Recommandé pour vous</Text>
-        </View>
-      ) : null}
-      <Text style={styles.heroEyebrow}>
-        {activeKit.label}
-        {activeKit.signatureLineId ? ` · ${lineLabelForKit(activeKit)}` : ''}
-      </Text>
-      <Text style={styles.heroBrief}>{activeKit.brief}</Text>
-      {supportTabs}
-      <StyleKitRenderer
-        kind={previewKind}
-        styleKit={activeKit}
-        subStyleId={selectedSubStyleId || (active ? defaultSubStyleForVariant(active).id : undefined)}
-        {...preview}
-        title={eventTitle}
-      />
-      <View style={styles.moodBar}>
-        <View style={[styles.moodSwatch, { backgroundColor: activeKit.palette.primary }]} />
-        <View style={[styles.moodSwatch, { backgroundColor: activeKit.palette.accent }]} />
-        <View style={[styles.moodSwatch, { backgroundColor: activeKit.palette.text }]} />
-      </View>
-      <View style={styles.tagRow}>
-        {activeKit.differentiationTags.slice(0, 4).map((tag) => (
-          <View key={tag} style={styles.tag}>
-            <Text style={styles.tagTxt}>{tag}</Text>
-          </View>
-        ))}
-      </View>
-    </View>
-  ) : null;
-
-  const familyRail = plan ? (
-    <CreativeFamilyRail
-      selectedFamilyId={familyId}
-      counts={familyCounts}
-      onSelect={(id) => {
-        setFamilyId(id);
-        setLineId('all');
-        if (id !== 'all') {
-          const first = plan.families.find((f) => f.id === id)?.kits[0];
-          if (first) selectKit(first);
-        } else if (plan.recommendedKit) {
-          selectKit(plan.recommendedKit);
-        }
-      }}
-    />
-  ) : null;
-
-  const linePills =
-    plan && familyId !== 'all' ? (
-      <CreativeLinePills
-        familyId={familyId}
-        selectedLineId={lineId}
-        onSelect={(id) => {
-          setLineId(id);
-          const pool =
-            id === 'all'
-              ? plan.families.find((f) => f.id === familyId)?.kits
-              : plan.allKits.filter((k) => k.signatureLineId === id);
-          if (pool?.[0]) selectKit(pool[0]);
-        }}
-      />
-    ) : null;
-
-  const signatureCarousel = (
-    <View style={styles.signatureBlock}>
-      <Text style={styles.sectionLabel}>
-        Votre signature · {filteredKits.length} style{filteredKits.length > 1 ? 's' : ''}
-      </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
-        {filteredKits.map((kit) => {
-          const isActive = activeKit?.id === kit.id;
-          return (
-            <PressableClean
-              key={kit.id}
-              style={[styles.carouselTile, isActive && styles.carouselTileActive]}
-              onPress={() => selectKit(kit)}
-            >
-              <KitThumbnail kit={kit} compact selected={isActive} />
-              <Text style={styles.carouselLabel} numberOfLines={1}>
-                {kit.label.split(' · ').pop() ?? kit.label}
-              </Text>
-            </PressableClean>
-          );
-        })}
-      </ScrollView>
-    </View>
-  );
-
-  const affinageBlock =
-    active && subStyles.length > 0 ? (
-      <View style={styles.affinageBlock}>
-        <PressableClean style={styles.affinageToggle} onPress={() => setShowAffinage((v) => !v)}>
-          <Text style={styles.affinageToggleTxt}>
-            {showAffinage ? '▾' : '▸'} Affinage optionnel
-          </Text>
-          <Text style={styles.affinageHint}>Nuances · sans changer votre signature</Text>
-        </PressableClean>
-        {showAffinage ? (
-          <SubStylePicker
-            subStyles={subStyles}
-            selectedId={selectedSubStyleId}
-            onSelect={onSelectSubStyle}
-          />
-        ) : null}
-      </View>
-    ) : null;
 
   if (isWide) {
     return (
-      <View style={styles.split}>
-        <View style={styles.leftCol}>
-          {header}
-          {contextStrip}
-          {familyRail}
-          {linePills}
-          {signatureCarousel}
-          {affinageBlock}
+      <View style={styles.wideSplit}>
+        <View style={styles.consoleWide}>
+          <Text style={styles.consoleHint}>{displayKits.length} identités · design + format</Text>
+          {rail}
         </View>
-        {heroNode}
+        <View style={styles.stageWide}>
+          <StudioLiveCanvas {...canvasProps} />
+        </View>
       </View>
     );
   }
 
   return (
-    <View>
-      {header}
-      {contextStrip}
-      {heroNode}
-      {familyRail}
-      {linePills}
-      {signatureCarousel}
-      {affinageBlock}
+    <View style={styles.viewport}>
+      <View style={styles.stageHost}>
+        <StudioLiveCanvas {...canvasProps} />
+      </View>
+      <View style={styles.console}>
+        <Text style={styles.consoleHint}>
+          {displayKits.some((k) => hasSignatureCanvas(k))
+            ? 'Signature Canvas · choisissez votre identité'
+            : `${displayKits.length} identités · choisissez la vôtre`}
+        </Text>
+        {rail}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: { marginBottom: spacing.sm },
-  headline: {
-    fontFamily: fonts.serif,
-    fontSize: 20,
-    color: colors.foreground,
-    lineHeight: 26,
+  viewport: {
+    flex: 1,
+    minHeight: 0,
+    gap: spacing.sm,
   },
-  subheadline: {
-    marginTop: 6,
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: colors.mutedForeground,
-    lineHeight: 18,
+  stageHost: {
+    flex: 1,
+    minHeight: 0,
   },
-  sectionLabel: {
-    fontSize: 10,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-    color: colors.mutedForeground,
-    fontFamily: fonts.sansMedium,
-    marginBottom: spacing.sm,
+  console: {
+    flexShrink: 0,
+    paddingTop: 2,
+    maxHeight: 100,
   },
-  split: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  leftCol: { flex: 0.85, gap: spacing.sm },
-  signatureBlock: { marginTop: spacing.sm },
-  heroBox: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  heroBoxWide: { flex: 1.15, marginBottom: 0 },
-  recoBadge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: radius.pill,
-    backgroundColor: colors.foreground,
-    marginBottom: spacing.xs,
-  },
-  recoBadgeTxt: {
+  consoleHint: {
     fontFamily: fonts.sansMedium,
     fontSize: 9,
-    letterSpacing: 0.5,
-    color: colors.primaryForeground,
-  },
-  heroEyebrow: {
-    fontSize: 11,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
-    color: colors.foreground,
-    fontFamily: fonts.sansSemiBold,
-    marginBottom: spacing.xs,
-  },
-  heroBrief: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
     color: colors.mutedForeground,
-    marginBottom: spacing.sm,
-    lineHeight: 18,
+    marginBottom: 6,
   },
-  supportTabs: { gap: spacing.xs, marginBottom: spacing.sm },
-  supportTab: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  supportTabActive: { borderColor: colors.foreground, backgroundColor: colors.foreground },
-  supportTabTxt: { fontFamily: fonts.sansMedium, fontSize: 10, color: colors.mutedForeground },
-  supportTabTxtActive: { color: colors.primaryForeground },
-  moodBar: { flexDirection: 'row', gap: 6, marginTop: spacing.sm },
-  moodSwatch: { flex: 1, height: 3, borderRadius: 2 },
-  tagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing.sm },
-  tag: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: radius.pill,
-    backgroundColor: colors.muted,
-  },
-  tagTxt: { fontFamily: fonts.sans, fontSize: 9, color: colors.mutedForeground, letterSpacing: 0.5 },
-  carousel: { gap: spacing.sm, paddingVertical: spacing.xs },
-  carouselTile: {
-    width: 132,
-    borderRadius: radius.md,
-    overflow: 'hidden',
-  },
-  carouselTileActive: {},
-  carouselLabel: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 10,
-    color: colors.foreground,
-    paddingTop: spacing.xs,
-    paddingHorizontal: 2,
-  },
-  affinageBlock: { marginTop: spacing.md },
-  affinageToggle: { paddingVertical: spacing.sm },
-  affinageToggleTxt: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 12,
-    color: colors.foreground,
-  },
-  affinageHint: {
-    fontFamily: fonts.sans,
-    fontSize: 10,
-    color: colors.mutedForeground,
-    marginTop: 2,
-  },
+  wideSplit: { flexDirection: 'row', gap: spacing.md, flex: 1 },
+  consoleWide: { flex: 0.85, gap: spacing.sm },
+  stageWide: { flex: 1.15, minHeight: 420 },
 });

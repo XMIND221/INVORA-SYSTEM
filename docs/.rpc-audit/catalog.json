@@ -1,0 +1,4073 @@
+[
+  {
+    "name": "_complete_ticket_payment_internal",
+    "migration": "10",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000010_payments_checkout_engine.sql"
+    ]
+  },
+  {
+    "name": "_partner_campaign_code",
+    "migration": "13",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000013_partner_engine_real.sql"
+    ]
+  },
+  {
+    "name": "activate_scanner_temp_session",
+    "migration": "25",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/scanner-temp-session.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000023_passwordless_zero_friction.sql",
+      "supabase/migrations/20250601000032_digest_and_scanner_overload_fix.sql"
+    ]
+  },
+  {
+    "name": "activate_team_invite",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-team.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "append_financial_ledger",
+    "migration": "20",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "archive_experience",
+    "migration": "11",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/experience.service.ts",
+      "src/services/events.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000011_source_of_truth_events.sql"
+    ]
+  },
+  {
+    "name": "assert_event_scanner_manage",
+    "migration": "25",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000025_scanner_staff_sharing_engine.sql",
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "assert_event_team_manage",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "assert_permission",
+    "migration": "21",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000021_roles_permissions_engine.sql",
+      "supabase/migrations/20250601000022_production_security_hardening.sql",
+      "supabase/migrations/20250601000030_finance_dashboard_volatile_fix.sql"
+    ]
+  },
+  {
+    "name": "attribute_partner_vendre_sale",
+    "migration": "13",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/partner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "build_universal_qr_payload",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000027_universal_access_engine.sql"
+    ]
+  },
+  {
+    "name": "calculate_inviter_pricing_quote",
+    "migration": "20",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": true,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/finance.service.ts",
+      "src/services/finance.service.ts",
+      "supabase/functions/calculate-finance-quote/index.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000009_business_finance_engine.sql",
+      "supabase/migrations/20250601000010_payments_checkout_engine.sql"
+    ]
+  },
+  {
+    "name": "calculate_inviter_unit_price",
+    "migration": "09",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000009_business_finance_engine.sql",
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "calculate_invora_commission",
+    "migration": "03",
+    "date": "2025-06-01",
+    "tier": "C",
+    "web": true,
+    "mobile": false,
+    "edge": true,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/vendre.service.ts",
+      "supabase/functions/calculate-pricing/index.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000003_vendre_engine.sql",
+      "supabase/migrations/20250601000009_business_finance_engine.sql",
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "calculate_partner_commission",
+    "migration": "04",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": true,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/finance.service.ts",
+      "src/services/partner.service.ts",
+      "supabase/functions/calculate-partner-commission/index.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000004_partner_engine.sql"
+    ]
+  },
+  {
+    "name": "calculate_partner_commission_inviter",
+    "migration": "04",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000004_partner_engine.sql",
+      "supabase/migrations/20250601000013_partner_engine_real.sql",
+      "supabase/migrations/20250601000015_notifications_communication_engine.sql"
+    ]
+  },
+  {
+    "name": "calculate_partner_commission_vendre",
+    "migration": "04",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000004_partner_engine.sql",
+      "supabase/migrations/20250601000013_partner_engine_real.sql",
+      "supabase/migrations/20250601000015_notifications_communication_engine.sql",
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "calculate_ticket_commission",
+    "migration": "20",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "calculate_vendre_commission_breakdown",
+    "migration": "20",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "calculate_vendre_pricing_quote",
+    "migration": "20",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": true,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/finance.service.ts",
+      "src/services/finance.service.ts",
+      "supabase/functions/calculate-finance-quote/index.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000009_business_finance_engine.sql"
+    ]
+  },
+  {
+    "name": "cancel_pass",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000027_universal_access_engine.sql"
+    ]
+  },
+  {
+    "name": "check_otp_rate_limit",
+    "migration": "23",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": true,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/passwordless-auth.service.ts",
+      "scripts/auth-audit.mjs"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000023_passwordless_zero_friction.sql"
+    ]
+  },
+  {
+    "name": "claim_access",
+    "migration": "06",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/wallet.service.ts",
+      "src/services/access.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000006_wallet_access_engine.sql",
+      "supabase/migrations/20250601000023_passwordless_zero_friction.sql"
+    ]
+  },
+  {
+    "name": "claim_invitation",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/inviter.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000002_inviter_engine.sql",
+      "supabase/migrations/20250601000006_wallet_access_engine.sql"
+    ]
+  },
+  {
+    "name": "claim_notification_queue_batch",
+    "migration": "17",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": false,
+    "edge": true,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "supabase/functions/notification-dispatch/index.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000017_notification_dispatch_cron.sql"
+    ]
+  },
+  {
+    "name": "claim_ticket",
+    "migration": "03",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/tickets.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000003_vendre_engine.sql",
+      "supabase/migrations/20250601000006_wallet_access_engine.sql"
+    ]
+  },
+  {
+    "name": "complete_ticket_payment",
+    "migration": "10",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000003_vendre_engine.sql",
+      "supabase/migrations/20250601000010_payments_checkout_engine.sql",
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "compute_digital_pass_signature",
+    "migration": "32",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000024_guest_mode_digital_passes.sql",
+      "supabase/migrations/20250601000029_backend_hotfix_auth_passes_finance.sql"
+    ]
+  },
+  {
+    "name": "compute_scanner_code_signature",
+    "migration": "32",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000025_scanner_staff_sharing_engine.sql"
+    ]
+  },
+  {
+    "name": "compute_universal_pass_signature",
+    "migration": "32",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000027_universal_access_engine.sql"
+    ]
+  },
+  {
+    "name": "confirm_payment_attempt",
+    "migration": "20",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000010_payments_checkout_engine.sql"
+    ]
+  },
+  {
+    "name": "create_event_scanner_share",
+    "migration": "25",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-scanner-share.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000025_scanner_staff_sharing_engine.sql"
+    ]
+  },
+  {
+    "name": "create_experience",
+    "migration": "34",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": true,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/experience.service.ts",
+      "src/services/events.service.ts",
+      "scripts/probe-create-experience-anon.mjs",
+      "scripts/verify-create-experience-rpc.mjs"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000011_source_of_truth_events.sql"
+    ]
+  },
+  {
+    "name": "create_inviter_checkout",
+    "migration": "10",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/payment.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000010_payments_checkout_engine.sql"
+    ]
+  },
+  {
+    "name": "create_organizer_payout_request",
+    "migration": "20",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/finance.service.ts",
+      "src/services/finance.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000009_business_finance_engine.sql"
+    ]
+  },
+  {
+    "name": "create_partner_withdrawal_request",
+    "migration": "22",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/finance-withdrawal.service.ts",
+      "src/services/partner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000013_partner_engine_real.sql"
+    ]
+  },
+  {
+    "name": "create_payment_refund",
+    "migration": "10",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/payment.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000010_payments_checkout_engine.sql"
+    ]
+  },
+  {
+    "name": "create_team_announcement",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-team.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "create_ticket_checkout",
+    "migration": "03",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000003_vendre_engine.sql",
+      "supabase/migrations/20250601000010_payments_checkout_engine.sql"
+    ]
+  },
+  {
+    "name": "current_user_role",
+    "migration": "21",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000021_roles_permissions_engine.sql",
+      "supabase/migrations/20250601000029_backend_hotfix_auth_passes_finance.sql"
+    ]
+  },
+  {
+    "name": "deactivate_team_member",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-team.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "delete_draft_experience",
+    "migration": "11",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/events.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000011_source_of_truth_events.sql"
+    ]
+  },
+  {
+    "name": "deny_financial_ledger_mutation",
+    "migration": "20",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": true,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql#trigger"
+    ]
+  },
+  {
+    "name": "duplicate_experience",
+    "migration": "18",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/events.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000011_source_of_truth_events.sql"
+    ]
+  },
+  {
+    "name": "emit_notification_event",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000015_notifications_communication_engine.sql",
+      "supabase/migrations/20250601000016_notification_ticket_amount_fix.sql"
+    ]
+  },
+  {
+    "name": "enqueue_inviter_distributions",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/notification.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000015_notifications_communication_engine.sql"
+    ]
+  },
+  {
+    "name": "enqueue_scanner_offline_scan",
+    "migration": "14",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/scanner.service.ts",
+      "src/services/scanner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000014_scanner_production_real.sql"
+    ]
+  },
+  {
+    "name": "enqueue_ticket_distribution",
+    "migration": "16",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/notification.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000015_notifications_communication_engine.sql"
+    ]
+  },
+  {
+    "name": "ensure_event_pass_zones",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000027_universal_access_engine.sql",
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "ensure_event_scanner_gates",
+    "migration": "14",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000014_scanner_production_real.sql",
+      "supabase/migrations/20250601000025_scanner_staff_sharing_engine.sql",
+      "supabase/migrations/20250601000027_universal_access_engine.sql",
+      "supabase/migrations/20250601000031_scanner_session_context_volatile_fix.sql"
+    ]
+  },
+  {
+    "name": "ensure_event_teams",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "ensure_partner_campaign",
+    "migration": "13",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/partner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000013_partner_engine_real.sql"
+    ]
+  },
+  {
+    "name": "expire_scanner_temp_sessions",
+    "migration": "23",
+    "date": "2025-06-01",
+    "tier": "D",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": false,
+    "trigger": false,
+    "cron": false,
+    "used": false,
+    "candidateDelete": true,
+    "clientFiles": [],
+    "sqlFiles": []
+  },
+  {
+    "name": "finalize_notification_dispatch",
+    "migration": "17",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": false,
+    "edge": true,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "supabase/functions/notification-dispatch/index.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000017_notification_dispatch_cron.sql"
+    ]
+  },
+  {
+    "name": "freeze_finance_settlement",
+    "migration": "20",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000009_business_finance_engine.sql",
+      "supabase/migrations/20250601000010_payments_checkout_engine.sql",
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql",
+      "supabase/migrations/20250601000022_production_security_hardening.sql"
+    ]
+  },
+  {
+    "name": "gate_to_pass_zone",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000027_universal_access_engine.sql"
+    ]
+  },
+  {
+    "name": "gates_for_scan_level",
+    "migration": "25",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000025_scanner_staff_sharing_engine.sql"
+    ]
+  },
+  {
+    "name": "generate_creative_kit",
+    "migration": "33",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000033_creative_engine.sql"
+    ]
+  },
+  {
+    "name": "generate_creative_variants",
+    "migration": "33",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000033_creative_engine.sql",
+      "supabase/migrations/20250601000034_experience_creator_v2.sql"
+    ]
+  },
+  {
+    "name": "get_creative_studio",
+    "migration": "33",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/creative.service.ts",
+      "apps/mobile/services/hub-operations.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000033_creative_engine.sql"
+    ]
+  },
+  {
+    "name": "get_digital_pass_by_reference",
+    "migration": "29",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/digital-pass.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000024_guest_mode_digital_passes.sql"
+    ]
+  },
+  {
+    "name": "get_event_by_slug_or_id",
+    "migration": "11",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": false,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/events.service.ts",
+      "src/services/events.service.ts"
+    ],
+    "sqlFiles": []
+  },
+  {
+    "name": "get_event_scanner_staff_dashboard",
+    "migration": "25",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-scanner-share.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000025_scanner_staff_sharing_engine.sql",
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "get_event_team_dashboard",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-team.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "get_event_team_org_chart",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "get_finance_report",
+    "migration": "22",
+    "date": "2025-06-01",
+    "tier": "C",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": false,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/finance.service.ts",
+      "src/services/finance.service.ts"
+    ],
+    "sqlFiles": []
+  },
+  {
+    "name": "get_financial_ledger",
+    "migration": "20",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/finance.service.ts",
+      "src/services/finance.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "get_guest_access_summary",
+    "migration": "23",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/guest-access.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000023_passwordless_zero_friction.sql",
+      "supabase/migrations/20250601000024_guest_mode_digital_passes.sql",
+      "supabase/migrations/20250601000029_backend_hotfix_auth_passes_finance.sql"
+    ]
+  },
+  {
+    "name": "get_invitation_by_token",
+    "migration": "02",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/inviter.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000002_inviter_engine.sql"
+    ]
+  },
+  {
+    "name": "get_my_team_dashboard",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": false,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-team.service.ts"
+    ],
+    "sqlFiles": []
+  },
+  {
+    "name": "get_navigation_for_role",
+    "migration": "21",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/permissions.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000021_roles_permissions_engine.sql"
+    ]
+  },
+  {
+    "name": "get_notification_analytics",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/notification.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000015_notifications_communication_engine.sql"
+    ]
+  },
+  {
+    "name": "get_notification_preferences",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/notification.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000015_notifications_communication_engine.sql"
+    ]
+  },
+  {
+    "name": "get_or_create_partner_for_user",
+    "migration": "13",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/partner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000013_partner_engine_real.sql"
+    ]
+  },
+  {
+    "name": "get_organizer_balance_summary",
+    "migration": "30",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/finance.service.ts",
+      "src/services/finance.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000009_business_finance_engine.sql",
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql",
+      "supabase/migrations/20250601000021_roles_permissions_engine.sql",
+      "supabase/migrations/20250601000030_finance_dashboard_volatile_fix.sql"
+    ]
+  },
+  {
+    "name": "get_organizer_finance_dashboard",
+    "migration": "30",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/finance.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "get_partner_dashboard",
+    "migration": "22",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/partner.service.ts",
+      "src/services/partner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000013_partner_engine_real.sql"
+    ]
+  },
+  {
+    "name": "get_partner_wallet_summary",
+    "migration": "13",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000013_partner_engine_real.sql",
+      "supabase/migrations/20250601000022_production_security_hardening.sql"
+    ]
+  },
+  {
+    "name": "get_pass_history",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/universal-pass.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000027_universal_access_engine.sql"
+    ]
+  },
+  {
+    "name": "get_public_ticket_by_token",
+    "migration": "12",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/tickets.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000012_ticketing_wallet_engine.sql"
+    ]
+  },
+  {
+    "name": "get_public_ticketing",
+    "migration": "03",
+    "date": "2025-06-01",
+    "tier": "D",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": false,
+    "trigger": false,
+    "cron": false,
+    "used": false,
+    "candidateDelete": true,
+    "clientFiles": [],
+    "sqlFiles": []
+  },
+  {
+    "name": "get_scanner_field_analytics",
+    "migration": "14",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/scanner.service.ts",
+      "src/services/scanner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000014_scanner_production_real.sql"
+    ]
+  },
+  {
+    "name": "get_scanner_history",
+    "migration": "14",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/scanner.service.ts",
+      "src/services/scanner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000014_scanner_production_real.sql"
+    ]
+  },
+  {
+    "name": "get_scanner_live_stats",
+    "migration": "19",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/scanner.service.ts",
+      "src/services/scanner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000005_scanner_engine.sql",
+      "supabase/migrations/20250601000025_scanner_staff_sharing_engine.sql"
+    ]
+  },
+  {
+    "name": "get_scanner_session_context",
+    "migration": "31",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/scanner.service.ts",
+      "src/services/scanner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000014_scanner_production_real.sql"
+    ]
+  },
+  {
+    "name": "get_scanner_temp_session_context",
+    "migration": "25",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/scanner-temp-session.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000023_passwordless_zero_friction.sql"
+    ]
+  },
+  {
+    "name": "get_team_attendance_history",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "get_team_badge",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "get_tickets_for_payment_attempt",
+    "migration": "12",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/tickets.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000012_ticketing_wallet_engine.sql"
+    ]
+  },
+  {
+    "name": "get_tickets_for_transaction",
+    "migration": "12",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000012_ticketing_wallet_engine.sql"
+    ]
+  },
+  {
+    "name": "get_user_available_roles",
+    "migration": "21",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000021_roles_permissions_engine.sql"
+    ]
+  },
+  {
+    "name": "get_user_permissions",
+    "migration": "21",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/permissions.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000021_roles_permissions_engine.sql"
+    ]
+  },
+  {
+    "name": "get_vendre_ticketing_analytics",
+    "migration": "12",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/experience-hub.service.ts",
+      "src/services/vendre.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000012_ticketing_wallet_engine.sql"
+    ]
+  },
+  {
+    "name": "get_wallet_access_analytics",
+    "migration": "06",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/wallet.service.ts",
+      "src/services/wallet.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000026_smart_wallet_premium.sql"
+    ]
+  },
+  {
+    "name": "get_wallet_activity_timeline",
+    "migration": "26",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/wallet-activity.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000026_smart_wallet_premium.sql"
+    ]
+  },
+  {
+    "name": "get_wallet_smart_summary",
+    "migration": "26",
+    "date": "2025-06-01",
+    "tier": "D",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": false,
+    "trigger": false,
+    "cron": false,
+    "used": false,
+    "candidateDelete": true,
+    "clientFiles": [],
+    "sqlFiles": []
+  },
+  {
+    "name": "grant_team_member_permissions",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "handle_new_user",
+    "migration": "01",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": true,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000001_remaining_tables.sql#trigger"
+    ]
+  },
+  {
+    "name": "has_event_role",
+    "migration": "01",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000005_scanner_engine.sql",
+      "supabase/migrations/20250601000007_design_engine.sql",
+      "supabase/migrations/20250601000009_business_finance_engine.sql",
+      "supabase/migrations/20250601000010_payments_checkout_engine.sql",
+      "supabase/migrations/20250601000011_source_of_truth_events.sql",
+      "supabase/migrations/20250601000014_scanner_production_real.sql",
+      "supabase/migrations/20250601000019_scanner_dashboard_stats.sql",
+      "supabase/migrations/20250601000025_scanner_staff_sharing_engine.sql",
+      "supabase/migrations/20250601000027_universal_access_engine.sql",
+      "supabase/migrations/20250601000031_scanner_session_context_volatile_fix.sql",
+      "supabase/migrations/20250601000033_creative_engine.sql"
+    ]
+  },
+  {
+    "name": "infer_universal_pass_type",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000027_universal_access_engine.sql"
+    ]
+  },
+  {
+    "name": "initiate_vendre_checkout",
+    "migration": "10",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": true,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/payment.service.ts",
+      "supabase/functions/payment-initiate/index.ts",
+      "supabase/functions/process-ticket-purchase/index.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000010_payments_checkout_engine.sql"
+    ]
+  },
+  {
+    "name": "invite_team_member",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-team.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "inviter_next_threshold",
+    "migration": "09",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000009_business_finance_engine.sql",
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "inviter_next_tier_hint",
+    "migration": "09",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000009_business_finance_engine.sql",
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "inviter_tier_label",
+    "migration": "09",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000009_business_finance_engine.sql",
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "is_event_organizer",
+    "migration": "01",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000001_remaining_tables.sql",
+      "supabase/migrations/20250601000002_inviter_engine.sql",
+      "supabase/migrations/20250601000011_source_of_truth_events.sql",
+      "supabase/migrations/20250601000015_notifications_communication_engine.sql",
+      "supabase/migrations/20250601000018_fix_create_experience_gen_random.sql",
+      "supabase/migrations/20250601000033_creative_engine.sql",
+      "supabase/migrations/20250601000034_experience_creator_v2.sql"
+    ]
+  },
+  {
+    "name": "issue_pass",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/universal-pass.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000027_universal_access_engine.sql"
+    ]
+  },
+  {
+    "name": "link_guest_accesses_to_user",
+    "migration": "23",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/guest-access.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000023_passwordless_zero_friction.sql"
+    ]
+  },
+  {
+    "name": "list_event_scanner_devices",
+    "migration": "25",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-scanner-share.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000025_scanner_staff_sharing_engine.sql"
+    ]
+  },
+  {
+    "name": "list_event_scanner_shares",
+    "migration": "25",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-scanner-share.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000025_scanner_staff_sharing_engine.sql"
+    ]
+  },
+  {
+    "name": "list_event_staff",
+    "migration": "25",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000025_scanner_staff_sharing_engine.sql"
+    ]
+  },
+  {
+    "name": "list_organizer_payout_requests",
+    "migration": "20",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/finance.service.ts",
+      "src/services/finance.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "list_partner_media_kit",
+    "migration": "13",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/experience-partner.service.ts",
+      "src/services/partner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000013_partner_engine_real.sql"
+    ]
+  },
+  {
+    "name": "list_partner_withdrawals",
+    "migration": "13",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/finance-withdrawal.service.ts",
+      "src/services/partner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000013_partner_engine_real.sql"
+    ]
+  },
+  {
+    "name": "list_payment_providers",
+    "migration": "10",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": false,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/payment.service.ts"
+    ],
+    "sqlFiles": []
+  },
+  {
+    "name": "list_public_ticket_types",
+    "migration": "12",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/vendre.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000012_ticketing_wallet_engine.sql"
+    ]
+  },
+  {
+    "name": "list_team_announcements",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-team.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "list_team_members",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-team.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "list_team_shifts",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-team.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "list_user_wallet_accesses",
+    "migration": "22",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": true,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/wallet.service.ts",
+      "src/services/wallet.service.ts",
+      "scripts/probe-wallet-rpc-anon.mjs",
+      "scripts/verify-mobile-wallet-rpc.mjs"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000006_wallet_access_engine.sql"
+    ]
+  },
+  {
+    "name": "log_auth_session",
+    "migration": "23",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/passwordless-auth.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000023_passwordless_zero_friction.sql"
+    ]
+  },
+  {
+    "name": "log_creative_download",
+    "migration": "33",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/creative.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000033_creative_engine.sql"
+    ]
+  },
+  {
+    "name": "log_event_audit",
+    "migration": "11",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000011_source_of_truth_events.sql",
+      "supabase/migrations/20250601000018_fix_create_experience_gen_random.sql",
+      "supabase/migrations/20250601000033_creative_engine.sql",
+      "supabase/migrations/20250601000034_experience_creator_v2.sql"
+    ]
+  },
+  {
+    "name": "log_otp_attempt",
+    "migration": "23",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": true,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/passwordless-auth.service.ts",
+      "scripts/auth-audit.mjs"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000023_passwordless_zero_friction.sql"
+    ]
+  },
+  {
+    "name": "log_pass_download",
+    "migration": "24",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/digital-pass.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000024_guest_mode_digital_passes.sql"
+    ]
+  },
+  {
+    "name": "log_pass_view",
+    "migration": "24",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000024_guest_mode_digital_passes.sql",
+      "supabase/migrations/20250601000029_backend_hotfix_auth_passes_finance.sql"
+    ]
+  },
+  {
+    "name": "log_payment_audit",
+    "migration": "10",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000010_payments_checkout_engine.sql",
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "log_scanner_security_event",
+    "migration": "14",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000014_scanner_production_real.sql"
+    ]
+  },
+  {
+    "name": "log_security_event",
+    "migration": "21",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/permissions.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000021_roles_permissions_engine.sql"
+    ]
+  },
+  {
+    "name": "log_team_audit",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "log_ticket_distribution",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/tickets.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000012_ticketing_wallet_engine.sql"
+    ]
+  },
+  {
+    "name": "log_wallet_activity",
+    "migration": "26",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/wallet-activity.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000026_smart_wallet_premium.sql"
+    ]
+  },
+  {
+    "name": "log_wallet_download",
+    "migration": "26",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/wallet-activity.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000026_smart_wallet_premium.sql"
+    ]
+  },
+  {
+    "name": "log_wallet_share",
+    "migration": "26",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/wallet-activity.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000026_smart_wallet_premium.sql"
+    ]
+  },
+  {
+    "name": "map_digital_pass_type",
+    "migration": "24",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000024_guest_mode_digital_passes.sql",
+      "supabase/migrations/20250601000029_backend_hotfix_auth_passes_finance.sql"
+    ]
+  },
+  {
+    "name": "mark_invitation_opened",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "C",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/inviter.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000002_inviter_engine.sql",
+      "supabase/migrations/20250601000024_guest_mode_digital_passes.sql",
+      "supabase/migrations/20250601000029_backend_hotfix_auth_passes_finance.sql"
+    ]
+  },
+  {
+    "name": "mission_to_staff_role",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "normalize_pass_reference",
+    "migration": "24",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000024_guest_mode_digital_passes.sql",
+      "supabase/migrations/20250601000029_backend_hotfix_auth_passes_finance.sql"
+    ]
+  },
+  {
+    "name": "notification_channel_allowed",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000015_notifications_communication_engine.sql"
+    ]
+  },
+  {
+    "name": "pass_zone_to_gate",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "D",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": false,
+    "trigger": false,
+    "cron": false,
+    "used": false,
+    "candidateDelete": true,
+    "clientFiles": [],
+    "sqlFiles": []
+  },
+  {
+    "name": "process_notification_in_app_batch",
+    "migration": "17",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": false,
+    "edge": true,
+    "scripts": false,
+    "sqlInternal": false,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "supabase/functions/notification-dispatch/index.ts"
+    ],
+    "sqlFiles": []
+  },
+  {
+    "name": "process_notification_queue_batch",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000015_notifications_communication_engine.sql"
+    ]
+  },
+  {
+    "name": "process_payment_webhook",
+    "migration": "10",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": false,
+    "edge": true,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "supabase/functions/payment-simulate-confirm/index.ts",
+      "supabase/functions/payment-webhook-processor/index.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000010_payments_checkout_engine.sql"
+    ]
+  },
+  {
+    "name": "profiles_set_active_role_from_primary",
+    "migration": "29",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": true,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000029_backend_hotfix_auth_passes_finance.sql",
+      "supabase/migrations/20250601000029_backend_hotfix_auth_passes_finance.sql#trigger"
+    ]
+  },
+  {
+    "name": "publish_experience",
+    "migration": "34",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": true,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/experience.service.ts",
+      "src/features/studio/publish-studio-experience.ts",
+      "src/services/events.service.ts",
+      "scripts/probe-create-experience-anon.mjs",
+      "scripts/verify-create-experience-rpc.mjs"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000011_source_of_truth_events.sql"
+    ]
+  },
+  {
+    "name": "reactivate_experience",
+    "migration": "11",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/events.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000011_source_of_truth_events.sql"
+    ]
+  },
+  {
+    "name": "reassign_team_member",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-team.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "reconcile_payment_attempt",
+    "migration": "12",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/payment.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000010_payments_checkout_engine.sql"
+    ]
+  },
+  {
+    "name": "reconcile_user_invitations",
+    "migration": "02",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/inviter.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000006_wallet_access_engine.sql"
+    ]
+  },
+  {
+    "name": "reconcile_user_tickets",
+    "migration": "03",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/vendre.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000003_vendre_engine.sql",
+      "supabase/migrations/20250601000006_wallet_access_engine.sql"
+    ]
+  },
+  {
+    "name": "reconcile_user_wallet",
+    "migration": "06",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/auth-bootstrap.service.ts",
+      "apps/mobile/services/wallet.service.ts",
+      "src/services/access.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000006_wallet_access_engine.sql",
+      "supabase/migrations/20250601000023_passwordless_zero_friction.sql"
+    ]
+  },
+  {
+    "name": "record_guest_access",
+    "migration": "23",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/guest-access.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000023_passwordless_zero_friction.sql",
+      "supabase/migrations/20250601000024_guest_mode_digital_passes.sql",
+      "supabase/migrations/20250601000029_backend_hotfix_auth_passes_finance.sql"
+    ]
+  },
+  {
+    "name": "record_notification_delivery_event",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "D",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": false,
+    "trigger": false,
+    "cron": false,
+    "used": false,
+    "candidateDelete": true,
+    "clientFiles": [],
+    "sqlFiles": []
+  },
+  {
+    "name": "record_partner_click",
+    "migration": "13",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/partner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000013_partner_engine_real.sql"
+    ]
+  },
+  {
+    "name": "record_partner_conversion",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/partner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000013_partner_engine_real.sql",
+      "supabase/migrations/20250601000020_finance_engine_phase22.sql"
+    ]
+  },
+  {
+    "name": "record_partner_open",
+    "migration": "13",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/partner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000013_partner_engine_real.sql"
+    ]
+  },
+  {
+    "name": "record_team_attendance",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-team.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "record_ticketing_funnel",
+    "migration": "12",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/vendre.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000012_ticketing_wallet_engine.sql"
+    ]
+  },
+  {
+    "name": "refresh_partner_campaigns",
+    "migration": "13",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000013_partner_engine_real.sql",
+      "supabase/migrations/20250601000022_production_security_hardening.sql"
+    ]
+  },
+  {
+    "name": "render_notification_template",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000015_notifications_communication_engine.sql"
+    ]
+  },
+  {
+    "name": "resolve_creative_category",
+    "migration": "33",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000033_creative_engine.sql"
+    ]
+  },
+  {
+    "name": "resolve_scan_pass",
+    "migration": "29",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000005_scanner_engine.sql",
+      "supabase/migrations/20250601000014_scanner_production_real.sql",
+      "supabase/migrations/20250601000023_passwordless_zero_friction.sql",
+      "supabase/migrations/20250601000025_scanner_staff_sharing_engine.sql",
+      "supabase/migrations/20250601000027_universal_access_engine.sql"
+    ]
+  },
+  {
+    "name": "resolve_universal_pass",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000027_universal_access_engine.sql"
+    ]
+  },
+  {
+    "name": "revoke_event_scanner_share",
+    "migration": "25",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-scanner-share.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000025_scanner_staff_sharing_engine.sql"
+    ]
+  },
+  {
+    "name": "revoke_pass",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000027_universal_access_engine.sql"
+    ]
+  },
+  {
+    "name": "revoke_scanner_device_session",
+    "migration": "25",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/event-scanner-share.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000025_scanner_staff_sharing_engine.sql"
+    ]
+  },
+  {
+    "name": "search_access_for_scan",
+    "migration": "05",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/scanner.service.ts",
+      "src/services/scanner.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000005_scanner_engine.sql"
+    ]
+  },
+  {
+    "name": "search_user_wallet_accesses",
+    "migration": "22",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/wallet.service.ts",
+      "src/services/wallet.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000006_wallet_access_engine.sql"
+    ]
+  },
+  {
+    "name": "seed_event_access_types",
+    "migration": "34",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000034_experience_creator_v2.sql"
+    ]
+  },
+  {
+    "name": "select_creative_variant",
+    "migration": "33",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/creative.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000033_creative_engine.sql",
+      "supabase/migrations/20250601000034_experience_creator_v2.sql"
+    ]
+  },
+  {
+    "name": "set_updated_at",
+    "migration": "01",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": true,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000001_remaining_tables.sql#trigger"
+    ]
+  },
+  {
+    "name": "switch_active_role",
+    "migration": "21",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/permissions.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000021_roles_permissions_engine.sql"
+    ]
+  },
+  {
+    "name": "sync_partner_media_kit_for_event",
+    "migration": "13",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000013_partner_engine_real.sql"
+    ]
+  },
+  {
+    "name": "sync_scanner_offline_batch",
+    "migration": "14",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": false,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/scanner.service.ts",
+      "src/services/scanner.service.ts"
+    ],
+    "sqlFiles": []
+  },
+  {
+    "name": "sync_scanner_offline_queue",
+    "migration": "05",
+    "date": "2025-06-01",
+    "tier": "D",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": false,
+    "trigger": false,
+    "cron": false,
+    "used": false,
+    "candidateDelete": true,
+    "clientFiles": [],
+    "sqlFiles": []
+  },
+  {
+    "name": "sync_ticket_type_pricing",
+    "migration": "03",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": true,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000003_vendre_engine.sql#trigger"
+    ]
+  },
+  {
+    "name": "sync_universal_pass_from_invitation",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000027_universal_access_engine.sql"
+    ]
+  },
+  {
+    "name": "sync_universal_pass_from_ticket",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000027_universal_access_engine.sql"
+    ]
+  },
+  {
+    "name": "sync_user_roles_from_profile",
+    "migration": "29",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": true,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000021_roles_permissions_engine.sql#trigger",
+      "supabase/migrations/20250601000029_backend_hotfix_auth_passes_finance.sql#trigger"
+    ]
+  },
+  {
+    "name": "transfer_pass",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000027_universal_access_engine.sql"
+    ]
+  },
+  {
+    "name": "trg_notify_access_used",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": true,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000015_notifications_communication_engine.sql#trigger"
+    ]
+  },
+  {
+    "name": "trg_notify_payment_confirmed",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": true,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000015_notifications_communication_engine.sql#trigger"
+    ]
+  },
+  {
+    "name": "trg_notify_scanner_security",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": true,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000015_notifications_communication_engine.sql#trigger"
+    ]
+  },
+  {
+    "name": "update_experience",
+    "migration": "11",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/experience.service.ts",
+      "src/services/events.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000011_source_of_truth_events.sql"
+    ]
+  },
+  {
+    "name": "upgrade_pass",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000027_universal_access_engine.sql"
+    ]
+  },
+  {
+    "name": "upsert_device_session",
+    "migration": "23",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/device-session.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000023_passwordless_zero_friction.sql"
+    ]
+  },
+  {
+    "name": "upsert_event_design_identity",
+    "migration": "07",
+    "date": "2025-06-01",
+    "tier": "C",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": false,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/design.service.ts"
+    ],
+    "sqlFiles": []
+  },
+  {
+    "name": "upsert_event_staff",
+    "migration": "25",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000025_scanner_staff_sharing_engine.sql",
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "upsert_guest_access_session",
+    "migration": "24",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000024_guest_mode_digital_passes.sql"
+    ]
+  },
+  {
+    "name": "upsert_notification_preferences",
+    "migration": "15",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "src/services/notification.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000015_notifications_communication_engine.sql"
+    ]
+  },
+  {
+    "name": "upsert_team_shift",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  },
+  {
+    "name": "user_has_permission",
+    "migration": "29",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000021_roles_permissions_engine.sql",
+      "supabase/migrations/20250601000022_production_security_hardening.sql",
+      "supabase/migrations/20250601000030_finance_dashboard_volatile_fix.sql"
+    ]
+  },
+  {
+    "name": "validate_access_scan",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": true,
+    "mobile": true,
+    "edge": true,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/scanner.service.ts",
+      "src/services/scanner.service.ts",
+      "supabase/functions/scanner-validate-access/index.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000005_scanner_engine.sql",
+      "supabase/migrations/20250601000014_scanner_production_real.sql",
+      "supabase/migrations/20250601000023_passwordless_zero_friction.sql"
+    ]
+  },
+  {
+    "name": "validate_access_scan_anon",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/scanner-temp-session.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000023_passwordless_zero_friction.sql"
+    ]
+  },
+  {
+    "name": "validate_access_scan_temp",
+    "migration": "23",
+    "date": "2025-06-01",
+    "tier": "D",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": false,
+    "trigger": false,
+    "cron": false,
+    "used": false,
+    "candidateDelete": true,
+    "clientFiles": [],
+    "sqlFiles": []
+  },
+  {
+    "name": "validate_pass",
+    "migration": "27",
+    "date": "2025-06-01",
+    "tier": "A",
+    "web": false,
+    "mobile": true,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [
+      "apps/mobile/services/universal-pass.service.ts"
+    ],
+    "sqlFiles": [
+      "supabase/migrations/20250601000027_universal_access_engine.sql"
+    ]
+  },
+  {
+    "name": "verify_team_badge",
+    "migration": "28",
+    "date": "2025-06-01",
+    "tier": "B",
+    "web": false,
+    "mobile": false,
+    "edge": false,
+    "scripts": false,
+    "sqlInternal": true,
+    "trigger": false,
+    "cron": false,
+    "used": true,
+    "candidateDelete": false,
+    "clientFiles": [],
+    "sqlFiles": [
+      "supabase/migrations/20250601000028_event_team_management.sql"
+    ]
+  }
+]

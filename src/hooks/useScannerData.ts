@@ -1,9 +1,10 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { scannerService } from '@/services/scanner.service';
 import { useScannerStore } from '@/store/scanner.store';
+import { isQueryBlocking, useTimedQuery } from '@/hooks/useTimedQuery';
 
 export function useScannerSession(eventId?: string) {
-  return useQuery({
+  const query = useTimedQuery({
     queryKey: ['scanner-session', eventId],
     queryFn: async () => {
       const session = await scannerService.fetchSession(eventId);
@@ -12,33 +13,50 @@ export function useScannerSession(eventId?: string) {
     },
     staleTime: 60_000,
   });
+
+  return {
+    ...query,
+    isBlocking: isQueryBlocking(query, true),
+  };
 }
 
 export function useScannerLive(eventId: string | undefined) {
-  return useQuery({
+  const enabled = !!eventId;
+  const query = useTimedQuery({
     queryKey: ['scanner-live', eventId],
-    queryFn: () => (eventId ? scannerService.fetchLiveStats(eventId) : Promise.reject()),
-    enabled: !!eventId,
+    queryFn: () => scannerService.fetchLiveStats(eventId!),
+    enabled,
     refetchInterval: 5000,
   });
+
+  return { ...query, isBlocking: isQueryBlocking(query, enabled) };
 }
 
 export function useScannerHistory(eventId: string | undefined) {
-  return useQuery({
+  const enabled = !!eventId;
+  const query = useTimedQuery({
     queryKey: ['scanner-history', eventId],
-    queryFn: () => (eventId ? scannerService.fetchHistory(eventId) : Promise.resolve([])),
-    enabled: !!eventId,
+    queryFn: () => scannerService.fetchHistory(eventId!),
+    enabled,
     refetchInterval: 8000,
   });
+
+  return {
+    ...query,
+    data: query.data ?? [],
+    isBlocking: isQueryBlocking(query, enabled),
+  };
 }
 
 export function useScannerAnalytics(eventId: string | undefined) {
-  return useQuery({
+  const enabled = !!eventId;
+  const query = useTimedQuery({
     queryKey: ['scanner-analytics', eventId],
-    queryFn: () =>
-      eventId ? scannerService.fetchFieldAnalytics(eventId) : Promise.reject(),
-    enabled: !!eventId,
+    queryFn: () => scannerService.fetchFieldAnalytics(eventId!),
+    enabled,
   });
+
+  return { ...query, isBlocking: isQueryBlocking(query, enabled) };
 }
 
 export function useInvalidateScanner() {

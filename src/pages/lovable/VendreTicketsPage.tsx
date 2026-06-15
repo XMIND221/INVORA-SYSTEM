@@ -1,32 +1,44 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { ArrowLeft, Plus } from 'lucide-react';
-import {
-  lovableEventHub,
-  lovableEventVendre,
-  LOVABLE_ROUTES,
-} from '@/lib/constants';
+import { lovableEventHub, LOVABLE_ROUTES } from '@/lib/constants';
 import { PageHeader } from '@/components/lovable/PageHeader';
 import { RoleContextBar } from '@/components/lovable/RoleContextBar';
 import { VendrePricingQuoteCard } from '@/components/lovable/VendrePricingQuoteCard';
 import { TicketingStatusBadge } from '@/components/lovable/TicketingStatusBadge';
 import { TICKET_PRESETS } from '@/features/engines/vendre.engine';
-import { useOrganizerEventParam } from '@/hooks/useOrganizerEvent';
 import { vendreService } from '@/services/vendre.service';
 import { useEventTicketTypes } from '@/hooks/useEventTicketTypes';
 import { useQueryClient } from '@tanstack/react-query';
+import { OrganizerEventShell } from '@/components/lovable/OrganizerEventShell';
+import type { OrganizerEventRecord } from '@/hooks/useOrganizerEvent';
 
 export default function VendreTicketsPage() {
-  const { eventId, event } = useOrganizerEventParam();
+  return (
+    <OrganizerEventShell location="Billets">
+      {({ eventId, event }) => {
+        if (event.universe !== 'vendre') {
+          return <Navigate to={lovableEventHub(eventId)} replace />;
+        }
+        return <VendreTicketsContent eventId={eventId} event={event} />;
+      }}
+    </OrganizerEventShell>
+  );
+}
+
+function VendreTicketsContent({
+  eventId,
+  event,
+}: {
+  eventId: string;
+  event: OrganizerEventRecord;
+}) {
   const [name, setName] = useState('Standard');
   const [code, setCode] = useState('standard');
   const [price, setPrice] = useState(10000);
   const [qty, setQty] = useState(100);
   const { data: catalog, refetch } = useEventTicketTypes(eventId);
   const qc = useQueryClient();
-
-  if (!eventId || !event) return <Navigate to={LOVABLE_ROUTES.evenements} replace />;
-  if (event.universe !== 'vendre') return <Navigate to={lovableEventHub(eventId)} replace />;
 
   const types = catalog?.types ?? [];
 
@@ -46,11 +58,11 @@ export default function VendreTicketsPage() {
       <RoleContextBar location="Billets" />
       <div className="px-6">
         <Link
-          to={lovableEventVendre(eventId)}
+          to={lovableEventHub(eventId)}
           className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-4"
         >
           <ArrowLeft className="size-3" />
-          VENDRE
+          Expérience
         </Link>
 
         <PageHeader

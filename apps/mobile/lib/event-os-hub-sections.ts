@@ -5,6 +5,7 @@ type IonIcon = keyof typeof Ionicons.glyphMap;
 export type HubSectionId =
   | 'overview'
   | 'invitations'
+  | 'invites'
   | 'tickets'
   | 'badges'
   | 'pass'
@@ -28,6 +29,7 @@ export type HubSectionDef = {
 export const EVENT_OS_HUB_SECTIONS: HubSectionDef[] = [
   { id: 'overview', label: 'Aperçu', route: null, icon: 'sparkles-outline' },
   { id: 'invitations', label: 'Invitations', route: 'invitations', icon: 'mail-outline' },
+  { id: 'invites', label: 'Invités', route: 'invites', icon: 'person-add-outline' },
   { id: 'tickets', label: 'Billets', route: 'billets', icon: 'ticket-outline' },
   { id: 'badges', label: 'Badges', route: 'badges', icon: 'ribbon-outline' },
   { id: 'pass', label: 'Distribution', route: 'pass-digitaux', icon: 'paper-plane-outline' },

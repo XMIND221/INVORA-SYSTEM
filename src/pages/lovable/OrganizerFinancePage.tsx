@@ -7,15 +7,17 @@ import { formatFcfa, ledgerRowLabel, PAYOUT_STATUS_LABEL } from '@/features/engi
 import { FINANCE_ENGINE_COPY } from '@/integration/lovable/product-copy';
 import { lovableFinanceReports, LOVABLE_ROUTES } from '@/lib/constants';
 import { financeService } from '@/services/finance.service';
-import type { BalanceSummary } from '@/types/finance';
+import type { BalanceSummary, FinanceLedgerRow, PayoutRequest } from '@/types/finance';
 
 export default function OrganizerFinancePage() {
   const [balance, setBalance] = useState<BalanceSummary | null>(null);
-  const ledger = financeService.organizerLedger();
-  const payouts = financeService.organizerPayouts();
+  const [ledger, setLedger] = useState<FinanceLedgerRow[]>([]);
+  const [payouts, setPayouts] = useState<PayoutRequest[]>([]);
 
   useEffect(() => {
     void financeService.organizerBalance().then(setBalance);
+    void financeService.organizerLedger().then(setLedger).catch(() => setLedger([]));
+    void financeService.organizerPayouts().then(setPayouts).catch(() => setPayouts([]));
   }, []);
 
   return (

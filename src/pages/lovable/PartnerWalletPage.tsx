@@ -9,12 +9,12 @@ import { usePartnerDashboard, usePartnerWithdrawals } from '@/hooks/usePartnerDa
 import { LoadingPage } from '@/components/lovable/ui-states';
 
 export default function PartnerWalletPage() {
-  const { data, isLoading } = usePartnerDashboard();
+  const { data, isBlocking } = usePartnerDashboard();
   const partnerId = data?.profile?.id;
   const { data: withdrawals = [] } = usePartnerWithdrawals(partnerId);
   const wallet = data?.wallet ?? { availableFcfa: 0, pendingFcfa: 0, withdrawnFcfa: 0 };
 
-  if (isLoading) {
+  if (isBlocking) {
     return (
       <div className="min-h-screen bg-background">
         <LoadingPage />

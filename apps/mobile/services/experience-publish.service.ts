@@ -12,6 +12,8 @@ import type { ExperienceCreateDraft } from '@/types/experience-create';
 function buildDescription(draft: ExperienceCreateDraft): string {
   const parts = [draft.description.trim()];
   if (draft.categoryLabel.trim()) parts.unshift(`[${draft.categoryLabel.trim()}]`);
+  if (draft.signatureMasterId) parts.push(`[signature:${draft.signatureMasterId}]`);
+  if (draft.signatureLineId) parts.push(`[line:${draft.signatureLineId}]`);
   if (draft.selectedSubStyleId) parts.push(`[substyle:${draft.selectedSubStyleId}]`);
   return parts.filter(Boolean).join('\n');
 }
@@ -67,7 +69,7 @@ export async function publishExperienceFromMobile(
       locationLng: draft.locationLng,
       locationPlaceId: draft.locationPlaceId || undefined,
       locationAddress: draft.locationAddress || locationLine,
-      selectedVariant: draft.selectedVariant.name,
+      selectedVariant: draft.signatureMasterId ?? draft.selectedVariant.name,
       accessTypes,
     });
 

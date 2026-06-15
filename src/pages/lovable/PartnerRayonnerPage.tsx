@@ -15,7 +15,7 @@ export default function PartnerRayonnerPage() {
   const campaign = partnerData?.campaigns.find((c) => c.eventId === eventId);
   const phases = getPartnerRayonnerPhases();
 
-  if (isLoading) {
+  if (isLoading && !event) {
     return (
       <div className="pb-4">
         <LoadingPage />

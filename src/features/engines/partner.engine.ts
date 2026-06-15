@@ -87,7 +87,7 @@ export function computeWalletSummary(
   };
 }
 
-export function getPartnerRayonnerPhases(): import('@/types/partner').PartnerRayonnerPhase[] {
+export function getPartnerDiffusionPhases(): import('@/types/partner').PartnerRayonnerPhase[] {
   return [
     {
       key: 'avant',
@@ -104,11 +104,14 @@ export function getPartnerRayonnerPhases(): import('@/types/partner').PartnerRay
     {
       key: 'apres',
       label: 'Après',
-      description: 'RAYONNER — bilan',
-      actions: ['Résultats', 'Remerciements', 'Photos', 'Albums', 'Bilan événement'],
+      description: 'DIFFUSION — bilan',
+      actions: ['Résultats', 'Remerciements', 'Photos', 'Albums', 'Bilan expérience'],
     },
   ];
 }
+
+/** @deprecated */
+export const getPartnerRayonnerPhases = getPartnerDiffusionPhases;
 
 export function distributionLabelForUniverse(universe: EventUniverse): string {
   return universe === 'inviter'

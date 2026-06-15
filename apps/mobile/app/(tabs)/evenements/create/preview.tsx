@@ -13,6 +13,7 @@ import { useExperienceCreate } from '@/contexts/ExperienceCreateContext';
 import { createStepRoute } from '@/lib/create-steps';
 import { supportShareMessage } from '@/lib/creative-asset-map';
 import { validatePreviewStep } from '@/lib/experience-validation';
+import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import { colors, fonts, spacing } from '@/constants/theme';
 
 export default function CreatePreviewScreen() {
@@ -43,6 +44,7 @@ export default function CreatePreviewScreen() {
   const renderProps = {
     kind: activeTab,
     variant,
+    categorySlug: draft.categorySlug as CreativeCategorySlug | undefined,
     subStyleId: draft.selectedSubStyleId || undefined,
     title: draft.title || draft.categoryLabel,
     subtitle: draft.subtitle,

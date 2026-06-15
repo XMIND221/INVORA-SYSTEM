@@ -15,8 +15,8 @@ export default function TicketPurchasePage() {
   const { eventId } = useParams<{ eventId: string }>();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const { data: event, isLoading: eventLoading } = usePublicEventMeta(eventId);
-  const { data: catalog, isLoading: typesLoading } = useEventTicketTypes(eventId);
+  const { data: event, isBlocking: eventBlocking } = usePublicEventMeta(eventId);
+  const { data: catalog, isBlocking: typesBlocking } = useEventTicketTypes(eventId);
 
   const [type, setType] = useState<VendreTicketType | null>(null);
   const [qty, setQty] = useState(1);
@@ -40,7 +40,7 @@ export default function TicketPurchasePage() {
     void vendreService.fetchPricing(type.priceFcfa).then(setPricing);
   }, [type]);
 
-  if (eventLoading || typesLoading) {
+  if (eventBlocking || typesBlocking) {
     return (
       <div className="min-h-screen bg-background">
         <LoadingPage />

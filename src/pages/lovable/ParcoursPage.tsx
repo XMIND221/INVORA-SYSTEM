@@ -15,8 +15,8 @@ import {
   UNIVERSE_COPY,
   VENDRE_FLOW,
 } from '@/integration/lovable/product-copy';
-import { useQuery } from '@tanstack/react-query';
 import { getOrganizerEventView } from '@/services/events.service';
+import { isQueryBlocking, useTimedQuery } from '@/hooks/useTimedQuery';
 import type { EventUniverse } from '@/types/event';
 import { LoadingPage, NotFoundState } from '@/components/lovable/ui-states';
 
@@ -41,14 +41,15 @@ export default function ParcoursPage() {
   const univers = (params.get('univers') === 'vendre' ? 'vendre' : 'inviter') as EventUniverse;
   const eventKey = params.get('event') ?? undefined;
 
-  const eventQuery = useQuery({
+  const eventQuery = useTimedQuery({
     queryKey: ['organizer-event', eventKey],
-    queryFn: () => (eventKey ? getOrganizerEventView(eventKey) : null),
+    queryFn: () => getOrganizerEventView(eventKey!),
     enabled: !!eventKey,
+    staleTime: 30_000,
   });
 
-  const event = eventQuery.data;
-  const isLoading = !!eventKey && eventQuery.isLoading;
+  const event = eventQuery.data ?? undefined;
+  const eventBlocking = isQueryBlocking(eventQuery, !!eventKey);
 
   const copy = UNIVERSE_COPY[univers];
   const nowIndex = event?.universeFlowStep ?? (univers === 'inviter' ? 0 : 0);
@@ -58,16 +59,16 @@ export default function ParcoursPage() {
   const eventTitle = event?.title ?? 'Votre expérience';
   const hubTo = event ? lovableEventHub(event.id) : LOVABLE_ROUTES.evenements;
 
-  if (isLoading) {
+  if (eventBlocking) {
     return (
       <div className="pb-4">
         <RoleContextBar location="Parcours" />
-        <LoadingPage />
+        <LoadingPage label="Chargement du parcours…" />
       </div>
     );
   }
 
-  if (eventKey && !event && !eventQuery.isLoading) {
+  if (eventKey && !event && !eventBlocking) {
     return <NotFoundState title="Événement introuvable" backTo={LOVABLE_ROUTES.evenements} />;
   }
 

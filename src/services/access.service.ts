@@ -1,10 +1,5 @@
 import { supabase } from '@/supabase/client';
-import {
-  buildWalletHistory,
-  computeWalletAnalytics,
-  inviterGuestToAccess,
-} from '@/features/engines/access.engine';
-import { useInviterStore } from '@/store/inviter.store';
+import { buildWalletHistory } from '@/features/engines/access.engine';
 import type {
   InvoraAccess,
   WalletAnalyticsSnapshot,
@@ -16,26 +11,6 @@ import {
   listUserWalletAccesses,
   searchUserWalletAccesses,
 } from '@/services/wallet.service';
-import { inviterService } from '@/services/inviter.service';
-
-function inviterAccessesForUser(userId: string): InvoraAccess[] {
-  const guests = useInviterStore.getState().walletGuestsForUser(userId);
-  return guests.map((g) =>
-    inviterGuestToAccess(g, {
-      eventTitle: g.eventId,
-      accessTypeLabel: g.accessTypeCode,
-    }),
-  );
-}
-
-async function mergeWalletRows(userId: string, db: InvoraAccess[]): Promise<InvoraAccess[]> {
-  const inviter = inviterAccessesForUser(userId);
-  const ids = new Set(db.map((a) => a.accessId));
-  const extra = inviter.filter((a) => !ids.has(a.accessId));
-  return [...db, ...extra].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  );
-}
 
 export async function reconcileUserWallet(input: {
   userId: string;
@@ -64,18 +39,12 @@ export async function claimAccess(publicToken: string, userId: string): Promise<
     supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
   )('claim_access', { p_public_token: publicToken, p_user_id: userId });
 
-  if (error && !error.message.includes('invitation')) {
-    throw error;
-  }
-  if (error) {
-    inviterService.claim(publicToken, userId);
-  }
+  if (error) throw error;
 }
 
 export const accessService = {
   async listAccesses(userId: string): Promise<InvoraAccess[]> {
-    const rows = await listUserWalletAccesses(userId);
-    return mergeWalletRows(userId, rows);
+    return listUserWalletAccesses(userId);
   },
 
   async getAccess(accessId: string, userId: string): Promise<InvoraAccess | undefined> {
@@ -84,8 +53,7 @@ export const accessService = {
   },
 
   async search(query: string, userId: string): Promise<InvoraAccess[]> {
-    const rows = await searchUserWalletAccesses(userId, query);
-    return rows;
+    return searchUserWalletAccesses(userId, query);
   },
 
   async history(userId: string): Promise<WalletHistoryEntry[]> {
@@ -93,11 +61,7 @@ export const accessService = {
   },
 
   async analytics(userId: string): Promise<WalletAnalyticsSnapshot> {
-    try {
-      return await getWalletAnalytics(userId);
-    } catch {
-      return computeWalletAnalytics(await accessService.listAccesses(userId));
-    }
+    return getWalletAnalytics(userId);
   },
 
   reconcile: reconcileUserWallet,

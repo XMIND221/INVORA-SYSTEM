@@ -1,11 +1,32 @@
-import { NavLink, useLocation } from 'react-router-dom';
-import { NAV_BY_ROLE } from '@/integration/lovable/navigation';
-import { useRole } from '@/integration/lovable/use-role';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { ACCOUNT_NAV } from '@/integration/lovable/account-navigation';
+import { LOVABLE_ROUTES } from '@/lib/constants';
+import { useAuth } from '@/hooks/useAuth';
+import { useEventStore } from '@/store/event.store';
+
+function isTabActive(pathname: string, to: string): boolean {
+  if (to === LOVABLE_ROUTES.accueil) return pathname === to;
+  if (to === LOVABLE_ROUTES.wallet) {
+    return pathname === LOVABLE_ROUTES.wallet || pathname.startsWith(LOVABLE_ROUTES.acces);
+  }
+  if (to === LOVABLE_ROUTES.evenements) {
+    return (
+      pathname === to ||
+      pathname.startsWith(`${to}/`) ||
+      pathname.startsWith(`${LOVABLE_ROUTES.experiences}/`)
+    );
+  }
+  if (to === LOVABLE_ROUTES.creer) return pathname === to;
+  if (to === LOVABLE_ROUTES.parametres) return pathname === to;
+  return pathname === to || pathname.startsWith(`${to}/`);
+}
 
 export function BottomNav() {
   const { pathname } = useLocation();
-  const role = useRole();
-  const tabs = NAV_BY_ROLE[role];
+  const navigate = useNavigate();
+  const resetStudio = useEventStore((s) => s.resetStudio);
+  const { isAuthenticated } = useAuth();
+  const tabs = ACCOUNT_NAV.filter((t) => !t.requiresAuth || isAuthenticated);
 
   return (
     <nav
@@ -18,23 +39,30 @@ export function BottomNav() {
     >
       <div
         className={`mx-auto max-w-md flex items-center justify-around bg-surface/80 backdrop-blur-xl border border-border rounded-full h-16 px-2 ${
-          tabs.length <= 3 ? 'max-w-xs' : ''
+          tabs.length <= 4 ? 'max-w-sm' : ''
         }`}
       >
         {tabs.map((t) => {
           const Icon = t.icon;
-          const active = pathname === t.to || pathname.startsWith(`${t.to}?`);
+          const active = isTabActive(pathname, t.to);
           if (t.primary) {
             return (
-              <NavLink
+              <button
                 key={t.to}
-                to={t.to}
+                type="button"
                 aria-label={t.label}
                 aria-current={active ? 'page' : undefined}
-                className="-my-4 size-14 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-[0_10px_30px_-10px_rgba(255,255,255,0.35)] ring-4 ring-background active:scale-95 transition"
+                onClick={() => {
+                  if (pathname === t.to) {
+                    resetStudio();
+                  } else {
+                    navigate(t.to);
+                  }
+                }}
+                className="-my-4 size-14 rounded-full bg-primary text-primary-foreground flex items-center justify-center shadow-[0_10px_30px_-10px_rgba(255,255,255,0.35)] ring-4 ring-background active:scale-95 transition touch-manipulation"
               >
                 <Icon className="size-5" strokeWidth={2} />
-              </NavLink>
+              </button>
             );
           }
           return (

@@ -25,7 +25,11 @@ export function supportKindFromAssetKind(kind: string): SupportKind {
 }
 
 export function variantPresetFromCreative(variant: CreativeVariant): VariantPreset {
-  const palette = variant.identity.palette as Record<string, string> | undefined;
+  const identity =
+    variant.identity && typeof variant.identity === 'object' && !Array.isArray(variant.identity)
+      ? variant.identity
+      : {};
+  const palette = identity.palette as Record<string, string> | undefined;
   return {
     index: variant.index,
     name: variant.name,

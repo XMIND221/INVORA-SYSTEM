@@ -1,6 +1,8 @@
 import { cloneParticipantRoles, type AccessTypeItem } from '@/lib/access-types';
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import type { VariantPreset } from '@/lib/creative-variants';
+import type { CreativeLineId } from '@/lib/signature-studio/lines';
+import type { SignatureMasterId } from '@/lib/signature-studio/masters';
 
 export type ExperienceUniverse = 'inviter' | 'vendre';
 
@@ -9,6 +11,9 @@ export type ExperienceCreateDraft = {
   categorySlug: CreativeCategorySlug | '';
   categoryLabel: string;
   selectedVariant: VariantPreset | null;
+  /** Clé primaire identité visuelle — Signature Studio */
+  signatureMasterId: SignatureMasterId | null;
+  signatureLineId: CreativeLineId | null;
   /** Sous-style exclusif de la variante (5 par système graphique) */
   selectedSubStyleId: string;
   title: string;
@@ -45,6 +50,8 @@ export const EMPTY_EXPERIENCE_DRAFT: ExperienceCreateDraft = {
   categorySlug: '',
   categoryLabel: '',
   selectedVariant: null,
+  signatureMasterId: null,
+  signatureLineId: null,
   selectedSubStyleId: '',
   title: '',
   subtitle: '',

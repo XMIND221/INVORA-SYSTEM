@@ -1,6 +1,7 @@
 import type { VariantPreset } from '@/lib/creative-variants';
 import type { GraphicSystem, GraphicSystemId } from '@/lib/design-graphic-systems';
 import { GRAPHIC_SYSTEMS } from '@/lib/design-graphic-systems';
+import { styleKitByName } from '@/lib/style-kits';
 import type { SubStyle } from '@/lib/design-substyles';
 import { defaultSubStyle, findSubStyle } from '@/lib/design-substyles';
 import type { SupportComposition } from '@/lib/support-compositions';
@@ -33,6 +34,8 @@ const SYSTEM_BY_VARIANT_NAME: Record<string, GraphicSystemId> = {
 const SYSTEM_BY_INDEX: GraphicSystemId[] = ['prestige', 'royal', 'minimal', 'luxury', 'crystal', 'future'];
 
 export function graphicSystemIdForVariant(variant: VariantPreset): GraphicSystemId {
+  const kit = styleKitByName(variant.name);
+  if (kit) return kit.systemId;
   const byName = SYSTEM_BY_VARIANT_NAME[variant.name];
   if (byName) return byName;
   return SYSTEM_BY_INDEX[(variant.index - 1) % SYSTEM_BY_INDEX.length] ?? 'prestige';

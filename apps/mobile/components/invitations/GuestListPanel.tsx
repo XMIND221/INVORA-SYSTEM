@@ -1,0 +1,162 @@
+import { useMemo, useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { PressableClean } from '@/components/PressableClean';
+import { PremiumEmptyState } from '@/components/states/PremiumEmptyState';
+import { accessVisualForCode } from '@/lib/inviter-access-visuals';
+import { EMPTY_PRESETS } from '@/lib/empty-state-presets';
+import type { EventGuestListItem } from '@/services/inviter-guest.service';
+import { colors, fonts, radius, spacing } from '@/constants/theme';
+
+type Filter = 'all' | string;
+
+type Props = {
+  guests: EventGuestListItem[];
+  onAddGuest?: () => void;
+};
+
+export function GuestListPanel({ guests, onAddGuest }: Props) {
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+
+  const typeFilters = useMemo(() => {
+    const codes = new Map<string, string>();
+    for (const g of guests) {
+      if (!codes.has(g.accessTypeCode)) codes.set(g.accessTypeCode, g.accessLabel);
+    }
+    return Array.from(codes.entries()).map(([code, label]) => ({ code, label }));
+  }, [guests]);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return guests.filter((g) => {
+      if (filter !== 'all' && g.accessTypeCode !== filter) return false;
+      if (!q) return true;
+      return (
+        g.guestName.toLowerCase().includes(q) ||
+        g.phone.includes(q) ||
+        (g.email ?? '').toLowerCase().includes(q) ||
+        g.accessLabel.toLowerCase().includes(q)
+      );
+    });
+  }, [guests, search, filter]);
+
+  return (
+    <View style={styles.wrap}>
+      <Text style={styles.title}>Liste des invités</Text>
+      <TextInput
+        style={styles.search}
+        placeholder="Rechercher nom, téléphone, email…"
+        placeholderTextColor={colors.mutedForeground}
+        value={search}
+        onChangeText={setSearch}
+      />
+
+      <View style={styles.filters}>
+        <FilterChip label="Tous" active={filter === 'all'} onPress={() => setFilter('all')} />
+        {typeFilters.map((t) => (
+          <FilterChip
+            key={t.code}
+            label={t.label}
+            active={filter === t.code}
+            onPress={() => setFilter(t.code)}
+          />
+        ))}
+      </View>
+
+      {guests.length === 0 ? (
+        <PremiumEmptyState {...EMPTY_PRESETS.invitations} onAction={onAddGuest} />
+      ) : filtered.length === 0 ? (
+        <Text style={styles.empty}>Aucun invité ne correspond à votre recherche.</Text>
+      ) : (
+        filtered.map((guest) => {
+          const visual = accessVisualForCode(guest.accessTypeCode);
+          return (
+            <View key={guest.id} style={[styles.row, { borderLeftColor: visual.accent }]}>
+              <View style={styles.rowMain}>
+                <Text style={styles.name} numberOfLines={1}>
+                  {guest.guestName}
+                </Text>
+                <Text style={styles.meta} numberOfLines={1}>
+                  {guest.phone}
+                  {guest.email ? ` · ${guest.email}` : ''}
+                </Text>
+              </View>
+              <View style={styles.rowEnd}>
+                <View style={[styles.badge, { backgroundColor: visual.soft }]}>
+                  <Text style={[styles.badgeText, { color: visual.accent }]}>{guest.accessLabel}</Text>
+                </View>
+                <Text style={styles.status}>{guest.statusLabel}</Text>
+              </View>
+            </View>
+          );
+        })
+      )}
+    </View>
+  );
+}
+
+function FilterChip({
+  label,
+  active,
+  onPress,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <PressableClean
+      style={[styles.chip, active && styles.chipActive]}
+      onPress={onPress}
+      pressedOpacity={0.88}
+    >
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+    </PressableClean>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { marginBottom: spacing.md, gap: spacing.sm },
+  title: { fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.foreground },
+  search: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    padding: spacing.sm,
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.foreground,
+  },
+  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  chip: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  chipActive: { borderColor: '#D4AF37', backgroundColor: '#D4AF3711' },
+  chipText: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.mutedForeground },
+  chipTextActive: { color: '#D4AF37' },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.card,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderLeftWidth: 3,
+    padding: spacing.sm,
+  },
+  rowMain: { flex: 1, gap: 2 },
+  name: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.foreground },
+  meta: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
+  rowEnd: { alignItems: 'flex-end', gap: 4 },
+  badge: { paddingHorizontal: spacing.xs, paddingVertical: 2, borderRadius: radius.pill },
+  badgeText: { fontFamily: fonts.sansSemiBold, fontSize: 10, letterSpacing: 0.4, textTransform: 'uppercase' },
+  status: { fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
+  empty: { fontFamily: fonts.sans, fontSize: 14, color: colors.mutedForeground, lineHeight: 20 },
+});

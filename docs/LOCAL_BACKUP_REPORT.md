@@ -1,0 +1,905 @@
+# LOCAL_BACKUP_REPORT — Inventaire fichiers non commités
+
+**Généré :** 2026-06-06T15:38:43.405Z  
+**Branche :** `master`  
+**Commit HEAD :** `b73ac6d` — 2026-06-02 21:45:03 +0000  
+**Message HEAD :** docs: phase 10-11F guides, tests, and notification cron setup
+
+> Sauvegarde d'inventaire uniquement. Aucun commit, aucune suppression, aucun rollback.
+
+---
+
+## Statut Git
+
+```
+## master...origin/master
+ M .env.example
+ M package-lock.json
+ M package.json
+ M src/components/lovable/BottomNav.tsx
+ M src/components/lovable/EventCard.tsx
+ M src/components/lovable/EventHubQuickActions.tsx
+ M src/components/lovable/StudioStepper.tsx
+ M src/components/lovable/UniverseCard.tsx
+ M src/components/lovable/WalletNotificationPrep.tsx
+ M src/components/lovable/ui-states/NotFoundState.tsx
+ M src/components/lovable/ui-states/PermissionDeniedState.tsx
+ M src/contexts/AuthProvider.tsx
+ M src/features/engines/partner.engine.ts
+ M src/features/engines/publication.engine.ts
+ M src/hooks/useEvent.ts
+ M src/hooks/useEventTicketTypes.ts
+ M src/hooks/useNotificationPreferences.ts
+ M src/hooks/useOrganizerEvent.ts
+ M src/hooks/useOrganizerEvents.ts
+ M src/hooks/usePartnerDashboard.ts
+ M src/hooks/usePublicEventMeta.ts
+ M src/hooks/usePublicTicket.ts
+ M src/hooks/useScannerData.ts
+ M src/hooks/useVendreAnalytics.ts
+ M src/hooks/useWalletAccesses.ts
+ M src/integration/lovable/inviter-mock.ts
+ M src/integration/lovable/product-copy.ts
+ M src/integration/lovable/routes.tsx
+ M src/integration/lovable/use-role.ts
+ M src/integration/lovable/wallet-access-mock.ts
+ M src/layouts/LovableAppLayout.tsx
+ M src/lib/constants.ts
+ M src/lib/query-client.ts
+ M src/pages/lovable/AccesPage.tsx
+ M src/pages/lovable/AccessDetailPage.tsx
+ M src/pages/lovable/AccueilPage.tsx
+ M src/pages/lovable/CreerPage.tsx
+ M src/pages/lovable/DesignStudioPage.tsx
+ M src/pages/lovable/EvenementsPage.tsx
+ M src/pages/lovable/EventAnalyticsPage.tsx
+ M src/pages/lovable/EventHubPage.tsx
+ M src/pages/lovable/EventMediasPage.tsx
+ M src/pages/lovable/EventRayonnerPage.tsx
+ M src/pages/lovable/InvitePublicPage.tsx
+ M src/pages/lovable/InviterAnalyticsPage.tsx
+ M src/pages/lovable/InviterDistributePage.tsx
+ M src/pages/lovable/InviterGuestsPage.tsx
+ M src/pages/lovable/InviterHubPage.tsx
+ M src/pages/lovable/InviterPricingPage.tsx
+ M src/pages/lovable/ParametresPage.tsx
+ M src/pages/lovable/ParcoursPage.tsx
+ M src/pages/lovable/PartenairesPage.tsx
+ M src/pages/lovable/PartnerAnalyticsPage.tsx
+ M src/pages/lovable/PartnerCampaignPage.tsx
+ M src/pages/lovable/PartnerRayonnerPage.tsx
+ M src/pages/lovable/PartnerWalletPage.tsx
+ M src/pages/lovable/PublicTicketingPage.tsx
+ M src/pages/lovable/ScannerAnalyticsPage.tsx
+ M src/pages/lovable/ScannerHistoryPage.tsx
+ M src/pages/lovable/ScannerPage.tsx
+ M src/pages/lovable/ScannerSearchPage.tsx
+ M src/pages/lovable/TicketPublicPage.tsx
+ M src/pages/lovable/TicketPurchasePage.tsx
+ M src/pages/lovable/VendreAnalyticsPage.tsx
+ M src/pages/lovable/VendreHubPage.tsx
+ M src/pages/lovable/VendrePublishPage.tsx
+ M src/pages/lovable/VendreRayonnerPage.tsx
+ M src/pages/lovable/VendreTicketsPage.tsx
+ M src/pages/lovable/WalletAnalyticsPage.tsx
+ M src/pages/lovable/WalletHistoryPage.tsx
+ M src/pages/lovable/WelcomePage.tsx
+ M src/services/access.service.ts
+ M src/services/events.service.ts
+ M src/services/inviter.service.ts
+ D src/store/access.store.ts
+ D src/store/inviter.store.ts
+ M src/supabase/auth.ts
+ M supabase/migrations/20250601000011_source_of_truth_events.sql
+ M vite.config.ts
+?? 0-INSTALLER-EXPO.cmd
+?? 1-PAREFEU-EXPO.cmd
+?? 2-DEMARRER-EXPO.cmd
+?? 2B-EXPO-IOS-HOTSPOT.cmd
+?? 3-OUVRIR-QR-NAVIGATEUR.cmd
+?? 4-FIX-TIMEOUT-IPHONE.md
+?? AUDIT_INVORA_V2_FORENSIQUE.md
+?? AUDIT_METIER_INVORA_V2.md
+?? AUDIT_PRODUIT_UX_STRATEGIQUE_INVORA.md
+?? EXPO_MOBILE_CMD.md
+?? IOS-EXPO-SANS-NGROK.md
+?? NGROK_MOBILE.md
+?? PHASE12A_PRODUCT_ARCHITECTURE_REDEFINITION.md
+?? PHASE12B_NAVIGATION_EXPERIENCE_MODEL.md
+?? PHASE12C_WALLET_INVITER_REAL.md
+?? PHASE12D1_HUB_UNIVERSE_AUDIT.md
+?? PHASE12D1_UX_FLOWS_REPORT.md
+?? PHASE12D_FIX_CREATE_EXPERIENCE_RPC.md
+?? PHASE12D_PUBLISH_FORENSIC_REPORT.md
+?? PHASE12D_UX_CONSOLIDATION.md
+?? PHASE13A_MOBILE_COMPANION.md
+?? apps/
+?? docs/
+?? scripts/create-test-user.mjs
+?? scripts/dev-mobile-hint.mjs
+?? scripts/expo-firewall.ps1
+?? scripts/expo-free-ports.ps1
+?? scripts/expo-start-hotspot.ps1
+?? scripts/expo-start-lan.ps1
+?? scripts/expo-start-tunnel.ps1
+?? scripts/git-audit-focus.mjs
+?? scripts/git-audit.mjs
+?? scripts/local-backup-report.mjs
+?? scripts/mobile-setup.mjs
+?? scripts/ngrok-mobile.ps1
+?? scripts/probe-wallet-rpc-anon.mjs
+?? scripts/sync-mobile-env.mjs
+?? scripts/ux-audit/
+?? scripts/verify-create-experience-rpc.mjs
+?? scripts/verify-mobile-wallet-rpc.mjs
+?? src/components/lovable/EventHubSpaces.tsx
+?? src/components/lovable/EventSpaceTabs.tsx
+?? src/components/lovable/ExperienceRouteGuard.tsx
+?? src/components/lovable/OrganizerEventShell.tsx
+?? src/components/lovable/PageGates.tsx
+?? src/components/lovable/studio/
+?? src/features/studio/
+?? src/hooks/useAccountExperiences.ts
+?? src/hooks/useAuthReady.ts
+?? src/hooks/useInviter.ts
+?? src/hooks/useTimedQuery.ts
+?? src/integration/lovable/account-navigation.ts
+?? src/integration/lovable/product-vocabulary.ts
+?? src/lib/auth-errors.ts
+?? src/lib/auth-submit-guard.ts
+?? src/lib/experience-universe.ts
+?? src/lib/fetch-timeout.ts
+?? src/lib/invitation-mapper.ts
+?? src/lib/studio-defaults.ts
+?? src/lib/supabase-call.ts
+?? src/pages/lovable/AccountDashboardPage.tsx
+?? src/pages/lovable/AuthPage.tsx
+?? src/pages/lovable/CollaborationsPage.tsx
+?? src/pages/lovable/DiffusionHubPage.tsx
+?? src/pages/lovable/DiffusionPartenairesPage.tsx
+?? src/pages/lovable/ExperienceAnalyticsPage.tsx
+?? src/pages/lovable/LegacyRouteRedirects.tsx
+?? src/pages/lovable/NotFoundPage.tsx
+?? src/pages/lovable/UniverseShortcutPage.tsx
+?? src/services/event-roles.service.ts
+?? supabase/migrations/20250601000018_fix_create_experience_gen_random.sql
+?? ux-capture-log.txt
+```
+
+| Catégorie | Total | Web (hors `apps/mobile`) | Mobile (`apps/mobile/**`) |
+|-----------|------:|---------------------------:|---------------------------:|
+| Modifiés (tracked) | 79 | 79 | 0 |
+| Supprimés (tracked) | 2 | 2 | 0 |
+| Non suivis (untracked) | 191 | 145 | 46 |
+
+---
+
+## Périmètre actif (à partir de maintenant)
+
+- **Web INVORA uniquement** — `src/`, `supabase/`, scripts Web, docs Web
+- **Exclu de l'analyse et des corrections :** `apps/mobile/**` (Phase 13A Mobile Expo)
+- Aucune suppression, rollback ou restauration
+
+---
+
+## Fichiers modifiés (tracked, `git diff HEAD --name-only`)
+
+- `.env.example`
+- `package-lock.json`
+- `package.json`
+- `src/components/lovable/BottomNav.tsx`
+- `src/components/lovable/EventCard.tsx`
+- `src/components/lovable/EventHubQuickActions.tsx`
+- `src/components/lovable/StudioStepper.tsx`
+- `src/components/lovable/UniverseCard.tsx`
+- `src/components/lovable/WalletNotificationPrep.tsx`
+- `src/components/lovable/ui-states/NotFoundState.tsx`
+- `src/components/lovable/ui-states/PermissionDeniedState.tsx`
+- `src/contexts/AuthProvider.tsx`
+- `src/features/engines/partner.engine.ts`
+- `src/features/engines/publication.engine.ts`
+- `src/hooks/useEvent.ts`
+- `src/hooks/useEventTicketTypes.ts`
+- `src/hooks/useNotificationPreferences.ts`
+- `src/hooks/useOrganizerEvent.ts`
+- `src/hooks/useOrganizerEvents.ts`
+- `src/hooks/usePartnerDashboard.ts`
+- `src/hooks/usePublicEventMeta.ts`
+- `src/hooks/usePublicTicket.ts`
+- `src/hooks/useScannerData.ts`
+- `src/hooks/useVendreAnalytics.ts`
+- `src/hooks/useWalletAccesses.ts`
+- `src/integration/lovable/inviter-mock.ts`
+- `src/integration/lovable/product-copy.ts`
+- `src/integration/lovable/routes.tsx`
+- `src/integration/lovable/use-role.ts`
+- `src/integration/lovable/wallet-access-mock.ts`
+- `src/layouts/LovableAppLayout.tsx`
+- `src/lib/constants.ts`
+- `src/lib/query-client.ts`
+- `src/pages/lovable/AccesPage.tsx`
+- `src/pages/lovable/AccessDetailPage.tsx`
+- `src/pages/lovable/AccueilPage.tsx`
+- `src/pages/lovable/CreerPage.tsx`
+- `src/pages/lovable/DesignStudioPage.tsx`
+- `src/pages/lovable/EvenementsPage.tsx`
+- `src/pages/lovable/EventAnalyticsPage.tsx`
+- `src/pages/lovable/EventHubPage.tsx`
+- `src/pages/lovable/EventMediasPage.tsx`
+- `src/pages/lovable/EventRayonnerPage.tsx`
+- `src/pages/lovable/InvitePublicPage.tsx`
+- `src/pages/lovable/InviterAnalyticsPage.tsx`
+- `src/pages/lovable/InviterDistributePage.tsx`
+- `src/pages/lovable/InviterGuestsPage.tsx`
+- `src/pages/lovable/InviterHubPage.tsx`
+- `src/pages/lovable/InviterPricingPage.tsx`
+- `src/pages/lovable/ParametresPage.tsx`
+- `src/pages/lovable/ParcoursPage.tsx`
+- `src/pages/lovable/PartenairesPage.tsx`
+- `src/pages/lovable/PartnerAnalyticsPage.tsx`
+- `src/pages/lovable/PartnerCampaignPage.tsx`
+- `src/pages/lovable/PartnerRayonnerPage.tsx`
+- `src/pages/lovable/PartnerWalletPage.tsx`
+- `src/pages/lovable/PublicTicketingPage.tsx`
+- `src/pages/lovable/ScannerAnalyticsPage.tsx`
+- `src/pages/lovable/ScannerHistoryPage.tsx`
+- `src/pages/lovable/ScannerPage.tsx`
+- `src/pages/lovable/ScannerSearchPage.tsx`
+- `src/pages/lovable/TicketPublicPage.tsx`
+- `src/pages/lovable/TicketPurchasePage.tsx`
+- `src/pages/lovable/VendreAnalyticsPage.tsx`
+- `src/pages/lovable/VendreHubPage.tsx`
+- `src/pages/lovable/VendrePublishPage.tsx`
+- `src/pages/lovable/VendreRayonnerPage.tsx`
+- `src/pages/lovable/VendreTicketsPage.tsx`
+- `src/pages/lovable/WalletAnalyticsPage.tsx`
+- `src/pages/lovable/WalletHistoryPage.tsx`
+- `src/pages/lovable/WelcomePage.tsx`
+- `src/services/access.service.ts`
+- `src/services/events.service.ts`
+- `src/services/inviter.service.ts`
+- `src/store/access.store.ts`
+- `src/store/inviter.store.ts`
+- `src/supabase/auth.ts`
+- `supabase/migrations/20250601000011_source_of_truth_events.sql`
+- `vite.config.ts`
+
+### Web uniquement (79)
+
+- `.env.example`
+- `package-lock.json`
+- `package.json`
+- `src/components/lovable/BottomNav.tsx`
+- `src/components/lovable/EventCard.tsx`
+- `src/components/lovable/EventHubQuickActions.tsx`
+- `src/components/lovable/StudioStepper.tsx`
+- `src/components/lovable/UniverseCard.tsx`
+- `src/components/lovable/WalletNotificationPrep.tsx`
+- `src/components/lovable/ui-states/NotFoundState.tsx`
+- `src/components/lovable/ui-states/PermissionDeniedState.tsx`
+- `src/contexts/AuthProvider.tsx`
+- `src/features/engines/partner.engine.ts`
+- `src/features/engines/publication.engine.ts`
+- `src/hooks/useEvent.ts`
+- `src/hooks/useEventTicketTypes.ts`
+- `src/hooks/useNotificationPreferences.ts`
+- `src/hooks/useOrganizerEvent.ts`
+- `src/hooks/useOrganizerEvents.ts`
+- `src/hooks/usePartnerDashboard.ts`
+- `src/hooks/usePublicEventMeta.ts`
+- `src/hooks/usePublicTicket.ts`
+- `src/hooks/useScannerData.ts`
+- `src/hooks/useVendreAnalytics.ts`
+- `src/hooks/useWalletAccesses.ts`
+- `src/integration/lovable/inviter-mock.ts`
+- `src/integration/lovable/product-copy.ts`
+- `src/integration/lovable/routes.tsx`
+- `src/integration/lovable/use-role.ts`
+- `src/integration/lovable/wallet-access-mock.ts`
+- `src/layouts/LovableAppLayout.tsx`
+- `src/lib/constants.ts`
+- `src/lib/query-client.ts`
+- `src/pages/lovable/AccesPage.tsx`
+- `src/pages/lovable/AccessDetailPage.tsx`
+- `src/pages/lovable/AccueilPage.tsx`
+- `src/pages/lovable/CreerPage.tsx`
+- `src/pages/lovable/DesignStudioPage.tsx`
+- `src/pages/lovable/EvenementsPage.tsx`
+- `src/pages/lovable/EventAnalyticsPage.tsx`
+- `src/pages/lovable/EventHubPage.tsx`
+- `src/pages/lovable/EventMediasPage.tsx`
+- `src/pages/lovable/EventRayonnerPage.tsx`
+- `src/pages/lovable/InvitePublicPage.tsx`
+- `src/pages/lovable/InviterAnalyticsPage.tsx`
+- `src/pages/lovable/InviterDistributePage.tsx`
+- `src/pages/lovable/InviterGuestsPage.tsx`
+- `src/pages/lovable/InviterHubPage.tsx`
+- `src/pages/lovable/InviterPricingPage.tsx`
+- `src/pages/lovable/ParametresPage.tsx`
+- `src/pages/lovable/ParcoursPage.tsx`
+- `src/pages/lovable/PartenairesPage.tsx`
+- `src/pages/lovable/PartnerAnalyticsPage.tsx`
+- `src/pages/lovable/PartnerCampaignPage.tsx`
+- `src/pages/lovable/PartnerRayonnerPage.tsx`
+- `src/pages/lovable/PartnerWalletPage.tsx`
+- `src/pages/lovable/PublicTicketingPage.tsx`
+- `src/pages/lovable/ScannerAnalyticsPage.tsx`
+- `src/pages/lovable/ScannerHistoryPage.tsx`
+- `src/pages/lovable/ScannerPage.tsx`
+- `src/pages/lovable/ScannerSearchPage.tsx`
+- `src/pages/lovable/TicketPublicPage.tsx`
+- `src/pages/lovable/TicketPurchasePage.tsx`
+- `src/pages/lovable/VendreAnalyticsPage.tsx`
+- `src/pages/lovable/VendreHubPage.tsx`
+- `src/pages/lovable/VendrePublishPage.tsx`
+- `src/pages/lovable/VendreRayonnerPage.tsx`
+- `src/pages/lovable/VendreTicketsPage.tsx`
+- `src/pages/lovable/WalletAnalyticsPage.tsx`
+- `src/pages/lovable/WalletHistoryPage.tsx`
+- `src/pages/lovable/WelcomePage.tsx`
+- `src/services/access.service.ts`
+- `src/services/events.service.ts`
+- `src/services/inviter.service.ts`
+- `src/store/access.store.ts`
+- `src/store/inviter.store.ts`
+- `src/supabase/auth.ts`
+- `supabase/migrations/20250601000011_source_of_truth_events.sql`
+- `vite.config.ts`
+
+---
+
+## Fichiers supprimés (tracked, non commité)
+
+- `src/store/access.store.ts`
+- `src/store/inviter.store.ts`
+
+---
+
+## Fichiers non suivis (untracked)
+
+- `0-INSTALLER-EXPO.cmd`
+- `1-PAREFEU-EXPO.cmd`
+- `2-DEMARRER-EXPO.cmd`
+- `2B-EXPO-IOS-HOTSPOT.cmd`
+- `3-OUVRIR-QR-NAVIGATEUR.cmd`
+- `4-FIX-TIMEOUT-IPHONE.md`
+- `AUDIT_INVORA_V2_FORENSIQUE.md`
+- `AUDIT_METIER_INVORA_V2.md`
+- `AUDIT_PRODUIT_UX_STRATEGIQUE_INVORA.md`
+- `EXPO_MOBILE_CMD.md`
+- `IOS-EXPO-SANS-NGROK.md`
+- `NGROK_MOBILE.md`
+- `PHASE12A_PRODUCT_ARCHITECTURE_REDEFINITION.md`
+- `PHASE12B_NAVIGATION_EXPERIENCE_MODEL.md`
+- `PHASE12C_WALLET_INVITER_REAL.md`
+- `PHASE12D1_HUB_UNIVERSE_AUDIT.md`
+- `PHASE12D1_UX_FLOWS_REPORT.md`
+- `PHASE12D_FIX_CREATE_EXPERIENCE_RPC.md`
+- `PHASE12D_PUBLISH_FORENSIC_REPORT.md`
+- `PHASE12D_UX_CONSOLIDATION.md`
+- `PHASE13A_MOBILE_COMPANION.md`
+- `apps/mobile/.env.example`
+- `apps/mobile/.gitignore`
+- `apps/mobile/README.md`
+- `apps/mobile/app.json`
+- `apps/mobile/app/(tabs)/_layout.tsx`
+- `apps/mobile/app/(tabs)/accueil.tsx`
+- `apps/mobile/app/(tabs)/evenements/[id].tsx`
+- `apps/mobile/app/(tabs)/evenements/_layout.tsx`
+- `apps/mobile/app/(tabs)/evenements/index.tsx`
+- `apps/mobile/app/(tabs)/parametres.tsx`
+- `apps/mobile/app/(tabs)/scanner.tsx`
+- `apps/mobile/app/(tabs)/wallet/[id].tsx`
+- `apps/mobile/app/(tabs)/wallet/_layout.tsx`
+- `apps/mobile/app/(tabs)/wallet/index.tsx`
+- `apps/mobile/app/_layout.tsx`
+- `apps/mobile/app/auth/_layout.tsx`
+- `apps/mobile/app/auth/login.tsx`
+- `apps/mobile/app/auth/register.tsx`
+- `apps/mobile/app/index.tsx`
+- `apps/mobile/babel.config.js`
+- `apps/mobile/components/AccessCard.tsx`
+- `apps/mobile/components/EventCard.tsx`
+- `apps/mobile/components/ScannerResult.tsx`
+- `apps/mobile/components/Screen.tsx`
+- `apps/mobile/constants/theme.ts`
+- `apps/mobile/contexts/AuthContext.tsx`
+- `apps/mobile/contexts/QueryProvider.tsx`
+- `apps/mobile/hooks/useOrganizerEvents.ts`
+- `apps/mobile/hooks/useScannerSession.ts`
+- `apps/mobile/hooks/useWalletAccesses.ts`
+- `apps/mobile/lib/device-id.ts`
+- `apps/mobile/lib/env.ts`
+- `apps/mobile/lib/organizer-event-mapper.ts`
+- `apps/mobile/lib/qr-payload.ts`
+- `apps/mobile/lib/query-error.ts`
+- `apps/mobile/lib/supabase.ts`
+- `apps/mobile/lib/wallet-mapper.ts`
+- `apps/mobile/metro.config.js`
+- `apps/mobile/package-lock.json`
+- `apps/mobile/package.json`
+- `apps/mobile/services/auth.service.ts`
+- `apps/mobile/services/events.service.ts`
+- `apps/mobile/services/profile.service.ts`
+- `apps/mobile/services/scanner.service.ts`
+- `apps/mobile/services/wallet.service.ts`
+- `apps/mobile/tsconfig.json`
+- `docs/GIT_AUDIT_CURSOR_WEB.md`
+- `docs/GIT_AUDIT_DIFFS.txt`
+- `docs/GIT_AUDIT_FOCUS.txt`
+- `docs/GIT_AUDIT_RAW.txt`
+- `docs/MOBILE_INVORA_AUDIT.md`
+- `docs/MOBILE_WALLET_FIX_REPORT.json`
+- `docs/MOBILE_WALLET_FIX_REPORT.md`
+- `docs/SUPABASE_AUTH_RATE_LIMIT.md`
+- `docs/TEST_USER_AUTH.md`
+- `docs/ux-audit/README.md`
+- `docs/ux-audit/SCREEN_ARCHITECTURE_AUDIT.md`
+- `docs/ux-audit/SCREEN_FLOW.md`
+- `docs/ux-audit/capture-manifest.json`
+- `docs/ux-audit/screenshots/acces.png`
+- `docs/ux-audit/screenshots/accueil.png`
+- `docs/ux-audit/screenshots/auth.png`
+- `docs/ux-audit/screenshots/billetterie__audit-event-id.png`
+- `docs/ux-audit/screenshots/billetterie__audit-event-id__acheter.png`
+- `docs/ux-audit/screenshots/checkout__audit-attempt-id.png`
+- `docs/ux-audit/screenshots/collaborations.png`
+- `docs/ux-audit/screenshots/creer.png`
+- `docs/ux-audit/screenshots/design__diversity.png`
+- `docs/ux-audit/screenshots/evenements.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__analytics.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__design.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__diffusion.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__diffusion__medias.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__diffusion__partenaires.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__inviter.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__inviter__analytics.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__inviter__distribuer.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__inviter__guests.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__inviter__tarifs.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__medias.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__rayonner.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__scanner.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__scanner__analytics.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__scanner__historique.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__scanner__recherche.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__vendre.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__vendre__analytics.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__vendre__billets.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__vendre__publier.png`
+- `docs/ux-audit/screenshots/experiences__audit-event-id.png`
+- `docs/ux-audit/screenshots/finance.png`
+- `docs/ux-audit/screenshots/finance__rapports.png`
+- `docs/ux-audit/screenshots/invite__audit-invite-token.png`
+- `docs/ux-audit/screenshots/mes-acces.png`
+- `docs/ux-audit/screenshots/mes-acces__analytics.png`
+- `docs/ux-audit/screenshots/mes-acces__audit-access-id.png`
+- `docs/ux-audit/screenshots/mes-acces__historique.png`
+- `docs/ux-audit/screenshots/mes-acces__recherche.png`
+- `docs/ux-audit/screenshots/p__AUDIT__audit-event-id.png`
+- `docs/ux-audit/screenshots/paiement__statut__audit-attempt-id.png`
+- `docs/ux-audit/screenshots/parametres.png`
+- `docs/ux-audit/screenshots/parcours.png`
+- `docs/ux-audit/screenshots/partenaires.png`
+- `docs/ux-audit/screenshots/partenaires__analytics.png`
+- `docs/ux-audit/screenshots/partenaires__campagnes__audit-campaign-id.png`
+- `docs/ux-audit/screenshots/partenaires__retraits.png`
+- `docs/ux-audit/screenshots/partenaires__wallet.png`
+- `docs/ux-audit/screenshots/root.png`
+- `docs/ux-audit/screenshots/route-inexistante-audit.png`
+- `docs/ux-audit/screenshots/scanner.png`
+- `docs/ux-audit/screenshots/ticket__audit-invite-token.png`
+- `docs/ux-audit/screenshots/u__inviter.png`
+- `docs/ux-audit/screenshots/u__vendre.png`
+- `docs/ux-audit/screenshots/wallet.png`
+- `scripts/create-test-user.mjs`
+- `scripts/dev-mobile-hint.mjs`
+- `scripts/expo-firewall.ps1`
+- `scripts/expo-free-ports.ps1`
+- `scripts/expo-start-hotspot.ps1`
+- `scripts/expo-start-lan.ps1`
+- `scripts/expo-start-tunnel.ps1`
+- `scripts/git-audit-focus.mjs`
+- `scripts/git-audit.mjs`
+- `scripts/local-backup-report.mjs`
+- `scripts/mobile-setup.mjs`
+- `scripts/ngrok-mobile.ps1`
+- `scripts/probe-wallet-rpc-anon.mjs`
+- `scripts/sync-mobile-env.mjs`
+- `scripts/ux-audit/capture-screenshots.mjs`
+- `scripts/ux-audit/generate-docs.mjs`
+- `scripts/ux-audit/routes-catalog.mjs`
+- `scripts/verify-create-experience-rpc.mjs`
+- `scripts/verify-mobile-wallet-rpc.mjs`
+- `src/components/lovable/EventHubSpaces.tsx`
+- `src/components/lovable/EventSpaceTabs.tsx`
+- `src/components/lovable/ExperienceRouteGuard.tsx`
+- `src/components/lovable/OrganizerEventShell.tsx`
+- `src/components/lovable/PageGates.tsx`
+- `src/components/lovable/studio/StudioPhotoPicker.tsx`
+- `src/components/lovable/studio/StudioPublicationSummary.tsx`
+- `src/components/lovable/studio/StudioTypeSelector.tsx`
+- `src/components/lovable/studio/StudioVisibilitySelector.tsx`
+- `src/components/lovable/studio/studio-cover-upload.ts`
+- `src/features/studio/publish-studio-experience.ts`
+- `src/hooks/useAccountExperiences.ts`
+- `src/hooks/useAuthReady.ts`
+- `src/hooks/useInviter.ts`
+- `src/hooks/useTimedQuery.ts`
+- `src/integration/lovable/account-navigation.ts`
+- `src/integration/lovable/product-vocabulary.ts`
+- `src/lib/auth-errors.ts`
+- `src/lib/auth-submit-guard.ts`
+- `src/lib/experience-universe.ts`
+- `src/lib/fetch-timeout.ts`
+- `src/lib/invitation-mapper.ts`
+- `src/lib/studio-defaults.ts`
+- `src/lib/supabase-call.ts`
+- `src/pages/lovable/AccountDashboardPage.tsx`
+- `src/pages/lovable/AuthPage.tsx`
+- `src/pages/lovable/CollaborationsPage.tsx`
+- `src/pages/lovable/DiffusionHubPage.tsx`
+- `src/pages/lovable/DiffusionPartenairesPage.tsx`
+- `src/pages/lovable/ExperienceAnalyticsPage.tsx`
+- `src/pages/lovable/LegacyRouteRedirects.tsx`
+- `src/pages/lovable/NotFoundPage.tsx`
+- `src/pages/lovable/UniverseShortcutPage.tsx`
+- `src/services/event-roles.service.ts`
+- `supabase/migrations/20250601000018_fix_create_experience_gen_random.sql`
+- `ux-capture-log.txt`
+
+### Web uniquement (145)
+
+- `0-INSTALLER-EXPO.cmd`
+- `1-PAREFEU-EXPO.cmd`
+- `2-DEMARRER-EXPO.cmd`
+- `2B-EXPO-IOS-HOTSPOT.cmd`
+- `3-OUVRIR-QR-NAVIGATEUR.cmd`
+- `4-FIX-TIMEOUT-IPHONE.md`
+- `AUDIT_INVORA_V2_FORENSIQUE.md`
+- `AUDIT_METIER_INVORA_V2.md`
+- `AUDIT_PRODUIT_UX_STRATEGIQUE_INVORA.md`
+- `EXPO_MOBILE_CMD.md`
+- `IOS-EXPO-SANS-NGROK.md`
+- `NGROK_MOBILE.md`
+- `PHASE12A_PRODUCT_ARCHITECTURE_REDEFINITION.md`
+- `PHASE12B_NAVIGATION_EXPERIENCE_MODEL.md`
+- `PHASE12C_WALLET_INVITER_REAL.md`
+- `PHASE12D1_HUB_UNIVERSE_AUDIT.md`
+- `PHASE12D1_UX_FLOWS_REPORT.md`
+- `PHASE12D_FIX_CREATE_EXPERIENCE_RPC.md`
+- `PHASE12D_PUBLISH_FORENSIC_REPORT.md`
+- `PHASE12D_UX_CONSOLIDATION.md`
+- `PHASE13A_MOBILE_COMPANION.md`
+- `docs/GIT_AUDIT_CURSOR_WEB.md`
+- `docs/GIT_AUDIT_DIFFS.txt`
+- `docs/GIT_AUDIT_FOCUS.txt`
+- `docs/GIT_AUDIT_RAW.txt`
+- `docs/MOBILE_INVORA_AUDIT.md`
+- `docs/MOBILE_WALLET_FIX_REPORT.json`
+- `docs/MOBILE_WALLET_FIX_REPORT.md`
+- `docs/SUPABASE_AUTH_RATE_LIMIT.md`
+- `docs/TEST_USER_AUTH.md`
+- `docs/ux-audit/README.md`
+- `docs/ux-audit/SCREEN_ARCHITECTURE_AUDIT.md`
+- `docs/ux-audit/SCREEN_FLOW.md`
+- `docs/ux-audit/capture-manifest.json`
+- `docs/ux-audit/screenshots/acces.png`
+- `docs/ux-audit/screenshots/accueil.png`
+- `docs/ux-audit/screenshots/auth.png`
+- `docs/ux-audit/screenshots/billetterie__audit-event-id.png`
+- `docs/ux-audit/screenshots/billetterie__audit-event-id__acheter.png`
+- `docs/ux-audit/screenshots/checkout__audit-attempt-id.png`
+- `docs/ux-audit/screenshots/collaborations.png`
+- `docs/ux-audit/screenshots/creer.png`
+- `docs/ux-audit/screenshots/design__diversity.png`
+- `docs/ux-audit/screenshots/evenements.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__analytics.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__design.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__diffusion.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__diffusion__medias.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__diffusion__partenaires.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__inviter.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__inviter__analytics.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__inviter__distribuer.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__inviter__guests.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__inviter__tarifs.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__medias.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__rayonner.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__scanner.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__scanner__analytics.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__scanner__historique.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__scanner__recherche.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__vendre.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__vendre__analytics.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__vendre__billets.png`
+- `docs/ux-audit/screenshots/evenements__audit-event-id__vendre__publier.png`
+- `docs/ux-audit/screenshots/experiences__audit-event-id.png`
+- `docs/ux-audit/screenshots/finance.png`
+- `docs/ux-audit/screenshots/finance__rapports.png`
+- `docs/ux-audit/screenshots/invite__audit-invite-token.png`
+- `docs/ux-audit/screenshots/mes-acces.png`
+- `docs/ux-audit/screenshots/mes-acces__analytics.png`
+- `docs/ux-audit/screenshots/mes-acces__audit-access-id.png`
+- `docs/ux-audit/screenshots/mes-acces__historique.png`
+- `docs/ux-audit/screenshots/mes-acces__recherche.png`
+- `docs/ux-audit/screenshots/p__AUDIT__audit-event-id.png`
+- `docs/ux-audit/screenshots/paiement__statut__audit-attempt-id.png`
+- `docs/ux-audit/screenshots/parametres.png`
+- `docs/ux-audit/screenshots/parcours.png`
+- `docs/ux-audit/screenshots/partenaires.png`
+- `docs/ux-audit/screenshots/partenaires__analytics.png`
+- `docs/ux-audit/screenshots/partenaires__campagnes__audit-campaign-id.png`
+- `docs/ux-audit/screenshots/partenaires__retraits.png`
+- `docs/ux-audit/screenshots/partenaires__wallet.png`
+- `docs/ux-audit/screenshots/root.png`
+- `docs/ux-audit/screenshots/route-inexistante-audit.png`
+- `docs/ux-audit/screenshots/scanner.png`
+- `docs/ux-audit/screenshots/ticket__audit-invite-token.png`
+- `docs/ux-audit/screenshots/u__inviter.png`
+- `docs/ux-audit/screenshots/u__vendre.png`
+- `docs/ux-audit/screenshots/wallet.png`
+- `scripts/create-test-user.mjs`
+- `scripts/dev-mobile-hint.mjs`
+- `scripts/expo-firewall.ps1`
+- `scripts/expo-free-ports.ps1`
+- `scripts/expo-start-hotspot.ps1`
+- `scripts/expo-start-lan.ps1`
+- `scripts/expo-start-tunnel.ps1`
+- `scripts/git-audit-focus.mjs`
+- `scripts/git-audit.mjs`
+- `scripts/local-backup-report.mjs`
+- `scripts/mobile-setup.mjs`
+- `scripts/ngrok-mobile.ps1`
+- `scripts/probe-wallet-rpc-anon.mjs`
+- `scripts/sync-mobile-env.mjs`
+- `scripts/ux-audit/capture-screenshots.mjs`
+- `scripts/ux-audit/generate-docs.mjs`
+- `scripts/ux-audit/routes-catalog.mjs`
+- `scripts/verify-create-experience-rpc.mjs`
+- `scripts/verify-mobile-wallet-rpc.mjs`
+- `src/components/lovable/EventHubSpaces.tsx`
+- `src/components/lovable/EventSpaceTabs.tsx`
+- `src/components/lovable/ExperienceRouteGuard.tsx`
+- `src/components/lovable/OrganizerEventShell.tsx`
+- `src/components/lovable/PageGates.tsx`
+- `src/components/lovable/studio/StudioPhotoPicker.tsx`
+- `src/components/lovable/studio/StudioPublicationSummary.tsx`
+- `src/components/lovable/studio/StudioTypeSelector.tsx`
+- `src/components/lovable/studio/StudioVisibilitySelector.tsx`
+- `src/components/lovable/studio/studio-cover-upload.ts`
+- `src/features/studio/publish-studio-experience.ts`
+- `src/hooks/useAccountExperiences.ts`
+- `src/hooks/useAuthReady.ts`
+- `src/hooks/useInviter.ts`
+- `src/hooks/useTimedQuery.ts`
+- `src/integration/lovable/account-navigation.ts`
+- `src/integration/lovable/product-vocabulary.ts`
+- `src/lib/auth-errors.ts`
+- `src/lib/auth-submit-guard.ts`
+- `src/lib/experience-universe.ts`
+- `src/lib/fetch-timeout.ts`
+- `src/lib/invitation-mapper.ts`
+- `src/lib/studio-defaults.ts`
+- `src/lib/supabase-call.ts`
+- `src/pages/lovable/AccountDashboardPage.tsx`
+- `src/pages/lovable/AuthPage.tsx`
+- `src/pages/lovable/CollaborationsPage.tsx`
+- `src/pages/lovable/DiffusionHubPage.tsx`
+- `src/pages/lovable/DiffusionPartenairesPage.tsx`
+- `src/pages/lovable/ExperienceAnalyticsPage.tsx`
+- `src/pages/lovable/LegacyRouteRedirects.tsx`
+- `src/pages/lovable/NotFoundPage.tsx`
+- `src/pages/lovable/UniverseShortcutPage.tsx`
+- `src/services/event-roles.service.ts`
+- `supabase/migrations/20250601000018_fix_create_experience_gen_random.sql`
+- `ux-capture-log.txt`
+
+### Mobile — exclu de l'analyse (46)
+
+- `apps/mobile/.env.example`
+- `apps/mobile/.gitignore`
+- `apps/mobile/README.md`
+- `apps/mobile/app.json`
+- `apps/mobile/app/(tabs)/_layout.tsx`
+- `apps/mobile/app/(tabs)/accueil.tsx`
+- `apps/mobile/app/(tabs)/evenements/[id].tsx`
+- `apps/mobile/app/(tabs)/evenements/_layout.tsx`
+- `apps/mobile/app/(tabs)/evenements/index.tsx`
+- `apps/mobile/app/(tabs)/parametres.tsx`
+- `apps/mobile/app/(tabs)/scanner.tsx`
+- `apps/mobile/app/(tabs)/wallet/[id].tsx`
+- `apps/mobile/app/(tabs)/wallet/_layout.tsx`
+- `apps/mobile/app/(tabs)/wallet/index.tsx`
+- `apps/mobile/app/_layout.tsx`
+- `apps/mobile/app/auth/_layout.tsx`
+- `apps/mobile/app/auth/login.tsx`
+- `apps/mobile/app/auth/register.tsx`
+- `apps/mobile/app/index.tsx`
+- `apps/mobile/babel.config.js`
+- `apps/mobile/components/AccessCard.tsx`
+- `apps/mobile/components/EventCard.tsx`
+- `apps/mobile/components/ScannerResult.tsx`
+- `apps/mobile/components/Screen.tsx`
+- `apps/mobile/constants/theme.ts`
+- `apps/mobile/contexts/AuthContext.tsx`
+- `apps/mobile/contexts/QueryProvider.tsx`
+- `apps/mobile/hooks/useOrganizerEvents.ts`
+- `apps/mobile/hooks/useScannerSession.ts`
+- `apps/mobile/hooks/useWalletAccesses.ts`
+- `apps/mobile/lib/device-id.ts`
+- `apps/mobile/lib/env.ts`
+- `apps/mobile/lib/organizer-event-mapper.ts`
+- `apps/mobile/lib/qr-payload.ts`
+- `apps/mobile/lib/query-error.ts`
+- `apps/mobile/lib/supabase.ts`
+- `apps/mobile/lib/wallet-mapper.ts`
+- `apps/mobile/metro.config.js`
+- `apps/mobile/package-lock.json`
+- `apps/mobile/package.json`
+- `apps/mobile/services/auth.service.ts`
+- `apps/mobile/services/events.service.ts`
+- `apps/mobile/services/profile.service.ts`
+- `apps/mobile/services/scanner.service.ts`
+- `apps/mobile/services/wallet.service.ts`
+- `apps/mobile/tsconfig.json`
+
+---
+
+## Porcelain complet (`git status --porcelain`)
+
+```
+M .env.example
+ M package-lock.json
+ M package.json
+ M src/components/lovable/BottomNav.tsx
+ M src/components/lovable/EventCard.tsx
+ M src/components/lovable/EventHubQuickActions.tsx
+ M src/components/lovable/StudioStepper.tsx
+ M src/components/lovable/UniverseCard.tsx
+ M src/components/lovable/WalletNotificationPrep.tsx
+ M src/components/lovable/ui-states/NotFoundState.tsx
+ M src/components/lovable/ui-states/PermissionDeniedState.tsx
+ M src/contexts/AuthProvider.tsx
+ M src/features/engines/partner.engine.ts
+ M src/features/engines/publication.engine.ts
+ M src/hooks/useEvent.ts
+ M src/hooks/useEventTicketTypes.ts
+ M src/hooks/useNotificationPreferences.ts
+ M src/hooks/useOrganizerEvent.ts
+ M src/hooks/useOrganizerEvents.ts
+ M src/hooks/usePartnerDashboard.ts
+ M src/hooks/usePublicEventMeta.ts
+ M src/hooks/usePublicTicket.ts
+ M src/hooks/useScannerData.ts
+ M src/hooks/useVendreAnalytics.ts
+ M src/hooks/useWalletAccesses.ts
+ M src/integration/lovable/inviter-mock.ts
+ M src/integration/lovable/product-copy.ts
+ M src/integration/lovable/routes.tsx
+ M src/integration/lovable/use-role.ts
+ M src/integration/lovable/wallet-access-mock.ts
+ M src/layouts/LovableAppLayout.tsx
+ M src/lib/constants.ts
+ M src/lib/query-client.ts
+ M src/pages/lovable/AccesPage.tsx
+ M src/pages/lovable/AccessDetailPage.tsx
+ M src/pages/lovable/AccueilPage.tsx
+ M src/pages/lovable/CreerPage.tsx
+ M src/pages/lovable/DesignStudioPage.tsx
+ M src/pages/lovable/EvenementsPage.tsx
+ M src/pages/lovable/EventAnalyticsPage.tsx
+ M src/pages/lovable/EventHubPage.tsx
+ M src/pages/lovable/EventMediasPage.tsx
+ M src/pages/lovable/EventRayonnerPage.tsx
+ M src/pages/lovable/InvitePublicPage.tsx
+ M src/pages/lovable/InviterAnalyticsPage.tsx
+ M src/pages/lovable/InviterDistributePage.tsx
+ M src/pages/lovable/InviterGuestsPage.tsx
+ M src/pages/lovable/InviterHubPage.tsx
+ M src/pages/lovable/InviterPricingPage.tsx
+ M src/pages/lovable/ParametresPage.tsx
+ M src/pages/lovable/ParcoursPage.tsx
+ M src/pages/lovable/PartenairesPage.tsx
+ M src/pages/lovable/PartnerAnalyticsPage.tsx
+ M src/pages/lovable/PartnerCampaignPage.tsx
+ M src/pages/lovable/PartnerRayonnerPage.tsx
+ M src/pages/lovable/PartnerWalletPage.tsx
+ M src/pages/lovable/PublicTicketingPage.tsx
+ M src/pages/lovable/ScannerAnalyticsPage.tsx
+ M src/pages/lovable/ScannerHistoryPage.tsx
+ M src/pages/lovable/ScannerPage.tsx
+ M src/pages/lovable/ScannerSearchPage.tsx
+ M src/pages/lovable/TicketPublicPage.tsx
+ M src/pages/lovable/TicketPurchasePage.tsx
+ M src/pages/lovable/VendreAnalyticsPage.tsx
+ M src/pages/lovable/VendreHubPage.tsx
+ M src/pages/lovable/VendrePublishPage.tsx
+ M src/pages/lovable/VendreRayonnerPage.tsx
+ M src/pages/lovable/VendreTicketsPage.tsx
+ M src/pages/lovable/WalletAnalyticsPage.tsx
+ M src/pages/lovable/WalletHistoryPage.tsx
+ M src/pages/lovable/WelcomePage.tsx
+ M src/services/access.service.ts
+ M src/services/events.service.ts
+ M src/services/inviter.service.ts
+ D src/store/access.store.ts
+ D src/store/inviter.store.ts
+ M src/supabase/auth.ts
+ M supabase/migrations/20250601000011_source_of_truth_events.sql
+ M vite.config.ts
+?? 0-INSTALLER-EXPO.cmd
+?? 1-PAREFEU-EXPO.cmd
+?? 2-DEMARRER-EXPO.cmd
+?? 2B-EXPO-IOS-HOTSPOT.cmd
+?? 3-OUVRIR-QR-NAVIGATEUR.cmd
+?? 4-FIX-TIMEOUT-IPHONE.md
+?? AUDIT_INVORA_V2_FORENSIQUE.md
+?? AUDIT_METIER_INVORA_V2.md
+?? AUDIT_PRODUIT_UX_STRATEGIQUE_INVORA.md
+?? EXPO_MOBILE_CMD.md
+?? IOS-EXPO-SANS-NGROK.md
+?? NGROK_MOBILE.md
+?? PHASE12A_PRODUCT_ARCHITECTURE_REDEFINITION.md
+?? PHASE12B_NAVIGATION_EXPERIENCE_MODEL.md
+?? PHASE12C_WALLET_INVITER_REAL.md
+?? PHASE12D1_HUB_UNIVERSE_AUDIT.md
+?? PHASE12D1_UX_FLOWS_REPORT.md
+?? PHASE12D_FIX_CREATE_EXPERIENCE_RPC.md
+?? PHASE12D_PUBLISH_FORENSIC_REPORT.md
+?? PHASE12D_UX_CONSOLIDATION.md
+?? PHASE13A_MOBILE_COMPANION.md
+?? apps/
+?? docs/
+?? scripts/create-test-user.mjs
+?? scripts/dev-mobile-hint.mjs
+?? scripts/expo-firewall.ps1
+?? scripts/expo-free-ports.ps1
+?? scripts/expo-start-hotspot.ps1
+?? scripts/expo-start-lan.ps1
+?? scripts/expo-start-tunnel.ps1
+?? scripts/git-audit-focus.mjs
+?? scripts/git-audit.mjs
+?? scripts/local-backup-report.mjs
+?? scripts/mobile-setup.mjs
+?? scripts/ngrok-mobile.ps1
+?? scripts/probe-wallet-rpc-anon.mjs
+?? scripts/sync-mobile-env.mjs
+?? scripts/ux-audit/
+?? scripts/verify-create-experience-rpc.mjs
+?? scripts/verify-mobile-wallet-rpc.mjs
+?? src/components/lovable/EventHubSpaces.tsx
+?? src/components/lovable/EventSpaceTabs.tsx
+?? src/components/lovable/ExperienceRouteGuard.tsx
+?? src/components/lovable/OrganizerEventShell.tsx
+?? src/components/lovable/PageGates.tsx
+?? src/components/lovable/studio/
+?? src/features/studio/
+?? src/hooks/useAccountExperiences.ts
+?? src/hooks/useAuthReady.ts
+?? src/hooks/useInviter.ts
+?? src/hooks/useTimedQuery.ts
+?? src/integration/lovable/account-navigation.ts
+?? src/integration/lovable/product-vocabulary.ts
+?? src/lib/auth-errors.ts
+?? src/lib/auth-submit-guard.ts
+?? src/lib/experience-universe.ts
+?? src/lib/fetch-timeout.ts
+?? src/lib/invitation-mapper.ts
+?? src/lib/studio-defaults.ts
+?? src/lib/supabase-call.ts
+?? src/pages/lovable/AccountDashboardPage.tsx
+?? src/pages/lovable/AuthPage.tsx
+?? src/pages/lovable/CollaborationsPage.tsx
+?? src/pages/lovable/DiffusionHubPage.tsx
+?? src/pages/lovable/DiffusionPartenairesPage.tsx
+?? src/pages/lovable/ExperienceAnalyticsPage.tsx
+?? src/pages/lovable/LegacyRouteRedirects.tsx
+?? src/pages/lovable/NotFoundPage.tsx
+?? src/pages/lovable/UniverseShortcutPage.tsx
+?? src/services/event-roles.service.ts
+?? supabase/migrations/20250601000018_fix_create_experience_gen_random.sql
+?? ux-capture-log.txt
+```

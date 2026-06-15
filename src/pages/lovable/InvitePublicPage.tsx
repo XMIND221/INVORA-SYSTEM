@@ -1,69 +1,108 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Download, Wallet, Shield } from 'lucide-react';
-import { inviterService } from '@/services/inviter.service';
+import { accessService } from '@/services/access.service';
 import { LOVABLE_ROUTES } from '@/lib/constants';
 import { InviterStatusBadge } from '@/components/lovable/InviterStatusBadge';
+import { TicketQrDisplay } from '@/components/lovable/TicketQrDisplay';
 import { INVITER_ENGINE_COPY } from '@/integration/lovable/product-copy';
-import type { PublicInvitationView } from '@/types/inviter';
+import { usePublicInvitation } from '@/hooks/useInviter';
+import { useAuth } from '@/hooks/useAuth';
+import { useInvalidateWallet } from '@/hooks/useWalletAccesses';
+import {
+  LoadingPage,
+  NetworkErrorState,
+  NotFoundState,
+  PermissionDeniedState,
+} from '@/components/lovable/ui-states';
 
 export default function InvitePublicPage() {
   const { token } = useParams<{ token: string }>();
-  const [claimed, setClaimed] = useState(false);
-  const [view, setView] = useState<PublicInvitationView | null>(null);
+  const { user, isAuthenticated } = useAuth();
+  const invalidateWallet = useInvalidateWallet();
+  const invitationQuery = usePublicInvitation(token);
+  const view = invitationQuery.data;
+  const isError = invitationQuery.isError;
+  const refetch = invitationQuery.refetch;
+  const [claiming, setClaiming] = useState(false);
+  const [claimError, setClaimError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (token) setView(inviterService.getPublicInvitation(token));
-  }, [token]);
-
-  if (!token || !view) {
+  if (invitationQuery.isBlocking) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center px-6">
-        <p className="text-sm text-muted-foreground">Lien d’accès invalide ou expiré.</p>
+      <div className="min-h-screen bg-background">
+        <LoadingPage />
       </div>
     );
   }
 
-  const handleClaim = () => {
-    const userId = 'demo-user';
-    const result = inviterService.claim(token, userId);
-    if (result) setClaimed(true);
+  if (isError) {
+    return (
+      <div className="min-h-screen bg-background px-6 flex items-center">
+        <NetworkErrorState
+          message="Impossible de charger l’invitation."
+          onRetry={() => void refetch()}
+        />
+      </div>
+    );
+  }
+
+  if (!token || !view) {
+    return (
+      <div className="min-h-screen bg-background">
+        <NotFoundState title="Invitation introuvable" backTo="/" />
+      </div>
+    );
+  }
+
+  const handleClaim = async () => {
+    if (!token || !user?.id) return;
+    setClaiming(true);
+    setClaimError(null);
+    try {
+      await accessService.claim(token, user.id);
+      invalidateWallet();
+      void refetch();
+    } catch (e) {
+      setClaimError(e instanceof Error ? e.message : 'claim_failed');
+    } finally {
+      setClaiming(false);
+    }
   };
+
+  const claimed = view.claimed;
+  const eventDateLabel = view.eventDate
+    ? new Date(view.eventDate).toLocaleString('fr-FR')
+    : '';
 
   return (
     <div className="min-h-screen bg-background pb-8">
       <div className="px-6 pt-12">
-        <p className="eyebrow mb-2">INVORA · Accès privé</p>
+        <p className="eyebrow mb-2">Carte INVORA</p>
         <h1 className="font-serif italic text-3xl">{view.eventTitle}</h1>
         <p className="font-mono text-[10px] tracking-widest text-muted-foreground mt-2 uppercase">
-          {view.eventDate} · {view.eventLocation}
+          {eventDateLabel}
+          {view.eventLocation ? ` · ${view.eventLocation}` : ''}
         </p>
 
         <div className="mt-6 p-5 rounded-2xl bg-surface border border-border">
-          <p className="text-sm text-muted-foreground">Invité</p>
+          <p className="text-sm text-muted-foreground">Nom</p>
           <p className="text-lg font-medium mt-1">{view.guestName}</p>
-          <p className="text-[10px] uppercase tracking-[0.2em] mt-2 text-muted-foreground">
-            {view.accessTypeLabel}
+          <p className="text-[10px] uppercase tracking-[0.2em] mt-3 text-muted-foreground">
+            Type d’accès · {view.accessTypeLabel}
           </p>
+          <p className="font-mono text-[10px] mt-2 text-muted-foreground">ID {view.uniqueCode}</p>
           <div className="mt-3">
             <InviterStatusBadge status={view.status} />
+            {view.claimed ? (
+              <p className="text-[9px] uppercase tracking-[0.2em] mt-2 text-[color:var(--color-success)]">
+                Ajouté au wallet
+              </p>
+            ) : null}
           </div>
         </div>
 
         <div className="mt-6 p-6 flex flex-col items-center bg-surface border border-border rounded-2xl">
-          <div className="p-3 bg-white rounded-2xl">
-            <div className="size-40 grid grid-cols-10 gap-[2px]">
-              {Array.from({ length: 100 }).map((_, i) => {
-                const on = (i * 17 + token.length) % 5 < 2;
-                return (
-                  <div key={i} className={`rounded-[1px] ${on ? 'bg-black' : 'bg-black/5'}`} />
-                );
-              })}
-            </div>
-          </div>
-          <p className="font-mono text-[10px] tracking-[0.3em] uppercase text-muted-foreground mt-4">
-            {view.uniqueCode}
-          </p>
+          <TicketQrDisplay payload={view.qrPayload} codeLabel={view.uniqueCode} />
           <p className="text-[9px] text-muted-foreground mt-2 text-center max-w-xs">
             QR unique · validation unique à l’entrée
           </p>
@@ -75,17 +114,24 @@ export default function InvitePublicPage() {
             className="flex flex-col items-center gap-1 py-3 border border-border rounded-xl text-[10px] uppercase tracking-[0.15em]"
           >
             <Download className="size-4" />
-            Télécharger QR
+            Télécharger PDF
           </button>
-          {!view.claimed && !claimed ? (
-            <button
-              type="button"
-              onClick={handleClaim}
-              className="flex flex-col items-center gap-1 py-3 bg-primary text-primary-foreground rounded-xl text-[10px] uppercase tracking-[0.15em]"
-            >
-              <Wallet className="size-4" />
-              Ajouter au wallet
-            </button>
+          {!claimed ? (
+            isAuthenticated ? (
+              <button
+                type="button"
+                onClick={() => void handleClaim()}
+                disabled={claiming}
+                className="flex flex-col items-center gap-1 py-3 bg-primary text-primary-foreground rounded-xl text-[10px] uppercase tracking-[0.15em] disabled:opacity-60"
+              >
+                <Wallet className="size-4" />
+                {claiming ? 'Ajout…' : 'Ajouter au wallet'}
+              </button>
+            ) : (
+              <div className="col-span-2">
+                <PermissionDeniedState description="Connectez-vous pour ajouter cette invitation à votre wallet." />
+              </div>
+            )
           ) : (
             <Link
               to={LOVABLE_ROUTES.acces}
@@ -97,12 +143,16 @@ export default function InvitePublicPage() {
           )}
         </div>
 
+        {claimError ? (
+          <p className="text-xs text-destructive mt-2 text-center">{claimError}</p>
+        ) : null}
+
         <p className="mt-6 text-xs text-muted-foreground flex items-start gap-2">
           <Shield className="size-4 shrink-0 mt-0.5" />
           {INVITER_ENGINE_COPY.noAccount}
         </p>
 
-        <p className="mt-4 text-center font-mono text-[9px] tracking-widest text-muted-foreground">
+        <p className="mt-4 text-center font-mono text-[9px] tracking-widest text-muted-foreground break-all">
           {view.secureLink}
         </p>
       </div>

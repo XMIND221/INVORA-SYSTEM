@@ -24,40 +24,64 @@ export const ROUTES = {
   partner: '/partner',
 } as const;
 
-/** Routes UI Lovable */
+/** Routes UI Lovable — Phase 12B (compte → expérience → espace) */
 export const LOVABLE_ROUTES = {
   root: '/',
   accueil: '/accueil',
   evenements: '/evenements',
+  /** Alias produit « expériences » (redirect vers evenements) */
+  experiences: '/experiences',
   creer: '/creer',
+  wallet: '/wallet',
   acces: '/mes-acces',
+  /** Legacy scanner global — redirects vers espace expérience */
   scanner: '/scanner',
   parcours: '/parcours',
+  /** Legacy — redirects vers collaborations */
   partenaires: '/partenaires',
+  collaborations: '/collaborations',
   parametres: '/parametres',
   finance: '/finance',
+  auth: '/auth',
+  uInviter: '/u/inviter',
+  uVendre: '/u/vendre',
 } as const;
 
-export const STUDIO_STEPS = 5 as const;
+export const STUDIO_STEPS = 3 as const;
 
 export function lovableEventHub(eventId: string): string {
-  return `${LOVABLE_ROUTES.evenements}/${eventId}`;
+  return `${LOVABLE_ROUTES.experiences}/${eventId}`;
 }
 
-export function lovableEventAnalytics(eventId: string): string {
-  return `${LOVABLE_ROUTES.evenements}/${eventId}/analytics`;
+export function lovableEventAnalytics(eventId: string, view?: string): string {
+  const base = `${LOVABLE_ROUTES.evenements}/${eventId}/analytics`;
+  return view && view !== 'global' ? `${base}?view=${view}` : base;
 }
 
+export function lovableEventDiffusion(eventId: string): string {
+  return `${LOVABLE_ROUTES.evenements}/${eventId}/diffusion`;
+}
+
+export function lovableEventDiffusionPartenaires(eventId: string): string {
+  return `${LOVABLE_ROUTES.evenements}/${eventId}/diffusion/partenaires`;
+}
+
+export function lovableEventDiffusionMedias(eventId: string): string {
+  return `${LOVABLE_ROUTES.evenements}/${eventId}/diffusion/medias`;
+}
+
+/** @deprecated Phase 12B — utiliser lovableEventDiffusion */
 export function lovableEventRayonner(eventId: string): string {
-  return `${LOVABLE_ROUTES.evenements}/${eventId}/rayonner`;
+  return lovableEventDiffusion(eventId);
 }
 
 export function lovableEventMedias(eventId: string): string {
   return `${LOVABLE_ROUTES.evenements}/${eventId}/medias`;
 }
 
+/** Espace INVITER — action principale : invités */
 export function lovableEventInviter(eventId: string): string {
-  return `${LOVABLE_ROUTES.evenements}/${eventId}/inviter`;
+  return lovableEventInviterGuests(eventId);
 }
 
 export function lovableEventInviterGuests(eventId: string): string {
@@ -68,16 +92,18 @@ export function lovableEventInviterDistribute(eventId: string): string {
   return `${LOVABLE_ROUTES.evenements}/${eventId}/inviter/distribuer`;
 }
 
+/** @deprecated Phase 12D — analytics consolidés */
 export function lovableEventInviterAnalytics(eventId: string): string {
-  return `${LOVABLE_ROUTES.evenements}/${eventId}/inviter/analytics`;
+  return lovableEventAnalytics(eventId, 'inviter');
 }
 
 export function lovableInvitePublic(token: string): string {
   return `/invite/${token}`;
 }
 
+/** Espace VENDRE — action principale : billets */
 export function lovableEventVendre(eventId: string): string {
-  return `${LOVABLE_ROUTES.evenements}/${eventId}/vendre`;
+  return lovableEventVendreTickets(eventId);
 }
 
 export function lovableEventVendreTickets(eventId: string): string {
@@ -88,12 +114,31 @@ export function lovableEventVendrePublish(eventId: string): string {
   return `${LOVABLE_ROUTES.evenements}/${eventId}/vendre/publier`;
 }
 
+/** @deprecated Phase 12D — analytics consolidés */
 export function lovableEventVendreAnalytics(eventId: string): string {
-  return `${LOVABLE_ROUTES.evenements}/${eventId}/vendre/analytics`;
+  return lovableEventAnalytics(eventId, 'vendre');
 }
 
+/** @deprecated — contenu fusionné sous DIFFUSION */
 export function lovableEventVendreRayonner(eventId: string): string {
-  return `${LOVABLE_ROUTES.evenements}/${eventId}/vendre/rayonner`;
+  return lovableEventDiffusion(eventId);
+}
+
+export function lovableEventScanner(eventId: string): string {
+  return `${LOVABLE_ROUTES.evenements}/${eventId}/scanner`;
+}
+
+export function lovableEventScannerHistory(eventId: string): string {
+  return `${lovableEventScanner(eventId)}/historique`;
+}
+
+/** @deprecated Phase 12D — analytics consolidés */
+export function lovableEventScannerAnalytics(eventId: string): string {
+  return lovableEventAnalytics(eventId, 'scanner');
+}
+
+export function lovableEventScannerSearch(eventId: string): string {
+  return `${lovableEventScanner(eventId)}/recherche`;
 }
 
 export function lovablePublicTicketing(eventId: string): string {
@@ -132,24 +177,26 @@ export function lovablePartnerAnalytics(): string {
   return `${LOVABLE_ROUTES.partenaires}/analytics`;
 }
 
+/** @deprecated — DIFFUSION par expérience */
 export function lovablePartnerRayonner(eventId: string): string {
-  return `${LOVABLE_ROUTES.partenaires}/rayonner/${eventId}`;
+  return lovableEventDiffusion(eventId);
 }
 
 export function lovablePartnerTrackLink(partnerCode: string, eventId: string): string {
   return `/p/${partnerCode}/${eventId}`;
 }
 
-export function lovableScannerHistory(): string {
-  return `${LOVABLE_ROUTES.scanner}/historique`;
+/** @deprecated — passer eventId */
+export function lovableScannerHistory(eventId?: string): string {
+  return eventId ? lovableEventScannerHistory(eventId) : `${LOVABLE_ROUTES.scanner}/historique`;
 }
 
-export function lovableScannerAnalytics(): string {
-  return `${LOVABLE_ROUTES.scanner}/analytics`;
+export function lovableScannerAnalytics(eventId?: string): string {
+  return eventId ? lovableEventScannerAnalytics(eventId) : `${LOVABLE_ROUTES.scanner}/analytics`;
 }
 
-export function lovableScannerSearch(): string {
-  return `${LOVABLE_ROUTES.scanner}/recherche`;
+export function lovableScannerSearch(eventId?: string): string {
+  return eventId ? lovableEventScannerSearch(eventId) : `${LOVABLE_ROUTES.scanner}/recherche`;
 }
 
 export function lovableWalletAccess(accessId: string): string {

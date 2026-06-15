@@ -1,10 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
 import { vendreService } from '@/services/vendre.service';
+import { isQueryBlocking, useTimedQuery } from '@/hooks/useTimedQuery';
 
 export function useVendreAnalytics(eventId: string | undefined) {
-  return useQuery({
+  const enabled = !!eventId;
+  const query = useTimedQuery({
     queryKey: ['vendre-analytics', eventId],
     queryFn: () => vendreService.analytics(eventId!),
-    enabled: !!eventId,
+    enabled,
   });
+
+  return { ...query, isBlocking: isQueryBlocking(query, enabled) };
 }

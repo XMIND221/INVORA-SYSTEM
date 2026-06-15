@@ -1,0 +1,24 @@
+{
+  "total": 197,
+  "tiers": {
+    "A": 108,
+    "B": 78,
+    "C": 4,
+    "D": 7
+  },
+  "tierD": [
+    "expire_scanner_temp_sessions",
+    "get_public_ticketing",
+    "get_wallet_smart_summary",
+    "pass_zone_to_gate",
+    "record_notification_delivery_event",
+    "sync_scanner_offline_queue",
+    "validate_access_scan_temp"
+  ],
+  "tierC": [
+    "calculate_invora_commission",
+    "get_finance_report",
+    "mark_invitation_opened",
+    "upsert_event_design_identity"
+  ]
+}

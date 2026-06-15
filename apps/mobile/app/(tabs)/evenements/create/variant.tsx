@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useMemo } from 'react';
-import { StyleSheet } from 'react-native';
+import { useEffect, useMemo, useRef } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { CreateStepHeader } from '@/components/create/CreateStepHeader';
 import { StyleAtelierGallery } from '@/components/create/StyleAtelierGallery';
 import { Screen } from '@/components/Screen';
@@ -10,13 +10,16 @@ import { resolveBrandingPlan } from '@/lib/branding-resolver';
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import { createStepRoute } from '@/lib/create-steps';
 import { variantsForCategory } from '@/lib/creative-variants';
-import { defaultSubStyleForVariant } from '@/lib/design-identity-engine';
 import { applyExpressFinalizeDefaults } from '@/lib/smart-create-engine';
+import { draftFieldsFromStyleKit } from '@/lib/signature-selection';
 import { spacing } from '@/constants/theme';
 
 export default function CreateVariantScreen() {
   const router = useRouter();
   const { draft, updateDraft, expressMode } = useExperienceCreate();
+  const categoryKey = `${draft.categorySlug}|${draft.universe ?? ''}`;
+  const prevCategoryKey = useRef(categoryKey);
+
   const variants = draft.categorySlug
     ? variantsForCategory(draft.categorySlug as CreativeCategorySlug, draft.universe)
     : [];
@@ -39,13 +42,24 @@ export default function CreateVariantScreen() {
 
   useEffect(() => {
     if (!brandingPlan || !draft.categorySlug) return;
-    if (!draft.selectedVariant) {
-      updateDraft({
-        selectedVariant: brandingPlan.recommendedVariant,
-        selectedSubStyleId: defaultSubStyleForVariant(brandingPlan.recommendedVariant).id,
-      });
+
+    const categoryChanged = prevCategoryKey.current !== categoryKey;
+    prevCategoryKey.current = categoryKey;
+
+    const kitStillValid =
+      draft.signatureMasterId &&
+      brandingPlan.allKits.some(
+        (k) =>
+          k.signatureMasterId === draft.signatureMasterId ||
+          k.invoraKitId === draft.signatureMasterId ||
+          k.id === draft.signatureMasterId ||
+          k.name === draft.signatureMasterId,
+      );
+
+    if (categoryChanged || !draft.selectedVariant || !kitStillValid) {
+      updateDraft(draftFieldsFromStyleKit(brandingPlan.recommendedKit));
     }
-  }, [brandingPlan, draft.categorySlug, draft.selectedVariant, updateDraft]);
+  }, [brandingPlan, categoryKey, draft.categorySlug, draft.selectedVariant, draft.signatureMasterId, updateDraft]);
 
   const dateLabel = draft.date && draft.time ? `${draft.date} · ${draft.time}` : draft.date;
   const activeRoles = useMemo(
@@ -69,58 +83,74 @@ export default function CreateVariantScreen() {
   };
 
   const stepSubtitle = brandingPlan
-    ? brandingPlan.brief.subheadline
+    ? `${draft.categoryLabel ?? 'Événement'} · swipe sur l’aperçu ou choisissez ci-dessous`
     : 'Choisissez votre identité visuelle.';
 
   return (
-    <Screen scroll>
-      <CreateStepHeader
-        stepKey="variant"
-        title="Identité visuelle"
-        subtitle={stepSubtitle}
-      />
-
-      {draft.categorySlug ? (
-        <StyleAtelierGallery
-          categorySlug={draft.categorySlug as CreativeCategorySlug}
-          categoryLabel={draft.categoryLabel}
-          universe={draft.universe}
-          draftContext={{
-            title: draft.title,
-            subtitle: draft.subtitle,
-            coverUri: draft.coverUri,
-            organizer: draft.organizer,
-            categoryLabel: draft.categoryLabel,
-          }}
-          variants={variants}
-          selected={draft.selectedVariant}
-          selectedSubStyleId={draft.selectedSubStyleId}
-          onSelect={(v) =>
-            updateDraft({
-              selectedVariant: v,
-              selectedSubStyleId: defaultSubStyleForVariant(v).id,
-            })
-          }
-          onSelectSubStyle={(sub) => updateDraft({ selectedSubStyleId: sub.id })}
-          preview={preview}
+    <Screen scroll={false} style={styles.screen}>
+      <View style={styles.shell}>
+        <CreateStepHeader
+          stepKey="variant"
+          title="Studio identité"
+          subtitle={stepSubtitle}
+          compact
+          showPreview={false}
         />
-      ) : null}
 
-      <CtaButton
-        label={expressMode ? 'Créer ma Mother Card' : 'Aperçu de tous les supports'}
-        onPress={() => {
-          if (expressMode) {
-            updateDraft(applyExpressFinalizeDefaults(draft));
-            router.push(createStepRoute('publish'));
-            return;
-          }
-          router.push(createStepRoute('preview'));
-        }}
-        disabled={!draft.selectedVariant}
-        style={{ marginTop: spacing.md }}
-      />
+        {draft.categorySlug ? (
+          <View style={styles.studio}>
+            <StyleAtelierGallery
+              categorySlug={draft.categorySlug as CreativeCategorySlug}
+              categoryLabel={draft.categoryLabel}
+              universe={draft.universe}
+              draftContext={{
+                title: draft.title,
+                subtitle: draft.subtitle,
+                coverUri: draft.coverUri,
+                organizer: draft.organizer,
+                categoryLabel: draft.categoryLabel,
+              }}
+              variants={variants}
+              selected={draft.selectedVariant}
+              signatureMasterId={draft.signatureMasterId}
+              selectedSubStyleId={draft.selectedSubStyleId}
+              onSelectKit={(kit) => updateDraft(draftFieldsFromStyleKit(kit))}
+              preview={preview}
+            />
+          </View>
+        ) : null}
+
+        <CtaButton
+          label={expressMode ? 'Créer ma Mother Card' : 'Aperçu de tous les supports'}
+          onPress={() => {
+            if (expressMode) {
+              updateDraft(applyExpressFinalizeDefaults(draft));
+              router.push(createStepRoute('publish'));
+              return;
+            }
+            router.push(createStepRoute('preview'));
+          }}
+          disabled={!draft.selectedVariant}
+          style={styles.cta}
+        />
+      </View>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({});
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  shell: {
+    flex: 1,
+    minHeight: 0,
+    paddingBottom: spacing.sm,
+  },
+  studio: {
+    flex: 1,
+    minHeight: 0,
+  },
+  cta: {
+    marginTop: spacing.sm,
+    flexShrink: 0,
+  },
+});

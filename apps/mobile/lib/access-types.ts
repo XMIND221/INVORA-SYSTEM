@@ -10,7 +10,13 @@ export type AccessTypeItem = {
   defaultQty: number;
 };
 
+/** Types invités affichés dans le hub INVITER (mariage, baptême, privé). */
+export const INVITER_GUEST_TYPE_CODES = ['famille', 'standard', 'vip', 'press'] as const;
+
+export type InviterGuestTypeCode = (typeof INVITER_GUEST_TYPE_CODES)[number];
+
 export const PARTICIPANT_ROLES: AccessTypeItem[] = [
+  { code: 'famille', label: 'Famille', group: 'guest', enabled: false, quantity: 0, icon: 'heart-outline', defaultQty: 50 },
   { code: 'standard', label: 'Standard', group: 'guest', enabled: false, quantity: 0, icon: 'people-outline', defaultQty: 100 },
   { code: 'vip', label: 'VIP', group: 'guest', enabled: false, quantity: 0, icon: 'star-outline', defaultQty: 25 },
   { code: 'vvip', label: 'VVIP', group: 'guest', enabled: false, quantity: 0, icon: 'diamond-outline', defaultQty: 10 },
@@ -29,6 +35,17 @@ export const PARTICIPANT_ROLES: AccessTypeItem[] = [
 /** @deprecated legacy toggles */
 export const GUEST_ACCESS_TYPES: AccessTypeItem[] = PARTICIPANT_ROLES.filter((r) => r.group === 'guest');
 export const TEAM_ACCESS_TYPES: AccessTypeItem[] = PARTICIPANT_ROLES.filter((r) => r.group === 'team');
+
+export function inviterGuestRoleTemplates(): AccessTypeItem[] {
+  return INVITER_GUEST_TYPE_CODES.map((code) => {
+    const template = PARTICIPANT_ROLES.find((r) => r.code === code);
+    return template ? { ...template } : { code, label: code, group: 'guest' as const, enabled: false, quantity: 0, icon: 'people-outline', defaultQty: 10 };
+  });
+}
+
+export function isInviterGuestTypeCode(code: string): code is InviterGuestTypeCode {
+  return (INVITER_GUEST_TYPE_CODES as readonly string[]).includes(code);
+}
 
 export function cloneParticipantRoles(): AccessTypeItem[] {
   return PARTICIPANT_ROLES.map((r) => ({ ...r }));

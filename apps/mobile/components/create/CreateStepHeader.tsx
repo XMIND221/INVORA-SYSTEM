@@ -12,22 +12,24 @@ type Props = {
   title: string;
   subtitle?: string;
   showPreview?: boolean;
+  /** Studio plein écran — en-tête minimal sans scroll */
+  compact?: boolean;
 };
 
-export function CreateStepHeader({ stepKey, title, subtitle, showPreview = true }: Props) {
+export function CreateStepHeader({ stepKey, title, subtitle, showPreview = true, compact = false }: Props) {
   const { draft, expressMode } = useExperienceCreate();
   const step = createStepNumber(stepKey, expressMode);
   const total = createStepTotal(expressMode);
   const progress = step / total;
   const stepLabel = activeCreateSteps(expressMode).find((s) => s.key === stepKey)?.label ?? '';
-  const hidePreview = stepKey === 'publish' || !showPreview;
+  const hidePreview = compact || stepKey === 'publish' || !showPreview;
   const hasPreview = draft.categorySlug || draft.title;
   const layout = previewLayoutForVariant(draft.selectedVariant);
   const titleFont = titleFontForVariant(draft.selectedVariant);
   const dna = draft.selectedVariant ? variantDna(draft.selectedVariant) : null;
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, compact && styles.wrapCompact]}>
       {!hidePreview && hasPreview ? (
         <View style={[styles.preview, { flexDirection: layout.flexDirection }]}>
           {draft.coverUri ? (
@@ -68,14 +70,20 @@ export function CreateStepHeader({ stepKey, title, subtitle, showPreview = true 
       <Text style={styles.step}>
         {step}/{total} · {stepLabel}
       </Text>
-      <Text style={styles.title}>{title}</Text>
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      <Text style={[styles.title, compact && styles.titleCompact]}>{title}</Text>
+      {subtitle && !compact ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      {subtitle && compact ? (
+        <Text style={styles.subtitleCompact} numberOfLines={1}>
+          {subtitle}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: spacing.md },
+  wrapCompact: { marginBottom: spacing.xs },
   preview: {
     flexDirection: 'row',
     gap: spacing.sm,
@@ -132,11 +140,23 @@ const styles = StyleSheet.create({
     lineHeight: 34,
     color: colors.foreground,
   },
+  titleCompact: {
+    fontSize: 20,
+    lineHeight: 24,
+    marginTop: 2,
+  },
   subtitle: {
     marginTop: spacing.sm,
     fontFamily: fonts.sans,
     fontSize: 15,
     color: colors.mutedForeground,
     lineHeight: 22,
+  },
+  subtitleCompact: {
+    marginTop: 2,
+    fontFamily: fonts.sans,
+    fontSize: 11,
+    color: colors.mutedForeground,
+    lineHeight: 14,
   },
 });

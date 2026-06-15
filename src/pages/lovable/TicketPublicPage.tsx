@@ -20,11 +20,14 @@ export default function TicketPublicPage() {
   const { token } = useParams<{ token: string }>();
   const { user, isAuthenticated } = useAuth();
   const invalidateWallet = useInvalidateWallet();
-  const { data, isLoading, isError, refetch } = usePublicTicket(token);
+  const ticketQuery = usePublicTicket(token);
+  const data = ticketQuery.data;
+  const isError = ticketQuery.isError;
+  const refetch = ticketQuery.refetch;
   const [claiming, setClaiming] = useState(false);
   const [claimError, setClaimError] = useState<string | null>(null);
 
-  if (isLoading) {
+  if (ticketQuery.isBlocking) {
     return (
       <div className="min-h-screen bg-background">
         <LoadingPage />
@@ -101,7 +104,7 @@ export default function TicketPublicPage() {
   return (
     <div className="min-h-screen bg-background pb-8">
       <div className="px-6 pt-12">
-        <p className="eyebrow">INVORA Pass</p>
+        <p className="eyebrow">Wallet · Billet</p>
         <h1 className="font-serif italic text-3xl mt-2">{eventTitle}</h1>
         <p className="text-sm text-muted-foreground mt-1">{ticket.ticketTypeName}</p>
         <p className="font-mono text-[10px] tracking-widest text-muted-foreground mt-2">
@@ -158,7 +161,7 @@ export default function TicketPublicPage() {
                 className="mt-4 w-full py-3 bg-primary text-primary-foreground rounded-xl text-sm flex items-center justify-center gap-2 disabled:opacity-60"
               >
                 <Wallet className="size-4" />
-                {claiming ? 'Ajout…' : 'Ajouter à Mes accès'}
+                {claiming ? 'Ajout…' : 'Ajouter au Wallet'}
               </button>
               {claimError ? (
                 <p className="text-xs text-destructive mt-2 text-center">{claimError}</p>

@@ -1,34 +1,27 @@
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import {
-  ArrowRight,
-  Camera,
-  Calendar,
-  MapPin,
-  Tag,
-  AlignLeft,
-} from 'lucide-react';
-import {
-  lovableEventHub,
-  LOVABLE_ROUTES,
-  STUDIO_STEPS,
-} from '@/lib/constants';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { ArrowRight, Calendar, MapPin, Tag, AlignLeft } from 'lucide-react';
+import { LOVABLE_ROUTES, STUDIO_STEPS } from '@/lib/constants';
+import { applyStudioDefaults, defaultVisibilityForUniverse } from '@/lib/studio-defaults';
 import { PageHeader } from '@/components/lovable/PageHeader';
-import { EventCard } from '@/components/lovable/EventCard';
 import { RoleContextBar } from '@/components/lovable/RoleContextBar';
-import { OrganizerJourneyStrip } from '@/components/lovable/OrganizerJourneyStrip';
 import { StudioStepper } from '@/components/lovable/StudioStepper';
-import { DesignEnginePreview } from '@/components/lovable/DesignEnginePreview';
+import { StudioPhotoPicker } from '@/components/lovable/studio/StudioPhotoPicker';
+import { StudioTypeSelector } from '@/components/lovable/studio/StudioTypeSelector';
+import { StudioPublicationSummary } from '@/components/lovable/studio/StudioPublicationSummary';
 import {
   PUBLICATION_BLOCKER_LABELS,
   STUDIO_STEP_COPY,
-  UNIVERSE_COPY,
+  STUDIO_TYPE_AUTO_VISIBILITY,
 } from '@/integration/lovable/product-copy';
+import { VOCAB } from '@/integration/lovable/product-vocabulary';
 import { validatePublication } from '@/features/engines/publication.engine';
 import {
-  createExperienceFromDraft,
-  publishExperienceFromDraft,
-} from '@/features/event-engine';
+  normalizeStartsAtForDb,
+  publishStudioExperience,
+} from '@/features/studio/publish-studio-experience';
+import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { useEventStore } from '@/store/event.store';
 import {
@@ -38,20 +31,64 @@ import {
 } from '@/components/lovable/ui-states';
 import type { EventUniverse } from '@/types/event';
 
+function publishToastMessage(error: unknown): string {
+  if (error && typeof error === 'object' && 'message' in error) {
+    const msg = String((error as { message: string }).message);
+    if (msg) return msg;
+  }
+  if (error instanceof Error && error.message) return error.message;
+  return 'Publication impossible';
+}
+
 export default function CreerPage() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const { draft, studioStep, patchDraft, setStudioStep, resetStudio, setActiveEvent } =
     useEventStore();
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState<string | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | undefined>(
+    draft.coverUrl?.startsWith('blob:') || draft.coverUrl?.startsWith('http')
+      ? draft.coverUrl
+      : undefined,
+  );
 
   const stepMeta = STUDIO_STEP_COPY[studioStep - 1] ?? STUDIO_STEP_COPY[0];
-  const universe = (draft.universe ?? 'inviter') as EventUniverse;
-  const copy = UNIVERSE_COPY[universe];
   const title = draft.title ?? '';
   const dateLabel = draft.dateLabel ?? '';
   const location = draft.location ?? '';
+
+  useEffect(() => {
+    const u = searchParams.get('univers');
+    if (u === 'inviter' || u === 'vendre') {
+      patchDraft({
+        universe: u,
+        visibility: defaultVisibilityForUniverse(u),
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- préremplissage URL une fois
+  }, []);
+
+  useEffect(() => {
+    if (studioStep < 1 || studioStep > STUDIO_STEPS) {
+      setStudioStep(1);
+    }
+    setPublishing(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- init écran Créer
+  }, []);
+
+  const draftForPublish = applyStudioDefaults(draft);
+  const startsAtForDb = normalizeStartsAtForDb(draftForPublish.startsAt, draftForPublish.dateLabel);
+
+  const publishCheck = validatePublication({
+    title: draftForPublish.title,
+    universe: draftForPublish.universe,
+    visibility: draftForPublish.visibility,
+    startsAt: startsAtForDb,
+  });
 
   const goNext = () => {
     if (studioStep < STUDIO_STEPS) setStudioStep(studioStep + 1);
@@ -60,39 +97,92 @@ export default function CreerPage() {
     if (studioStep > 1) setStudioStep(studioStep - 1);
   };
 
-  const publishCheck = validatePublication({
-    title: draft.title,
-    universe: draft.universe,
-    visibility: draft.visibility,
-    startsAt: draft.startsAt ?? draft.dateLabel,
-  });
+  const handleTypeChange = (universe: EventUniverse) => {
+    patchDraft({
+      universe,
+      visibility: defaultVisibilityForUniverse(universe),
+    });
+  };
 
-  const handlePublish = async () => {
-    if (!publishCheck.canPublish || !user?.id) return;
+  const handlePhotoPick = (file: File, previewUrl: string) => {
+    if (coverPreviewUrl?.startsWith('blob:')) {
+      URL.revokeObjectURL(coverPreviewUrl);
+    }
+    setCoverFile(file);
+    setCoverPreviewUrl(previewUrl);
+    patchDraft({ coverUrl: previewUrl });
+  };
+
+  const handlePhotoClear = () => {
+    if (coverPreviewUrl?.startsWith('blob:')) {
+      URL.revokeObjectURL(coverPreviewUrl);
+    }
+    setCoverFile(null);
+    setCoverPreviewUrl(undefined);
+    patchDraft({ coverUrl: undefined });
+  };
+
+  const handlePublishClick = async () => {
+    console.log('[PUBLISH] CLICK');
+
+    if (!user?.id) {
+      toast.error('Connectez-vous pour publier une expérience.');
+      navigate(`${LOVABLE_ROUTES.auth}?redirect=${encodeURIComponent(LOVABLE_ROUTES.creer)}`);
+      return;
+    }
+
+    if (publishing) {
+      toast.error('Publication déjà en cours');
+      return;
+    }
+
+    if (!publishCheck.canPublish) {
+      const labels = publishCheck.blockers.map((b) => PUBLICATION_BLOCKER_LABELS[b] ?? b);
+      const msg = labels.join(' · ') || 'Complétez les champs requis.';
+      toast.error(msg);
+      setPublishError(msg);
+      return;
+    }
+
     setPublishing(true);
     setPublishError(null);
+
     try {
-      let eventId = draft.eventId;
-      if (!eventId) {
-        const created = await createExperienceFromDraft(user.id, draft);
-        eventId = created.id;
-        patchDraft({ eventId });
-        setActiveEvent(created);
+      const { event, destination } = await publishStudioExperience({
+        organizerId: user.id,
+        draft: draftForPublish,
+        coverFile,
+      });
+
+      await queryClient.invalidateQueries({ queryKey: ['organizer-events', user.id] });
+      await queryClient.refetchQueries({ queryKey: ['organizer-events', user.id] });
+
+      if (coverPreviewUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(coverPreviewUrl);
       }
-      const published = await publishExperienceFromDraft(eventId, draft);
+      setCoverFile(null);
+      setCoverPreviewUrl(undefined);
+
+      setActiveEvent(event);
+      toast.success('Expérience publiée');
+      navigate(destination, { replace: true });
       resetStudio();
-      navigate(lovableEventHub(published.id));
-    } catch (e) {
-      setPublishError(e instanceof Error ? e.message : 'Publication impossible');
+    } catch (error: unknown) {
+      console.error('[PUBLISH ERROR]', error);
+      const message = publishToastMessage(error);
+      setPublishError(message);
+      toast.error(message);
     } finally {
       setPublishing(false);
     }
   };
 
+  const step2Valid = !!draft.universe;
+
   if (authLoading) {
     return (
       <div className="pb-4">
-        <RoleContextBar location="Studio · Créer" />
+        <RoleContextBar location={`Créer · ${VOCAB.experience}`} />
         <LoadingButton>Chargement…</LoadingButton>
       </div>
     );
@@ -101,18 +191,20 @@ export default function CreerPage() {
   if (!isAuthenticated || !user) {
     return (
       <div className="pb-4">
-        <RoleContextBar location="Studio · Créer" />
-        <PermissionDeniedState />
+        <RoleContextBar location={`Créer · ${VOCAB.experience}`} />
+        <PermissionDeniedState
+          description="Connectez-vous pour créer une expérience."
+          actionLabel="Se connecter"
+          actionTo={`${LOVABLE_ROUTES.auth}?redirect=${encodeURIComponent(LOVABLE_ROUTES.creer)}`}
+        />
       </div>
     );
   }
 
   return (
-    <div className="pb-4">
-      <RoleContextBar location="Studio · Créer" />
-      <div className="px-6">
-        <OrganizerJourneyStrip currentStep={studioStep <= 2 ? 0 : studioStep === 5 ? 2 : 1} compact />
-
+    <div className="pb-28">
+      <RoleContextBar location={`Créer · ${VOCAB.experience}`} />
+      <div className="px-6 max-w-lg mx-auto">
         <PageHeader
           eyebrow={`Studio · ${stepMeta.eyebrow}`}
           title={
@@ -122,7 +214,7 @@ export default function CreerPage() {
               <span className="font-serif italic">
                 {stepMeta.title.includes(' ')
                   ? stepMeta.title.split(' ').slice(1).join(' ')
-                  : stepMeta.hint}
+                  : ''}
               </span>
             </>
           }
@@ -133,43 +225,40 @@ export default function CreerPage() {
 
         {publishError ? (
           <div className="mb-4">
-            <NetworkErrorState message={publishError} onRetry={() => void handlePublish()} />
+            <NetworkErrorState message={publishError} onRetry={() => void handlePublishClick()} />
           </div>
         ) : null}
 
         {studioStep === 1 && (
           <>
-            <button
-              type="button"
-              className="w-full aspect-[16/9] mb-5 rounded-2xl border border-dashed border-border-strong bg-surface flex flex-col items-center justify-center gap-2 opacity-60"
-              disabled
-              title="Upload couverture — Phase 11B"
-            >
-              <Camera className="size-5 text-muted-foreground" strokeWidth={1.5} />
-              <span className="text-xs text-muted-foreground">Photo de couverture</span>
-            </button>
+            <StudioPhotoPicker
+              previewUrl={coverPreviewUrl}
+              onPick={handlePhotoPick}
+              onClear={handlePhotoClear}
+            />
             <div className="space-y-2 mb-4">
               <StudioField icon={<Tag className="size-4" />} label="Nom de l’expérience">
                 <input
                   value={title}
                   onChange={(e) => patchDraft({ title: e.target.value })}
-                  className="w-full bg-transparent text-base font-medium outline-none"
-                  placeholder="Nom de votre expérience"
+                  className="w-full bg-transparent text-base font-medium outline-none min-h-[44px]"
+                  placeholder="ex. Gala Obsidian"
+                  autoComplete="off"
                 />
               </StudioField>
               <StudioField icon={<Calendar className="size-4" />} label="Date">
                 <input
                   value={dateLabel}
                   onChange={(e) => patchDraft({ dateLabel: e.target.value })}
-                  className="w-full bg-transparent text-base font-medium outline-none"
-                  placeholder="ex. 24 DÉC 2026"
+                  className="w-full bg-transparent text-base font-medium outline-none min-h-[44px]"
+                  placeholder="ex. 24 déc. 2026"
                 />
               </StudioField>
               <StudioField icon={<MapPin className="size-4" />} label="Lieu">
                 <input
                   value={location}
                   onChange={(e) => patchDraft({ location: e.target.value })}
-                  className="w-full bg-transparent text-base font-medium outline-none"
+                  className="w-full bg-transparent text-base font-medium outline-none min-h-[44px]"
                   placeholder="Ville, pays"
                 />
               </StudioField>
@@ -179,7 +268,7 @@ export default function CreerPage() {
                   onChange={(e) => patchDraft({ description: e.target.value })}
                   rows={3}
                   className="w-full bg-transparent text-sm outline-none resize-none"
-                  placeholder="Décrivez l’expérience en quelques lignes…"
+                  placeholder="En quelques lignes (optionnel)…"
                 />
               </StudioField>
             </div>
@@ -187,89 +276,19 @@ export default function CreerPage() {
         )}
 
         {studioStep === 2 && (
-          <div className="mb-6">
-            <p className="eyebrow mb-2">Univers</p>
-            <div className="grid grid-cols-2 gap-2 p-1 bg-surface border border-border rounded-xl">
-              {(['inviter', 'vendre'] as const).map((u) => (
-                <button
-                  key={u}
-                  type="button"
-                  onClick={() => patchDraft({ universe: u })}
-                  className={`py-4 px-2 rounded-lg transition text-left ${
-                    universe === u ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'
-                  }`}
-                >
-                  <span className="text-xs uppercase tracking-[0.15em] block">
-                    {UNIVERSE_COPY[u].title}
-                  </span>
-                  <span
-                    className={`text-[10px] mt-1 block ${universe === u ? 'opacity-80' : 'opacity-70'}`}
-                  >
-                    {UNIVERSE_COPY[u].badge}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <p className="text-xs text-muted-foreground mt-3">{copy.subtitle}</p>
+          <div className="space-y-4 mb-6">
+            <StudioTypeSelector value={draft.universe} onChange={handleTypeChange} />
+            {draft.universe ? (
+              <p className="text-xs text-muted-foreground px-1">
+                {STUDIO_TYPE_AUTO_VISIBILITY[draft.universe]}
+              </p>
+            ) : null}
           </div>
         )}
 
         {studioStep === 3 && (
-          <div className="space-y-4 mb-6">
-            <div>
-              <p className="eyebrow mb-2">Visibilité</p>
-              <div className="space-y-2">
-                {(
-                  [
-                    { v: 'private' as const, l: 'Privé', d: 'INVITER — liste contrôlée' },
-                    { v: 'unlisted' as const, l: 'Non listé', d: 'Lien direct uniquement' },
-                    { v: 'public' as const, l: 'Public', d: 'VENDRE — page découverte' },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={opt.v}
-                    type="button"
-                    onClick={() => patchDraft({ visibility: opt.v })}
-                    className={`w-full text-left p-4 rounded-xl border ${
-                      draft.visibility === opt.v
-                        ? 'bg-surface-2 border-border-strong'
-                        : 'bg-surface border-border'
-                    }`}
-                  >
-                    <p className="text-sm font-medium">{opt.l}</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">{opt.d}</p>
-                  </button>
-                ))}
-              </div>
-            </div>
-            <StudioField icon={<Tag className="size-4" />} label="Capacité (places)">
-              <input
-                type="number"
-                min={1}
-                value={draft.capacity ?? 100}
-                onChange={(e) => patchDraft({ capacity: Number(e.target.value) || 0 })}
-                className="w-full bg-transparent text-base font-medium outline-none font-mono"
-              />
-            </StudioField>
-          </div>
-        )}
-
-        {studioStep === 4 && (
-          <DesignEnginePreview
-            universe={universe}
-            eventTitle={title || 'Votre expérience'}
-            eventId={draft.eventId ?? 'studio-draft'}
-            description={draft.description}
-            dateLabel={dateLabel}
-            location={location}
-            showToneControls
-          />
-        )}
-
-        {studioStep === 5 && (
           <div className="mb-6">
-            <p className="eyebrow mb-3">Récapitulatif</p>
-            <EventCard title={title} date={dateLabel} location={location} tag={copy.badge} />
+            <StudioPublicationSummary draft={draftForPublish} coverPreviewUrl={coverPreviewUrl} />
             {!publishCheck.canPublish && (
               <ul className="mt-4 space-y-1 text-xs text-destructive">
                 {publishCheck.blockers.map((b) => (
@@ -277,57 +296,51 @@ export default function CreerPage() {
                 ))}
               </ul>
             )}
-            <p className="text-xs text-muted-foreground mt-4">
-              Publication enregistrée dans Supabase. Pilotage depuis le centre de contrôle.
-            </p>
           </div>
         )}
 
-        {studioStep < 4 && (
-          <>
-            <p className="eyebrow mt-4 mb-3">Aperçu</p>
-            <EventCard title={title || '…'} date={dateLabel} location={location} tag={copy.badge} />
-          </>
-        )}
-
-        <div className="flex gap-2 mt-6">
-          {studioStep > 1 ? (
-            <button
-              type="button"
-              onClick={goBack}
-              disabled={publishing}
-              className="flex-1 py-4 border border-border rounded-2xl text-sm text-muted-foreground"
-            >
-              Retour
-            </button>
-          ) : (
-            <Link
-              to={LOVABLE_ROUTES.accueil}
-              className="flex-1 py-4 border border-border rounded-2xl text-sm text-center text-muted-foreground"
-            >
-              Annuler
-            </Link>
-          )}
-          {studioStep < STUDIO_STEPS ? (
-            <button
-              type="button"
-              onClick={goNext}
-              disabled={publishing || (studioStep === 1 && !title.trim())}
-              className="flex-[2] py-4 bg-primary text-primary-foreground rounded-2xl text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-40"
-            >
-              Continuer
-              <ArrowRight className="size-4" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              disabled={!publishCheck.canPublish || publishing}
-              onClick={() => void handlePublish()}
-              className="flex-[2] py-4 bg-primary text-primary-foreground rounded-2xl text-sm font-medium disabled:opacity-40"
-            >
-              {publishing ? <LoadingButton>Publication…</LoadingButton> : 'Publier l’expérience'}
-            </button>
-          )}
+        <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] left-0 right-0 z-40 px-6 pointer-events-none">
+          <div className="max-w-lg mx-auto flex gap-2 pointer-events-auto bg-background/95 backdrop-blur-sm py-2 rounded-2xl border border-border/60 shadow-lg">
+            {studioStep > 1 ? (
+              <button
+                type="button"
+                onClick={goBack}
+                disabled={publishing}
+                className="flex-1 min-h-[48px] py-4 border border-border rounded-2xl text-sm text-muted-foreground touch-manipulation"
+              >
+                Retour
+              </button>
+            ) : (
+              <Link
+                to={LOVABLE_ROUTES.accueil}
+                className="flex-1 min-h-[48px] py-4 border border-border rounded-2xl text-sm text-center text-muted-foreground flex items-center justify-center touch-manipulation"
+              >
+                Annuler
+              </Link>
+            )}
+            {studioStep < STUDIO_STEPS ? (
+              <button
+                type="button"
+                onClick={goNext}
+                disabled={
+                  publishing || (studioStep === 1 && !title.trim()) || (studioStep === 2 && !step2Valid)
+                }
+                className="flex-[2] min-h-[48px] py-4 bg-primary text-primary-foreground rounded-2xl text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-40 touch-manipulation"
+              >
+                Continuer
+                <ArrowRight className="size-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={publishing || !publishCheck.canPublish}
+                onClick={handlePublishClick}
+                className="flex-[2] min-h-[48px] py-4 bg-primary text-primary-foreground rounded-2xl text-sm font-medium disabled:opacity-40 touch-manipulation"
+              >
+                {publishing ? 'Publication…' : 'Publier l’expérience'}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -344,8 +357,8 @@ function StudioField({
   children: React.ReactNode;
 }) {
   return (
-    <label className="flex items-start gap-4 p-4 bg-surface border border-border rounded-xl">
-      <span className="text-muted-foreground mt-0.5">{icon}</span>
+    <label className="flex items-start gap-4 p-4 bg-surface border border-border rounded-xl touch-manipulation">
+      <span className="text-muted-foreground mt-2">{icon}</span>
       <div className="flex-1 min-w-0">
         <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-1">
           {label}

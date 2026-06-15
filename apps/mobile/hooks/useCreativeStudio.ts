@@ -1,10 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import {
+  exportCreativeAsset,
   fetchCreativeStudio,
   logCreativeDownload,
+  refreshCreativeVariants,
   regenerateCreativeKit,
   selectCreativeVariant,
 } from '@/services/creative.service';
+import { STYLE_KIT_COUNT } from '@/lib/style-kits';
 
 export function useCreativeStudio(eventId?: string) {
   const queryClient = useQueryClient();
@@ -24,8 +28,10 @@ export function useCreativeStudio(eventId?: string) {
   });
 
   const download = useMutation({
-    mutationFn: ({ assetId, format }: { assetId: string; format: string }) =>
-      logCreativeDownload(assetId, format),
+    mutationFn: async ({ assetId, format }: { assetId: string; format: string }) => {
+      await exportCreativeAsset(assetId);
+      await logCreativeDownload(assetId, format);
+    },
   });
 
   const regenerate = useMutation({
@@ -35,5 +41,27 @@ export function useCreativeStudio(eventId?: string) {
     },
   });
 
-  return { ...query, selectVariant, download, regenerate };
+  const refreshVariants = useMutation({
+    mutationFn: () => refreshCreativeVariants(eventId!),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['creative-studio', eventId] });
+    },
+  });
+
+  const refreshVariantsOnce = useCallback(() => {
+    if (!eventId || refreshVariants.isPending) return;
+    void refreshVariants.mutateAsync();
+  }, [eventId, refreshVariants.isPending, refreshVariants.mutateAsync]);
+
+  const needsVariantRefresh = !!query.data && query.data.variants.length < STYLE_KIT_COUNT;
+
+  return {
+    ...query,
+    selectVariant,
+    download,
+    regenerate,
+    refreshVariants,
+    refreshVariantsOnce,
+    needsVariantRefresh,
+  };
 }

@@ -11,7 +11,15 @@ export interface Profile {
   avatar_url: string | null;
   phone: string | null;
   primary_role: import('./roles').UserRole;
+  active_role?: import('./roles').UserRole | null;
   locale: string;
+  invora_id?: string | null;
+  slug?: string | null;
+  public_name?: string | null;
+  public_bio?: string | null;
+  public_avatar?: string | null;
+  public_city?: string | null;
+  is_public?: boolean;
   created_at: string;
   updated_at: string;
 }

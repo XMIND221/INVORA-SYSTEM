@@ -18,6 +18,14 @@ export interface ExperienceDraft {
   coverUrl?: string;
   capacity?: number;
   settings?: Record<string, unknown>;
+  /** Phase 34 — aligné mobile / migration 034 */
+  creativeCategory?: string;
+  locationLat?: number | null;
+  locationLng?: number | null;
+  locationPlaceId?: string;
+  locationAddress?: string;
+  selectedVariant?: string;
+  accessTypes?: Record<string, unknown>;
 }
 
 export interface PublicationPayload {

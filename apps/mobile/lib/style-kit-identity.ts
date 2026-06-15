@@ -4,7 +4,7 @@ import type { GraphicSystem } from '@/lib/design-graphic-systems';
 import { GRAPHIC_SYSTEMS } from '@/lib/design-graphic-systems';
 import type { SubStyle } from '@/lib/design-substyles';
 import { defaultSubStyle, findSubStyle } from '@/lib/design-substyles';
-import { compositionFor } from '@/lib/support-compositions';
+import { compositionFromStyleKit } from '@/lib/style-kit-composition';
 import type { SupportKind } from '@/lib/support-formats';
 
 function typographyFromKit(kit: StyleKit): GraphicSystem['typography'] {
@@ -52,7 +52,7 @@ export function resolveStyleKitIdentity(
     animation: kit.motion,
   };
   const subStyle: SubStyle = findSubStyle(kit.systemId, subStyleId) ?? defaultSubStyle(kit.systemId);
-  const composition = compositionFor(kind, kit.systemId);
+  const composition = compositionFromStyleKit(kit, kind);
 
   return {
     system,

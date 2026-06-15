@@ -1,13 +1,19 @@
-import { useQuery } from '@tanstack/react-query';
 import { eventsService } from '@/services';
 import { useEventStore } from '@/store/event.store';
+import { isQueryBlocking, useTimedQuery } from '@/hooks/useTimedQuery';
 
 export function useEvent(eventId: string | undefined) {
-  return useQuery({
+  const enabled = !!eventId;
+  const query = useTimedQuery({
     queryKey: ['event', eventId],
-    queryFn: () => (eventId ? eventsService.getEventById(eventId) : null),
-    enabled: !!eventId,
+    queryFn: () => eventsService.getEventById(eventId!),
+    enabled,
   });
+
+  return {
+    ...query,
+    isBlocking: isQueryBlocking(query, enabled),
+  };
 }
 
 export function useEventDraft() {

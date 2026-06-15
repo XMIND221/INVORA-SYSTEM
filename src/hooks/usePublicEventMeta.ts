@@ -1,11 +1,17 @@
-import { useQuery } from '@tanstack/react-query';
 import { getOrganizerEventView } from '@/services/events.service';
+import { isQueryBlocking, useTimedQuery } from '@/hooks/useTimedQuery';
 
-/** Métadonnées événement pour pages publiques (billetterie, etc.) */
+/** Métadonnées expérience pour pages publiques (billetterie, etc.) */
 export function usePublicEventMeta(eventKey: string | undefined) {
-  return useQuery({
+  const enabled = !!eventKey;
+  const query = useTimedQuery({
     queryKey: ['public-event', eventKey],
     queryFn: () => getOrganizerEventView(eventKey!),
-    enabled: !!eventKey,
+    enabled,
   });
+
+  return {
+    ...query,
+    isBlocking: isQueryBlocking(query, enabled),
+  };
 }

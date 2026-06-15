@@ -1,14 +1,40 @@
 import {
+  BebasNeue_400Regular,
+  useFonts as useBebasFonts,
+} from '@expo-google-fonts/bebas-neue';
+import {
+  Cormorant_400Regular,
+  Cormorant_600SemiBold,
+  Cormorant_700Bold,
+  useFonts as useCormorantFonts,
+} from '@expo-google-fonts/cormorant';
+import {
+  DancingScript_400Regular,
+  DancingScript_700Bold,
+  useFonts as useDancingFonts,
+} from '@expo-google-fonts/dancing-script';
+import {
   Inter_400Regular,
   Inter_500Medium,
   Inter_600SemiBold,
   useFonts as useInterFonts,
 } from '@expo-google-fonts/inter';
 import {
+  LibreBaskerville_400Regular,
+  LibreBaskerville_700Bold,
+  useFonts as useLibreFonts,
+} from '@expo-google-fonts/libre-baskerville';
+import {
   PlayfairDisplay_400Regular,
   PlayfairDisplay_400Regular_Italic,
   useFonts as usePlayfairFonts,
 } from '@expo-google-fonts/playfair-display';
+import {
+  SpaceGrotesk_400Regular,
+  SpaceGrotesk_600SemiBold,
+  SpaceGrotesk_700Bold,
+  useFonts as useSpaceGroteskFonts,
+} from '@expo-google-fonts/space-grotesk';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, type ReactNode } from 'react';
@@ -86,7 +112,33 @@ export default function RootLayout() {
     PlayfairDisplay_400Regular,
     PlayfairDisplay_400Regular_Italic,
   });
-  const fontsReady = interLoaded && playfairLoaded;
+  const [cormorantLoaded] = useCormorantFonts({
+    Cormorant_400Regular,
+    Cormorant_600SemiBold,
+    Cormorant_700Bold,
+  });
+  const [libreLoaded] = useLibreFonts({
+    LibreBaskerville_400Regular,
+    LibreBaskerville_700Bold,
+  });
+  const [bebasLoaded] = useBebasFonts({ BebasNeue_400Regular });
+  const [dancingLoaded] = useDancingFonts({
+    DancingScript_400Regular,
+    DancingScript_700Bold,
+  });
+  const [spaceLoaded] = useSpaceGroteskFonts({
+    SpaceGrotesk_400Regular,
+    SpaceGrotesk_600SemiBold,
+    SpaceGrotesk_700Bold,
+  });
+  const fontsReady =
+    interLoaded &&
+    playfairLoaded &&
+    cormorantLoaded &&
+    libreLoaded &&
+    bebasLoaded &&
+    dancingLoaded &&
+    spaceLoaded;
 
   useEffect(() => {
     if (fontsReady) {

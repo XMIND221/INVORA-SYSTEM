@@ -1,8 +1,13 @@
+import { logSupabaseAuthError } from '@/lib/auth-errors';
 import type { UserRole } from '@/types/roles';
 import { supabase } from './client';
 
 export async function signInWithEmail(email: string, password: string) {
-  return supabase.auth.signInWithPassword({ email, password });
+  const result = await supabase.auth.signInWithPassword({ email, password });
+  if (result.error) {
+    logSupabaseAuthError('signInWithPassword', result.error);
+  }
+  return result;
 }
 
 export async function signUpWithEmail(
@@ -10,11 +15,17 @@ export async function signUpWithEmail(
   password: string,
   metadata?: { full_name?: string; primary_role?: UserRole },
 ) {
-  return supabase.auth.signUp({
+  const result = await supabase.auth.signUp({
     email,
     password,
     options: metadata ? { data: metadata } : undefined,
   });
+  if (result.error) {
+    logSupabaseAuthError('signUp', result.error);
+  } else {
+    console.info('[INVORA Auth] signUp OK — email de confirmation peut être envoyé par Supabase');
+  }
+  return result;
 }
 
 export async function signOut() {

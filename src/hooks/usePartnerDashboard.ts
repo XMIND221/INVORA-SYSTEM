@@ -1,28 +1,37 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { partnerService } from '@/services/partner.service';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuthReady } from '@/hooks/useAuthReady';
+import { isQueryBlocking, useTimedQuery } from '@/hooks/useTimedQuery';
 
 export function usePartnerDashboard() {
-  const { user } = useAuth();
-  const userId = user?.id;
+  const { canFetch, userId } = useAuthReady();
 
-  return useQuery({
+  const query = useTimedQuery({
     queryKey: ['partner-dashboard', userId],
     queryFn: async () => {
-      if (!userId) return null;
-      await partnerService.ensureProfile(userId);
-      return partnerService.fetchDashboard(userId);
+      await partnerService.ensureProfile(userId!);
+      return partnerService.fetchDashboard(userId!);
     },
-    enabled: !!userId,
+    enabled: canFetch,
   });
+
+  return {
+    ...query,
+    isBlocking: isQueryBlocking(query, canFetch),
+  };
 }
 
 export function usePartnerWithdrawals(partnerId: string | undefined) {
-  return useQuery({
+  const query = useTimedQuery({
     queryKey: ['partner-withdrawals', partnerId],
-    queryFn: () => (partnerId ? partnerService.listWithdrawals(partnerId) : Promise.resolve([])),
+    queryFn: () => partnerService.listWithdrawals(partnerId!),
     enabled: !!partnerId,
   });
+
+  return {
+    ...query,
+    isBlocking: isQueryBlocking(query, !!partnerId),
+  };
 }
 
 export function useInvalidatePartner() {

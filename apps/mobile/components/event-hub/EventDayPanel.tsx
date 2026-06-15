@@ -13,7 +13,7 @@ type Props = {
 
 const DAY_ACTIONS = [
   { id: 'scanner', label: 'Scanner', icon: 'scan-outline' as const, route: '/(tabs)/scanner' },
-  { id: 'entries', label: 'Entrées', icon: 'people-outline' as const, routeSuffix: 'participants' },
+  { id: 'entries', label: 'Entrées', icon: 'people-outline' as const, routeSuffix: 'statistiques' },
   { id: 'stats', label: 'Live', icon: 'pulse-outline' as const, routeSuffix: 'statistiques' },
   { id: 'passes', label: 'Pass utilisés', icon: 'ticket-outline' as const, routeSuffix: 'pass-digitaux' },
 ];

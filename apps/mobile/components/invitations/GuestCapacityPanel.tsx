@@ -6,7 +6,7 @@ import { HubModuleShell } from '@/components/experience-hub/HubModuleShell';
 import { CtaButton } from '@/components/ux/CtaButton';
 import {
   cloneParticipantRoles,
-  GUEST_ACCESS_TYPES,
+  inviterGuestRoleTemplates,
   loadParticipantRolesFromEvent,
   participantTotals,
   patchAccessRole,
@@ -43,7 +43,7 @@ export function GuestCapacityPanel({ eventId, compact, onSaved }: Props) {
     if (rolesQuery.data) setRoles(rolesQuery.data);
   }, [rolesQuery.data]);
 
-  const guestRoles = GUEST_ACCESS_TYPES.map((template) => {
+  const guestRoles = inviterGuestRoleTemplates().map((template) => {
     const saved = roles.find((r) => r.code === template.code);
     return saved ? { ...template, ...saved } : { ...template };
   });

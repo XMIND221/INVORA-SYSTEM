@@ -1,12 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { TicketAccordionSection } from '@/components/ticket-hub/TicketAccordionSection';
 import { TicketBenefitsEditor } from '@/components/ticket-hub/TicketBenefitsEditor';
 import { TicketSalePeriodEditor } from '@/components/ticket-hub/TicketSalePeriodEditor';
+import { TicketStockProgress } from '@/components/experience-hub/TicketStockProgress';
 import { HubStatPair } from '@/components/experience-hub/HubStatPair';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { formatFcfa } from '@/lib/format-fcfa';
 import type { TicketBenefit } from '@/lib/ticket-type-presets';
+import {
+  formatTicketDateShort,
+  salePeriodLabel,
+  ticketTypeStatusLabel,
+  tierVisualForCode,
+} from '@/lib/ticket-type-visuals';
 import type { TicketTypeDetail } from '@/services/ticket-types.service';
 import {
   deleteTicketType,
@@ -32,14 +41,20 @@ export function TicketTypeDetailSections({
   onDeleted,
   onDuplicated,
 }: Props) {
-  const [editing, setEditing] = useState(false);
+  const router = useRouter();
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [openSection, setOpenSection] = useState<string>('info');
   const [name, setName] = useState(type.name);
   const [priceText, setPriceText] = useState(String(type.priceFcfa));
   const [qtyText, setQtyText] = useState(String(type.quantity ?? 0));
   const [benefits, setBenefits] = useState<TicketBenefit[]>(type.benefits);
   const [saleStartsAt, setSaleStartsAt] = useState<string | null>(type.saleStartsAt);
   const [saleEndsAt, setSaleEndsAt] = useState<string | null>(type.saleEndsAt);
+
+  const visual = tierVisualForCode(type.code);
+  const priceLocked = type.soldCount > 0;
+  const status = ticketTypeStatusLabel(type);
 
   useEffect(() => {
     setName(type.name);
@@ -50,7 +65,32 @@ export function TicketTypeDetailSections({
     setSaleEndsAt(type.saleEndsAt);
   }, [type]);
 
-  const priceLocked = type.soldCount > 0;
+  function toggleSection(id: string) {
+    setOpenSection((prev) => (prev === id ? '' : id));
+  }
+
+  function openActionsMenu() {
+    Alert.alert(type.name, 'Actions', [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: editing ? 'Terminer édition' : 'Modifier',
+        onPress: () => setEditing((v) => !v),
+      },
+      {
+        text: 'Dupliquer',
+        onPress: () => void handleDuplicate(),
+      },
+      {
+        text: type.isActive ? 'Suspendre' : 'Réactiver',
+        onPress: () => void handleToggleActive(),
+      },
+      {
+        text: 'Supprimer',
+        style: 'destructive',
+        onPress: handleDelete,
+      },
+    ]);
+  }
 
   async function handleSave() {
     const quantity = parseInt(qtyText.replace(/\s/g, ''), 10) || 0;
@@ -99,36 +139,58 @@ export function TicketTypeDetailSections({
   }
 
   function handleDelete() {
-    Alert.alert(
-      'Supprimer ce type ?',
-      'Cette action est définitive.',
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Supprimer',
-          style: 'destructive',
-          onPress: () => {
-            void (async () => {
-              setBusy(true);
-              try {
-                await deleteTicketType(eventId, type.id);
-                onDeleted();
-              } catch (e) {
-                Alert.alert('Suppression impossible', formatTicketTypeError(e));
-              } finally {
-                setBusy(false);
-              }
-            })();
-          },
+    Alert.alert('Supprimer ce type ?', 'Action définitive.', [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Supprimer',
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            setBusy(true);
+            try {
+              await deleteTicketType(eventId, type.id);
+              onDeleted();
+            } catch (e) {
+              Alert.alert('Suppression impossible', formatTicketTypeError(e));
+            } finally {
+              setBusy(false);
+            }
+          })();
         },
-      ],
-    );
+      },
+    ]);
   }
 
   return (
     <>
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Informations</Text>
+      <View style={[styles.hero, { borderColor: `${visual.accent}55` }]}>
+        <View style={styles.heroTop}>
+          <View style={[styles.badge, { backgroundColor: visual.soft }]}>
+            <Text style={[styles.badgeText, { color: visual.accent }]}>{visual.label}</Text>
+          </View>
+          <Pressable onPress={openActionsMenu} hitSlop={8}>
+            <Ionicons name="ellipsis-horizontal-circle" size={26} color={colors.mutedForeground} />
+          </Pressable>
+        </View>
+        <Text style={styles.heroName}>{type.name}</Text>
+        <Text style={styles.heroPrice}>{formatFcfa(type.priceFcfa)}</Text>
+        <Text style={styles.heroStatus}>{status}</Text>
+        <TicketStockProgress
+          label="Stock"
+          current={type.soldCount}
+          total={type.quantity ?? Math.max(type.soldCount, 1)}
+          accent={visual.accent}
+          footerLabel="vendus"
+        />
+      </View>
+
+      <TicketAccordionSection
+        title="Informations"
+        summary={`${type.soldCount} vendus · ${type.remaining ?? '—'} restants`}
+        expanded={openSection === 'info'}
+        onToggle={() => toggleSection('info')}
+        accent={visual.accent}
+      >
         {editing ? (
           <>
             <Text style={styles.fieldLabel}>Nom</Text>
@@ -142,81 +204,87 @@ export function TicketTypeDetailSections({
               keyboardType="number-pad"
             />
             {priceLocked ? (
-              <Text style={styles.lockHint}>Prix figé après ventes — dupliquez pour un nouveau tarif.</Text>
+              <Text style={styles.lockHint}>Prix figé — dupliquez pour un nouveau tarif.</Text>
             ) : null}
             <Text style={styles.fieldLabel}>Quantité</Text>
             <TextInput value={qtyText} onChangeText={setQtyText} style={styles.input} keyboardType="number-pad" />
+            <CtaButton label="Enregistrer" variant="primary" onPress={() => void handleSave()} disabled={busy} />
           </>
         ) : (
           <>
-            <InfoRow label="Nom" value={type.name} />
-            <InfoRow label="Prix" value={formatFcfa(type.priceFcfa)} />
-            <InfoRow label="Quantité" value={String(type.quantity ?? '—')} />
             <InfoRow label="Vendus" value={String(type.soldCount)} />
             <InfoRow label="Restants" value={type.remaining != null ? String(type.remaining) : '—'} />
-            {!type.isActive ? (
-              <Text style={styles.suspended}>Type suspendu — invisible à l&apos;achat public.</Text>
-            ) : null}
+            <InfoRow label="Net / billet" value={formatFcfa(type.organizerNetFcfa)} />
           </>
         )}
-      </View>
+      </TicketAccordionSection>
 
-      <TicketSalePeriodEditor
-        saleStartsAt={saleStartsAt}
-        saleEndsAt={saleEndsAt}
-        onChangeStarts={setSaleStartsAt}
-        onChangeEnds={setSaleEndsAt}
-        readOnly={!editing}
-      />
+      <TicketAccordionSection
+        title="Période de vente"
+        summary={salePeriodLabel(saleStartsAt, saleEndsAt) ?? 'Ouverte'}
+        expanded={openSection === 'period'}
+        onToggle={() => toggleSection('period')}
+        accent={visual.accent}
+      >
+        <TicketSalePeriodEditor
+          saleStartsAt={saleStartsAt}
+          saleEndsAt={saleEndsAt}
+          onChangeStarts={setSaleStartsAt}
+          onChangeEnds={setSaleEndsAt}
+          readOnly={!editing}
+          embedded
+        />
+        {editing ? (
+          <CtaButton label="Enregistrer la période" variant="secondary" onPress={() => void handleSave()} disabled={busy} />
+        ) : null}
+      </TicketAccordionSection>
 
-      <TicketBenefitsEditor
-        benefits={benefits}
-        onChange={setBenefits}
-        readOnly={!editing}
-      />
+      <TicketAccordionSection
+        title="Accès inclus"
+        summary={`${benefits.filter((b) => b.included).length} accès`}
+        expanded={openSection === 'benefits'}
+        onToggle={() => toggleSection('benefits')}
+        accent={visual.accent}
+      >
+        <TicketBenefitsEditor benefits={benefits} onChange={setBenefits} readOnly={!editing} />
+        {editing ? (
+          <CtaButton label="Enregistrer les accès" variant="secondary" onPress={() => void handleSave()} disabled={busy} />
+        ) : null}
+      </TicketAccordionSection>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>QR & sécurité</Text>
-        <QrInfoRow icon="qr-code-outline" label="QR unique par acheteur" />
+      <TicketAccordionSection
+        title="QR & sécurité"
+        summary="QR unique · Scanner · Anti-fraude"
+        expanded={openSection === 'qr'}
+        onToggle={() => toggleSection('qr')}
+        accent={visual.accent}
+      >
+        <QrInfoRow icon="qr-code-outline" label="QR unique par acheteur à l'achat" />
         <QrInfoRow icon="scan-outline" label="Validation scanner à l'entrée" />
-        <QrInfoRow icon="shield-checkmark-outline" label="Contrôle fraude & statut paiement" />
-      </View>
+        <QrInfoRow icon="shield-checkmark-outline" label="Contrôle fraude & paiement" />
+      </TicketAccordionSection>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Statistiques billet</Text>
+      <TicketAccordionSection
+        title="Statistiques"
+        summary={`${formatFcfa(type.revenueFcfa)} générés`}
+        expanded={openSection === 'stats'}
+        onToggle={() => toggleSection('stats')}
+        accent={visual.accent}
+      >
         <View style={styles.statsRow}>
-          <HubStatPair label="Vendus aujourd'hui" value={String(type.soldToday)} />
-          <HubStatPair label="Vendus semaine" value={String(type.soldThisWeek)} />
+          <HubStatPair label="Aujourd'hui" value={String(type.soldToday)} />
+          <HubStatPair label="Semaine" value={String(type.soldThisWeek)} />
         </View>
         <View style={styles.statsRow}>
-          <HubStatPair label="Revenu généré" value={formatFcfa(type.revenueFcfa)} />
-          <HubStatPair label="Net / billet" value={formatFcfa(type.organizerNetFcfa)} />
+          <HubStatPair label="Revenu" value={formatFcfa(type.revenueFcfa)} />
+          <HubStatPair label="Période fin" value={formatTicketDateShort(saleEndsAt) || '—'} />
         </View>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Actions rapides</Text>
-        <View style={styles.actions}>
-          {editing ? (
-            <>
-              <CtaButton label="Enregistrer" variant="primary" onPress={() => void handleSave()} disabled={busy} />
-              <CtaButton label="Annuler" variant="secondary" onPress={() => setEditing(false)} disabled={busy} />
-            </>
-          ) : (
-            <>
-              <CtaButton label="Modifier" variant="primary" onPress={() => setEditing(true)} disabled={busy} />
-              <CtaButton label="Dupliquer" variant="secondary" onPress={() => void handleDuplicate()} disabled={busy} />
-              <CtaButton
-                label={type.isActive ? 'Suspendre' : 'Réactiver'}
-                variant="secondary"
-                onPress={() => void handleToggleActive()}
-                disabled={busy}
-              />
-              <CtaButton label="Supprimer" variant="secondary" onPress={handleDelete} disabled={busy} />
-            </>
-          )}
-        </View>
-      </View>
+        <CtaButton
+          label="Voir statistiques événement"
+          variant="secondary"
+          onPress={() => router.push(`/(tabs)/evenements/${eventId}/statistiques` as never)}
+        />
+      </TicketAccordionSection>
     </>
   );
 }
@@ -240,26 +308,23 @@ function QrInfoRow({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; labe
 }
 
 const styles = StyleSheet.create({
-  section: {
+  hero: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.md,
     marginBottom: spacing.md,
     gap: spacing.sm,
   },
-  sectionTitle: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 10,
-    letterSpacing: 1.6,
-    textTransform: 'uppercase',
-    color: colors.mutedForeground,
-  },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  badge: { paddingHorizontal: spacing.sm, paddingVertical: 4, borderRadius: radius.pill },
+  badgeText: { fontFamily: fonts.sansSemiBold, fontSize: 10, letterSpacing: 0.6, textTransform: 'uppercase' },
+  heroName: { fontFamily: fonts.sansSemiBold, fontSize: 24, color: colors.foreground },
+  heroPrice: { fontFamily: fonts.sansSemiBold, fontSize: 18, color: colors.foreground },
+  heroStatus: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.mutedForeground },
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
   infoLabel: { fontFamily: fonts.sans, fontSize: 14, color: colors.mutedForeground },
   infoValue: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.foreground },
-  suspended: { fontFamily: fonts.sans, fontSize: 13, color: '#F59E0B', marginTop: spacing.xs },
   fieldLabel: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.mutedForeground },
   input: {
     backgroundColor: colors.background,
@@ -276,5 +341,4 @@ const styles = StyleSheet.create({
   qrRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   qrLabel: { fontFamily: fonts.sans, fontSize: 14, color: colors.foreground },
   statsRow: { flexDirection: 'row', gap: spacing.sm },
-  actions: { gap: spacing.sm },
 });

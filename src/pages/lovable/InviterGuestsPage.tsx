@@ -1,54 +1,70 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { ArrowLeft, Plus } from 'lucide-react';
 import {
   lovableEventHub,
-  lovableEventInviter,
+  lovableEventInviterDistribute,
   lovableInvitePublic,
-  LOVABLE_ROUTES,
 } from '@/lib/constants';
 import { PageHeader } from '@/components/lovable/PageHeader';
 import { RoleContextBar } from '@/components/lovable/RoleContextBar';
 import { InviterStatusBadge } from '@/components/lovable/InviterStatusBadge';
-import { useOrganizerEventParam } from '@/hooks/useOrganizerEvent';
-import { inviterService } from '@/services/inviter.service';
+import { useAddInviterGuest, useInviterAccessTypes, useInviterGuests } from '@/hooks/useInviter';
+import { AsyncSection } from '@/components/lovable/PageGates';
+import { LoadingCard } from '@/components/lovable/ui-states';
+import { OrganizerEventShell } from '@/components/lovable/OrganizerEventShell';
+import type { OrganizerEventRecord } from '@/hooks/useOrganizerEvent';
 
 export default function InviterGuestsPage() {
-  const { eventId, event } = useOrganizerEventParam();
+  return (
+    <OrganizerEventShell location="Invités">
+      {({ eventId, event }) => {
+        if (event.universe !== 'inviter') {
+          return <Navigate to={lovableEventHub(eventId)} replace />;
+        }
+        return <InviterGuestsContent eventId={eventId} event={event} />;
+      }}
+    </OrganizerEventShell>
+  );
+}
+
+function InviterGuestsContent({
+  eventId,
+  event,
+}: {
+  eventId: string;
+  event: OrganizerEventRecord;
+}) {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [accessTypeCode, setAccessTypeCode] = useState('standard');
-  const [, tick] = useState(0);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (eventId) inviterService.initEvent(eventId);
-  }, [eventId]);
+  const guestsQuery = useInviterGuests(eventId);
+  const guests = guestsQuery.data;
+  const typesQuery = useInviterAccessTypes(eventId);
+  const accessTypes = typesQuery.data;
+  const addGuest = useAddInviterGuest(eventId ?? '');
 
-  if (!eventId || !event) return <Navigate to={LOVABLE_ROUTES.evenements} replace />;
-  if (event.universe !== 'inviter') {
-    return <Navigate to={lovableEventHub(eventId)} replace />;
-  }
-
-  const guests = inviterService.listGuests(eventId);
-  const accessTypes = inviterService.listAccessTypes(eventId);
-
-  const handleAdd = () => {
-    const result = inviterService.addGuest(eventId, {
+  const handleAdd = async () => {
+    setFormError(null);
+    const result = await addGuest.mutateAsync({
       firstName,
       lastName,
       phone,
       email: email || undefined,
       accessTypeCode,
     });
-    if (!result.errors) {
-      setFirstName('');
-      setLastName('');
-      setPhone('');
-      setEmail('');
-      tick((n) => n + 1);
+    if (result.errors?.length) {
+      setFormError(result.errors.join(', '));
+      return;
     }
+    setFirstName('');
+    setLastName('');
+    setPhone('');
+    setEmail('');
   };
 
   return (
@@ -56,27 +72,27 @@ export default function InviterGuestsPage() {
       <RoleContextBar location="Invités" />
       <div className="px-6">
         <Link
-          to={lovableEventInviter(eventId)}
+          to={lovableEventHub(eventId)}
           className="inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.2em] text-muted-foreground mb-4"
         >
           <ArrowLeft className="size-3" />
-          INVITER
+          Expérience
         </Link>
 
         <PageHeader
-          eyebrow="Gestion des invités"
+          eyebrow="Étape 1 · Invités"
           title={
             <>
-              Vos
+              Ajouter
               <br />
-              <span className="font-serif italic">invités.</span>
+              <span className="font-serif italic">des invités.</span>
             </>
           }
-          description="Nom, prénom, téléphone, email optionnel, type d’accès, statut."
+          description="Nom, téléphone, email — puis type d’accès (Standard, VIP, Staff, Partenaire, Presse)."
         />
 
         <div className="p-4 mb-6 rounded-xl bg-surface border border-border space-y-2">
-          <p className="eyebrow mb-2">Ajouter un invité</p>
+          <p className="eyebrow mb-2">Étape 1 — Ajouter un invité</p>
           <div className="grid grid-cols-2 gap-2">
             <input
               placeholder="Prénom"
@@ -114,16 +130,39 @@ export default function InviterGuestsPage() {
               </option>
             ))}
           </select>
+          {formError && <p className="text-xs text-destructive">{formError}</p>}
           <button
             type="button"
-            onClick={handleAdd}
-            className="w-full py-3 bg-primary text-primary-foreground rounded-xl text-sm font-medium flex items-center justify-center gap-2"
+            disabled={addGuest.isPending}
+            onClick={() => void handleAdd()}
+            className="w-full py-3 bg-primary text-primary-foreground rounded-xl text-sm font-medium flex items-center justify-center gap-2 disabled:opacity-60"
           >
             <Plus className="size-4" />
-            Créer l’accès
+            {addGuest.isPending ? 'Création…' : 'Créer l’accès'}
           </button>
+          <Link
+            to={lovableEventInviterDistribute(eventId)}
+            className="block text-center text-[10px] uppercase tracking-[0.2em] text-muted-foreground mt-3 underline"
+          >
+            Étape 3 — Distribuer les accès →
+          </Link>
         </div>
 
+        <AsyncSection
+          isLoading={guestsQuery.isBlocking || typesQuery.isBlocking}
+          isError={guestsQuery.isError || typesQuery.isError}
+          error={guestsQuery.error ?? typesQuery.error}
+          onRetry={() => {
+            void guestsQuery.refetch();
+            void typesQuery.refetch();
+          }}
+          skeleton={
+            <div className="space-y-3">
+              <LoadingCard />
+              <LoadingCard />
+            </div>
+          }
+        >
         <ul className="space-y-3">
           {guests.map((g) => {
             const typeLabel = accessTypes.find((t) => t.code === g.accessTypeCode)?.label ?? g.accessTypeCode;
@@ -157,6 +196,7 @@ export default function InviterGuestsPage() {
             );
           })}
         </ul>
+        </AsyncSection>
       </div>
     </div>
   );

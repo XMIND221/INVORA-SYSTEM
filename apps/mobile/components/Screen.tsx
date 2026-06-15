@@ -96,6 +96,7 @@ const styles = StyleSheet.create({
   },
   bodyFixed: {
     flex: 1,
+    minHeight: 0,
     padding: spacing.md,
   },
 });

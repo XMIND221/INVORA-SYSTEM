@@ -2,49 +2,51 @@ import { Link } from 'react-router-dom';
 import { LOVABLE_ROUTES } from '@/lib/constants';
 import { RoleContextBar } from '@/components/lovable/RoleContextBar';
 import { PageHeader } from '@/components/lovable/PageHeader';
-import { ROLE_INTENT } from '@/integration/lovable/product-copy';
-import { useRole } from '@/integration/lovable/use-role';
+import { useAuth } from '@/hooks/useAuth';
+import { useAccountExperiences } from '@/hooks/useAccountExperiences';
 
 export default function ParametresPage() {
-  const role = useRole();
-  const intent = ROLE_INTENT[role];
+  const { profile, isAuthenticated } = useAuth();
+  const { organizerEvents, partnerCampaigns, rolesByEvent } = useAccountExperiences();
 
   return (
     <div className="pb-4">
       <RoleContextBar location="Paramètres" />
       <div className="px-6">
         <PageHeader
-          eyebrow="Profil"
+          eyebrow="Compte INVORA"
           title={
             <>
               Votre
               <br />
-              <span className="font-serif italic">espace.</span>
+              <span className="font-serif italic">profil.</span>
             </>
           }
         />
 
         <section className="p-4 mb-4 bg-surface border border-border rounded-2xl">
-          <p className="eyebrow mb-2">Rôle actif</p>
-          <p className="text-lg font-medium">{intent.label}</p>
-          <p className="text-xs text-muted-foreground mt-2">{intent.youAre}</p>
-          <p className="text-xs text-muted-foreground mt-1">{intent.youGet}</p>
+          <p className="eyebrow mb-2">Permissions</p>
+          <p className="text-lg font-medium">{profile?.full_name ?? '—'}</p>
+          <p className="text-xs text-muted-foreground mt-2">{profile?.email}</p>
+          <ul className="mt-3 text-xs text-muted-foreground space-y-1">
+            <li>· {organizerEvents.length} expérience(s) organisée(s)</li>
+            <li>· {partnerCampaigns.length} collaboration(s) partenaire</li>
+            <li>· {rolesByEvent.size} contexte(s) événement enregistré(s)</li>
+          </ul>
         </section>
 
         <section className="p-4 mb-4 bg-surface border border-border rounded-2xl space-y-2">
           <p className="eyebrow">Compte</p>
-          <p className="text-sm text-muted-foreground">Connexion Supabase — phase métier à venir</p>
+          <Link
+            to={LOVABLE_ROUTES.auth}
+            className="block w-full py-3 text-center rounded-xl bg-primary text-primary-foreground text-sm"
+          >
+            {isAuthenticated ? 'Gérer la connexion' : 'Connexion / inscription'}
+          </Link>
         </section>
 
-        <Link
-          to={LOVABLE_ROUTES.root}
-          className="block w-full py-3 text-center border border-border rounded-xl text-sm hover:bg-surface transition"
-        >
-          Changer d’espace (rôle)
-        </Link>
-
         <p className="text-[10px] text-muted-foreground text-center mt-6 uppercase tracking-[0.2em]">
-          INVORA · Phase 1 UX
+          INVORA · Phase 12B
         </p>
       </div>
     </div>

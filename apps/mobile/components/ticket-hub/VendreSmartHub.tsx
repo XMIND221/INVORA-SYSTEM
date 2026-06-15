@@ -1,20 +1,30 @@
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { EventMissionProgress } from '@/components/event-hub/EventMissionProgress';
-import { CtaButton } from '@/components/ux/CtaButton';
+import { useMemo, useState } from 'react';
+import { Alert, StyleSheet, View } from 'react-native';
+import { TicketCatalogHero } from '@/components/ticket-hub/TicketCatalogHero';
+import { TicketHubAlerts } from '@/components/ticket-hub/TicketHubAlerts';
+import { TicketStarterPack } from '@/components/ticket-hub/TicketStarterPack';
+import { TicketTypeList } from '@/components/ticket-hub/TicketTypeList';
+import { TicketTypesInlinePanel } from '@/components/ticket-hub/TicketTypesInlinePanel';
+import { HubToggleAction } from '@/components/ux/HubToggleAction';
+import { buildTicketHubAlerts } from '@/lib/ticket-hub-alerts';
 import { buildVendreMission } from '@/lib/vendre-module-intelligence';
+import {
+  formatTicketTypeError,
+  publishEventTicketing,
+} from '@/services/ticket-types.service';
 import type { HubBilletsData } from '@/types/hub-operations';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
 
 const ACCENT = '#3B82F6';
 
 type Props = {
   eventId: string;
-  data: HubBilletsData | null | undefined;
+  data: HubBilletsData;
   eventPublished: boolean;
   eventOnSale: boolean;
-  onCreateTicket: () => void;
+  onRefresh: () => void;
+  onOpenCreate: () => void;
+  onOpenType: (typeId: string) => void;
 };
 
 export function VendreSmartHub({
@@ -22,26 +32,51 @@ export function VendreSmartHub({
   data,
   eventPublished,
   eventOnSale,
-  onCreateTicket,
+  onRefresh,
+  onOpenCreate,
+  onOpenType,
 }: Props) {
   const router = useRouter();
+  const [showEditor, setShowEditor] = useState(false);
 
   const mission = useMemo(
     () => buildVendreMission({ data, eventPublished, eventOnSale }),
     [data, eventPublished, eventOnSale],
   );
 
-  function onMissionCta() {
-    switch (mission.phase) {
+  const alerts = useMemo(
+    () => buildTicketHubAlerts({ data, eventPublished }),
+    [data, eventPublished],
+  );
+
+  const phase = mission.phase;
+  const compactHero = phase === 'track' && data.totalSold > 0;
+  const editorOpen = phase === 'configure' || phase === 'price_stock' || showEditor;
+  const existingCodes = data.types.map((t) => t.code);
+
+  async function handlePublish() {
+    try {
+      await publishEventTicketing(eventId);
+      onRefresh();
+      Alert.alert('Billetterie publiée', 'Partagez le lien public via Distribution.');
+    } catch (e) {
+      Alert.alert('Publication impossible', formatTicketTypeError(e));
+    }
+  }
+
+  function onPrimaryAction() {
+    switch (phase) {
       case 'configure':
+        setShowEditor(true);
+        break;
       case 'price_stock':
-        onCreateTicket();
+        setShowEditor(true);
         break;
       case 'publish':
-        router.push(`/(tabs)/evenements/${eventId}/parametres` as never);
+        void handlePublish();
         break;
       case 'track':
-        if ((data?.totalSold ?? 0) > 0) {
+        if (data.totalSold > 0) {
           router.push(`/(tabs)/evenements/${eventId}/statistiques` as never);
         } else {
           router.push(`/(tabs)/evenements/${eventId}/pass-digitaux` as never);
@@ -50,88 +85,74 @@ export function VendreSmartHub({
     }
   }
 
+  function secondaryLink() {
+    if (phase === 'publish' || (phase === 'track' && data.totalSold === 0)) {
+      router.push(`/(tabs)/evenements/${eventId}/pass-digitaux` as never);
+    } else if (phase === 'track' && data.totalSold > 0) {
+      router.push(`/(tabs)/evenements/${eventId}/wallet` as never);
+    }
+  }
+
+  const secondaryLabel =
+    phase === 'track' && data.totalSold > 0
+      ? 'Revenus → voir les encaissements'
+      : phase === 'publish' || (phase === 'track' && data.totalSold === 0)
+        ? 'Distribution → partager le lien public'
+        : undefined;
+
   return (
     <>
-      <View style={styles.mission}>
-        <Text style={styles.step}>
-          Étape {mission.stepNumber}/{mission.stepTotal} · {mission.stepLabel}
-        </Text>
-        <Text style={styles.headline}>{mission.headline}</Text>
-        <Text style={styles.hint}>{mission.hint}</Text>
+      <TicketCatalogHero
+        data={data}
+        mission={mission}
+        compactMission={compactHero}
+        onPrimaryAction={onPrimaryAction}
+        onSecondaryLink={secondaryLabel ? secondaryLink : undefined}
+        secondaryLinkLabel={secondaryLabel}
+      />
 
-        <EventMissionProgress
-          label={mission.progressLabel}
-          line={mission.progressLine}
-          pct={mission.progressPct}
+      <TicketHubAlerts alerts={alerts} />
+
+      {phase === 'configure' || data.types.length < 3 ? (
+        <TicketStarterPack
+          eventId={eventId}
+          existingCodes={existingCodes}
+          onCreated={onRefresh}
+        />
+      ) : null}
+
+      {phase !== 'configure' ? (
+        <HubToggleAction
+          label="Modifier les types & stock"
+          summary={mission.typesSummary}
+          expanded={showEditor}
+          onPress={() => setShowEditor((v) => !v)}
+          icon="ticket-outline"
           accent={ACCENT}
         />
-
-        <CtaButton
-          label={mission.ctaLabel}
-          variant="primary"
-          onPress={onMissionCta}
-          style={{ marginTop: spacing.xs }}
-        />
-
-        {mission.typesSummary ? (
-          <Text style={styles.summary}>{mission.typesSummary}</Text>
-        ) : null}
-      </View>
-
-      {mission.phase === 'publish' || (mission.phase === 'track' && (data?.totalSold ?? 0) === 0) ? (
-        <Pressable
-          onPress={() =>
-            router.push(`/(tabs)/evenements/${eventId}/pass-digitaux` as never)
-          }
-          style={styles.linkRow}
-        >
-          <Text style={styles.linkText}>Distribution → partager le lien public</Text>
-        </Pressable>
       ) : null}
+
+      {editorOpen ? (
+        <TicketTypesInlinePanel
+          eventId={eventId}
+          sortOrderBase={data.types.length}
+          onCreated={onRefresh}
+        />
+      ) : null}
+
+      <View style={styles.listWrap}>
+        <TicketTypeList
+          data={data}
+          eventId={eventId}
+          onCreate={onOpenCreate}
+          onOpenType={onOpenType}
+          onChanged={onRefresh}
+        />
+      </View>
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  mission: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    gap: spacing.sm,
-  },
-  step: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 11,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: colors.mutedForeground,
-  },
-  headline: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 20,
-    lineHeight: 26,
-    color: colors.foreground,
-  },
-  hint: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.mutedForeground,
-  },
-  summary: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    color: colors.mutedForeground,
-    marginTop: spacing.xs,
-  },
-  linkRow: { marginBottom: spacing.md, paddingHorizontal: spacing.xs },
-  linkText: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
-    color: ACCENT,
-    textDecorationLine: 'underline',
-  },
+  listWrap: { marginTop: 4 },
 });

@@ -1,0 +1,57 @@
+# INVORA Mobile — Expo LAN + QR (iPhone Expo Go)
+param([int]$Port = 8082)
+
+$repoRoot = Split-Path $PSScriptRoot -Parent
+$mobileDir = Join-Path $repoRoot 'apps\mobile'
+$expoCli = Join-Path $mobileDir 'node_modules\expo\bin\cli'
+
+Set-Location $mobileDir
+
+if (-not (Test-Path $expoCli)) {
+  Write-Host 'ERREUR: expo non installe. Lancez 0-INSTALLER-EXPO.cmd' -ForegroundColor Red
+  exit 1
+}
+
+# Desactiver CI mode (sinon pas de QR, pas de hot reload)
+foreach ($name in @('CI', 'CONTINUOUS_INTEGRATION', 'BUILD_ID', 'BUILD_NUMBER')) {
+  if (Test-Path "Env:$name") { Remove-Item "Env:$name" -Force }
+}
+$env:EXPO_NO_DEPENDENCY_VALIDATION = '1'
+$env:EXPO_NO_TELEMETRY = '1'
+
+. (Join-Path $PSScriptRoot 'expo-lan-ip.ps1')
+$ip = Get-ExpoLanIp
+
+if ($ip) {
+  $env:REACT_NATIVE_PACKAGER_HOSTNAME = $ip
+}
+
+$expUrl = if ($ip) { "exp://${ip}:${Port}" } else { "exp://192.168.1.4:${Port}" }
+
+Write-Host ''
+Write-Host '========================================' -ForegroundColor Cyan
+Write-Host ' INVORA EXPO — SCAN IPHONE' -ForegroundColor Cyan
+Write-Host '========================================' -ForegroundColor Cyan
+Write-Host ''
+Write-Host 'URL Expo Go (Enter URL manually) :' -ForegroundColor Yellow
+Write-Host "  $expUrl" -ForegroundColor Green -BackgroundColor DarkBlue
+Write-Host ''
+Write-Host 'QR code navigateur (ouvre dans 12 sec) :' -ForegroundColor Yellow
+Write-Host "  http://localhost:$Port" -ForegroundColor Cyan
+Write-Host ''
+Write-Host 'iPhone : MEME Wi-Fi que ce PC. Gardez cette fenetre ouverte.' -ForegroundColor White
+Write-Host ''
+
+Start-Process powershell -WindowStyle Hidden -ArgumentList @(
+  '-NoProfile',
+  '-Command',
+  "Start-Sleep -Seconds 12; Start-Process 'http://localhost:$Port'"
+) | Out-Null
+
+# npx Windows (system32) quitte sans demarrer Metro — utiliser node + cli local
+& node $expoCli start --lan --port $Port
+$code = $LASTEXITCODE
+if ($null -ne $code -and $code -ne 0) {
+  Write-Host "Expo arrete (code $code)" -ForegroundColor Red
+  exit $code
+}

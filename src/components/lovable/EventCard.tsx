@@ -6,6 +6,7 @@ interface EventCardProps {
   date?: string;
   location?: string;
   tag?: string;
+  coverImageUrl?: string;
 }
 
 export function EventCard({
@@ -13,11 +14,22 @@ export function EventCard({
   date = '24 DÉC',
   location = 'Paris, FR',
   tag = 'Privé',
+  coverImageUrl,
 }: EventCardProps) {
   return (
     <article className="relative p-1 rounded-[28px] bg-gradient-to-b from-white/[0.12] to-transparent">
       <div className="relative bg-surface rounded-[24px] overflow-hidden border border-white/5">
-        <div className="relative w-full aspect-[4/5] overflow-hidden" style={{ background: EVENT_PLACEHOLDER }}>
+        <div
+          className="relative w-full aspect-[4/5] overflow-hidden"
+          style={coverImageUrl ? undefined : { background: EVENT_PLACEHOLDER }}
+        >
+          {coverImageUrl ? (
+            <img
+              src={coverImageUrl}
+              alt=""
+              className="absolute inset-0 w-full h-full object-cover"
+            />
+          ) : null}
           <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/40" />
           <div className="absolute top-0 inset-x-0 p-5 flex items-start justify-between">
             <span className="eyebrow text-white/70">Invora Pass</span>

@@ -1,30 +1,37 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { accessService } from '@/services/access.service';
-import { useAuth } from '@/hooks/useAuth';
+import { useAuthReady } from '@/hooks/useAuthReady';
+import { isQueryBlocking, useTimedQuery } from '@/hooks/useTimedQuery';
 
 export function useWalletAccesses() {
-  const { user } = useAuth();
-  const userId = user?.id;
+  const { canFetch, userId } = useAuthReady();
 
-  return useQuery({
+  const query = useTimedQuery({
     queryKey: ['wallet-accesses', userId],
-    queryFn: () => (userId ? accessService.listAccesses(userId) : Promise.resolve([])),
-    enabled: !!userId,
+    queryFn: () => accessService.listAccesses(userId!),
+    enabled: canFetch,
   });
+
+  return {
+    ...query,
+    data: query.data ?? [],
+    isBlocking: isQueryBlocking(query, canFetch),
+  };
 }
 
 export function useWalletAnalytics() {
-  const { user } = useAuth();
-  const userId = user?.id;
+  const { canFetch, userId } = useAuthReady();
 
-  return useQuery({
+  const query = useTimedQuery({
     queryKey: ['wallet-analytics', userId],
-    queryFn: () =>
-      userId
-        ? accessService.analytics(userId)
-        : Promise.resolve({ active: 0, used: 0, expired: 0, cancelled: 0, utilizationRate: 0 }),
-    enabled: !!userId,
+    queryFn: () => accessService.analytics(userId!),
+    enabled: canFetch,
   });
+
+  return {
+    ...query,
+    isBlocking: isQueryBlocking(query, canFetch),
+  };
 }
 
 export function useInvalidateWallet() {
@@ -33,5 +40,7 @@ export function useInvalidateWallet() {
     void qc.invalidateQueries({ queryKey: ['wallet-accesses'] });
     void qc.invalidateQueries({ queryKey: ['wallet-analytics'] });
     void qc.invalidateQueries({ queryKey: ['public-ticket'] });
+    void qc.invalidateQueries({ queryKey: ['public-invitation'] });
+    void qc.invalidateQueries({ queryKey: ['inviter-guests'] });
   };
 }

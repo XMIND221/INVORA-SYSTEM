@@ -5,7 +5,7 @@ export function NotFoundState({
   title = 'Introuvable',
   description = 'Cet élément n’existe pas ou a été supprimé.',
   backTo = LOVABLE_ROUTES.evenements,
-  backLabel = 'Mes événements',
+  backLabel = 'Expériences',
 }: {
   title?: string;
   description?: string;

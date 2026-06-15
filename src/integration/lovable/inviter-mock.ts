@@ -1,3 +1,4 @@
+/** @deprecated Phase 12C — INVITER uses Supabase invitations + RPC. Kept for scanner dev fixtures only. */
 import type { InviterAccessType, InviterGuest } from '@/types/inviter';
 import { buildGuestSecureLink, buildGuestQrPayload, generateUniqueAccessCode } from '@/features/engines/inviter.engine';
 

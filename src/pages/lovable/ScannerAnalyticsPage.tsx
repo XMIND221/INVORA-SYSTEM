@@ -1,23 +1,35 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { PageHeader } from '@/components/lovable/PageHeader';
 import { RoleContextBar } from '@/components/lovable/RoleContextBar';
 import { Stat } from '@/components/lovable/Stat';
 import { gateLabel } from '@/features/engines/scanner.engine';
 import { SCANNER_ENGINE_COPY } from '@/integration/lovable/product-copy';
-import { LOVABLE_ROUTES } from '@/lib/constants';
+import { lovableEventScanner, LOVABLE_ROUTES } from '@/lib/constants';
 import { useScannerAnalytics, useScannerSession } from '@/hooks/useScannerData';
 import { LoadingPage } from '@/components/lovable/ui-states';
 import type { ScannerGateCode } from '@/types/scanner';
 
 export default function ScannerAnalyticsPage() {
-  const { data: session } = useScannerSession();
-  const { data: a, isLoading } = useScannerAnalytics(session?.eventId);
+  const { eventId } = useParams<{ eventId: string }>();
+  const { data: session } = useScannerSession(eventId);
+  const analyticsQuery = useScannerAnalytics(eventId);
+  const a = analyticsQuery.data;
 
-  if (isLoading || !a) {
+  if (!eventId) return <Navigate to={LOVABLE_ROUTES.accueil} replace />;
+
+  if (analyticsQuery.isBlocking) {
     return (
-      <div className="min-h-screen bg-background">
-        <LoadingPage />
+      <div className="min-h-screen bg-background px-6 flex items-center justify-center">
+        <LoadingPage label="Analytics scanner…" />
+      </div>
+    );
+  }
+
+  if (analyticsQuery.isError || !a) {
+    return (
+      <div className="min-h-screen bg-background px-6 flex items-center">
+        <p className="text-sm text-muted-foreground">Impossible de charger les analytics.</p>
       </div>
     );
   }
@@ -29,7 +41,7 @@ export default function ScannerAnalyticsPage() {
       <RoleContextBar location="Analytics terrain" />
       <div className="px-6">
         <Link
-          to={LOVABLE_ROUTES.scanner}
+          to={lovableEventScanner(eventId)}
           className="inline-flex items-center gap-2 text-xs text-muted-foreground mb-4"
         >
           <ArrowLeft className="size-3.5" />

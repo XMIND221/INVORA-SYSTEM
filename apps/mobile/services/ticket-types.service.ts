@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { parseBenefits, type TicketBenefit } from '@/lib/ticket-type-presets';
+import { parseBenefits, TICKET_TYPE_PRESETS, type TicketBenefit } from '@/lib/ticket-type-presets';
 import { fetchVendrePricingQuote } from '@/services/finance.service';
 
 export type TicketTypeRecord = {
@@ -270,6 +270,71 @@ export async function deleteTicketType(eventId: string, typeId: string): Promise
     .delete()
     .eq('event_id', eventId)
     .eq('id', typeId);
+
+  if (error) throw error;
+}
+
+const STARTER_PACK_CODES = ['standard', 'vip', 'vvip'] as const;
+
+export async function createStarterTicketPack(eventId: string): Promise<TicketTypeRecord[]> {
+  const existing = await listTicketTypes(eventId);
+  const existingCodes = new Set(existing.map((t) => t.code));
+  const created: TicketTypeRecord[] = [];
+  let sortOrder = existing.length;
+
+  for (const code of STARTER_PACK_CODES) {
+    if (existingCodes.has(code)) continue;
+    const preset = TICKET_TYPE_PRESETS.find((p) => p.code === code);
+    if (!preset) continue;
+    const row = await createTicketType({
+      eventId,
+      code: preset.code,
+      name: preset.name,
+      priceFcfa: preset.defaultPriceFcfa,
+      quantity: preset.defaultQuantity,
+      benefits: preset.benefits,
+      sortOrder,
+    });
+    created.push(row);
+    sortOrder += 1;
+  }
+
+  return created;
+}
+
+export async function moveTicketTypeOrder(
+  eventId: string,
+  typeId: string,
+  direction: 'up' | 'down',
+): Promise<void> {
+  const types = await listTicketTypes(eventId);
+  const index = types.findIndex((t) => t.id === typeId);
+  if (index < 0) return;
+  const swapIndex = direction === 'up' ? index - 1 : index + 1;
+  if (swapIndex < 0 || swapIndex >= types.length) return;
+
+  const current = types[index]!;
+  const swap = types[swapIndex]!;
+  await Promise.all([
+    updateTicketType(eventId, current.id, { sortOrder: swap.sortOrder }),
+    updateTicketType(eventId, swap.id, { sortOrder: current.sortOrder }),
+  ]);
+}
+
+export async function publishEventTicketing(eventId: string): Promise<void> {
+  const { error } = await supabase
+    .from('events')
+    .update({ ticketing_status: 'published' })
+    .eq('id', eventId);
+
+  if (error) throw error;
+}
+
+export async function startEventTicketingSale(eventId: string): Promise<void> {
+  const { error } = await supabase
+    .from('events')
+    .update({ ticketing_status: 'on_sale' })
+    .eq('id', eventId);
 
   if (error) throw error;
 }

@@ -20,11 +20,11 @@ export default function EventAnalyticsPage() {
 
   if (!eventId) return <NotFoundState backTo={LOVABLE_ROUTES.evenements} />;
 
-  if (isLoading) {
+  if (isLoading && !event) {
     return (
       <div className="pb-4">
         <RoleContextBar location="Analytics" />
-        <LoadingPage />
+        <LoadingPage label="Chargement de l’expérience…" />
       </div>
     );
   }

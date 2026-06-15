@@ -1,0 +1,242 @@
+=== LAST COMMIT DATE ===
+b73ac6d13800880ccd7904063beed89e9c1e8725 2026-06-02 21:45:03 +0000 docs: phase 10-11F guides, tests, and notification cron setup
+
+=== COMMITS WITH CURSOR/MOBILE/PHASE13 KEYWORDS ===
+bf187ae feat(app): wire Supabase production engines in UI
+
+
+bf187ae feat(app): wire Supabase production engines in UI
+576a558 feat: INVORA engines phases 2-9 (organizer through finance)
+
+=== UNCOMMITTED STATS (focus paths) ===
+--- apps/mobile ---
+
+--- src/services/access.service.ts ---
+ src/services/access.service.ts | 46 +++++-------------------------------------
+ 1 file changed, 5 insertions(+), 41 deletions(-)
+
+--- src/services/events.service.ts ---
+ src/services/events.service.ts | 205 ++++++++++++++++++++++++++++++-----------
+ 1 file changed, 151 insertions(+), 54 deletions(-)
+
+--- src/hooks/useWalletAccesses.ts ---
+ src/hooks/useWalletAccesses.ts | 39 ++++++++++++++++++++++++---------------
+ 1 file changed, 24 insertions(+), 15 deletions(-)
+
+--- src/hooks/useOrganizerEvents.ts ---
+ src/hooks/useOrganizerEvents.ts | 21 ++++++++++++---------
+ 1 file changed, 12 insertions(+), 9 deletions(-)
+
+--- src/contexts/AuthProvider.tsx ---
+ src/contexts/AuthProvider.tsx | 57 ++++++++++++++++++++++++++++---------------
+ 1 file changed, 37 insertions(+), 20 deletions(-)
+
+--- src/supabase/auth.ts ---
+ src/supabase/auth.ts | 15 +++++++++++++--
+ 1 file changed, 13 insertions(+), 2 deletions(-)
+
+--- supabase/migrations ---
+ supabase/migrations/20250601000011_source_of_truth_events.sql | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+--- package.json ---
+ package.json | 19 +++++++++++++++++++
+ 1 file changed, 19 insertions(+)
+
+=== UNCOMMITTED NAME-ONLY (focus) ===
+--- apps/mobile ---
+
+apps/mobile/.env.example
+apps/mobile/.gitignore
+apps/mobile/README.md
+apps/mobile/app.json
+apps/mobile/app/(tabs)/_layout.tsx
+apps/mobile/app/(tabs)/accueil.tsx
+apps/mobile/app/(tabs)/evenements/[id].tsx
+apps/mobile/app/(tabs)/evenements/_layout.tsx
+apps/mobile/app/(tabs)/evenements/index.tsx
+apps/mobile/app/(tabs)/parametres.tsx
+apps/mobile/app/(tabs)/scanner.tsx
+apps/mobile/app/(tabs)/wallet/[id].tsx
+apps/mobile/app/(tabs)/wallet/_layout.tsx
+apps/mobile/app/(tabs)/wallet/index.tsx
+apps/mobile/app/_layout.tsx
+apps/mobile/app/auth/_layout.tsx
+apps/mobile/app/auth/login.tsx
+apps/mobile/app/auth/register.tsx
+apps/mobile/app/index.tsx
+apps/mobile/babel.config.js
+apps/mobile/components/AccessCard.tsx
+apps/mobile/components/EventCard.tsx
+apps/mobile/components/ScannerResult.tsx
+apps/mobile/components/Screen.tsx
+apps/mobile/constants/theme.ts
+apps/mobile/contexts/AuthContext.tsx
+apps/mobile/contexts/QueryProvider.tsx
+apps/mobile/hooks/useOrganizerEvents.ts
+apps/mobile/hooks/useScannerSession.ts
+apps/mobile/hooks/useWalletAccesses.ts
+apps/mobile/lib/device-id.ts
+apps/mobile/lib/env.ts
+apps/mobile/lib/organizer-event-mapper.ts
+apps/mobile/lib/qr-payload.ts
+apps/mobile/lib/query-error.ts
+apps/mobile/lib/supabase.ts
+apps/mobile/lib/wallet-mapper.ts
+apps/mobile/metro.config.js
+apps/mobile/package-lock.json
+apps/mobile/package.json
+apps/mobile/services/auth.service.ts
+apps/mobile/services/events.service.ts
+apps/mobile/services/profile.service.ts
+apps/mobile/services/scanner.service.ts
+apps/mobile/services/wallet.service.ts
+apps/mobile/tsconfig.json
+
+--- src/services/access.service.ts ---
+src/services/access.service.ts
+
+
+--- src/services/events.service.ts ---
+src/services/events.service.ts
+
+
+--- src/hooks/useWalletAccesses.ts ---
+src/hooks/useWalletAccesses.ts
+
+
+--- src/hooks/useOrganizerEvents.ts ---
+src/hooks/useOrganizerEvents.ts
+
+
+--- src/contexts/AuthProvider.tsx ---
+src/contexts/AuthProvider.tsx
+
+
+--- src/supabase/auth.ts ---
+src/supabase/auth.ts
+
+
+--- supabase/migrations ---
+supabase/migrations/20250601000011_source_of_truth_events.sql
+
+supabase/migrations/20250601000018_fix_create_experience_gen_random.sql
+
+--- package.json ---
+package.json
+
+
+=== DIFF access.service.ts (first 120 lines context) ===
+diff --git a/src/services/access.service.ts b/src/services/access.service.ts
+index b4fddb2..d4c889e 100644
+--- a/src/services/access.service.ts
++++ b/src/services/access.service.ts
+@@ -1,10 +1,5 @@
+ import { supabase } from '@/supabase/client';
+-import {
+-  buildWalletHistory,
+-  computeWalletAnalytics,
+-  inviterGuestToAccess,
+-} from '@/features/engines/access.engine';
+-import { useInviterStore } from '@/store/inviter.store';
++import { buildWalletHistory } from '@/features/engines/access.engine';
+ import type {
+   InvoraAccess,
+   WalletAnalyticsSnapshot,
+@@ -16,26 +11,6 @@ import {
+   listUserWalletAccesses,
+   searchUserWalletAccesses,
+ } from '@/services/wallet.service';
+-import { inviterService } from '@/services/inviter.service';
+-
+-function inviterAccessesForUser(userId: string): InvoraAccess[] {
+-  const guests = useInviterStore.getState().walletGuestsForUser(userId);
+-  return guests.map((g) =>
+-    inviterGuestToAccess(g, {
+-      eventTitle: g.eventId,
+-      accessTypeLabel: g.accessTypeCode,
+-    }),
+-  );
+-}
+-
+-async function mergeWalletRows(userId: string, db: InvoraAccess[]): Promise<InvoraAccess[]> {
+-  const inviter = inviterAccessesForUser(userId);
+-  const ids = new Set(db.map((a) => a.accessId));
+-  const extra = inviter.filter((a) => !ids.has(a.accessId));
+-  return [...db, ...extra].sort(
+-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+-  );
+-}
+ 
+ export async function reconcileUserWallet(input: {
+   userId: string;
+@@ -64,18 +39,12 @@ export async function claimAccess(publicToken: string, userId: string): Promise<
+     supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+   )('claim_access', { p_public_token: publicToken, p_user_id: userId });
+ 
+-  if (error && !error.message.includes('invitation')) {
+-    throw error;
+-  }
+-  if (error) {
+-    inviterService.claim(publicToken, userId);
+-  }
++  if (error) throw error;
+ }
+ 
+ export const accessService = {
+   async listAccesses(userId: string): Promise<InvoraAccess[]> {
+-    const rows = await listUserWalletAccesses(userId);
+-    return mergeWalletRows(userId, rows);
++    return listUserWalletAccesses(userId);
+   },
+ 
+   async getAccess(accessId: string, userId: string): Promise<InvoraAccess | undefined> {
+@@ -84,8 +53,7 @@ export const accessService = {
+   },
+ 
+   async search(query: string, userId: string): Promise<InvoraAccess[]> {
+-    const rows = await searchUserWalletAccesses(userId, query);
+-    return rows;
++    return searchUserWalletAccesses(userId, query);
+   },
+ 
+   async history(userId: string): Promise<WalletHistoryEntry[]> {
+@@ -93,11 +61,7 @@ export const accessService = {
+   },
+ 
+   async analytics(userId: string): Promise<WalletAnalyticsSnapshot> {
+-    try {
+-      return await getWalletAnalytics(userId);
+-    } catch {
+-      return computeWalletAnalytics(await accessService.listAccesses(userId));
+-    }
++    return getWalletAnalytics(userId);
+   },
+ 
+   reconcile: reconcileUserWallet,
+
+=== DIFF AuthProvider.tsx (stat) ===
+ src/contexts/AuthProvider.tsx | 57 ++++++++++++++++++++++++++++---------------
+ src/supabase/auth.ts          | 15 ++++++++++--
+ 2 files changed, 50 insertions(+), 22 deletions(-)
+
+=== MIGRATIONS: committed vs untracked ===
+supabase/migrations/20250601000000_initial_schema.sql
+supabase/migrations/20250601000001_remaining_tables.sql
+supabase/migrations/20250601000002_inviter_engine.sql
+supabase/migrations/20250601000003_vendre_engine.sql
+supabase/migrations/20250601000004_partner_engine.sql
+supabase/migrations/20250601000005_scanner_engine.sql
+supabase/migrations/20250601000006_wallet_access_engine.sql
+supabase/migrations/20250601000007_design_engine.sql
+supabase/migrations/20250601000009_business_finance_engine.sql
+supabase/migrations/20250601000010_payments_checkout_engine.sql
+supabase/migrations/20250601000011_source_of_truth_events.sql
+supabase/migrations/20250601000012_ticketing_wallet_engine.sql
+supabase/migrations/20250601000013_partner_engine_real.sql
+supabase/migrations/20250601000014_scanner_production_real.sql
+supabase/migrations/20250601000015_notifications_communication_engine.sql
+supabase/migrations/20250601000016_notification_ticket_amount_fix.sql
+supabase/migrations/20250601000017_notification_dispatch_cron.sql
+
+supabase/migrations/20250601000018_fix_create_experience_gen_random.sql

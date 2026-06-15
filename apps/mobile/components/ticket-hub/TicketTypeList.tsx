@@ -1,9 +1,15 @@
-import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
-import { HubActionList } from '@/components/experience-hub/HubActionList';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+import { TicketTypeCard } from '@/components/ticket-hub/TicketTypeCard';
 import { PressableClean } from '@/components/PressableClean';
+import { PremiumEmptyState } from '@/components/states/PremiumEmptyState';
+import { Ionicons } from '@expo/vector-icons';
 import { EMPTY_PRESETS } from '@/lib/empty-state-presets';
-import { formatFcfa } from '@/lib/format-fcfa';
+import {
+  duplicateTicketType,
+  formatTicketTypeError,
+  moveTicketTypeOrder,
+  setTicketTypeActive,
+} from '@/services/ticket-types.service';
 import type { HubBilletsData } from '@/types/hub-operations';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 
@@ -11,38 +17,69 @@ const ACCENT = '#3B82F6';
 
 type Props = {
   data: HubBilletsData;
+  eventId: string;
   onCreate: () => void;
   onOpenType: (typeId: string) => void;
+  onChanged: () => void;
 };
 
-export function TicketTypeList({ data, onCreate, onOpenType }: Props) {
+export function TicketTypeList({ data, eventId, onCreate, onOpenType, onChanged }: Props) {
+  async function runAction(fn: () => Promise<void>, errorTitle: string) {
+    try {
+      await fn();
+      onChanged();
+    } catch (e) {
+      Alert.alert(errorTitle, formatTicketTypeError(e));
+    }
+  }
+
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
         <Text style={styles.title}>Types de billets</Text>
         <PressableClean style={styles.addBtn} onPress={onCreate} pressedOpacity={0.88}>
           <Ionicons name="add" size={16} color={ACCENT} />
-          <Text style={styles.addLabel}>Nouveau billet</Text>
+          <Text style={styles.addLabel}>Nouveau</Text>
         </PressableClean>
       </View>
 
-      <HubActionList
-        items={data.types.map((t) => ({
-          id: t.id,
-          label: t.name,
-          value: formatFcfa(t.priceFcfa),
-          impact: `${t.sold} vendus`,
-          nextAction:
-            t.remaining != null
-              ? `${t.remaining} restants${!t.isActive ? ' · suspendu' : ''}`
-              : !t.isActive
-                ? 'Suspendu'
-                : undefined,
-          onPress: () => onOpenType(t.id),
-        }))}
-        emptyPreset={EMPTY_PRESETS.billets}
-        onEmptyAction={onCreate}
-      />
+      {data.types.length === 0 ? (
+        <PremiumEmptyState {...EMPTY_PRESETS.billets} onAction={onCreate} />
+      ) : (
+        data.types.map((type, index) => (
+          <TicketTypeCard
+            key={type.id}
+            type={type}
+            index={index}
+            total={data.types.length}
+            onPress={() => onOpenType(type.id)}
+            onMoveUp={() =>
+              void runAction(
+                () => moveTicketTypeOrder(eventId, type.id, 'up'),
+                'Réorganisation impossible',
+              )
+            }
+            onMoveDown={() =>
+              void runAction(
+                () => moveTicketTypeOrder(eventId, type.id, 'down'),
+                'Réorganisation impossible',
+              )
+            }
+            onDuplicate={() =>
+              void runAction(
+                () => duplicateTicketType(eventId, type.id).then(() => undefined),
+                'Duplication impossible',
+              )
+            }
+            onToggleActive={() =>
+              void runAction(
+                () => setTicketTypeActive(eventId, type.id, !type.isActive).then(() => undefined),
+                'Action impossible',
+              )
+            }
+          />
+        ))
+      )}
     </View>
   );
 }
@@ -55,11 +92,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: spacing.sm,
   },
-  title: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 16,
-    color: colors.foreground,
-  },
+  title: { fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.foreground },
   addBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -71,9 +104,5 @@ const styles = StyleSheet.create({
     borderColor: `${ACCENT}55`,
     backgroundColor: `${ACCENT}11`,
   },
-  addLabel: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    color: ACCENT,
-  },
+  addLabel: { fontFamily: fonts.sansMedium, fontSize: 12, color: ACCENT },
 });

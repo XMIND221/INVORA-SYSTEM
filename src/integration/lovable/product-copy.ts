@@ -6,19 +6,19 @@ export const ROLE_INTENT = {
     verb: 'Créer et gérer vos expériences',
     youAre: 'Vous créez et pilotez l’expérience',
     youGet: 'Invitations, billets, accès et contrôle — générés par INVORA',
-    nextHint: 'Choisissez INVITER (privé) ou VENDRE (public)',
+    nextHint: 'Choisissez Inviter ou Vendre — puis la visibilité',
   },
   participant: {
-    label: 'Invité',
+    label: 'Détenteur d’accès',
     verb: 'Recevoir et utiliser vos accès',
-    youAre: 'Vous êtes invité ou acheteur — pas un organisateur',
-    youGet: 'Billets, invitations et QR dans votre portefeuille',
-    nextHint: 'Ouvrez Mes accès et présentez votre QR',
+    youAre: 'Vous détenez des billets ou invitations — wallet transversal',
+    youGet: 'Billets, invitations et QR dans votre wallet',
+    nextHint: 'Ouvrez le wallet et présentez votre QR',
   },
   partenaire: {
     label: 'Partenaire',
     verb: 'Promouvoir et gagner',
-    youAre: 'Vous distribuez — vous ne créez pas l’événement',
+    youAre: 'Vous diffusez — vous ne créez pas l’expérience',
     youGet: 'Liens, visuels et commissions sur un seul wallet',
     nextHint: 'Partagez vos liens et suivez vos gains',
   },
@@ -37,20 +37,20 @@ export const UNIVERSE_COPY: Record<
 > = {
   inviter: {
     title: 'INVITER',
-    subtitle: 'Accès privés — vous connaissez vos invités',
-    badge: 'Privé',
+    subtitle: 'Vous connaissez vos invités — invitations et accès nominatifs',
+    badge: 'INVITER',
     nature: 'Mariages, VIP, corporate, famille, presse, staff',
   },
   vendre: {
     title: 'VENDRE',
-    subtitle: 'Billetterie publique — vous ne connaissez pas encore les acheteurs',
-    badge: 'Public',
+    subtitle: 'Vous vendez des billets — acheteurs inconnus à l’avance',
+    badge: 'VENDRE',
     nature: 'Concerts, festivals, conférences, culturel',
   },
 };
 
 export const INVITER_FLOW = [
-  { key: 'event', label: 'Créer événement' },
+  { key: 'event', label: 'Créer l’expérience' },
   { key: 'access', label: 'Créer accès' },
   { key: 'invites', label: 'Ajouter invités' },
   { key: 'distribuer', label: 'Distribuer' },
@@ -69,7 +69,7 @@ export const INVITER_ENGINE_COPY = {
 } as const;
 
 export const VENDRE_FLOW = [
-  { key: 'event', label: 'Créer événement' },
+  { key: 'event', label: 'Créer l’expérience' },
   { key: 'billets', label: 'Créer billets' },
   { key: 'publier', label: 'Publier' },
   { key: 'acheter', label: 'Acheter' },
@@ -84,14 +84,14 @@ export const VENDRE_ENGINE_COPY = {
   subtitle: 'Billetterie publique — pas des accès privés INVITER',
   financeNote: 'Commissions calculées côté Supabase (RPC / Edge Functions) uniquement',
   buyerNoAccount: 'Achat sans compte — réception Email, WhatsApp ou lien sécurisé',
-  buyerWithAccount: 'Avec compte, billets regroupés dans Mes accès',
+  buyerWithAccount: 'Avec compte, billets regroupés dans le Wallet',
   security: 'QR & accès valides uniquement si payment_status = paid',
 } as const;
 
 export const WALLET_COPY = {
-  title: 'Mes accès',
-  subtitle: 'Votre portefeuille INVORA',
-  notARole: 'Ce n’est pas un rôle — c’est l’endroit où vivent vos billets et invitations',
+  title: 'Wallet',
+  subtitle: 'Vos invitations et billets — un seul endroit',
+  notARole: 'Ce n’est pas un rôle — c’est la destination de tous vos accès',
   youGet: 'QR, cartes et historique — compte optionnel',
 } as const;
 
@@ -99,9 +99,9 @@ export const WALLET_ENGINE_COPY = {
   hubDesc: 'INVITER · VENDRE · VIP · billets — tout converge ici.',
   noAccount: 'WhatsApp, email, lien sécurisé ou QR — sans compte obligatoire.',
   reconcile: 'Réconciliation auto · téléphone & email historiques',
-  historyDesc: 'Date, événement, type, statut, validation scanner.',
-  analyticsDesc: 'Accès actifs, utilisés, expirés, taux d’utilisation.',
-  searchDesc: 'Nom, téléphone, email, code accès, événement.',
+  historyDesc: 'Date, expérience, type, statut, validation scanner.',
+  analyticsDesc: 'Statistiques personnelles — accès actifs, utilisés, taux.',
+  searchDesc: 'Nom, téléphone, email, code accès, expérience.',
   passApple: 'Apple Wallet — pass .pkpass (préparé)',
   passGoogle: 'Google Wallet — save to phone (préparé)',
   passDownload: 'Pass téléchargeable PDF/PNG',
@@ -128,7 +128,7 @@ export const PARTNER_FAQ = [
   },
   {
     q: 'Comment suivre ?',
-    a: 'Clics, ventes et commissions en temps réel sur chaque événement.',
+    a: 'Clics, ventes et commissions en temps réel sur chaque expérience.',
   },
   {
     q: 'Comment retirer ?',
@@ -163,17 +163,122 @@ export const ORGANIZER_JOURNEY = [
   { key: 'analyser', label: 'Analyser' },
 ] as const;
 
+export const STUDIO_STEP_LABELS = ['Informations', 'Type d’expérience', 'Publication'] as const;
+
 export const STUDIO_STEP_COPY = [
-  { step: 1, eyebrow: 'Étape 1 · L’essentiel', title: 'Informations', hint: 'Photo, nom, date, lieu, description' },
-  { step: 2, eyebrow: 'Étape 2 · Univers', title: 'INVITER ou VENDRE', hint: 'Choisissez le type d’expérience' },
-  { step: 3, eyebrow: 'Étape 3 · Configuration', title: 'Paramètres', hint: 'Visibilité et capacité' },
-  { step: 4, eyebrow: 'Étape 4 · Prévisualisation', title: 'Design Engine', hint: 'INVORA prépare vos visuels' },
-  { step: 5, eyebrow: 'Étape 5 · Publication', title: 'Publier', hint: 'Mettre en ligne l’expérience' },
+  {
+    step: 1,
+    eyebrow: 'Étape 1',
+    title: 'Informations',
+    hint: 'Nom, date, lieu et photo — le socle de votre expérience',
+  },
+  {
+    step: 2,
+    eyebrow: 'Étape 2',
+    title: 'Type d’expérience',
+    hint: 'Un seul choix : INVITER ou VENDRE — la visibilité est appliquée automatiquement',
+  },
+  {
+    step: 3,
+    eyebrow: 'Étape 3',
+    title: 'Résumé',
+    hint: 'Vérifiez puis publiez — redirection immédiate vers le hub de l’expérience',
+  },
 ] as const;
+
+/** Type d’expérience — ne pas confondre avec la visibilité. */
+export const STUDIO_TYPE_OPTIONS: Record<
+  EventUniverse,
+  { title: string; oneLine: string; examples: string; icon: 'inviter' | 'vendre' }
+> = {
+  inviter: {
+    title: 'INVITER',
+    oneLine: 'J’invite mes propres invités',
+    examples: 'Accès privés · cartes · distribution',
+    icon: 'inviter',
+  },
+  vendre: {
+    title: 'VENDRE',
+    oneLine: 'Je vends des billets',
+    examples: 'Billetterie publique · checkout · QR billets',
+    icon: 'vendre',
+  },
+};
+
+export const STUDIO_TYPE_AUTO_VISIBILITY: Record<EventUniverse, string> = {
+  inviter: 'Visibilité privée appliquée automatiquement',
+  vendre: 'Visibilité publique appliquée automatiquement',
+};
+
+export const HUB_SPACE_COPY = {
+  inviter: {
+    title: 'INVITER',
+    primaryCta: 'Ajouter des invités',
+  },
+  vendre: {
+    title: 'VENDRE',
+    primaryCta: 'Créer des billets',
+  },
+  diffusion: {
+    title: 'DIFFUSION',
+    primaryCta: 'Partager l’expérience',
+  },
+  scanner: {
+    title: 'SCANNER',
+    primaryCta: 'Ouvrir le scanner',
+  },
+} as const;
+
+/** Hub — espace métier non activé pour ce type d’expérience. */
+export const HUB_SPACE_INACTIVE = {
+  badge: 'Non configuré',
+  inviterForVendreEvent:
+    'Cette expérience est de type VENDRE (billetterie). L’espace INVITER n’est pas activé.',
+  vendreForInviterEvent:
+    'Cette expérience est de type INVITER (accès privés). L’espace VENDRE n’est pas activé.',
+} as const;
+
+/** Libellés distribution (page Distribuer). */
+export const DISTRIBUTION_STATUS_LABEL: Record<string, string> = {
+  created: 'Non envoyé',
+  distributed: 'Envoyé',
+  opened: 'Ouvert',
+  claimed: 'Ajouté au wallet',
+  scanned: 'Scanné',
+  expired: 'Expiré',
+  cancelled: 'Annulé',
+};
+
+/** Visibilité — indépendante du type Inviter / Vendre. */
+export const STUDIO_VISIBILITY_OPTIONS = [
+  {
+    value: 'private' as const,
+    label: 'Privé',
+    description: 'Réservé aux personnes que vous invitez — pas de page publique',
+  },
+  {
+    value: 'unlisted' as const,
+    label: 'Non listé',
+    description: 'Accessible uniquement via un lien que vous partagez',
+  },
+  {
+    value: 'public' as const,
+    label: 'Public',
+    description: 'Page billetterie ouverte — visible dans la découverte INVORA',
+  },
+] as const;
+
+export const STUDIO_VISIBILITY_HINT =
+  'La visibilité ne change pas le type : Inviter reste Inviter, Vendre reste Vendre.';
+
+export const STUDIO_AFTER_PUBLISH: Record<EventUniverse, string> = {
+  inviter: 'Après publication : ajoutez vos invités, distribuez les accès, puis scannez à l’entrée.',
+  vendre: 'Après publication : configurez vos billets, ouvrez les ventes, puis Diffusion pour promouvoir.',
+};
 
 export const DESIGN_ENGINE_COPY = {
   title: 'INVORA Design Engine',
-  subtitle: 'Vous construisez l’événement — INVORA prépare automatiquement vos supports.',
+  subtitle: 'Vous construisez l’expérience — INVORA prépare automatiquement vos supports.',
   footer: 'Contraste & lisibilité auto · pas de galerie à choisir',
 } as const;
 
@@ -198,7 +303,7 @@ export const LUXURY_DESIGN_COPY = {
   diversityDesc: '10 mariages · 10 galas · 10 festivals · 10 conférences · 10 VIP.',
 } as const;
 
-export const RAYONNER_PHASES = [
+export const DIFFUSION_PHASES = [
   {
     key: 'avant',
     label: 'Avant',
@@ -219,9 +324,13 @@ export const RAYONNER_PHASES = [
   },
 ] as const;
 
+/** @deprecated Phase 12B — utiliser DIFFUSION_PHASES */
+export const RAYONNER_PHASES = DIFFUSION_PHASES;
+
 export const PUBLICATION_BLOCKER_LABELS: Record<string, string> = {
   title_required: 'Nom de l’expérience requis',
-  universe_required: 'Choisissez INVITER ou VENDRE',
-  visibility_required: 'Définissez la visibilité',
-  starts_at_required_for_public: 'Date requise pour une expérience publique',
+  universe_required: 'Choisissez Inviter ou Vendre (étape 2)',
+  visibility_required: 'Choisissez INVITER ou VENDRE (étape 2)',
+  starts_at_required_for_public:
+    'Pour une visibilité Publique, saisissez une date reconnue (ex. 2026-12-24 ou 24 Dec 2026)',
 };

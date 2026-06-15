@@ -1,8 +1,5 @@
 import { useLocalSearchParams, Redirect, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
-import { AddTicketTypePanel } from '@/components/ticket-hub/AddTicketTypePanel';
-import { TicketTypeList } from '@/components/ticket-hub/TicketTypeList';
-import { TicketsDashboard } from '@/components/ticket-hub/TicketsDashboard';
 import { VendreSmartHub } from '@/components/ticket-hub/VendreSmartHub';
 import { HubScreenLayout } from '@/components/experience-hub/HubScreenLayout';
 import { getOrganizerEventById } from '@/services/events.service';
@@ -64,17 +61,15 @@ export default function ExperienceBilletsScreen() {
       onRetry={refresh}
     >
       {data ? (
-        <>
-          <VendreSmartHub
-            eventId={eventId}
-            data={data}
-            eventPublished={eventPublished}
-            eventOnSale={eventOnSale}
-            onCreateTicket={openCreate}
-          />
-          <TicketsDashboard data={data} />
-          <TicketTypeList data={data} onCreate={openCreate} onOpenType={openType} />
-        </>
+        <VendreSmartHub
+          eventId={eventId}
+          data={data}
+          eventPublished={eventPublished}
+          eventOnSale={eventOnSale}
+          onRefresh={refresh}
+          onOpenCreate={openCreate}
+          onOpenType={openType}
+        />
       ) : null}
     </HubScreenLayout>
   );

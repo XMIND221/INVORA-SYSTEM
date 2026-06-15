@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { Check, Pause, Play, RotateCcw, Search, X, Zap, ZapOff } from 'lucide-react';
 import { RoleContextBar } from '@/components/lovable/RoleContextBar';
 import { ScannerGatePicker } from '@/components/lovable/ScannerGatePicker';
@@ -9,9 +9,11 @@ import { Stat } from '@/components/lovable/Stat';
 import { gateLabel } from '@/features/engines/scanner.engine';
 import { SCANNER_ENGINE_COPY } from '@/integration/lovable/product-copy';
 import {
-  lovableScannerAnalytics,
-  lovableScannerHistory,
-  lovableScannerSearch,
+  lovableEventHub,
+  lovableEventScannerAnalytics,
+  lovableEventScannerHistory,
+  lovableEventScannerSearch,
+  LOVABLE_ROUTES,
 } from '@/lib/constants';
 import { pendingOfflineCount } from '@/lib/scanner-offline-queue';
 import { scannerService } from '@/services/scanner.service';
@@ -25,10 +27,11 @@ import { LoadingPage, PermissionDeniedState } from '@/components/lovable/ui-stat
 import type { ScannerGateCode, ScannerValidationDisplay } from '@/types/scanner';
 
 export default function ScannerPage() {
-  const [params] = useSearchParams();
-  const eventParam = params.get('event') ?? undefined;
-  const { data: session, isLoading, isError } = useScannerSession(eventParam);
-  const eventId = session?.eventId;
+  const { eventId: routeEventId } = useParams<{ eventId: string }>();
+  const sessionQuery = useScannerSession(routeEventId);
+  const session = sessionQuery.data;
+  const isError = sessionQuery.isError;
+  const eventId = routeEventId ?? session?.eventId;
   const { data: live } = useScannerLive(eventId);
   const { data: history = [] } = useScannerHistory(eventId);
   const invalidate = useInvalidateScanner();
@@ -89,10 +92,10 @@ export default function ScannerPage() {
     };
   }, []);
 
-  if (isLoading) {
+  if (sessionQuery.isBlocking && !session) {
     return (
-      <div className="min-h-screen bg-background">
-        <LoadingPage />
+      <div className="min-h-screen bg-background px-6 flex flex-col items-center justify-center gap-3">
+        <LoadingPage label="Préparation du scanner…" />
       </div>
     );
   }
@@ -100,7 +103,7 @@ export default function ScannerPage() {
   if (isError || !session || !eventId) {
     return (
       <div className="min-h-screen bg-background px-6 flex items-center">
-        <PermissionDeniedState description="Aucun événement scanner accessible. Connectez-vous avec un rôle scanner ou staff." />
+        <PermissionDeniedState description="Aucune expérience scanner accessible. Connectez-vous avec un rôle scanner ou staff." />
       </div>
     );
   }
@@ -193,7 +196,7 @@ export default function ScannerPage() {
           />
           <CtrlBtn icon={<RotateCcw className="size-4" />} label="Reset" onClick={() => setResult(null)} />
           <Link
-            to={lovableScannerSearch()}
+            to={lovableEventScannerSearch(eventId)}
             className="flex flex-col items-center justify-center gap-1.5 py-3 rounded-xl border bg-surface border-border"
           >
             <Search className="size-4" />
@@ -226,8 +229,8 @@ export default function ScannerPage() {
 
         <ScannerLivePanel
           stats={stats}
-          historyLink={lovableScannerHistory()}
-          analyticsLink={lovableScannerAnalytics()}
+          historyLink={lovableEventScannerHistory(eventId)}
+          analyticsLink={lovableEventScannerAnalytics(eventId)}
         />
 
         {stats.recentIncidents > 0 && (
@@ -239,7 +242,7 @@ export default function ScannerPage() {
         <p className="eyebrow mt-6 mb-3">{SCANNER_ENGINE_COPY.recent}</p>
         <ul className="space-y-2">
           {history.length === 0 ? (
-            <li className="text-sm text-muted-foreground text-center py-4">Aucun scan pour cet événement.</li>
+            <li className="text-sm text-muted-foreground text-center py-4">Aucun scan pour cette expérience.</li>
           ) : (
             history.slice(0, 5).map((r) => (
               <li key={r.id} className="flex items-center gap-3 p-3 bg-surface border border-border rounded-xl">

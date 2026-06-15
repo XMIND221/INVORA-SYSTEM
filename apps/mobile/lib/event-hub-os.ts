@@ -121,7 +121,7 @@ function resolveNextBestAction(
     }
     return {
       label: 'Suivre les entrées',
-      route: isInviter ? 'participants' : 'statistiques',
+      route: isInviter ? 'statistiques' : 'statistiques',
       kind: 'hub_module',
     };
   }
@@ -233,7 +233,7 @@ export function buildEventTimeline(
       phase: 'during',
       label: 'Entrées live',
       status: stepStatus(scanDone && phase !== 'preparation', currentId === 'monitor'),
-      route: isInviter ? 'participants' : 'statistiques',
+      route: isInviter ? 'statistiques' : 'statistiques',
     },
     {
       id: 'revenue',
@@ -262,20 +262,20 @@ export function modeRoutesForPhase(phase: EventHubPhase, universe: MotherCardUni
     case 'preparation':
       return [
         isInviter ? 'invitations' : 'billets',
+        ...(isInviter ? ['invites'] : []),
         'pass-digitaux',
         'equipe',
-        'partenaires',
         'studio',
         'scanner-share',
-        ...(isInviter ? [] : ['wallet']),
+        ...(isInviter ? [] : ['partenaires', 'wallet']),
       ];
     case 'event_day':
       return isInviter
-        ? ['scanner-share', 'participants', 'pass-digitaux', 'statistiques']
+        ? ['scanner-share', 'invites', 'pass-digitaux', 'statistiques']
         : ['scanner-share', 'pass-digitaux', 'billets', 'wallet', 'statistiques'];
     case 'post_event':
       return isInviter
-        ? ['participants', 'statistiques', 'partenaires']
+        ? ['statistiques', 'invites']
         : ['statistiques', 'wallet', 'partenaires'];
     default:
       return [];
@@ -298,6 +298,7 @@ export function visibleHubGroups(phase: EventHubPhase): HubGroupId[] {
 }
 
 const EVENT_DAY_ROUTES = new Set([
+  'invites',
   'participants',
   'pass-digitaux',
   'scanner-share',
@@ -313,6 +314,7 @@ const POST_EVENT_ROUTES = new Set([
   'statistiques',
   'partenaires',
   'participants',
+  'invites',
   'billets',
 ]);
 

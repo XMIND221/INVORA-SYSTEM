@@ -14,13 +14,12 @@ import { LoadingPage, NetworkErrorState, NotFoundState } from '@/components/lova
 export default function PublicTicketingPage() {
   const { eventId } = useParams<{ eventId: string }>();
   const [searchParams] = useSearchParams();
-  const { data: event, isLoading, isError } = usePublicEventMeta(eventId);
-  const {
-    data: catalog,
-    isLoading: typesLoading,
-    isError: typesError,
-    refetch,
-  } = useEventTicketTypes(eventId);
+  const eventQuery = usePublicEventMeta(eventId);
+  const event = eventQuery.data;
+  const catalogQuery = useEventTicketTypes(eventId);
+  const catalog = catalogQuery.data;
+  const loading = eventQuery.isBlocking || catalogQuery.isBlocking;
+  const isError = eventQuery.isError || catalogQuery.isError;
 
   useEffect(() => {
     if (eventId) void vendreService.recordPageView(eventId);
@@ -35,7 +34,7 @@ export default function PublicTicketingPage() {
     });
   }, [eventId, searchParams]);
 
-  if (isLoading || typesLoading) {
+  if (loading) {
     return (
       <div className="min-h-screen bg-background">
         <LoadingPage />
@@ -43,12 +42,15 @@ export default function PublicTicketingPage() {
     );
   }
 
-  if (isError || typesError) {
+  if (isError) {
     return (
       <div className="min-h-screen bg-background px-6 flex items-center">
         <NetworkErrorState
           message="Impossible de charger la billetterie."
-          onRetry={() => void refetch()}
+          onRetry={() => {
+            void eventQuery.refetch();
+            void catalogQuery.refetch();
+          }}
         />
       </div>
     );

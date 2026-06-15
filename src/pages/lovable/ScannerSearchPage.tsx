@@ -1,17 +1,20 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Search } from 'lucide-react';
 import { PageHeader } from '@/components/lovable/PageHeader';
 import { RoleContextBar } from '@/components/lovable/RoleContextBar';
 import { guestDisplayName } from '@/features/engines/scanner.engine';
 import { SCANNER_ENGINE_COPY } from '@/integration/lovable/product-copy';
-import { LOVABLE_ROUTES } from '@/lib/constants';
+import { lovableEventScanner, LOVABLE_ROUTES } from '@/lib/constants';
 import { scannerService } from '@/services/scanner.service';
 import { useInvalidateScanner, useScannerSession } from '@/hooks/useScannerData';
 import type { ScannerSearchHit } from '@/types/scanner';
 
 export default function ScannerSearchPage() {
-  const { data: session } = useScannerSession();
+  const { eventId } = useParams<{ eventId: string }>();
+  const { data: session } = useScannerSession(eventId);
+
+  if (!eventId) return <Navigate to={LOVABLE_ROUTES.accueil} replace />;
   const invalidate = useInvalidateScanner();
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<ScannerSearchHit[]>([]);
@@ -45,7 +48,7 @@ export default function ScannerSearchPage() {
       <RoleContextBar location="Recherche manuelle" />
       <div className="px-6">
         <Link
-          to={LOVABLE_ROUTES.scanner}
+          to={lovableEventScanner(eventId)}
           className="inline-flex items-center gap-2 text-xs text-muted-foreground mb-4"
         >
           <ArrowLeft className="size-3.5" />

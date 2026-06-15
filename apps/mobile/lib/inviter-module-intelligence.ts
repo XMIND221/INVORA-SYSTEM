@@ -116,7 +116,7 @@ export function buildInviterMission(input: Input): InviterMission {
         progressLabel: 'Taux de présence',
         progressLine: `${used} / ${sent || guestsAdded}`,
         progressPct: pct(used, Math.max(sent, guestsAdded, 1)),
-        ctaLabel: 'Voir les participants',
+        ctaLabel: 'Voir les invités',
         accentStat: { label: 'Envoyées', value: String(sent) },
         capacitySummary: capSummary,
       };

@@ -15,7 +15,7 @@ import type { PartnerCommissionQuote, PartnerMediaAsset } from '@/types/partner'
 
 export default function PartnerCampaignPage() {
   const { campaignId } = useParams<{ campaignId: string }>();
-  const { data, isLoading } = usePartnerDashboard();
+  const { data, isBlocking } = usePartnerDashboard();
   const campaign = data?.campaigns.find((c) => c.id === campaignId);
   const [quote, setQuote] = useState<PartnerCommissionQuote | null>(null);
   const [dbAssets, setDbAssets] = useState<PartnerMediaAsset[] | null>(null);
@@ -30,15 +30,15 @@ export default function PartnerCampaignPage() {
     void partnerService.fetchMediaKit(campaign.eventId).then(setDbAssets).catch(() => {});
   }, [campaign]);
 
-  if (isLoading) {
+  if (isBlocking) {
     return (
-      <div className="min-h-screen bg-background">
-        <LoadingPage />
+      <div className="min-h-screen bg-background px-6 flex items-center justify-center">
+        <LoadingPage label="Campagne…" />
       </div>
     );
   }
 
-  if (!campaign) return <Navigate to={LOVABLE_ROUTES.partenaires} replace />;
+  if (!campaign) return <Navigate to={LOVABLE_ROUTES.collaborations} replace />;
 
   const assets =
     dbAssets && dbAssets.length > 0

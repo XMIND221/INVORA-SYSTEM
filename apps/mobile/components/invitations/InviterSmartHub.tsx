@@ -2,37 +2,31 @@ import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { EventMissionProgress } from '@/components/event-hub/EventMissionProgress';
 import { AddGuestPanel } from '@/components/invitations/AddGuestPanel';
+import { GuestListPanel } from '@/components/invitations/GuestListPanel';
+import { InviterAccessHero } from '@/components/invitations/InviterAccessHero';
+import { InviterStarterPack } from '@/components/invitations/InviterStarterPack';
 import { GuestCapacityPanel } from '@/components/invitations/GuestCapacityPanel';
-import { CtaButton } from '@/components/ux/CtaButton';
 import { HubToggleAction } from '@/components/ux/HubToggleAction';
+import { inviterGuestRoleTemplates, loadParticipantRolesFromEvent, participantTotals } from '@/lib/access-types';
 import { buildInviterMission } from '@/lib/inviter-module-intelligence';
-import { loadParticipantRolesFromEvent, participantTotals } from '@/lib/access-types';
+import { listGuestAccessTypes } from '@/services/inviter-guest.service';
 import type { HubInvitationsData } from '@/types/hub-operations';
 import { colors, fonts, radius, spacing } from '@/constants/theme';
 
+const ACCENT = '#D4AF37';
+
 type Props = {
   eventId: string;
-  eventTitle: string;
-  slug: string;
   data: HubInvitationsData | null | undefined;
   guestsAdded: number;
   onRefresh: () => void;
 };
 
-const ACCENT = '#D4AF37';
-
-export function InviterSmartHub({
-  eventId,
-  eventTitle,
-  slug,
-  data,
-  guestsAdded,
-  onRefresh,
-}: Props) {
+/** Hub Invitations — configurer types & quantités uniquement. */
+export function InviterSmartHub({ eventId, data, guestsAdded, onRefresh }: Props) {
   const router = useRouter();
-  const [showCapacity, setShowCapacity] = useState(false);
+  const [showEditor, setShowEditor] = useState(false);
 
   const rolesQuery = useQuery({
     queryKey: ['event-access-roles', eventId],
@@ -40,9 +34,16 @@ export function InviterSmartHub({
     enabled: !!eventId,
   });
 
+  const accessTypesQuery = useQuery({
+    queryKey: ['guest-access-types', eventId],
+    queryFn: () => listGuestAccessTypes(eventId),
+    enabled: !!eventId,
+  });
+
   const roles = rolesQuery.data ?? [];
   const configuredPlaces = participantTotals(roles).guestTotal;
   const activeGuestTypes = roles.filter((r) => r.group === 'guest' && r.quantity > 0).length;
+  const activeCodes = roles.filter((r) => r.group === 'guest' && r.quantity > 0).map((r) => r.code);
   const sent = data?.sent ?? 0;
   const pending = data?.pending ?? 0;
   const used = data?.used ?? 0;
@@ -61,170 +62,125 @@ export function InviterSmartHub({
     [configuredPlaces, activeGuestTypes, guestsAdded, sent, pending, used, data],
   );
 
-  const phase = mission.phase;
-  const capacityOpen = phase === 'configure' || showCapacity;
-  const showAdd = phase === 'add_guests';
+  const accessRows = useMemo(() => {
+    const fromQuery = accessTypesQuery.data ?? [];
+    if (fromQuery.length > 0) return fromQuery;
+    return inviterGuestRoleTemplates().map((t) => {
+      const saved = roles.find((r) => r.code === t.code);
+      return {
+        code: t.code,
+        label: t.label,
+        configured: saved?.quantity ?? 0,
+        issued: 0,
+      };
+    });
+  }, [accessTypesQuery.data, roles]);
 
-  function onMissionCta() {
+  const phase = mission.phase;
+  const editorOpen = phase === 'configure' || showEditor;
+
+  function onPrimaryAction() {
     switch (phase) {
       case 'configure':
-        setShowCapacity(true);
+        setShowEditor(true);
         break;
       case 'add_guests':
-        setShowCapacity(false);
+        router.push(`/(tabs)/evenements/${eventId}/invites` as never);
         break;
       case 'distribute':
-        setShowCapacity(false);
         router.push(`/(tabs)/evenements/${eventId}/pass-digitaux` as never);
         break;
       case 'track':
-        router.push(`/(tabs)/evenements/${eventId}/participants` as never);
+        router.push(`/(tabs)/evenements/${eventId}/statistiques` as never);
         break;
     }
   }
 
+  function secondaryLink() {
+    if (phase === 'add_guests') {
+      router.push(`/(tabs)/evenements/${eventId}/invites` as never);
+    } else if (phase === 'distribute' || (phase === 'track' && sent === 0)) {
+      router.push(`/(tabs)/evenements/${eventId}/pass-digitaux` as never);
+    } else if (phase === 'track') {
+      router.push(`/(tabs)/evenements/${eventId}/statistiques` as never);
+    }
+  }
+
+  const secondaryLabel =
+    phase === 'add_guests'
+      ? 'Invités → ajouter la liste'
+      : phase === 'distribute'
+        ? 'Distribution → envoyer les cartes'
+        : phase === 'track' && sent > 0
+          ? 'Statistiques → voir le bilan'
+          : undefined;
+
   return (
     <>
-      <View style={styles.mission}>
-        <Text style={styles.step}>
-          Étape {mission.stepNumber}/{mission.stepTotal} · {mission.stepLabel}
-        </Text>
-        <Text style={styles.headline}>{mission.headline}</Text>
-        <Text style={styles.hint}>{mission.hint}</Text>
+      <InviterAccessHero
+        mission={mission}
+        guestTotal={configuredPlaces}
+        guestsAdded={guestsAdded}
+        accessRows={accessRows}
+        onPrimaryAction={onPrimaryAction}
+        onSecondaryLink={secondaryLabel ? secondaryLink : undefined}
+        secondaryLinkLabel={secondaryLabel}
+      />
 
-        <EventMissionProgress
-          label={mission.progressLabel}
-          line={mission.progressLine}
-          pct={mission.progressPct}
+      {phase === 'configure' || activeGuestTypes < 4 ? (
+        <InviterStarterPack eventId={eventId} activeCodes={activeCodes} onCreated={onRefresh} />
+      ) : null}
+
+      {phase !== 'configure' ? (
+        <HubToggleAction
+          label="Modifier les types & quantités"
+          summary={mission.capacitySummary}
+          expanded={showEditor}
+          onPress={() => setShowEditor((v) => !v)}
+          icon="grid-outline"
           accent={ACCENT}
         />
+      ) : null}
 
-        <CtaButton
-          label={mission.ctaLabel}
-          variant="primary"
-          onPress={onMissionCta}
-          style={{ marginTop: spacing.xs }}
-        />
-
-        {phase !== 'configure' ? (
-          <HubToggleAction
-            label="Modifier les capacités"
-            summary={mission.capacitySummary}
-            expanded={showCapacity}
-            onPress={() => setShowCapacity((v) => !v)}
-            icon="grid-outline"
-            accent={ACCENT}
-          />
-        ) : null}
-      </View>
-
-      {capacityOpen ? (
+      {editorOpen ? (
         <GuestCapacityPanel eventId={eventId} compact onSaved={onRefresh} />
       ) : null}
 
-      {showAdd ? <AddGuestPanel eventId={eventId} /> : null}
-
-      {phase === 'distribute' ? (
-        <View style={styles.distributeHint}>
-          <Text style={styles.distributeHintText}>
-            Vos invités sont prêts — ouvrez Distribution pour envoyer chaque carte (invités et
-            équipe).
-          </Text>
-          <CtaButton
-            label="Ouvrir la distribution"
-            variant="secondary"
-            onPress={() =>
-              router.push(`/(tabs)/evenements/${eventId}/pass-digitaux` as never)
-            }
-          />
-        </View>
-      ) : null}
-
-      {phase === 'track' ? (
-        <View style={styles.trackRow}>
-          <MiniStat label="Envoyées" value={String(sent)} />
-          {data && data.opened > 0 ? (
-            <MiniStat label="Ouverts" value={String(data.opened)} />
-          ) : null}
-          {data && data.claimed > 0 ? (
-            <MiniStat label="Confirmés" value={String(data.claimed)} />
-          ) : null}
-          {used > 0 ? <MiniStat label="Scannés" value={String(used)} /> : null}
-        </View>
-      ) : null}
+      <View style={styles.typesPreview}>
+        <Text style={styles.typesTitle}>Types actifs</Text>
+        {accessRows
+          .filter((r) => r.configured > 0)
+          .map((row) => (
+            <Text key={row.code} style={styles.typeLine}>
+              {row.label} · {row.configured} place{row.configured > 1 ? 's' : ''}
+              {row.issued > 0 ? ` · ${row.issued} assigné${row.issued > 1 ? 's' : ''}` : ''}
+            </Text>
+          ))}
+        {activeGuestTypes === 0 ? (
+          <Text style={styles.typeEmpty}>Aucun type configuré — utilisez le pack de démarrage.</Text>
+        ) : null}
+      </View>
     </>
   );
 }
 
-function MiniStat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.miniStat}>
-      <Text style={styles.miniValue}>{value}</Text>
-      <Text style={styles.miniLabel}>{label}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  mission: {
+  typesPreview: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     padding: spacing.md,
-    marginBottom: spacing.md,
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
-  step: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 11,
-    letterSpacing: 0.6,
+  typesTitle: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 12,
+    letterSpacing: 0.8,
     textTransform: 'uppercase',
     color: colors.mutedForeground,
+    marginBottom: spacing.xs,
   },
-  headline: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 20,
-    lineHeight: 26,
-    color: colors.foreground,
-  },
-  hint: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.mutedForeground,
-  },
-  distributeHint: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: `${ACCENT}44`,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    gap: spacing.sm,
-  },
-  distributeHintText: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.mutedForeground,
-  },
-  trackRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  miniStat: {
-    flexGrow: 1,
-    flexBasis: '30%',
-    backgroundColor: colors.card,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.sm,
-    alignItems: 'center',
-  },
-  miniValue: { fontFamily: fonts.sansSemiBold, fontSize: 18, color: colors.foreground },
-  miniLabel: { fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground, marginTop: 2 },
+  typeLine: { fontFamily: fonts.sans, fontSize: 14, color: colors.foreground },
+  typeEmpty: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground },
 });

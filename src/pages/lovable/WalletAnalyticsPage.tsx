@@ -4,24 +4,34 @@ import { PageHeader } from '@/components/lovable/PageHeader';
 import { RoleContextBar } from '@/components/lovable/RoleContextBar';
 import { Stat } from '@/components/lovable/Stat';
 import { WALLET_ENGINE_COPY } from '@/integration/lovable/product-copy';
+import { VOCAB } from '@/integration/lovable/product-vocabulary';
 import { LOVABLE_ROUTES } from '@/lib/constants';
 import { useWalletAnalytics } from '@/hooks/useWalletAccesses';
 import { LoadingPage } from '@/components/lovable/ui-states';
 
 export default function WalletAnalyticsPage() {
-  const { data: a, isLoading } = useWalletAnalytics();
+  const analyticsQuery = useWalletAnalytics();
+  const a = analyticsQuery.data;
 
-  if (isLoading || !a) {
+  if (analyticsQuery.isBlocking) {
     return (
-      <div className="min-h-screen bg-background">
-        <LoadingPage />
+      <div className="min-h-screen bg-background px-6 flex flex-col items-center justify-center">
+        <LoadingPage label="Statistiques personnelles…" />
+      </div>
+    );
+  }
+
+  if (analyticsQuery.isError || !a) {
+    return (
+      <div className="min-h-screen bg-background px-6 flex items-center">
+        <p className="text-sm text-muted-foreground">Impossible de charger les statistiques.</p>
       </div>
     );
   }
 
   return (
     <div className="pb-4">
-      <RoleContextBar location="Analytics wallet" />
+      <RoleContextBar location={VOCAB.analyticsPersonal} />
       <div className="px-6">
         <Link
           to={LOVABLE_ROUTES.acces}
@@ -30,7 +40,11 @@ export default function WalletAnalyticsPage() {
           <ArrowLeft className="size-3.5" />
           Wallet
         </Link>
-        <PageHeader eyebrow="Wallet" title="Analytics" description={WALLET_ENGINE_COPY.analyticsDesc} />
+        <PageHeader
+          eyebrow="Wallet"
+          title={VOCAB.analyticsPersonal}
+          description={WALLET_ENGINE_COPY.analyticsDesc}
+        />
         <div className="grid grid-cols-2 gap-3">
           <Stat label="Actifs" value={String(a.active)} />
           <Stat label="Utilisés" value={String(a.used)} />

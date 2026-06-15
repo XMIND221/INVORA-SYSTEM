@@ -1,14 +1,14 @@
 import { Outlet } from 'react-router-dom';
 import { BottomNav } from '@/components/lovable/BottomNav';
-import { RoleRouteGuard } from '@/components/lovable/RoleRouteGuard';
+import { ExperienceRouteGuard } from '@/components/lovable/ExperienceRouteGuard';
 
 export function LovableAppLayout() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto max-w-md min-h-screen pb-32">
-        <RoleRouteGuard>
+        <ExperienceRouteGuard>
           <Outlet />
-        </RoleRouteGuard>
+        </ExperienceRouteGuard>
       </div>
       <BottomNav />
     </div>

@@ -44,6 +44,25 @@ export interface ScannerSession {
   teamRole: ScannerTeamRole;
 }
 
+export type UniversalPassType =
+  | 'INVITATION'
+  | 'BILLET'
+  | 'VIP'
+  | 'STAFF'
+  | 'MEDIA'
+  | 'PARTENAIRE'
+  | 'ORGANISATEUR'
+  | 'BACKSTAGE'
+  | 'SPONSOR'
+  | 'PRESS'
+  | 'CUSTOM';
+
+export interface PassZoneAccess {
+  code: string;
+  label: string;
+  gateCode?: ScannerGateCode;
+}
+
 export interface ScannerValidationDisplay {
   scanId: string;
   auditId: string;
@@ -51,13 +70,19 @@ export interface ScannerValidationDisplay {
   status: ScannerValidationStatus;
   displayStatus: ScannerDisplayStatus;
   denialReason?: ScannerDenialReason;
+  denialMessage?: string;
   firstName: string;
   lastName: string;
+  holderName?: string;
   accessTypeLabel: string;
+  passType?: UniversalPassType;
+  passTypeLabel?: string;
+  zoneAccess?: PassZoneAccess[];
   eventTitle: string;
   gateCode: ScannerGateCode;
   gateLabel?: string;
-  passKind?: 'invitation' | 'ticket';
+  passKind?: 'invitation' | 'ticket' | 'universal';
+  reference?: string;
   validationMs?: number;
 }
 

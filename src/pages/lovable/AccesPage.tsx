@@ -19,19 +19,21 @@ import {
   lovableWalletSearch,
 } from '@/lib/constants';
 import { accessService } from '@/services/access.service';
-import { useAuth } from '@/hooks/useAuth';
+import { AuthGate, AsyncSection } from '@/components/lovable/PageGates';
+import { useAuthReady } from '@/hooks/useAuthReady';
 import { useInvalidateWallet, useWalletAccesses, useWalletAnalytics } from '@/hooks/useWalletAccesses';
-import { LoadingPage, PermissionDeniedState } from '@/components/lovable/ui-states';
 import type { InvoraAccess, WalletSectionTab } from '@/types/access';
 
 const WALLET_TABS: WalletSectionTab[] = ['today', 'upcoming', 'used', 'expired', 'cancelled'];
 
 export default function AccesPage() {
   const [tab, setTab] = useState<WalletSectionTab>('today');
-  const { user, profile, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, profile } = useAuthReady();
   const invalidate = useInvalidateWallet();
-  const { data: accesses = [], isLoading, refetch } = useWalletAccesses();
-  const { data: analytics } = useWalletAnalytics();
+  const walletQuery = useWalletAccesses();
+  const accesses = walletQuery.data;
+  const analyticsQuery = useWalletAnalytics();
+  const analytics = analyticsQuery.data;
 
   const grouped = groupAccessByWalletTab(accesses);
   const primary = grouped.today[0] ?? grouped.upcoming[0] ?? grouped.used[0];
@@ -46,25 +48,9 @@ export default function AccesPage() {
       })
       .then(() => {
         invalidate();
-        void refetch();
+        void walletQuery.refetch();
       });
   };
-
-  if (authLoading || isLoading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <LoadingPage />
-      </div>
-    );
-  }
-
-  if (!isAuthenticated || !user?.id) {
-    return (
-      <div className="min-h-screen bg-background">
-        <PermissionDeniedState description="Connectez-vous pour voir vos billets et invitations." />
-      </div>
-    );
-  }
 
   const stats = analytics ?? {
     active: 0,
@@ -75,6 +61,7 @@ export default function AccesPage() {
   };
 
   return (
+    <AuthGate deniedDescription="Connectez-vous pour voir votre Wallet.">
     <div className="pb-4">
       <RoleContextBar location={WALLET_COPY.title} />
       <div className="px-6">
@@ -94,6 +81,12 @@ export default function AccesPage() {
         </p>
         <p className="text-[10px] text-muted-foreground mb-4">{WALLET_ENGINE_COPY.noAccount}</p>
 
+        <AsyncSection
+          isLoading={walletQuery.isBlocking}
+          isError={walletQuery.isError}
+          error={walletQuery.error}
+          onRetry={() => void walletQuery.refetch()}
+        >
         {primary ? (
           <PrimaryPass access={primary} />
         ) : (
@@ -169,11 +162,13 @@ export default function AccesPage() {
             grouped[tab].map((a) => <AccessPassCard key={`${a.universe}-${a.accessId}`} access={a} />)
           )}
         </ul>
+        </AsyncSection>
 
         <p className="eyebrow mt-8 mb-2">Notifications</p>
         <WalletNotificationPrepList />
       </div>
     </div>
+    </AuthGate>
   );
 }
 

@@ -12,9 +12,10 @@ import { colors, fonts, radius, spacing } from '@/constants/theme';
 
 type Props = {
   eventId: string;
+  onAdded?: () => void;
 };
 
-export function AddGuestPanel({ eventId }: Props) {
+export function AddGuestPanel({ eventId, onAdded }: Props) {
   const router = useRouter();
   const queryClient = useQueryClient();
   const [firstName, setFirstName] = useState('');
@@ -58,7 +59,9 @@ export function AddGuestPanel({ eventId }: Props) {
       setEmail('');
       void queryClient.invalidateQueries({ queryKey: ['hub-invitations', eventId] });
       void queryClient.invalidateQueries({ queryKey: ['hub-participants', eventId] });
+      void queryClient.invalidateQueries({ queryKey: ['event-guests', eventId] });
       void listGuestAccessTypes(eventId).then(setTypes);
+      onAdded?.();
       Alert.alert('Invité ajouté', `${result.guest?.guestName ?? 'Invité'} · ${selected.label}`);
     } catch (e) {
       Alert.alert('Erreur', e instanceof Error ? e.message : 'Ajout impossible');
