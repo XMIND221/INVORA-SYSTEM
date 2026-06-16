@@ -12,13 +12,34 @@
 | Supabase CLI | optionnel | `npx supabase --version` |
 | Expo Go (téléphone) | dernière | App Store / Play Store |
 
-## 2. Cloner le dépôt
+## 2. Cloner le dépôt sur le Bureau (CMD Windows)
 
-```bash
-git clone https://github.com/XMIND221/INVORA-SYSTEM.git
-cd INVORA-SYSTEM
+**Option A — une seule commande (recommandé)**
+
+Téléchargez d’abord uniquement le fichier `CLONE-SUR-BUREAU.cmd` depuis GitHub, ou ouvrez **cmd** et :
+
+```cmd
+cd %USERPROFILE%\Desktop
+git clone https://github.com/XMIND221/INVORA-SYSTEM.git "INVORA SYSTEM"
+cd "INVORA SYSTEM"
+SETUP-NOUVEL-PC.cmd
+```
+
+**Option B — tout en manuel**
+
+```cmd
+cd %USERPROFILE%\Desktop
+git clone https://github.com/XMIND221/INVORA-SYSTEM.git "INVORA SYSTEM"
+cd "INVORA SYSTEM"
 git checkout master
 git pull origin master
+SETUP-NOUVEL-PC.cmd
+```
+
+Le dossier final sur le Bureau :
+
+```
+C:\Users\VOTRE_NOM\Desktop\INVORA SYSTEM\
 ```
 
 ## 3. Variables d'environnement (OBLIGATOIRE — non versionnées)
