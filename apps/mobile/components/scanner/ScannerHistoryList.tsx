@@ -17,36 +17,68 @@ export function ScannerHistoryList({ entries }: { entries: ScannerHistoryEntry[]
   });
 
   return (
-    <View>
-      <View style={styles.filters}>
-        {(['all', 'validated', 'denied'] as HistoryFilter[]).map((f) => (
-          <PressableClean
-            key={f}
-            style={[styles.chip, filter === f && styles.chipActive]}
-            onPress={() => setFilter(f)}
-            pressedOpacity={0.85}
-          >
-            <Text style={[styles.chipText, filter === f && styles.chipTextActive]}>
-              {f === 'all' ? 'Tout' : f === 'validated' ? 'Validés' : 'Refusés'}
-            </Text>
-          </PressableClean>
-        ))}
+    <View accessibilityRole="list">
+      <View
+        style={styles.filters}
+        accessibilityRole="tablist"
+        accessibilityLabel="Filtrer l’historique des scans"
+      >
+        {(['all', 'validated', 'denied'] as HistoryFilter[]).map((f) => {
+          const selected = filter === f;
+          const label = f === 'all' ? 'Tout' : f === 'validated' ? 'Validés' : 'Refusés';
+          return (
+            <PressableClean
+              key={f}
+              style={[styles.chip, selected && styles.chipActive]}
+              onPress={() => setFilter(f)}
+              pressedOpacity={0.85}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              accessibilityLabel={label}
+            >
+              <Text style={[styles.chipText, selected && styles.chipTextActive]}>{label}</Text>
+            </PressableClean>
+          );
+        })}
       </View>
-      {filtered.map((e) => (
-        <View key={e.id} style={styles.row}>
-          <Text style={styles.name}>{e.guestName}</Text>
-          <Text style={styles.meta}>
-            {formatHistoryStatus(e.displayStatus, e.status)} · {e.accessTypeLabel} · {e.gateCode}
-          </Text>
-          <Text style={styles.time}>
-            {new Date(e.at).toLocaleTimeString('fr-FR', {
-              hour: '2-digit',
-              minute: '2-digit',
-            })}{' '}
-            · {e.agentName}
-          </Text>
-        </View>
-      ))}
+      {filtered.length === 0 ? (
+        <Text style={styles.empty} accessibilityRole="text">
+          Aucun scan dans ce filtre.
+        </Text>
+      ) : (
+        filtered.map((e) => {
+          const ok = e.status === 'validated' || e.displayStatus === 'VALID';
+          const statusLabel = formatHistoryStatus(e.displayStatus, e.status);
+          return (
+            <View
+              key={e.id}
+              style={styles.row}
+              accessibilityRole="text"
+              accessibilityLabel={`${ok ? 'Validé' : 'Refusé'}. ${e.guestName}. ${statusLabel}. ${e.accessTypeLabel}. Porte ${e.gateCode}.`}
+            >
+              <View style={styles.rowTop}>
+                <Text
+                  style={[styles.mark, { color: ok ? colors.scannerValidInk : colors.scannerDeniedInk }]}
+                  accessible={false}
+                >
+                  {ok ? '✓' : '✕'}
+                </Text>
+                <Text style={styles.name}>{e.guestName}</Text>
+              </View>
+              <Text style={styles.meta}>
+                {statusLabel} · {e.accessTypeLabel} · {e.gateCode}
+              </Text>
+              <Text style={styles.time}>
+                {new Date(e.at).toLocaleTimeString('fr-FR', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}{' '}
+                · {e.agentName}
+              </Text>
+            </View>
+          );
+        })
+      )}
     </View>
   );
 }
@@ -54,21 +86,37 @@ export function ScannerHistoryList({ entries }: { entries: ScannerHistoryEntry[]
 const styles = StyleSheet.create({
   filters: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
   chip: {
+    minHeight: 40,
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
+    paddingVertical: spacing.sm,
     borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.border,
+    justifyContent: 'center',
   },
-  chipActive: { backgroundColor: colors.foreground, borderColor: colors.foreground },
-  chipText: { fontFamily: fonts.sansMedium, fontSize: 11, color: colors.foreground },
-  chipTextActive: { color: colors.background },
+  chipActive: { backgroundColor: colors.surfaceInteractive, borderColor: colors.borderStrong },
+  chipText: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.textSecondary },
+  chipTextActive: { color: colors.textPrimary },
+  empty: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.textMuted,
+    textAlign: 'center',
+    paddingVertical: spacing.md,
+  },
   row: {
     paddingVertical: spacing.sm,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
-  name: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.foreground },
-  meta: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, marginTop: 2 },
-  time: { fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground, marginTop: 2 },
+  rowTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  mark: { fontFamily: fonts.sansSemiBold, fontSize: 14, width: 16 },
+  name: { flex: 1, fontFamily: fonts.sansMedium, fontSize: 14, color: colors.textPrimary },
+  meta: { fontFamily: fonts.sans, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  time: {
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    color: colors.textMuted,
+    marginTop: 2,
+  },
 });

@@ -1,8 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { SurfaceCard } from '@/components/ux/SurfaceCard';
+import { BraiseText } from '@/components/ux/BraiseText';
+import { terrainScannerRole } from '@/lib/scanner-terrain-roles';
 import type { ScannerTempSession } from '@/services/scanner-temp-session.service';
-import { SCAN_LEVEL_OPTIONS } from '@/types/event-scanner';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, spacing } from '@/constants/theme';
 
 type Props = {
   session: ScannerTempSession;
@@ -11,80 +13,59 @@ type Props = {
 };
 
 export function StaffScannerMission({ session, onScan, onDisconnect }: Props) {
-  const levelLabel =
-    SCAN_LEVEL_OPTIONS.find((o) => o.level === session.scanLevel)?.label ?? 'Scanner';
+  const role = terrainScannerRole(session.terrainRole);
   const stats = session.stats;
+  const roleLabel = session.roleLabel ?? role.label;
 
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.eyebrow}>Mission active</Text>
+    <SurfaceCard elevated style={styles.wrap}>
+      <BraiseText variant="overline" muted>
+        Mission scanner
+      </BraiseText>
       <Text style={styles.title}>{session.eventTitle}</Text>
-      <Text style={styles.meta}>
-        {levelLabel} · {session.gateLabel ?? session.gateCode}
+      <Text
+        style={[styles.role, { color: role.accent }]}
+        accessibilityLabel={`Rôle ${roleLabel}`}
+      >
+        {roleLabel}
       </Text>
-      {session.shareCode ? <Text style={styles.code}>Code {session.shareCode}</Text> : null}
 
       {stats ? (
-        <View style={styles.stats}>
-          <Stat label="Validés" value={String(stats.scansToday)} />
-          <Stat label="Refusés" value={String(stats.denied)} />
-        </View>
-      ) : null}
+        <Text
+          style={styles.stats}
+          accessibilityLabel={`${stats.scansToday} validés${stats.denied > 0 ? `, ${stats.denied} refus` : ''}`}
+        >
+          {stats.scansToday} validé{stats.scansToday > 1 ? 's' : ''}
+          {stats.denied > 0 ? ` · ${stats.denied} refus` : ''}
+        </Text>
+      ) : (
+        <Text style={styles.stats}>Prêt à contrôler les entrées</Text>
+      )}
 
-      <CtaButton label="Scanner" onPress={onScan} style={{ marginTop: spacing.md }} />
-      <CtaButton label="Déconnexion" variant="ghost" onPress={onDisconnect} style={{ marginTop: spacing.xs }} />
-    </View>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={styles.stat}>
-      <Text style={styles.statValue}>{value}</Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
+      <CtaButton label="Ouvrir le scanner" onPress={onScan} style={{ marginTop: spacing.md }} />
+      <CtaButton label="Changer de code" variant="ghost" onPress={onDisconnect} />
+    </SurfaceCard>
   );
 }
 
 const styles = StyleSheet.create({
   wrap: {
-    padding: spacing.lg,
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  eyebrow: {
-    fontSize: 10,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-    color: colors.mutedForeground,
-    fontFamily: fonts.sansMedium,
+    alignItems: 'center',
+    gap: spacing.xs,
   },
   title: {
-    marginTop: spacing.xs,
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 20,
-    color: colors.foreground,
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 22,
+    letterSpacing: -0.3,
+    color: colors.textPrimary,
+    textAlign: 'center',
   },
-  meta: {
-    marginTop: 4,
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: colors.mutedForeground,
-  },
-  code: {
-    marginTop: spacing.sm,
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    color: colors.foreground,
-  },
+  role: { marginTop: 2, fontFamily: fonts.sansSemiBold, fontSize: 15 },
   stats: {
-    marginTop: spacing.md,
-    flexDirection: 'row',
-    gap: spacing.lg,
+    marginTop: spacing.sm,
+    fontFamily: fonts.monoMedium,
+    fontSize: 13,
+    color: colors.textSecondary,
+    textAlign: 'center',
   },
-  stat: { alignItems: 'center' },
-  statValue: { fontFamily: fonts.sansSemiBold, fontSize: 22, color: colors.foreground },
-  statLabel: { fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
 });

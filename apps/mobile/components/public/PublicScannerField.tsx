@@ -6,6 +6,7 @@ import {
   type ScanFlashState,
 } from '@/components/ScannerFullScreenResult';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
 import { EmptyState } from '@/components/states/EmptyState';
 import { passReferenceFromScan } from '@/lib/qr-payload';
 import { formatUserError } from '@/lib/user-error';
@@ -21,6 +22,7 @@ type Props = {
   onEnd: () => void;
 };
 
+/** Scanner staff temporaire — logique validateAccessScanTemp inchangée. */
 export function PublicScannerField({ session, onEnd }: Props) {
   const [permission, requestPermission] = useCameraPermissions();
   const [result, setResult] = useState<ScannerValidationDisplay | null>(null);
@@ -49,6 +51,7 @@ export function PublicScannerField({ session, onEnd }: Props) {
         const ok = display.displayStatus === 'VALID';
         setFlashState(ok ? 'success' : 'denied');
       } catch (e) {
+        const msg = formatUserError(e, 'scanner');
         setResult({
           scanId: '',
           auditId: '',
@@ -57,7 +60,8 @@ export function PublicScannerField({ session, onEnd }: Props) {
           displayStatus: 'UNKNOWN',
           firstName: '',
           lastName: '',
-          accessTypeLabel: formatUserError(e, 'scanner'),
+          accessTypeLabel: msg,
+          denialMessage: msg,
           eventTitle: session.eventTitle,
           gateCode: session.gateCode,
         });
@@ -73,14 +77,19 @@ export function PublicScannerField({ session, onEnd }: Props) {
   );
 
   if (!permission) {
-    return <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.lg }} />;
+    return (
+      <View style={styles.center} accessibilityRole="progressbar" accessibilityLabel="Préparation caméra">
+        <ActivityIndicator color={colors.accent} />
+      </View>
+    );
   }
 
   if (!permission.granted) {
     return (
       <EmptyState
-        icon="camera-outline"
+        icon="camera"
         title="Caméra requise"
+        description="Autorisez la caméra pour scanner, ou utilisez la saisie manuelle après autorisation."
         actionLabel="Autoriser"
         onAction={() => void requestPermission()}
       />
@@ -91,9 +100,17 @@ export function PublicScannerField({ session, onEnd }: Props) {
 
   return (
     <View style={styles.wrap}>
+      <SectionEyebrow mono>Session terrain</SectionEyebrow>
       <Text style={styles.eventTitle}>{session.eventTitle}</Text>
-      <Text style={styles.meta}>Porte : {session.gateCode} · Session temporaire</Text>
-      <View style={styles.cameraWrap}>
+      <Text style={styles.meta}>
+        Porte {session.gateCode} · Session temporaire
+      </Text>
+
+      <View
+        style={styles.cameraWrap}
+        accessibilityLabel="Zone de scan QR"
+        accessibilityHint="Cadrez le QR code dans la caméra"
+      >
         <CameraView
           style={styles.camera}
           facing="back"
@@ -104,64 +121,133 @@ export function PublicScannerField({ session, onEnd }: Props) {
               : undefined
           }
         />
+        <View style={styles.frame} pointerEvents="none" />
         {busy ? (
-          <View style={styles.overlay}>
-            <ActivityIndicator color="#fff" size="large" />
+          <View
+            style={styles.overlay}
+            accessibilityRole="progressbar"
+            accessibilityLabel="Validation du billet en cours"
+          >
+            <ActivityIndicator color={colors.textPrimary} size="large" />
+            <Text style={styles.busyText}>Validation…</Text>
           </View>
         ) : null}
       </View>
+
+      <Text style={styles.hint} accessibilityLiveRegion="polite">
+        {busy
+          ? 'Validation en cours'
+          : flashState !== 'idle'
+            ? 'Résultat affiché'
+            : 'Prêt à scanner — ou saisissez le code'}
+      </Text>
+
+      <Text style={styles.manualLabel}>Saisie manuelle</Text>
       <TextInput
         style={styles.manual}
-        placeholder="Saisie manuelle"
-        placeholderTextColor={colors.mutedForeground}
+        placeholder="Code billet / pass"
+        placeholderTextColor={colors.textMuted}
         value={manual}
         onChangeText={setManual}
         onSubmitEditing={() => void runScan(manual)}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        editable={!busy}
+        accessibilityLabel="Code billet ou pass"
+        returnKeyType="done"
       />
       <CtaButton
-        label="Valider la saisie"
+        label={busy ? 'Validation…' : 'Valider le code'}
         onPress={() => void runScan(manual)}
         disabled={!manual.trim() || busy}
+        loading={busy}
       />
-      <CtaButton label="Terminer la session" variant="ghost" onPress={onEnd} style={{ marginTop: spacing.sm }} />
+      <CtaButton
+        label="Terminer la session"
+        variant="ghost"
+        onPress={onEnd}
+        style={{ marginTop: spacing.sm }}
+      />
       <ScannerFullScreenResult state={flashState} result={result} onDismiss={dismissFlash} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { marginTop: spacing.md },
-  eventTitle: { fontFamily: fonts.sansSemiBold, fontSize: 18, color: colors.foreground },
+  wrap: { marginTop: spacing.md, gap: spacing.sm },
+  center: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacing.xl,
+    minHeight: 120,
+  },
+  eventTitle: {
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 22,
+    letterSpacing: -0.3,
+    color: colors.textPrimary,
+  },
   meta: {
-    marginTop: spacing.xs,
     fontFamily: fonts.sans,
     fontSize: 13,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
   },
   cameraWrap: {
-    marginTop: spacing.md,
+    marginTop: spacing.xs,
     borderRadius: radius.lg,
     overflow: 'hidden',
     height: 280,
-    backgroundColor: colors.card,
+    backgroundColor: '#000000',
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
   },
   camera: { flex: 1 },
+  frame: {
+    position: 'absolute',
+    top: '18%',
+    left: '15%',
+    right: '15%',
+    bottom: '18%',
+    borderWidth: 3,
+    borderColor: colors.textPrimary,
+    borderRadius: 8,
+    opacity: 0.85,
+  },
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    backgroundColor: colors.scrim,
     alignItems: 'center',
     justifyContent: 'center',
+    gap: spacing.sm,
+  },
+  busyText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+  hint: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 13,
+    color: colors.textSecondary,
+    textAlign: 'center',
+  },
+  manualLabel: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: colors.textMuted,
+    marginTop: spacing.xs,
   },
   manual: {
-    marginTop: spacing.md,
-    backgroundColor: colors.card,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
-    padding: spacing.md,
-    color: colors.foreground,
-    fontFamily: fonts.sans,
-    fontSize: 15,
-    marginBottom: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 14,
+    minHeight: 52,
+    color: colors.textPrimary,
+    fontFamily: fonts.monoMedium,
+    fontSize: 16,
+    letterSpacing: 1.2,
   },
 });

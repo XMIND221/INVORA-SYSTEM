@@ -4,7 +4,11 @@ import { colors, fonts, radius, spacing } from '@/constants/theme';
 
 function Cell({ label, value }: { label: string; value: string }) {
   return (
-    <View style={styles.cell}>
+    <View
+      style={styles.cell}
+      accessibilityRole="text"
+      accessibilityLabel={`${label} : ${value}`}
+    >
       <Text style={styles.value}>{value}</Text>
       <Text style={styles.label}>{label}</Text>
     </View>
@@ -35,7 +39,7 @@ export function ScannerDashboard({
     : '—';
 
   return (
-    <View style={styles.wrap}>
+    <View style={styles.wrap} accessibilityLabel="Statistiques scanner du jour">
       <View style={styles.grid}>
         <Cell label="Validés auj." value={String(stats.todayValidated)} />
         <Cell label="Refusés auj." value={String(stats.todayDenied)} />
@@ -55,19 +59,28 @@ const styles = StyleSheet.create({
     width: '31%',
     minWidth: 96,
     flexGrow: 1,
-    backgroundColor: colors.card,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
     paddingVertical: spacing.sm,
+    paddingHorizontal: 4,
     alignItems: 'center',
+    minHeight: 56,
+    justifyContent: 'center',
   },
-  value: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.foreground },
+  value: {
+    fontFamily: fonts.monoSemiBold,
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
   label: {
     marginTop: 2,
-    fontSize: 9,
+    fontSize: 10,
+    lineHeight: 13,
     textTransform: 'uppercase',
-    color: colors.mutedForeground,
+    letterSpacing: 0.4,
+    color: colors.textMuted,
     fontFamily: fonts.sans,
     textAlign: 'center',
   },
