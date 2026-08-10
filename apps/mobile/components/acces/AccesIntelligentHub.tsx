@@ -374,7 +374,7 @@ export function AccesIntelligentHub({
               <InvoraIcon
                 name="person-add"
                 size={15}
-                color={mode === 'add' ? '#0A0A0A' : colors.mutedForeground}
+                color={mode === 'add' ? colors.textOnAccent : colors.mutedForeground}
               />
               <Text style={[styles.modeBtnTxt, mode === 'add' && styles.modeBtnTxtOn]}>
                 Ajouter
@@ -395,7 +395,7 @@ export function AccesIntelligentHub({
               <InvoraIcon
                 name="people"
                 size={15}
-                color={mode === 'list' ? '#0A0A0A' : colors.mutedForeground}
+                color={mode === 'list' ? colors.textOnAccent : colors.mutedForeground}
               />
               <Text style={[styles.modeBtnTxt, mode === 'list' && styles.modeBtnTxtOn]}>
                 Liste ({selected.issued})
@@ -537,7 +537,7 @@ function StepDot({
         ]}
       >
         {done ? (
-          <InvoraIcon name="checkmark" size={11} color="#0A0A0A" />
+          <InvoraIcon name="checkmark" size={11} color={colors.textOnAccent} />
         ) : (
           <Text style={[styles.stepNum, active && styles.stepNumOn]}>{n}</Text>
         )}
@@ -657,7 +657,7 @@ const styles = StyleSheet.create({
   typeSelectedTxt: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 10,
-    color: '#0A0A0A',
+    color: colors.textOnAccent,
   },
   typeTap: {
     fontFamily: fonts.sans,
@@ -773,7 +773,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.mutedForeground,
   },
-  modeBtnTxtOn: { color: '#0A0A0A' },
+  modeBtnTxtOn: { color: colors.textOnAccent },
   formWrap: { gap: spacing.sm },
   formPrompt: {
     fontFamily: fonts.sansSemiBold,
