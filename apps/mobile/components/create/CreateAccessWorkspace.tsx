@@ -1,21 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Text, View } from 'react-native';
 import { CreateAccessAddSheet } from '@/components/create/CreateAccessAddSheet';
 import { CreateAccessTypeRow } from '@/components/create/CreateAccessTypeRow';
-import { OfficialAccessPass } from '@/components/access-identity/OfficialAccessPass';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIon } from '@/components/invora/IconSymbol';
 import {
-  accessPassLiveFromDraft,
-  accessPassTypeFromLabel,
-} from '@/lib/access-identity/from-pass';
-import {
+  compareCreateAccessItems,
+  hasConfiguredGuestAccess,
   newCustomAccessItem,
   type CreateAccessItem,
 } from '@/lib/create-access-flow';
-import { hapticLight } from '@/lib/haptics';
+import { formatFcfa, totalPriceForCredits } from '@/lib/invora-credits';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type DraftPreview = Pick<
   ExperienceCreateDraft,
@@ -25,8 +23,6 @@ type DraftPreview = Pick<
   | 'time'
   | 'location'
   | 'locationAddress'
-  | 'coverUri'
-  | 'coverUrl'
   | 'packThemeColor'
   | 'organizer'
 >;
@@ -34,7 +30,6 @@ type DraftPreview = Pick<
 type Props = {
   universe: 'inviter' | 'vendre';
   items: CreateAccessItem[];
-  defaultQuota: number;
   draft: DraftPreview;
   onChangeItems: (items: CreateAccessItem[]) => void;
 };
@@ -42,67 +37,37 @@ type Props = {
 export function CreateAccessWorkspace({
   universe,
   items,
-  defaultQuota,
-  draft,
+  draft: _draft,
   onChangeItems,
 }: Props) {
+  useTheme();
   const [addOpen, setAddOpen] = useState(false);
-  const [focusCode, setFocusCode] = useState<string | null>(null);
 
   const catalogItems = items
     .filter((i) => !i.custom)
-    .sort((a, b) => {
-      if (a.enabled !== b.enabled) return a.enabled ? -1 : 1;
-      return a.name.localeCompare(b.name, 'fr');
-    });
+    .slice()
+    .sort(compareCreateAccessItems);
   const customActive = items.filter((i) => i.custom && i.enabled);
-  const availableCatalog = items.filter((i) => !i.custom && !i.enabled);
-  const activeItems = useMemo(
-    () => items.filter((i) => i.enabled && i.quota > 0),
-    [items],
-  );
-  const activeCount = activeItems.length;
+  const availableCatalog = items
+    .filter((i) => !i.custom && !i.enabled)
+    .slice()
+    .sort(compareCreateAccessItems);
 
-  const previewPool = activeItems.length > 0 ? activeItems : catalogItems.slice(0, 1);
-  const focusIndex = useMemo(() => {
-    if (!previewPool.length) return 0;
-    const idx = previewPool.findIndex((i) => i.code === focusCode);
-    return idx >= 0 ? idx : 0;
-  }, [previewPool, focusCode]);
+  const configuredItems = items.filter((i) => i.enabled && i.quota > 0);
+  const totalPlaces = configuredItems.reduce((s, i) => s + i.quota, 0);
+  const activeCount = configuredItems.length;
+  const ready = hasConfiguredGuestAccess(items);
 
-  const previewItem = previewPool[focusIndex] ?? null;
+  const totalPriceFcfa =
+    universe === 'vendre'
+      ? configuredItems.reduce((s, i) => s + i.quota * Math.max(0, i.price ?? 0), 0)
+      : totalPriceForCredits(totalPlaces);
 
-  useEffect(() => {
-    if (!previewPool.length) {
-      setFocusCode(null);
-      return;
-    }
-    if (!focusCode || !previewPool.some((i) => i.code === focusCode)) {
-      setFocusCode(previewPool[0]!.code);
-    }
-  }, [previewPool, focusCode]);
-
-  const previewPass = useMemo(() => {
-    if (!previewItem) return null;
-    return {
-      type: accessPassTypeFromLabel(previewItem.code || previewItem.name),
-      live: accessPassLiveFromDraft(draft, {
-        name: previewItem.name,
-        code: previewItem.code || 'invite',
-      }),
-    };
-  }, [draft, previewItem]);
-
-  const canPrev = previewPool.length > 1 && focusIndex > 0;
-  const canNext = previewPool.length > 1 && focusIndex < previewPool.length - 1;
-
-  function goPreview(delta: number) {
-    const next = Math.max(0, Math.min(previewPool.length - 1, focusIndex + delta));
-    const target = previewPool[next];
-    if (!target) return;
-    hapticLight();
-    setFocusCode(target.code);
-  }
+  const creditsNeeded = totalPlaces; // 1 place = 1 crédit
+  const unitHint =
+    universe === 'inviter' && totalPlaces > 0
+      ? `1 place = 1 crédit · ${formatFcfa(Math.round(totalPriceFcfa / totalPlaces))}/crédit`
+      : null;
 
   function updateItem(index: number, patch: Partial<CreateAccessItem>) {
     onChangeItems(items.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -113,9 +78,8 @@ export function CreateAccessWorkspace({
     if (!row) return;
     updateItem(index, {
       enabled: true,
-      quota: row.quota > 0 ? row.quota : defaultQuota,
+      quota: row.quota > 0 ? row.quota : 0,
     });
-    setFocusCode(row.code);
   }
 
   function deactivateItem(index: number) {
@@ -136,9 +100,8 @@ export function CreateAccessWorkspace({
     updateItem(index, {
       enabled: true,
       name: title.trim() || target.name,
-      quota: defaultQuota,
+      quota: 0,
     });
-    setFocusCode(target.code);
   }
 
   function addCustom(title: string) {
@@ -148,122 +111,109 @@ export function CreateAccessWorkspace({
       (i) => i.enabled && i.name.trim().toLowerCase() === trimmed.toLowerCase(),
     );
     if (exists) return;
-    const created = newCustomAccessItem(trimmed, defaultQuota, universe);
+    const created = newCustomAccessItem(trimmed, 0, universe);
     onChangeItems([...items, created]);
-    setFocusCode(created.code);
   }
 
   return (
     <View style={styles.wrap}>
       <View style={styles.head}>
-        <View style={styles.headCopy}>
-          <Text style={styles.stepTitle}>
-            {universe === 'inviter' ? 'Accès' : 'Billets'}
+        <Text style={styles.stepTitle}>
+          {universe === 'inviter' ? 'Accès invités' : 'Billets'}
+        </Text>
+        <Text style={styles.stepSub}>
+          {universe === 'inviter'
+            ? 'Obligatoire : activez au moins un type (Invité en premier) et fixez le nombre de places.'
+            : 'Obligatoire : activez vos tarifs et fixez stock + prix pour chaque type.'}
+        </Text>
+      </View>
+
+      <View style={[styles.summary, ready ? styles.summaryReady : styles.summaryIdle]}>
+        <View style={styles.summaryCol}>
+          <Text style={styles.summaryValue}>{String(totalPlaces)}</Text>
+          <Text style={styles.summaryLabel}>places</Text>
+        </View>
+        <View style={styles.summaryDivider} />
+        <View style={styles.summaryCol}>
+          <Text style={styles.summaryValue}>{String(activeCount)}</Text>
+          <Text style={styles.summaryLabel}>type{activeCount > 1 ? 's' : ''}</Text>
+        </View>
+        <View style={styles.summaryPrice}>
+          <Text style={styles.summaryPriceLabel}>
+            {universe === 'inviter' ? 'Estimation' : 'Total'}
           </Text>
-          <Text style={styles.stepSub} numberOfLines={1}>
-            Activez un type, réglez le quota
-            {activeCount > 0 ? ` · ${activeCount} actif${activeCount > 1 ? 's' : ''}` : ''}
+          <Text style={[styles.summaryPriceValue, ready && styles.summaryPriceReady]}>
+            {totalPlaces > 0
+              ? universe === 'inviter'
+                ? `${creditsNeeded} cr.`
+                : formatFcfa(totalPriceFcfa)
+              : '—'}
           </Text>
+          {universe === 'inviter' && totalPlaces > 0 ? (
+            <Text style={styles.summaryPriceHint}>{formatFcfa(totalPriceFcfa)}</Text>
+          ) : null}
+          {unitHint ? <Text style={styles.summaryPriceHint}>{unitHint}</Text> : null}
         </View>
       </View>
 
-      {/* Aperçu compact + flèches */}
-      {previewPass && previewItem ? (
-        <View style={styles.previewBlock}>
-          <View style={styles.previewRow}>
-            <PressableClean
-              style={[styles.navBtn, !canPrev && styles.navBtnOff]}
-              disabled={!canPrev}
-              onPress={() => goPreview(-1)}
-              pressedOpacity={0.85}
-            >
-              <InvoraIon name="chevron-back" size={16} color={canPrev ? colors.accent : colors.textMuted} />
-            </PressableClean>
+      {universe === 'inviter' && ready ? (
+        <Text style={styles.estimateNote}>
+          Estimation grille INVORA — achetez les crédits dans Compte → Crédits. À la publication,
+          les places sont réservées (hold). 1 crédit est consommé quand l’invité réclame son accès.
+        </Text>
+      ) : null}
 
-            <View style={styles.previewCard}>
-              <OfficialAccessPass type={previewPass.type} live={previewPass.live} size="sm" />
-            </View>
-
-            <PressableClean
-              style={[styles.navBtn, !canNext && styles.navBtnOff]}
-              disabled={!canNext}
-              onPress={() => goPreview(1)}
-              pressedOpacity={0.85}
-            >
-              <InvoraIon name="chevron-forward" size={16} color={canNext ? colors.accent : colors.textMuted} />
-            </PressableClean>
-          </View>
-
-          <Text style={styles.previewMeta} numberOfLines={1}>
-            {previewItem.name}
-            {previewPool.length > 1 ? ` · ${focusIndex + 1}/${previewPool.length}` : ''}
-            {draft.coverUri || draft.coverUrl ? ' · couverture' : ''}
+      {!ready ? (
+        <View style={styles.mandatoryHint}>
+          <InvoraIon name="information-circle" size={16} color={colors.goldSoft} />
+          <Text style={styles.mandatoryTxt}>
+            Appuyez sur Activer, puis réglez le nombre d’accès. L’estimation se met à jour en direct.
           </Text>
-
-          {activeItems.length > 1 ? (
-            <View style={styles.chips}>
-              {activeItems.map((item) => {
-                const on = item.code === previewItem.code;
-                return (
-                  <PressableClean
-                    key={item.code}
-                    style={[styles.chip, on && styles.chipOn]}
-                    onPress={() => {
-                      hapticLight();
-                      setFocusCode(item.code);
-                    }}
-                    pressedOpacity={0.9}
-                  >
-                    <Text style={[styles.chipTxt, on && styles.chipTxtOn]} numberOfLines={1}>
-                      {item.name}
-                    </Text>
-                  </PressableClean>
-                );
-              })}
-            </View>
-          ) : null}
         </View>
       ) : null}
 
-      <Text style={styles.listLabel}>Types</Text>
+      <Text style={styles.listLabel}>Types d’accès</Text>
       <View style={styles.list}>
         {catalogItems.map((item) => {
           const index = items.findIndex((row) => row.code === item.code);
           if (index < 0) return null;
-          const focused = item.code === previewItem?.code && item.enabled;
           return (
-            <View key={item.code} style={focused ? styles.rowFocus : undefined}>
-              <CreateAccessTypeRow
-                item={items[index]!}
-                index={index}
-                universe={universe}
-                onActivate={() => activateItem(index)}
-                onDeactivate={() => deactivateItem(index)}
-                onChangeName={(name) => updateItem(index, { name })}
-                onChangeQuota={(quota) => updateItem(index, { quota })}
-                onChangePrice={(price) => updateItem(index, { price })}
-              />
-            </View>
+            <CreateAccessTypeRow
+              key={item.code}
+              item={items[index]!}
+              index={index}
+              universe={universe}
+              focused={item.enabled}
+              onActivate={() => activateItem(index)}
+              onDeactivate={() => deactivateItem(index)}
+              onChangeName={(name) => updateItem(index, { name })}
+              onChangeQuota={(quota) =>
+                updateItem(index, {
+                  quota,
+                  enabled: quota > 0 ? true : items[index]!.enabled,
+                })
+              }
+              onChangePrice={(price) => updateItem(index, { price })}
+            />
           );
         })}
 
         {customActive.map((item) => {
           const index = items.findIndex((row) => row.code === item.code);
           if (index < 0) return null;
-          const focused = item.code === previewItem?.code;
           return (
-            <View key={item.code} style={focused ? styles.rowFocus : undefined}>
-              <CreateAccessTypeRow
-                item={items[index]!}
-                index={index}
-                universe={universe}
-                onActivate={() => activateItem(index)}
-                onDeactivate={() => deactivateItem(index)}
-                onChangeName={(name) => updateItem(index, { name })}
-                onChangeQuota={(quota) => updateItem(index, { quota })}
-                onChangePrice={(price) => updateItem(index, { price })}
-              />
-            </View>
+            <CreateAccessTypeRow
+              key={item.code}
+              item={items[index]!}
+              index={index}
+              universe={universe}
+              focused
+              onActivate={() => activateItem(index)}
+              onDeactivate={() => deactivateItem(index)}
+              onChangeName={(name) => updateItem(index, { name })}
+              onChangeQuota={(quota) => updateItem(index, { quota })}
+              onChangePrice={(price) => updateItem(index, { price })}
+            />
           );
         })}
       </View>
@@ -289,113 +239,122 @@ export function CreateAccessWorkspace({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     gap: spacing.md,
   },
   head: {
-    gap: 4,
-  },
-  headCopy: {
-    gap: 4,
+    gap: 6,
   },
   stepTitle: {
     fontFamily: fonts.displaySemiBold,
-    fontSize: 24,
-    lineHeight: 28,
-    letterSpacing: -0.35,
+    fontSize: 26,
+    lineHeight: 30,
+    letterSpacing: -0.4,
     color: colors.textPrimary,
   },
   stepSub: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.textSecondary,
+  },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+  },
+  summaryIdle: {
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  summaryReady: {
+    borderColor: `${colors.gold}66`,
+    backgroundColor: colors.accentSubtle,
+  },
+  summaryCol: {
+    alignItems: 'center',
+    minWidth: 56,
+  },
+  summaryValue: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 22,
+    color: colors.foreground,
+  },
+  summaryLabel: {
+    fontFamily: fonts.sans,
+    fontSize: 11,
+    color: colors.textMuted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+  },
+  summaryDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: colors.border,
+  },
+  summaryPrice: {
+    flex: 1,
+    alignItems: 'flex-end',
+    gap: 2,
+  },
+  summaryPriceLabel: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 11,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    color: colors.textMuted,
+  },
+  summaryPriceValue: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 16,
+    color: colors.textMuted,
+  },
+  summaryPriceReady: {
+    color: colors.goldSoft,
+  },
+  summaryPriceHint: {
+    fontFamily: fonts.sans,
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  estimateNote: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.textMuted,
+  },
+  mandatoryHint: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: `${colors.gold}14`,
+    borderWidth: 1,
+    borderColor: `${colors.gold}33`,
+  },
+  mandatoryTxt: {
+    flex: 1,
     fontFamily: fonts.sans,
     fontSize: 13,
     lineHeight: 18,
     color: colors.textSecondary,
   },
-  previewBlock: {
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.xs,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  previewRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '100%',
-    gap: spacing.xs,
-  },
-  previewCard: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  navBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    borderWidth: 1,
-    borderColor: `${colors.accent}66`,
-    backgroundColor: colors.accentSubtle,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  navBtnOff: {
-    opacity: 0.35,
-    borderColor: colors.border,
-    backgroundColor: colors.bgBase,
-  },
-  previewMeta: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.xs,
-  },
-  chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.bgBase,
-    maxWidth: 120,
-  },
-  chipOn: {
-    borderColor: `${colors.accent}8C`,
-    backgroundColor: colors.accentSubtle,
-  },
-  chipTxt: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 11,
-    color: colors.textSecondary,
-  },
-  chipTxtOn: {
-    color: colors.accentText,
-  },
   listLabel: {
     fontFamily: fonts.sansMedium,
-    fontSize: 10,
-    letterSpacing: 1.6,
+    fontSize: 11,
+    letterSpacing: 1.4,
     textTransform: 'uppercase',
     color: colors.textMuted,
     marginBottom: -spacing.xs,
   },
   list: {
-    gap: spacing.xs,
-  },
-  rowFocus: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: `${colors.accent}59`,
+    gap: spacing.sm,
   },
   addTrigger: {
     flexDirection: 'row',
@@ -414,4 +373,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.foreground,
   },
-});
+}));

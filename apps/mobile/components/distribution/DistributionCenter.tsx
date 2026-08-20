@@ -1,46 +1,92 @@
 import * as Clipboard from 'expo-clipboard';
-import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useState } from 'react';
-import {
-  Alert,
-  Linking,
-  Share,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { MotherCardShareCapture } from '@/components/distribution/MotherCardShareCapture';
 import { PressableClean } from '@/components/PressableClean';
-import { HubStatPair, HubStatRow } from '@/components/experience-hub/HubStatPair';
 import { CtaButton } from '@/components/ux/CtaButton';
-import { buildEmailSubject, buildShareMessage } from '@/lib/distribution-share';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { useInviterDistributionShare } from '@/hooks/useInviterDistributionShare';
+import { useInvoraCredits } from '@/hooks/useInvoraCredits';
+import { buildShareMessage } from '@/lib/distribution-share';
+import { creditGateMessage, formatCredits } from '@/lib/invora-credits';
+import { invoraCardPropsFromLive } from '@/lib/invora-card/build-props-from-live';
+import type { InvoraCardProps } from '@/lib/invora-card/types';
+import { feedback } from '@/lib/feedback';
 import { hapticLight } from '@/lib/haptics';
-import {
-  enqueueInviterDistributions,
-  listDistributionQueue,
-  markInvitationsDistributed,
-} from '@/services/distribution.service';
+import { guestFirstName, openWhatsAppToPhone, whatsAppLinkConfigWarning, whatsAppPhoneDigits } from '@/lib/whatsapp-share';
+import { shareMotherCardInvitation } from '@/lib/mother-card-share';
+import type { OfficialCardContext } from '@/lib/official-card/prepare-official-card';
+import { releaseEventCreditReservation, reserveEventCredits } from '@/services/credit-reservation.service';
+import { listDistributionQueue, markCardsDistributed } from '@/services/distribution.service';
+import { fetchInviterDistributionStats } from '@/services/inviter-distribution-stats.service';
+import { loadParticipantRolesFromEvent, participantTotals } from '@/lib/access-types';
+import { publicClaimUrlConfigHint } from '@/lib/public-claim-url';
 import type { DistributionCard } from '@/types/distribution';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
-
-type Filter = 'all' | 'pending' | 'sent' | 'guest' | 'team';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
   eventTitle: string;
+  accessCode?: string;
+  eventSlug?: string;
+  coverUri?: string | null;
+  card?: InvoraCardProps;
+  officialContext?: OfficialCardContext;
   onRefresh?: () => void;
 };
 
-const ACCENT = '#D4AF37';
-
-export function DistributionCenter({ eventId, eventTitle, onRefresh }: Props) {
+/**
+ * Distribution — un envoi WhatsApp à la fois. Mother Card hors du flux principal.
+ */
+export function DistributionCenter({
+  eventId,
+  eventTitle,
+  accessCode,
+  eventSlug,
+  coverUri,
+  card,
+  officialContext,
+  onRefresh,
+}: Props) {
+  useTheme();
+  const router = useRouter();
   const queryClient = useQueryClient();
-  const [filter, setFilter] = useState<Filter>('all');
-  const [search, setSearch] = useState('');
+  const { balance, isLoading: creditsLoading, refetch: refetchCredits } = useInvoraCredits();
   const [busy, setBusy] = useState(false);
-  const [useEmail, setUseEmail] = useState(true);
-  const [useWhatsapp, setUseWhatsapp] = useState(true);
+  const [skippedIds, setSkippedIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    setSkippedIds([]);
+  }, [eventId]);
+
+  const previewCard = useMemo(
+    () =>
+      card ??
+      invoraCardPropsFromLive({
+        title: eventTitle,
+        universe: 'inviter',
+        mode: 'communication',
+        eventId,
+        eventSlug,
+        coverUri,
+      }),
+    [card, eventTitle, eventId, eventSlug, coverUri],
+  );
+
+  const distributionShare = useInviterDistributionShare({
+    eventId,
+    eventTitle,
+    eventSlug,
+    coverUri,
+    card: previewCard,
+    officialContext,
+    recipientCount: 1,
+  });
 
   const queueQuery = useQuery({
     queryKey: ['distribution-queue', eventId],
@@ -48,494 +94,591 @@ export function DistributionCenter({ eventId, eventTitle, onRefresh }: Props) {
     enabled: !!eventId,
   });
 
-  const summary = queueQuery.data;
-  const cards = useMemo(() => {
-    const list = summary?.cards ?? [];
-    const q = search.trim().toLowerCase();
-    return list.filter((c) => {
-      if (filter === 'pending' && !c.pending) return false;
-      if (filter === 'sent' && c.pending) return false;
-      if (filter === 'guest' && c.kind !== 'guest') return false;
-      if (filter === 'team' && c.kind !== 'team') return false;
-      if (!q) return true;
-      return (
-        c.displayName.toLowerCase().includes(q) ||
-        c.accessLabel.toLowerCase().includes(q) ||
-        c.accessCode.toLowerCase().includes(q) ||
-        (c.phone ?? '').includes(q)
-      );
-    });
-  }, [summary?.cards, filter, search]);
+  const creditStatsQuery = useQuery({
+    queryKey: ['distribution-credit-stats', eventId],
+    queryFn: () => fetchInviterDistributionStats(eventId),
+    enabled: !!eventId,
+    staleTime: 10_000,
+  });
 
-  const pendingGuests = (summary?.cards ?? []).filter((c) => c.kind === 'guest' && c.pending);
+  const shareOpts = {
+    officialClaimUrl: distributionShare.claimUrl,
+    claimSecret: distributionShare.claimSecret,
+  };
+
+  const allGuestCards = useMemo(
+    () => (queueQuery.data?.cards ?? []).filter((c) => c.kind === 'guest'),
+    [queueQuery.data?.cards],
+  );
+
+  const pendingGuests = useMemo(() => {
+    const list = allGuestCards.filter((c) => c.pending);
+    return accessCode ? list.filter((c) => c.accessTypeCode === accessCode) : list;
+  }, [allGuestCards, accessCode]);
+
+  const sentCount = useMemo(() => {
+    const list = accessCode
+      ? allGuestCards.filter((c) => c.accessTypeCode === accessCode)
+      : allGuestCards;
+    return Math.max(0, list.length - pendingGuests.length);
+  }, [allGuestCards, accessCode, pendingGuests.length]);
+
+  const queue = useMemo(
+    () => pendingGuests.filter((g) => !skippedIds.includes(g.id)),
+    [pendingGuests, skippedIds],
+  );
+
+  const current = queue[0] ?? null;
+  const pendingCount = pendingGuests.length;
+  const totalGuests = pendingCount + sentCount;
+  const step = Math.min(sentCount + 1, Math.max(totalGuests, 1));
 
   async function refreshAll() {
-    await queueQuery.refetch();
+    await Promise.all([queueQuery.refetch(), creditStatsQuery.refetch(), refetchCredits()]);
     onRefresh?.();
     void queryClient.invalidateQueries({ queryKey: ['hub-invitations', eventId] });
-    void queryClient.invalidateQueries({ queryKey: ['hub-participants', eventId] });
+    void queryClient.invalidateQueries({ queryKey: ['event-guests', eventId] });
   }
 
-  async function onCopy(card: DistributionCard) {
+  async function shareMotherCard(channel: 'whatsapp' | 'native' = 'whatsapp') {
+    if (!(await ensureCreditsForSend(1))) return;
     hapticLight();
-    await Clipboard.setStringAsync(card.shareLink);
-    if (card.kind === 'guest' && card.pending) {
-      await markInvitationsDistributed(eventId, [card.id]);
-      await refreshAll();
-    }
-    Alert.alert('Copié', 'Lien copié dans le presse-papiers.');
-  }
-
-  async function onWhatsApp(card: DistributionCard) {
-    hapticLight();
-    const message = buildShareMessage(card, eventTitle);
-    const url = `https://wa.me/?text=${encodeURIComponent(message)}`;
-    await Linking.openURL(url);
-    if (card.kind === 'guest' && card.pending) {
-      await markInvitationsDistributed(eventId, [card.id]);
-      await refreshAll();
-    }
-  }
-
-  async function onEmail(card: DistributionCard) {
-    hapticLight();
-    const message = buildShareMessage(card, eventTitle);
-    const subject = encodeURIComponent(buildEmailSubject(eventTitle, card.kind));
-    const body = encodeURIComponent(message);
-    const to = card.email ? encodeURIComponent(card.email) : '';
-    const mailto = `mailto:${to}?subject=${subject}&body=${body}`;
-    const canOpen = await Linking.canOpenURL(mailto);
-    if (canOpen) {
-      await Linking.openURL(mailto);
-    } else {
-      await Clipboard.setStringAsync(message);
-      Alert.alert('Email', 'Message copié — collez dans votre client mail.');
-    }
-    if (card.kind === 'guest' && card.pending) {
-      await markInvitationsDistributed(eventId, [card.id]);
-      await refreshAll();
-    }
-  }
-
-  async function onShare(card: DistributionCard) {
-    hapticLight();
-    await Share.share({
-      title: card.kind === 'team' ? 'Badge équipe' : 'Invitation',
-      message: buildShareMessage(card, eventTitle),
-      url: card.shareLink,
-    });
-    if (card.kind === 'guest' && card.pending) {
-      await markInvitationsDistributed(eventId, [card.id]);
-      await refreshAll();
-    }
-  }
-
-  async function onSendAllPending() {
-    const ids = pendingGuests.map((c) => c.id);
-    if (ids.length === 0) {
-      Alert.alert('Distribution', 'Aucun invité en attente.');
-      return;
-    }
-
-    const channels: ('whatsapp' | 'email')[] = [
-      ...(useWhatsapp ? (['whatsapp'] as const) : []),
-      ...(useEmail ? (['email'] as const) : []),
-    ];
-
     setBusy(true);
     try {
-      if (channels.length > 0) {
-        await enqueueInviterDistributions(eventId, ids, channels);
-      } else {
-        await markInvitationsDistributed(eventId, ids);
-      }
-      await refreshAll();
-      Alert.alert(
-        'Distribution lancée',
-        `${ids.length} carte${ids.length > 1 ? 's' : ''} marquée${ids.length > 1 ? 's' : ''} comme distribuée${ids.length > 1 ? 's' : ''}.`,
-      );
-    } catch (e) {
-      Alert.alert('Erreur', e instanceof Error ? e.message : 'Distribution impossible');
+      await shareMotherCardInvitation({
+        imageUri: await distributionShare.resolveImageUri(),
+        message: distributionShare.message,
+        title: `Invitation — ${eventTitle}`,
+        channel,
+      });
+    } catch (error) {
+      feedback.error(error instanceof Error ? error.message : 'Partage impossible');
     } finally {
       setBusy(false);
     }
   }
 
+  async function ensureCreditsForSend(needed: number): Promise<boolean> {
+    const fresh = await refetchCredits();
+    const stats = await fetchInviterDistributionStats(eventId);
+    const held = stats?.creditsHeld ?? 0;
+    const cover = fresh.remaining + held;
+    if (cover >= Math.max(1, needed)) return true;
+    const gate = creditGateMessage({
+      remaining: cover,
+      needed: Math.max(1, needed),
+    });
+    Alert.alert(gate.title, gate.body, [
+      { text: 'Annuler', style: 'cancel' },
+      {
+        text: 'Recharger',
+        onPress: () => router.push('/(tabs)/compte/credits' as never),
+      },
+    ]);
+    return false;
+  }
+
+  function confirmReleaseReservation() {
+    const held = creditStatsQuery.data?.creditsHeld ?? 0;
+    if (held <= 0) return;
+    Alert.alert(
+      'Libérer la réserve ?',
+      `${held} crédit${held > 1 ? 's' : ''} redeviendront disponibles. Les invités non réclamés ne seront plus couverts par ce hold.`,
+      [
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Libérer', style: 'destructive', onPress: () => void releaseReservation() },
+      ],
+    );
+  }
+
+  async function releaseReservation() {
+    setBusy(true);
+    try {
+      const result = await releaseEventCreditReservation(eventId);
+      if (!result.ok) {
+        feedback.error('Impossible de libérer la réserve.');
+        return;
+      }
+      feedback.success(
+        result.released > 0
+          ? `${result.released} crédit${result.released > 1 ? 's' : ''} libéré${result.released > 1 ? 's' : ''}`
+          : 'Aucune réserve à libérer',
+      );
+      await refreshAll();
+    } catch (error) {
+      feedback.error(error instanceof Error ? error.message : 'Libération impossible');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function syncEventReservation() {
+    hapticLight();
+    setBusy(true);
+    try {
+      const roles = await loadParticipantRolesFromEvent(eventId);
+      const places = participantTotals(roles).guestTotal;
+      const target = Math.max(places, pendingCount, creditStatsQuery.data?.creditsConsumedOnEvent ?? 0);
+      if (target <= 0) {
+        feedback.error('Configurez d’abord les places invités.');
+        return;
+      }
+      const result = await reserveEventCredits(eventId, target);
+      if (!result.ok && result.reason === 'insufficient_credits') {
+        Alert.alert(
+          'Crédits insuffisants',
+          `Il manque ${formatCredits(result.needed ?? 0)} crédit${(result.needed ?? 0) > 1 ? 's' : ''} pour couvrir ${target} place${target > 1 ? 's' : ''}.`,
+          [
+            { text: 'Annuler', style: 'cancel' },
+            {
+              text: 'Recharger',
+              onPress: () => router.push('/(tabs)/compte/credits' as never),
+            },
+          ],
+        );
+        return;
+      }
+      feedback.success(
+        result.unchanged
+          ? 'Réserve déjà à jour'
+          : `Réserve synchronisée · ${formatCredits(result.held ?? result.reserved ?? target)} en hold`,
+      );
+      await refreshAll();
+    } catch (error) {
+      feedback.error(error instanceof Error ? error.message : 'Réserve impossible');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function sendToGuest(guest: DistributionCard) {
+    hapticLight();
+    const phone = guest.phone?.trim() ?? '';
+    if (!whatsAppPhoneDigits(phone)) {
+      feedback.error('Pas de numéro WhatsApp pour cet invité.');
+      return;
+    }
+    if (!(await ensureCreditsForSend(1))) return;
+
+    const message = buildShareMessage(guest, eventTitle, shareOpts);
+    setBusy(true);
+    try {
+      const opened = await openWhatsAppToPhone(phone, message);
+      if (!opened) {
+        feedback.error("WhatsApp n'est pas installé sur cet appareil.");
+        return;
+      }
+      await markCardsDistributed(eventId, [guest]);
+      await refreshAll();
+    } catch (error) {
+      feedback.error(error instanceof Error ? error.message : 'Envoi impossible');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function copyInvitationPack() {
+    hapticLight();
+    await Clipboard.setStringAsync(distributionShare.message);
+    feedback.success('Invitation copiée');
+  }
+
+  function skipGuest(guest: DistributionCard) {
+    hapticLight();
+    setSkippedIds((ids) => (ids.includes(guest.id) ? ids : [...ids, guest.id]));
+  }
+
+  function resumeSkipped() {
+    hapticLight();
+    setSkippedIds([]);
+  }
+
+  function confirmMarkRemainingSent() {
+    if (pendingGuests.length === 0) return;
+    hapticLight();
+    const n = pendingGuests.length;
+    Alert.alert(
+      'Marquer comme envoyés ?',
+      `Cochez seulement si vous avez déjà envoyé le message à ${n} invité${n > 1 ? 's' : ''} (liste de diffusion WhatsApp).`,
+      [
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Marquer', onPress: () => void markRemainingSent() },
+      ],
+    );
+  }
+
+  async function markRemainingSent() {
+    setBusy(true);
+    try {
+      await markCardsDistributed(eventId, pendingGuests);
+      setSkippedIds([]);
+      await refreshAll();
+      feedback.success(
+        `${pendingGuests.length} invitation${pendingGuests.length > 1 ? 's' : ''} marquée${pendingGuests.length > 1 ? 's' : ''} envoyée${pendingGuests.length > 1 ? 's' : ''}`,
+      );
+    } catch (error) {
+      feedback.error(error instanceof Error ? error.message : 'Mise à jour impossible');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const listLoading = queueQuery.isLoading;
+  const listError = queueQuery.isError;
+  const waLinkWarning =
+    whatsAppLinkConfigWarning(distributionShare.claimUrl) ??
+    distributionShare.claimUrlHint ??
+    publicClaimUrlConfigHint();
+
+  const currentName = current ? guestFirstName(current.displayName, current.firstName) : '';
+  const currentHasPhone = current ? Boolean(whatsAppPhoneDigits(current.phone ?? '')) : false;
+  const eventHeld = creditStatsQuery.data?.creditsHeld ?? 0;
+  const eventReserved = creditStatsQuery.data?.creditsReserved ?? 0;
+  const coverCredits = balance.remaining + eventHeld;
+  const creditsOk = !creditsLoading && coverCredits > 0;
+  const creditsShortForQueue =
+    !creditsLoading && creditsOk && pendingCount > 0 && coverCredits < pendingCount;
+  const needsReservationSync = !creditsLoading && eventReserved <= 0 && (pendingCount > 0 || balance.remaining > 0);
+
   return (
-    <>
-      <View style={styles.mission}>
-        <Text style={styles.missionEyebrow}>Centre de distribution</Text>
-        <Text style={styles.missionTitle}>Envoyez les cartes ici</Text>
-        <Text style={styles.missionHint}>
-          Tous les invités enregistrés et les badges équipe apparaissent ci-dessous.
-          WhatsApp, email ou copie de lien — un geste par personne.
+    <View style={styles.wrap}>
+      <MotherCardShareCapture
+        ref={distributionShare.captureRef}
+        card={previewCard}
+        officialContext={officialContext}
+        variant="hidden"
+      />
+
+      <View style={styles.statusRow}>
+        <Text style={styles.statusTxt}>
+          {pendingCount} en attente
+          {sentCount > 0 ? ` · ${sentCount} envoyé${sentCount > 1 ? 's' : ''}` : ''}
         </Text>
       </View>
 
-      {summary ? (
-        <HubStatRow>
-          <HubStatPair label="Total" value={String(summary.total)} />
-          <HubStatPair label="En attente" value={String(summary.pending)} />
-          <HubStatPair label="Envoyés" value={String(summary.sent)} />
-        </HubStatRow>
-      ) : null}
-
-      <TextInput
-        style={styles.search}
-        placeholder="Rechercher nom, type, code…"
-        placeholderTextColor={colors.textMuted}
-        value={search}
-        onChangeText={setSearch}
-      />
-
-      <View style={styles.filters}>
-        {(
-          [
-            ['all', 'Tous'],
-            ['pending', 'En attente'],
-            ['sent', 'Envoyés'],
-            ['guest', 'Invités'],
-            ['team', 'Équipe'],
-          ] as const
-        ).map(([id, label]) => (
+      <View
+        style={[
+          styles.creditBanner,
+          (!creditsOk || creditsShortForQueue) && styles.creditBannerWarn,
+        ]}
+      >
+        <Text style={styles.creditBannerTxt}>
+          {creditsLoading
+            ? 'Vérification crédits…'
+            : !creditsOk
+              ? 'Aucune couverture — rechargez ou réservez des crédits pour cet événement.'
+              : creditsShortForQueue
+                ? `Couverture · ${formatCredits(coverCredits)} (${formatCredits(eventHeld)} réservés + ${formatCredits(balance.remaining)} dispo) pour ${pendingCount} en attente.`
+                : eventHeld > 0
+                  ? `Réserve événement · ${formatCredits(eventHeld)} · dispo wallet · ${formatCredits(balance.remaining)} · débit au claim`
+                  : `Solde · ${formatCredits(balance.remaining)} · débit à la réclamation`}
+        </Text>
+        {(!creditsOk || creditsShortForQueue) && !creditsLoading ? (
           <PressableClean
-            key={id}
-            style={[styles.filterChip, filter === id && styles.filterChipActive]}
-            onPress={() => setFilter(id)}
+            onPress={() => router.push('/(tabs)/compte/credits' as never)}
+            pressedOpacity={0.85}
           >
-            <Text style={[styles.filterTxt, filter === id && styles.filterTxtActive]}>{label}</Text>
+            <Text style={styles.creditBannerCta}>Recharger</Text>
           </PressableClean>
-        ))}
+        ) : null}
       </View>
 
-      {pendingGuests.length > 0 ? (
-        <View style={styles.batch}>
-          <Text style={styles.batchTitle}>
-            Envoi groupé · {pendingGuests.length} invité{pendingGuests.length > 1 ? 's' : ''}
+      {needsReservationSync ? (
+        <PressableClean
+          style={styles.releaseRow}
+          onPress={() => void syncEventReservation()}
+          disabled={busy}
+          pressedOpacity={0.88}
+        >
+          <Text style={[styles.releaseTxt, styles.syncTxt]}>
+            Synchroniser la réserve crédits (événements sans hold)
           </Text>
-          <View style={styles.channelRow}>
-            <ChannelToggle
-              label="WhatsApp"
-              active={useWhatsapp}
-              onPress={() => setUseWhatsapp((v) => !v)}
-            />
-            <ChannelToggle
-              label="Email"
-              active={useEmail}
-              onPress={() => setUseEmail((v) => !v)}
-            />
-          </View>
-          <CtaButton
-            label={busy ? 'Envoi…' : `Tout envoyer (${pendingGuests.length})`}
-            onPress={() => void onSendAllPending()}
-            disabled={busy}
-          />
-        </View>
+        </PressableClean>
       ) : null}
 
-      {queueQuery.isLoading ? (
-        <Text style={styles.empty}>Chargement…</Text>
-      ) : cards.length === 0 ? (
-        <View style={styles.emptyBox}>
-          <Text style={styles.emptyTitle}>Aucune carte à distribuer</Text>
-          <Text style={styles.emptyHint}>
-            Ajoutez des invités dans Invitations et votre équipe dans Équipe & badges — ils
-            apparaîtront ici automatiquement.
+      {eventHeld > 0 ? (
+        <PressableClean
+          style={styles.releaseRow}
+          onPress={confirmReleaseReservation}
+          disabled={busy}
+          pressedOpacity={0.88}
+        >
+          <Text style={styles.releaseTxt}>
+            Libérer la réserve non utilisée ({formatCredits(eventHeld)})
           </Text>
+        </PressableClean>
+      ) : null}
+
+      {pendingCount > 0 && current ? (
+        <View style={styles.sendBlock}>
+          {currentHasPhone ? (
+            <CtaButton
+              label={`Envoyer à ${currentName} · ${step} / ${totalGuests}`}
+              variant="whatsapp"
+              onPress={() => void sendToGuest(current)}
+              loading={busy}
+              disabled={!creditsOk}
+            />
+          ) : (
+            <CtaButton
+              label={`Passer ${currentName}`}
+              variant="secondary"
+              onPress={() => skipGuest(current)}
+              disabled={busy}
+            />
+          )}
+          {currentHasPhone ? (
+            <PressableClean
+              style={styles.skipRow}
+              onPress={() => skipGuest(current)}
+              disabled={busy}
+              pressedOpacity={0.88}
+            >
+              <Text style={styles.skipTxt}>Passer — numéro incorrect</Text>
+            </PressableClean>
+          ) : (
+            <Text style={styles.skipTxt}>Ajoutez un numéro WhatsApp, ou passez.</Text>
+          )}
+        </View>
+      ) : pendingCount > 0 ? (
+        <View style={styles.sendBlock}>
+          <Text style={styles.hint}>
+            {skippedIds.length} invité{skippedIds.length > 1 ? 's' : ''} passé
+            {skippedIds.length > 1 ? 's' : ''}
+          </Text>
+          <CtaButton label="Reprendre la file" variant="whatsapp" onPress={resumeSkipped} disabled={busy} />
         </View>
       ) : (
+        <View style={styles.sendBlock}>
+          <Text style={styles.hint}>Tout est envoyé. Vous pouvez encore partager le message.</Text>
+          <CtaButton
+            label="Partager sur WhatsApp"
+            variant="whatsapp"
+            onPress={() => void shareMotherCard('whatsapp')}
+            loading={busy}
+          />
+        </View>
+      )}
+
+      {waLinkWarning ? (
+        <Text style={styles.waWarningText}>{waLinkWarning}</Text>
+      ) : null}
+
+      {listLoading ? (
+        <ActivityIndicator color={colors.gold} style={styles.loader} />
+      ) : listError ? (
+        <Text style={styles.hint}>Liste indisponible — tirez pour réessayer.</Text>
+      ) : pendingCount === 0 ? null : (
         <View style={styles.list}>
-          {cards.map((card) => (
-            <DistributionCardRow
-              key={`${card.kind}-${card.id}`}
-              card={card}
-              onCopy={() => void onCopy(card)}
-              onWhatsApp={() => void onWhatsApp(card)}
-              onEmail={() => void onEmail(card)}
-              onShare={() => void onShare(card)}
+          {pendingGuests.map((guest) => (
+            <GuestRow
+              key={guest.id}
+              guest={guest}
+              active={guest.id === current?.id}
+              skipped={skippedIds.includes(guest.id)}
+              onWhatsApp={() => void sendToGuest(guest)}
             />
           ))}
         </View>
       )}
-    </>
-  );
-}
 
-function ChannelToggle({
-  label,
-  active,
-  onPress,
-}: {
-  label: string;
-  active: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <PressableClean
-      style={[styles.channelChip, active && styles.channelChipActive]}
-      onPress={onPress}
-    >
-      <Text style={[styles.channelTxt, active && styles.channelTxtActive]}>{label}</Text>
-    </PressableClean>
-  );
-}
-
-function DistributionCardRow({
-  card,
-  onCopy,
-  onWhatsApp,
-  onEmail,
-  onShare,
-}: {
-  card: DistributionCard;
-  onCopy: () => void;
-  onWhatsApp: () => void;
-  onEmail: () => void;
-  onShare: () => void;
-}) {
-  return (
-    <View style={[styles.card, card.pending && styles.cardPending]}>
-      <View style={styles.cardHead}>
-        <View style={styles.cardIdentity}>
-          <Text style={styles.cardName}>{card.displayName}</Text>
-          <Text style={styles.cardMeta}>
-            {card.kind === 'team' ? 'Équipe' : 'Invité'} · {card.accessLabel}
-          </Text>
-          {card.phone ? <Text style={styles.cardContact}>{card.phone}</Text> : null}
-        </View>
-        <View style={[styles.statusPill, card.pending && styles.statusPending]}>
-          <Text style={styles.statusTxt}>{card.statusLabel}</Text>
-        </View>
-      </View>
-      <Text style={styles.code}>{card.accessCode}</Text>
-      <View style={styles.actions}>
-        <ActionChip icon="logo-whatsapp" label="WhatsApp" onPress={onWhatsApp} />
-        <ActionChip icon="copy-outline" label="Copier" onPress={onCopy} />
-        <ActionChip icon="mail-outline" label="Email" onPress={onEmail} />
-        <ActionChip icon="share-outline" label="Partager" onPress={onShare} />
+      <View style={styles.moreRow}>
+        <PressableClean
+          onPress={() => {
+            const code = (distributionShare.claimSecret ?? '').trim();
+            if (!code) {
+              feedback.error('Code secret indisponible');
+              return;
+            }
+            hapticLight();
+            void Clipboard.setStringAsync(code);
+            feedback.success('Code secret copié');
+          }}
+          disabled={busy || distributionShare.secretLoading}
+          pressedOpacity={0.85}
+        >
+          <Text style={styles.moreTxt}>Copier le code</Text>
+        </PressableClean>
+        <PressableClean
+          onPress={() => void copyInvitationPack()}
+          disabled={busy || distributionShare.secretLoading}
+          pressedOpacity={0.85}
+        >
+          <Text style={styles.moreTxt}>Copier le message</Text>
+        </PressableClean>
+        {pendingCount > 0 ? (
+          <PressableClean onPress={confirmMarkRemainingSent} disabled={busy} pressedOpacity={0.85}>
+            <Text style={styles.moreTxt}>Marquer envoyés</Text>
+          </PressableClean>
+        ) : null}
+        {pendingCount > 0 ? (
+          <PressableClean
+            onPress={() => void shareMotherCard('whatsapp')}
+            disabled={busy}
+            pressedOpacity={0.85}
+          >
+            <Text style={styles.moreTxt}>Image</Text>
+          </PressableClean>
+        ) : null}
       </View>
     </View>
   );
 }
 
-function ActionChip({
-  icon,
-  label,
-  onPress,
+function GuestRow({
+  guest,
+  active,
+  skipped,
+  onWhatsApp,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
-  label: string;
-  onPress: () => void;
+  guest: DistributionCard;
+  active: boolean;
+  skipped: boolean;
+  onWhatsApp: () => void;
 }) {
+  const hasPhone = Boolean(whatsAppPhoneDigits(guest.phone ?? ''));
   return (
-    <PressableClean style={styles.actionChip} onPress={onPress} pressedOpacity={0.88}>
-      <Ionicons name={icon} size={14} color={colors.foreground} />
-      <Text style={styles.actionLabel}>{label}</Text>
-    </PressableClean>
+    <View style={[styles.guestRow, active && styles.guestRowActive, skipped && styles.guestRowSkipped]}>
+      <View style={styles.guestCopy}>
+        <Text style={styles.guestName} numberOfLines={1}>
+          {guest.displayName}
+        </Text>
+        <Text style={styles.guestMeta} numberOfLines={1}>
+          {[guest.accessLabel, hasPhone ? guest.phone : 'sans numéro', skipped ? 'passé' : null]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
+      </View>
+      {hasPhone && !skipped ? (
+        <PressableClean style={styles.waBtn} onPress={onWhatsApp} pressedOpacity={0.88}>
+          <InvoraIcon name="share-whatsapp" size={18} color="#fff" />
+        </PressableClean>
+      ) : null}
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  mission: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    gap: spacing.xs,
-  },
-  missionEyebrow: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 11,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: ACCENT,
-  },
-  missionTitle: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 20,
-    color: colors.foreground,
-  },
-  missionHint: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.mutedForeground,
-  },
-  search: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    color: colors.foreground,
-    backgroundColor: colors.background,
-    marginBottom: spacing.sm,
-  },
-  filters: {
+const styles = createThemedStyles(() => ({
+  wrap: { gap: spacing.md },
+  statusRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-    marginBottom: spacing.md,
-  },
-  filterChip: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface2,
-  },
-  filterChipActive: {
-    borderColor: ACCENT,
-    backgroundColor: `${ACCENT}18`,
-  },
-  filterTxt: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    color: colors.mutedForeground,
-  },
-  filterTxtActive: { color: colors.foreground },
-  batch: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-    gap: spacing.sm,
-  },
-  batchTitle: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 14,
-    color: colors.foreground,
-  },
-  channelRow: { flexDirection: 'row', gap: spacing.sm },
-  channelChip: {
-    flex: 1,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
     alignItems: 'center',
-  },
-  channelChipActive: {
-    borderColor: ACCENT,
-    backgroundColor: `${ACCENT}15`,
-  },
-  channelTxt: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    color: colors.mutedForeground,
-  },
-  channelTxtActive: { color: colors.foreground },
-  list: { gap: spacing.sm, marginBottom: spacing.lg },
-  card: {
-    backgroundColor: colors.card,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  cardPending: { borderColor: `${ACCENT}55` },
-  cardHead: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  cardIdentity: { flex: 1, minWidth: 0 },
-  cardName: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 16,
-    color: colors.foreground,
-  },
-  cardMeta: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    color: colors.mutedForeground,
-    marginTop: 2,
-  },
-  cardContact: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    color: colors.foreground,
-    marginTop: 2,
-  },
-  statusPill: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface2,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  statusPending: {
-    borderColor: ACCENT,
-    backgroundColor: `${ACCENT}12`,
   },
   statusTxt: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 10,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    color: colors.foreground,
-  },
-  code: {
-    fontFamily: fonts.sansSemiBold,
+    fontFamily: fonts.sans,
     fontSize: 13,
-    color: colors.mutedForeground,
-    letterSpacing: 0.5,
+    color: colors.textMuted,
   },
-  actions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  actionChip: {
+  creditBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-    borderRadius: radius.md,
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface2,
+    borderColor: `${colors.gold}55`,
+    backgroundColor: colors.accentSubtle,
   },
-  actionLabel: {
+  creditBannerWarn: {
+    borderColor: `${colors.destructive}66`,
+    backgroundColor: `${colors.destructive}14`,
+  },
+  creditBannerTxt: {
+    flex: 1,
     fontFamily: fonts.sansMedium,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.foreground,
   },
-  empty: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    color: colors.mutedForeground,
-    textAlign: 'center',
-    padding: spacing.lg,
+  creditBannerCta: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 12,
+    color: colors.goldSoft,
   },
-  emptyBox: {
-    padding: spacing.lg,
+  releaseRow: {
+    alignSelf: 'flex-start',
+    paddingVertical: 4,
+  },
+  releaseTxt: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: colors.textMuted,
+    textDecorationLine: 'underline',
+  },
+  syncTxt: {
+    color: colors.goldSoft,
+  },
+  sendBlock: { gap: spacing.xs },
+  hint: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textSecondary,
+  },
+  skipRow: {
+    alignItems: 'center',
+    paddingVertical: spacing.xs,
+  },
+  skipTxt: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 13,
+    color: colors.textMuted,
+    textAlign: 'center',
+  },
+  waWarningText: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.textPrimary,
+  },
+  moreRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    paddingTop: spacing.xs,
+  },
+  moreTxt: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 13,
+    color: colors.goldSoft,
+  },
+  loader: { marginTop: spacing.sm },
+  list: { gap: spacing.xs },
+  guestRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.card,
-    gap: spacing.xs,
+    backgroundColor: colors.surface,
   },
-  emptyTitle: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 16,
-    color: colors.foreground,
+  guestRowActive: {
+    borderColor: '#25D366',
   },
-  emptyHint: {
+  guestRowSkipped: {
+    opacity: 0.55,
+  },
+  guestCopy: { flex: 1, gap: 2, minWidth: 0 },
+  guestName: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+  guestMeta: {
     fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.mutedForeground,
+    fontSize: 12,
+    color: colors.textMuted,
   },
-});
+  waBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: '#25D366',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+}));

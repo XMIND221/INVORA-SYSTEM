@@ -12,10 +12,10 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { CreateAccessWorkspace } from '@/components/create/CreateAccessWorkspace';
+import { CreateAccessPreviewWorkspace } from '@/components/create/CreateAccessPreviewWorkspace';
 import { CreateCategoryPicker } from '@/components/create/CreateCategoryPicker';
 import { CreateDraftOfficialCard } from '@/components/create/CreateDraftOfficialCard';
 import { CreateEssentielWorkspace } from '@/components/create/CreateEssentielWorkspace';
-import { CreatePublishWorkspace } from '@/components/create/CreatePublishWorkspace';
 import { PackMotherCard } from '@/components/mother-cards/PackMotherCard';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { CreateStudioShell } from '@/components/invora/CreateStudioShell';
@@ -32,14 +32,12 @@ import {
 import { isEssentielComplete } from '@/lib/create-essentiel-smart';
 import {
   buildAccessItemsFromDraft,
+  hasConfiguredGuestAccess,
   rolesFromAccessItems,
   type CreateAccessItem,
 } from '@/lib/create-access-flow';
-import {
-  subcategoryFamiliesForUniverse,
-  subcategoryImageForSlug,
-  type SubcategoryVariant,
-} from '@/lib/event-subcategory-families';
+import { subcategoryImageForSlug, type SubcategoryVariant } from '@/lib/event-subcategory-families';
+import { categoryFamiliesForUniverse } from '@/lib/mode-operating-system';
 import { invoraCardDraftIdentity } from '@/lib/invora-card/default-variant';
 import { applyCategorySmartDefaults } from '@/lib/smart-create-engine';
 import { savePostAuthParams } from '@/lib/post-auth-route';
@@ -47,10 +45,20 @@ import { createMotherCard } from '@/services/mother-card.service';
 import { defaultCreateUniverse, INVORA_V1 } from '@/lib/invora-v1';
 import { pickCoverImageFromDevice } from '@/lib/pick-cover-image';
 import { createFlowStepNumber } from '@/lib/create-flow-steps';
+import {
+  creditGateMessage,
+  creditsRequiredForDistribution,
+  formatCredits,
+} from '@/lib/invora-credits';
+import { useInvoraCredits } from '@/hooks/useInvoraCredits';
+import { motherLiveFromDraft } from '@/lib/mother-cards/mother-live-from-draft';
 import { officialMotherCardByLabel } from '@/lib/mother-cards';
 import { packMotherCardCoverUri } from '@/lib/mother-cards/resolve-asset-uri';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
-import { colors, fonts, gradients, radius, spacing } from '@/constants/theme';
+import { colors, fonts, gradients, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type AccessItem = CreateAccessItem;
 
@@ -84,6 +92,7 @@ function ensurePublishDefaults(draft: ExperienceCreateDraft): ExperienceCreateDr
 }
 
 export function CreateIntentScreen() {
+  useTheme();
   const router = useRouter();
   const { draft, updateDraft } = useExperienceCreate();
   const { session, loading: authLoading } = useAuth();
@@ -147,7 +156,9 @@ export function CreateIntentScreen() {
           <LinearGradient colors={[...gradients.vendre]} style={StyleSheet.absoluteFillObject} />
           <IconWell icon="ticket" universe="vendre" size="lg" />
           <Text style={styles.universeTitle}>Vendre</Text>
-          <Text style={styles.universeDesc}>Billetterie publique ouverte.</Text>
+          <Text style={styles.universeDesc}>
+            Événement public one-shot — bientôt. Les établissements se publient à part.
+          </Text>
         </Pressable>
       </View>
     </CreateStudioShell>
@@ -155,6 +166,7 @@ export function CreateIntentScreen() {
 }
 
 export function CreateCategoryScreen() {
+  useTheme();
   const router = useRouter();
   const { draft, updateDraft } = useExperienceCreate();
   const universe = draft.universe ?? defaultCreateUniverse();
@@ -166,7 +178,7 @@ export function CreateCategoryScreen() {
   }, [draft.universe, updateDraft]);
 
   const families = useMemo(
-    () => subcategoryFamiliesForUniverse(universe),
+    () => categoryFamiliesForUniverse(universe),
     [universe],
   );
 
@@ -198,7 +210,7 @@ export function CreateCategoryScreen() {
           label="Continuer"
           variant="primary"
           disabled={!draft.categorySlug}
-          onPress={() => router.push('/(tabs)/evenements/create/photo')}
+          onPress={() => router.push('/(tabs)/evenements/create/gestion')}
         />
       }
     >
@@ -221,6 +233,7 @@ export function CreateCategoryScreen() {
 }
 
 export function CreatePhotoScreen() {
+  useTheme();
   const router = useRouter();
   const { draft, updateDraft } = useExperienceCreate();
   const universe = draft.universe ?? 'inviter';
@@ -308,7 +321,7 @@ export function CreatePhotoScreen() {
   return (
     <CreateStudioShell
       step={createFlowStepNumber('photo')}
-      back="/(tabs)/evenements/create/category"
+      back="/(tabs)/evenements/create/essentiel"
       footer={
         <View style={styles.photoFooter}>
           <View style={styles.photoActions}>
@@ -333,7 +346,7 @@ export function CreatePhotoScreen() {
             label="Continuer"
             variant="primary"
             disabled={!hasPhoto || picking}
-            onPress={() => router.push('/(tabs)/evenements/create/gestion')}
+            onPress={() => router.push('/(tabs)/evenements/create/participants')}
           />
           {(packCoverUri || categoryVisual) && !usingPackVisual ? (
             <CtaButton
@@ -364,16 +377,12 @@ export function CreatePhotoScreen() {
           <PackMotherCard
             card={packMeta}
             imageUri={cardCoverUri}
-            size="md"
-            live={{
-              title: draft.title?.trim() || draft.categoryLabel,
-              dateLabel: undefined,
-              location: undefined,
-              organizer: draft.organizer?.trim() || null,
-            }}
+            size="hero"
+            createUnifiedDesign
+            live={motherLiveFromDraft(draft)}
           />
         ) : cardCoverUri ? (
-          <CreateDraftOfficialCard draft={previewDraft} size="md" />
+          <CreateDraftOfficialCard draft={previewDraft} size="lg" />
         ) : (
           <View style={styles.photoEmptyCard}>
             <InvoraIon name="image-outline" size={36} color={colors.mutedForeground} />
@@ -392,6 +401,7 @@ export function CreatePhotoScreen() {
 }
 
 export function CreateGestionScreen() {
+  useTheme();
   const router = useRouter();
   const { draft, updateDraft } = useExperienceCreate();
   const [sel, setSel] = useState<'solo' | 'team' | null>(
@@ -401,7 +411,7 @@ export function CreateGestionScreen() {
   return (
     <CreateStudioShell
       step={createFlowStepNumber('gestion')}
-      back="/(tabs)/evenements/create/photo"
+      back="/(tabs)/evenements/create/category"
       footer={
         <CtaButton
           label="Continuer"
@@ -451,6 +461,7 @@ export function CreateGestionScreen() {
 }
 
 export function CreateEssentielScreen() {
+  useTheme();
   const router = useRouter();
   const { draft, updateDraft } = useExperienceCreate();
 
@@ -489,7 +500,7 @@ export function CreateEssentielScreen() {
               ...patch,
               ...syncTitleFromCategoryIdentity({ ...draft, ...patch }),
             });
-            router.push('/(tabs)/evenements/create/participants');
+            router.push('/(tabs)/evenements/create/photo');
           }}
         />
       }
@@ -500,13 +511,16 @@ export function CreateEssentielScreen() {
 }
 
 export function CreateParticipantsScreen() {
+  useTheme();
   const router = useRouter();
   const { draft, updateDraft } = useExperienceCreate();
   const universe = draft.universe ?? 'inviter';
   const categorySlug = (draft.categorySlug ?? '') as CreativeCategorySlug;
-  const defaultQuota =
-    parseInt(draft.accessCount, 10) || parseInt(draft.capacity, 10) || 100;
   const [items, setItems] = useState<AccessItem[]>(() => buildAccessItemsFromDraft(draft));
+  const canContinue = hasConfiguredGuestAccess(items);
+  const totalPlaces = items
+    .filter((i) => i.enabled && i.quota > 0)
+    .reduce((s, i) => s + i.quota, 0);
 
   if (!categorySlug) {
     return <Redirect href="/(tabs)/evenements/create/category" />;
@@ -515,13 +529,17 @@ export function CreateParticipantsScreen() {
   return (
     <CreateStudioShell
       step={createFlowStepNumber('participants')}
-      back="/(tabs)/evenements/create/essentiel"
+      back="/(tabs)/evenements/create/photo"
       keyboard
       footer={
         <CtaButton
-          label="Continuer"
+          label={
+            canContinue
+              ? `Voir l’aperçu · ${totalPlaces} place${totalPlaces > 1 ? 's' : ''}`
+              : 'Activez au moins un accès'
+          }
           variant="primary"
-          disabled={!items.some((i) => i.enabled && i.quota > 0)}
+          disabled={!canContinue}
           onPress={() => {
             const roles = rolesFromAccessItems(items, universe, categorySlug);
             const total = roles.filter((r) => r.enabled).reduce((s, r) => s + r.quantity, 0);
@@ -537,7 +555,6 @@ export function CreateParticipantsScreen() {
       <CreateAccessWorkspace
         universe={universe}
         items={items}
-        defaultQuota={defaultQuota}
         draft={draft}
         onChangeItems={setItems}
       />
@@ -546,14 +563,26 @@ export function CreateParticipantsScreen() {
 }
 
 export function CreatePublishScreen() {
+  useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user, session, loading: authLoading } = useAuth();
-  const { draft, updateDraft, resetDraft } = useExperienceCreate();
+  const { draft, resetDraft } = useExperienceCreate();
+  const { balance, isLoading: creditsLoading, refetch: refetchCredits } = useInvoraCredits();
   const [publishing, setPublishing] = useState(false);
   const universe = draft.universe ?? 'inviter';
-  const enabledGuestTypes = draft.participantRoles.filter((r) => r.group === 'guest' && r.enabled);
+  const enabledGuestTypes = draft.participantRoles.filter(
+    (r) => r.group === 'guest' && r.enabled && r.quantity > 0,
+  );
   const totalAccess = enabledGuestTypes.reduce((s, r) => s + r.quantity, 0);
+  const hasAccess = enabledGuestTypes.length > 0;
+  const creditsNeeded = creditsRequiredForDistribution(totalAccess);
+  const creditGate = creditGateMessage({
+    remaining: balance.remaining,
+    needed: creditsNeeded,
+  });
+  const creditsBlockPublish = universe === 'inviter' && !creditsLoading && !creditGate.ok;
+
   const categoryVisual = useMemo(
     () =>
       draft.categorySlug && draft.universe
@@ -576,17 +605,9 @@ export function CreatePublishScreen() {
       categoryVisual ||
       ''
     : draft.coverUri?.trim() || draft.coverUrl?.trim() || packCoverUri || categoryVisual || '';
-  const previewDraft = useMemo(
-    () => ({
-      ...draft,
-      coverUri: publishCover || null,
-      coverUrl: publishCover || null,
-    }),
-    [draft, publishCover],
-  );
 
   async function onPublish() {
-    if (authLoading) return;
+    if (authLoading || !hasAccess) return;
     if (!user?.id || !session) {
       await savePostAuthParams({ intent: 'create' });
       Alert.alert(
@@ -599,10 +620,30 @@ export function CreatePublishScreen() {
       );
       return;
     }
+    if (universe === 'inviter') {
+      const fresh = await refetchCredits();
+      const gate = creditGateMessage({
+        remaining: fresh.remaining,
+        needed: creditsNeeded,
+      });
+      if (!gate.ok) {
+        Alert.alert(gate.title, gate.body, [
+          { text: 'Annuler', style: 'cancel' },
+          {
+            text: 'Recharger',
+            onPress: () => router.push('/(tabs)/compte/credits' as never),
+          },
+        ]);
+        return;
+      }
+    }
     setPublishing(true);
     try {
       const ready = ensurePublishDefaults({
         ...draft,
+        coverUri: publishCover || draft.coverUri,
+        coverUrl: publishCover || draft.coverUrl,
+        photoSkipped: draft.photoSkipped && !draft.coverUri?.trim(),
         packThemeColor: draft.packThemeColor || packMeta?.palette[0]?.value || null,
         packThemeName:
           draft.packThemeName ||
@@ -616,6 +657,7 @@ export function CreatePublishScreen() {
       const { eventId } = await createMotherCard(ready, user.id);
       await queryClient.invalidateQueries({ queryKey: ['organizer-events'] });
       await queryClient.invalidateQueries({ queryKey: ['organizer-event'] });
+      await queryClient.invalidateQueries({ queryKey: ['invora-credit-wallet'] });
       resetDraft();
       router.replace({
         pathname: '/(tabs)/evenements/create/publish/success',
@@ -628,36 +670,75 @@ export function CreatePublishScreen() {
     }
   }
 
+  if (!hasAccess) {
+    return <Redirect href="/(tabs)/evenements/create/participants" />;
+  }
+
   return (
     <CreateStudioShell
       step={createFlowStepNumber('publish')}
       back="/(tabs)/evenements/create/participants"
-      scroll={false}
+      scroll
       footer={
         <CtaButton
-          label="Publier ma Mother Card"
+          label={
+            creditsBlockPublish
+              ? 'Recharger des crédits'
+              : creditsLoading
+                ? 'Vérification crédits…'
+                : 'Publier les invitations'
+          }
           variant="universe"
           universe={universe}
-          loading={publishing}
-          disabled={publishing}
-          onPress={() => void onPublish()}
+          loading={publishing || creditsLoading}
+          disabled={publishing || creditsLoading}
+          onPress={() => {
+            if (creditsBlockPublish) {
+              router.push('/(tabs)/compte/credits' as never);
+              return;
+            }
+            void onPublish();
+          }}
         />
       }
     >
-      <CreatePublishWorkspace
+      {universe === 'inviter' ? (
+        <View
+          style={{
+            marginBottom: spacing.md,
+            padding: spacing.md,
+            borderRadius: radius.lg,
+            borderWidth: 1,
+            borderColor: creditsBlockPublish ? `${colors.destructive}66` : `${colors.gold}55`,
+            backgroundColor: creditsBlockPublish ? `${colors.destructive}14` : colors.accentSubtle,
+            gap: 4,
+          }}
+        >
+          <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.foreground }}>
+            {creditsLoading
+              ? 'Vérification du solde…'
+              : creditsBlockPublish
+                ? 'Crédits insuffisants'
+                : `Solde · ${formatCredits(balance.remaining)} crédit${balance.remaining > 1 ? 's' : ''}`}
+          </Text>
+          <Text style={{ fontFamily: fonts.sans, fontSize: 12, lineHeight: 17, color: colors.textSecondary }}>
+            {creditsBlockPublish
+              ? creditGate.body
+              : `Réserve à la publication : ${creditsNeeded} crédit${creditsNeeded > 1 ? 's' : ''} pour ${creditsNeeded} place${creditsNeeded > 1 ? 's' : ''}. Hold jusqu’au claim — débit quand l’invité réclame.`}
+          </Text>
+        </View>
+      ) : null}
+      <CreateAccessPreviewWorkspace
         draft={draft}
-        previewDraft={previewDraft}
         enabledGuestTypes={enabledGuestTypes}
         totalAccess={totalAccess}
-        onSelectTheme={(color, name) =>
-          updateDraft({ packThemeColor: color, packThemeName: name })
-        }
       />
     </CreateStudioShell>
   );
 }
 
 export function CreatePublishSuccessScreen() {
+  useTheme();
   const router = useRouter();
   const { eventId, universe } = useLocalSearchParams<{ eventId?: string; universe?: string }>();
   const id = String(eventId ?? '');
@@ -670,7 +751,7 @@ export function CreatePublishSuccessScreen() {
           <InvoraIon name="sparkles" size={12} color="rgba(255,255,255,0.8)" />
           <Text style={styles.publishedText}>Publié</Text>
         </View>
-        <Text style={styles.successTitle}>Votre univers est en ligne.</Text>
+        <Text style={styles.successTitle}>Vos invitations sont prêtes — hors Explorer.</Text>
       </View>
       <View style={styles.successActions}>
         <CtaButton
@@ -684,6 +765,7 @@ export function CreatePublishSuccessScreen() {
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
+  useTheme();
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{label}</Text>
@@ -692,7 +774,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   stepTitle: {
     fontFamily: fonts.displaySemiBold,
     fontSize: 24,
@@ -999,4 +1081,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   successActions: { paddingHorizontal: 20, paddingTop: 48, gap: 12, flex: 1, justifyContent: 'flex-end', paddingBottom: 40 },
-});
+}));
