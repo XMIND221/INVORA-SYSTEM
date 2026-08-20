@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Invitation INVORA</title>
+  <meta property="og:title" content="Invitation INVORA" />
+  <meta property="og:description" content="Récupérez votre carte INVORA." />
+  <meta property="og:type" content="website" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0B0E13;
+      color: #F2EFEA;
+    }
+    main {
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+      padding: 28px 22px;
+      border-radius: 20px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: #161B24;
+    }
+    .mark {
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #E4703A;
+      margin: 0 0 14px;
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 10px; line-height: 1.3; }
+    p { color: #A6AEBB; line-height: 1.55; margin: 0 0 10px; font-size: 0.95rem; }
+    .hint { font-size: 0.82rem; margin-top: 8px; }
+    label {
+      display: block;
+      text-align: left;
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #A6AEBB;
+      margin: 14px 0 6px;
+    }
+    input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: #0B0E13;
+      color: #F2EFEA;
+      font-size: 1rem;
+    }
+    .btn, button.btn {
+      display: block;
+      width: 100%;
+      margin-top: 14px;
+      padding: 14px 22px;
+      border-radius: 999px;
+      border: 0;
+      background: #E4703A;
+      color: #0B0E13;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    a.btn.secondary, button.btn.secondary {
+      background: transparent;
+      color: #F2EFEA;
+      border: 1px solid rgba(255,255,255,0.18);
+    }
+    .err { color: #F87171; font-size: 0.88rem; margin-top: 10px; }
+    .hidden { display: none; }
+    #qr-box { margin: 16px auto 0; width: 240px; height: 240px; background: #fff; border-radius: 12px; padding: 10px; }
+    #qr-box canvas, #qr-box img { width: 100%; height: 100%; }
+    .pass-meta { margin-top: 12px; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+</head>
+<body>
+  <main>
+    <p class="mark">INVORA</p>
+    <h1 id="title">Invitation INVORA</h1>
+    <p id="meta" class="hidden"></p>
+
+    <div id="doors">
+      <p>Récupérez votre carte ici, ou ouvrez-la dans INVORA si l’app est déjà installée.</p>
+      <button type="button" class="btn" id="btn-web">Récupérer ma carte ici</button>
+      <a class="btn secondary" id="btn-app" href="#">J’ai INVORA</a>
+      <p class="hint">Pas besoin d’installer l’app pour entrer. Le QR est scanné une fois à la porte.</p>
+    </div>
+
+    <form id="form" class="hidden" autocomplete="off">
+      <p>Code secret et numéro WhatsApp enregistrés par l’organisateur.</p>
+      <label for="secret">Code secret</label>
+      <input id="secret" name="secret" inputmode="text" autocomplete="one-time-code" required minlength="4" />
+      <label for="phone">WhatsApp</label>
+      <input id="phone" name="phone" type="tel" inputmode="tel" placeholder="+221 77…" required />
+      <p class="err hidden" id="form-err"></p>
+      <button type="submit" class="btn" id="btn-claim">Voir ma carte</button>
+      <button type="button" class="btn secondary" id="btn-back">Retour</button>
+    </form>
+
+    <div id="pass" class="hidden">
+      <p class="pass-meta" id="pass-who"></p>
+      <div id="qr-box"><canvas id="qr"></canvas></div>
+      <p class="hint">Enregistrez le QR maintenant. Si vous changez de téléphone, demandez à l’organisateur.</p>
+      <button type="button" class="btn" id="btn-save">Enregistrer l’image</button>
+      <a class="btn secondary" id="btn-app-2" href="#">Ouvrir dans INVORA</a>
+    </div>
+  </main>
+  <script>
+    var params = new URLSearchParams(location.search);
+    var raw = (params.get('ref') || params.get('r') || '').trim();
+    var ref = raw.replace(/[^\w\-.]/g, '').slice(0, 180);
+    var packToken = ref.toLowerCase().indexOf('pack.') === 0 ? ref.slice(5) : '';
+    var BOOT = {
+      eventKey: ref,
+      supabaseUrl: '__SUPABASE_URL__',
+      anonKey: '__SUPABASE_ANON_KEY__',
+      deepLink: packToken
+        ? 'invora://party-seat/' + encodeURIComponent(packToken)
+        : 'invora://i/' + encodeURIComponent(ref),
+    };
+    var DEVICE_KEY = 'invora_claim_device_id';
+
+    function $(id) { return document.getElementById(id); }
+
+    function show(el, on) {
+      if (!el) return;
+      if (on) el.classList.remove('hidden');
+      else el.classList.add('hidden');
+    }
+
+    if (!ref) {
+      $('title').textContent = 'Lien invitation incomplet';
+      show($('doors'), false);
+      show($('form'), false);
+      show($('pass'), false);
+    } else {
+      $('btn-app').href = BOOT.deepLink;
+      $('btn-app-2').href = BOOT.deepLink;
+    }
+
+    function getDeviceId() {
+      var id = '';
+      try { id = localStorage.getItem(DEVICE_KEY) || ''; } catch (e) {}
+      if (!id) {
+        var m = document.cookie.match(/(?:^|; )invora_did=([^;]*)/);
+        if (m) id = decodeURIComponent(m[1]);
+      }
+      if (!id || id.length < 8) {
+        id = (crypto.randomUUID && crypto.randomUUID()) || ('web-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10));
+      }
+      try { localStorage.setItem(DEVICE_KEY, id); } catch (e2) {}
+      document.cookie = 'invora_did=' + encodeURIComponent(id) + ';max-age=31536000;path=/;SameSite=Lax;Secure';
+      return id;
+    }
+
+    function claimMessage(reason) {
+      if (reason === 'already_claimed_other_device') {
+        return 'Cette carte a déjà été récupérée. Ouvrez-la sur le téléphone d’origine.';
+      }
+      if (reason === 'phone_not_found' || reason === 'invalid_phone') {
+        return 'Ce numéro ne correspond à aucun invité de cet événement.';
+      }
+      if (reason === 'invalid_secret') return 'Le code secret ne correspond pas.';
+      if (reason === 'rate_limited') return 'Trop de tentatives. Réessayez plus tard.';
+      if (reason === 'insufficient_credits') return 'Récupération indisponible. Contactez l’organisateur.';
+      return 'Impossible de récupérer votre accès.';
+    }
+
+    function rpc(name, args) {
+      return fetch(BOOT.supabaseUrl + '/rest/v1/rpc/' + name, {
+        method: 'POST',
+        headers: {
+          apikey: BOOT.anonKey,
+          Authorization: 'Bearer ' + BOOT.anonKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(args),
+      }).then(function (res) {
+        return res.json().then(function (body) {
+          if (!res.ok) {
+            throw new Error((body && (body.reason || body.message)) || 'unknown');
+          }
+          return body;
+        });
+      });
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '';
+      var d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return '';
+      try {
+        return d.toLocaleDateString('fr-FR', {
+          weekday: 'long',
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+        });
+      } catch (e) {
+        return String(iso).slice(0, 10);
+      }
+    }
+
+    if (ref && !packToken && BOOT.supabaseUrl.indexOf('http') === 0) {
+      rpc('get_public_claim_preview', { p_key: ref }).then(function (row) {
+        if (!row || !row.found) return;
+        if (row.title) {
+          $('title').textContent = row.title;
+          document.title = row.title + ' — INVORA';
+        }
+        var when = formatDate(row.startsAt != null ? String(row.startsAt) : '');
+        var loc = row.location ? String(row.location) : '';
+        var bits = [when, loc].filter(Boolean);
+        if (bits.length) {
+          $('meta').textContent = bits.join(' · ');
+          show($('meta'), true);
+        }
+      }).catch(function () {});
+    }
+
+    $('btn-web').onclick = function () {
+      show($('doors'), false);
+      show($('form'), true);
+    };
+    $('btn-back').onclick = function () {
+      show($('form'), false);
+      show($('doors'), true);
+    };
+
+    $('form').onsubmit = function (ev) {
+      ev.preventDefault();
+      var errEl = $('form-err');
+      errEl.textContent = '';
+      show(errEl, false);
+      var secret = $('secret').value.trim();
+      var phone = $('phone').value.trim();
+      var btn = $('btn-claim');
+      btn.disabled = true;
+      var deviceId = getDeviceId();
+
+      rpc('verify_event_claim_secret', {
+        p_event_key: BOOT.eventKey,
+        p_secret_code: secret,
+      }).then(function (verify) {
+        if (!verify || verify.ok !== true) {
+          throw new Error((verify && verify.reason) || 'invalid_secret');
+        }
+        return rpc('claim_inviter_guest_access', {
+          p_event_key: BOOT.eventKey,
+          p_secret_code: secret,
+          p_whatsapp: phone,
+          p_device_id: deviceId,
+        });
+      }).then(function (claim) {
+        if (!claim || claim.ok !== true || !claim.reference) {
+          throw new Error((claim && claim.reason) || 'unknown');
+        }
+        return rpc('get_digital_pass_by_reference', {
+          p_reference: claim.reference,
+          p_device_id: deviceId,
+        }).then(function (pass) {
+          return { claim: claim, pass: pass };
+        });
+      }).then(function (bundle) {
+        var pass = bundle.pass;
+        var claim = bundle.claim;
+        if (!pass || !pass.qrPayload) throw new Error('unknown');
+        var canvas = $('qr');
+        if (!(window.QRCode && QRCode.toCanvas)) {
+          throw new Error('unknown');
+        }
+        return QRCode.toCanvas(canvas, pass.qrPayload, {
+          width: 220,
+          margin: 1,
+          color: { dark: '#0B0E13', light: '#ffffff' },
+        }).then(function () {
+          show($('form'), false);
+          show($('pass'), true);
+          var who = (claim.firstName || pass.holderName || 'Invité') + ' · ' + (pass.accessTypeLabel || 'Accès');
+          $('pass-who').textContent = who;
+          $('btn-save').onclick = function () {
+            var href = canvas.toDataURL('image/png');
+            var a = document.createElement('a');
+            a.href = href;
+            a.download = 'invora-carte.png';
+            a.click();
+          };
+        });
+      }).catch(function (e) {
+        errEl.textContent = claimMessage(e && e.message);
+        show(errEl, true);
+      }).then(function () {
+        btn.disabled = false;
+      });
+    };
+  </script>
+</body>
+</html>

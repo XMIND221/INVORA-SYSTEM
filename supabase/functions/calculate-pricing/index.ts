@@ -11,7 +11,10 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { priceFcfa } = (await req.json()) as { priceFcfa: number };
+    const { priceFcfa, eventId } = (await req.json()) as {
+      priceFcfa: number;
+      eventId?: string | null;
+    };
     if (typeof priceFcfa !== 'number' || priceFcfa < 0) {
       return new Response(JSON.stringify({ error: 'invalid_price' }), {
         status: 400,
@@ -24,8 +27,10 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_ANON_KEY') ?? '',
     );
 
-    const { data, error } = await supabase.rpc('calculate_invora_commission', {
+    const { data, error } = await supabase.rpc('calculate_vendre_pricing_quote', {
       p_price_fcfa: priceFcfa,
+      p_quantity: 1,
+      p_event_id: eventId ?? null,
     });
 
     if (error) throw error;

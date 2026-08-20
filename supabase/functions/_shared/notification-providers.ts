@@ -3,8 +3,11 @@ export type DispatchItem = {
   channel: string;
   recipientEmail?: string | null;
   recipientPhone?: string | null;
+  recipientUserId?: string | null;
   subject?: string | null;
   body: string;
+  kind?: string | null;
+  eventId?: string | null;
 };
 
 export type SendResult =
@@ -14,6 +17,14 @@ export type SendResult =
 function normalizePhone(phone: string): string {
   const digits = phone.replace(/\D/g, '');
   if (digits.startsWith('00')) return digits.slice(2);
+  return digits;
+}
+
+/** Termii — format international sans + (ex. 221771234567, 23490126727). */
+function termiiPhone(phone: string): string {
+  let digits = normalizePhone(phone);
+  if (digits.startsWith('221')) return digits;
+  if (digits.length === 9 && /^[67]/.test(digits)) return `221${digits}`;
   return digits;
 }
 
@@ -47,6 +58,54 @@ export async function sendViaResend(
     return { ok: false, provider: 'resend', error: json.message ?? `resend_http_${res.status}` };
   }
   return { ok: true, provider: 'resend', messageId: json.id ?? `resend-${item.queueId}` };
+}
+
+/** Termii — SMS / WhatsApp — https://developers.termii.com/messaging-api */
+export async function sendViaTermii(
+  item: DispatchItem,
+  apiKey: string,
+  options: {
+    baseUrl: string;
+    senderId: string;
+    channel: 'dnd' | 'generic' | 'whatsapp';
+  },
+): Promise<SendResult> {
+  const to = item.recipientPhone ? termiiPhone(item.recipientPhone) : '';
+  if (!to || to.length < 10) {
+    return { ok: false, provider: 'termii', error: 'missing_recipient_phone' };
+  }
+
+  const base = options.baseUrl.replace(/\/$/, '');
+  const res = await fetch(`${base}/api/sms/send`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      api_key: apiKey,
+      to,
+      from: options.senderId.slice(0, 11),
+      sms: item.body.slice(0, 1600),
+      type: 'plain',
+      channel: options.channel,
+    }),
+  });
+
+  const json = (await res.json().catch(() => ({}))) as {
+    code?: string;
+    message?: string;
+    message_id?: string;
+    message_id_str?: string;
+  };
+
+  if (!res.ok || (json.code && json.code !== 'ok')) {
+    return {
+      ok: false,
+      provider: 'termii',
+      error: json.message ?? `termii_http_${res.status}`,
+    };
+  }
+
+  const messageId = json.message_id_str ?? json.message_id ?? `termii-${item.queueId}`;
+  return { ok: true, provider: 'termii', messageId };
 }
 
 /** WhatsApp Cloud API — https://developers.facebook.com/docs/whatsapp/cloud-api */
@@ -97,23 +156,133 @@ export function sendViaSimulator(item: DispatchItem): SendResult {
   if (item.channel === 'email' && !item.recipientEmail) {
     return { ok: false, provider: 'invora_sim', error: 'missing_recipient_email' };
   }
-  if (item.channel === 'whatsapp' && !item.recipientPhone) {
+  if ((item.channel === 'whatsapp' || item.channel === 'sms') && !item.recipientPhone) {
     return { ok: false, provider: 'invora_sim', error: 'missing_recipient_phone' };
   }
   return { ok: true, provider: 'invora_sim', messageId: `sim-${item.queueId}` };
 }
 
-export async function dispatchItem(item: DispatchItem): Promise<SendResult> {
+function termiiConfig() {
+  const apiKey = Deno.env.get('TERMII_API_KEY')?.trim();
+  if (!apiKey) return null;
+  const channelRaw = (Deno.env.get('TERMII_CHANNEL') ?? 'dnd').toLowerCase();
+  const channel =
+    channelRaw === 'generic' || channelRaw === 'whatsapp' ? channelRaw : 'dnd';
+  return {
+    apiKey,
+    baseUrl: Deno.env.get('TERMII_BASE_URL')?.trim() || 'https://v3.api.termii.com',
+    senderId: (Deno.env.get('TERMII_SENDER_ID') ?? 'INVORA').trim(),
+    channel: channel as 'dnd' | 'generic' | 'whatsapp',
+  };
+}
+
+/** Expo Push API — payload minimal (navigation only, pas de PII sensible). */
+export async function sendViaExpoPush(
+  item: DispatchItem,
+  tokens: string[],
+): Promise<SendResult> {
+  if (!tokens.length) {
+    return { ok: false, provider: 'expo', error: 'no_push_tokens' };
+  }
+
+  const messages = tokens.map((to) => ({
+    to,
+    title: item.subject?.trim() || 'INVORA',
+    body: item.body,
+    sound: 'default',
+    data: {
+      kind: item.kind ?? null,
+      eventId: item.eventId ?? null,
+      queueId: item.queueId,
+    },
+  }));
+
+  const res = await fetch('https://exp.host/--/api/v2/push/send', {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Accept-Encoding': 'gzip, deflate',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(messages),
+  });
+
+  const json = (await res.json().catch(() => ({}))) as {
+    data?: Array<{ status?: string; id?: string; message?: string; details?: { error?: string } }>;
+    errors?: unknown;
+  };
+
+  if (!res.ok) {
+    return { ok: false, provider: 'expo', error: `expo_http_${res.status}` };
+  }
+
+  const rows = Array.isArray(json.data) ? json.data : [];
+  const okIds = rows.filter((r) => r.status === 'ok').map((r) => r.id).filter(Boolean);
+  const invalid = rows.filter(
+    (r) =>
+      r.status === 'error' &&
+      (r.details?.error === 'DeviceNotRegistered' || r.message?.includes('not a registered')),
+  );
+
+  return {
+    ok: okIds.length > 0 || (rows.length === 0 && !json.errors),
+    provider: 'expo',
+    messageId: okIds[0] ?? `expo-${item.queueId}`,
+    ...(invalid.length
+      ? { error: undefined }
+      : okIds.length === 0 && rows.some((r) => r.status === 'error')
+        ? {}
+        : {}),
+  } as SendResult;
+}
+
+export type PushTokenLookup = (userId: string) => Promise<string[]>;
+
+export async function dispatchItem(
+  item: DispatchItem,
+  options?: { lookupPushTokens?: PushTokenLookup; onInvalidTokens?: (tokens: string[]) => Promise<void> },
+): Promise<SendResult> {
   const resendKey = Deno.env.get('RESEND_API_KEY');
   const resendFrom = Deno.env.get('RESEND_FROM_EMAIL') ?? 'INVORA <notifications@invora.app>';
   const waToken = Deno.env.get('WHATSAPP_ACCESS_TOKEN');
   const waPhoneId = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID');
+  const termii = termiiConfig();
+
+  if (item.channel === 'push') {
+    if (!item.recipientUserId || !options?.lookupPushTokens) {
+      return sendViaSimulator(item);
+    }
+    const tokens = await options.lookupPushTokens(item.recipientUserId);
+    if (!tokens.length) {
+      return { ok: true, provider: 'expo_skip', messageId: `skip-${item.queueId}` };
+    }
+    const result = await sendViaExpoPush(item, tokens);
+    return result;
+  }
 
   if (item.channel === 'email' && resendKey) {
     return sendViaResend(item, resendKey, resendFrom);
   }
-  if (item.channel === 'whatsapp' && waToken && waPhoneId) {
-    return sendViaWhatsApp(item, waToken, waPhoneId);
+
+  if (item.channel === 'sms' && termii) {
+    return sendViaTermii(item, termii.apiKey, {
+      baseUrl: termii.baseUrl,
+      senderId: termii.senderId,
+      channel: termii.channel === 'whatsapp' ? 'dnd' : termii.channel,
+    });
+  }
+
+  if (item.channel === 'whatsapp') {
+    if (waToken && waPhoneId) {
+      return sendViaWhatsApp(item, waToken, waPhoneId);
+    }
+    if (termii) {
+      return sendViaTermii(item, termii.apiKey, {
+        baseUrl: termii.baseUrl,
+        senderId: termii.senderId,
+        channel: 'whatsapp',
+      });
+    }
   }
 
   return sendViaSimulator(item);

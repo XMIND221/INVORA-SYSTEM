@@ -5,6 +5,8 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+const PHONE_RE = /^\+[0-9]{8,15}$/;
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
@@ -19,7 +21,31 @@ Deno.serve(async (req) => {
       buyerPhone: string;
       buyerEmail?: string;
       providerId?: string;
+      deviceId?: string;
     };
+
+    if (!body.eventId || !body.ticketTypeId || !body.buyerName?.trim()) {
+      return new Response(JSON.stringify({ error: 'missing_fields' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const qty = Number(body.quantity ?? 1);
+    if (!Number.isFinite(qty) || qty < 1 || qty > 20) {
+      return new Response(JSON.stringify({ error: 'invalid_quantity' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const phone = body.buyerPhone?.replace(/\s/g, '') ?? '';
+    if (!PHONE_RE.test(phone)) {
+      return new Response(JSON.stringify({ error: 'invalid_phone' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
@@ -29,14 +55,21 @@ Deno.serve(async (req) => {
     const { data, error } = await supabase.rpc('initiate_vendre_checkout', {
       p_event_id: body.eventId,
       p_ticket_type_id: body.ticketTypeId,
-      p_quantity: body.quantity,
-      p_buyer_name: body.buyerName,
-      p_buyer_phone: body.buyerPhone,
+      p_quantity: qty,
+      p_buyer_name: body.buyerName.trim(),
+      p_buyer_phone: phone,
       p_buyer_email: body.buyerEmail ?? null,
       p_provider_id: body.providerId ?? 'wave',
+      p_device_id: body.deviceId ?? null,
     });
 
-    if (error) throw error;
+    if (error) {
+      const status = error.message?.includes('rate_limited') ? 429 : 500;
+      return new Response(JSON.stringify({ error: error.message }), {
+        status,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     return new Response(JSON.stringify({ checkout: data }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },

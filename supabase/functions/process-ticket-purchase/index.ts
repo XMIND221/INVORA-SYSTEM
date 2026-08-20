@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
+import { legacyDisabledResponse, legacyFunctionDisabled } from '../_shared/legacy-guard.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -8,10 +9,20 @@ const corsHeaders = {
 /**
  * Phase 10 — initie uniquement le checkout (pas de paid côté client).
  * La validation passe par webhook → process_payment_webhook → confirm.
+ *
+ * SECURITY FIX (Phase 1B, critique #6) : remplacée par payment-initiate
+ * (validation d'input + rate limiting), non appelée par aucun code client,
+ * absente du script de déploiement prod — mais sans aucun garde-fou dans le
+ * code lui-même. Ajout de legacyFunctionDisabled() pour ne plus dépendre
+ * uniquement d'une discipline de script CI/CD en cas de déploiement manuel.
  */
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders });
+  }
+
+  if (legacyFunctionDisabled()) {
+    return legacyDisabledResponse(corsHeaders);
   }
 
   try {

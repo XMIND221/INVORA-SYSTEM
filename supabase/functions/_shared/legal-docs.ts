@@ -1,0 +1,91 @@
+export type LegalDocId = 'privacy' | 'terms';
+
+export type LegalSection = { heading: string; body: string };
+
+export type LegalDocument = {
+  id: LegalDocId;
+  title: string;
+  updated: string;
+  intro: string;
+  sections: LegalSection[];
+};
+
+const UPDATED = '16 août 2026';
+
+export const PRIVACY_DOCUMENT: LegalDocument = {
+  id: 'privacy',
+  title: 'Politique de confidentialité',
+  updated: UPDATED,
+  intro:
+    'INVORA est une application d’événements et d’accès (invitations, Pass QR, établissements). Cette page décrit les données réellement utilisées. Aucune adresse d’entreprise n’est inventée ici.',
+  sections: [
+    {
+      heading: 'Qui traite vos données',
+      body: 'L’éditeur de l’application INVORA. Les données sont hébergées sur Supabase. Le paiement, quand il a lieu, passe par PayTech — actuellement en mode test.',
+    },
+    {
+      heading: 'Ce que nous collectons',
+      body: 'Compte : e-mail, mot de passe (stocké par Supabase Auth), nom si vous le renseignez. Événements : titre, dates, lieu, invités (nom, téléphone WhatsApp). Accès : codes, scans QR, Pass dans l’app ou via la page de récupération. Lieux professionnels : dossier d’établissement si vous en créez un. Paiement test : références de transaction PayTech, pas de numéro de carte dans INVORA.',
+    },
+    {
+      heading: 'À quoi ça sert',
+      body: 'Créer et gérer vos événements, envoyer et réclamer un accès, afficher le QR à l’entrée, publier un lieu approuvé dans Explorer, recharger des crédits ou acheter un billet (PayTech test).',
+    },
+    {
+      heading: 'Ce que nous ne faisons pas',
+      body: 'Nous ne vendons pas vos données. Nous n’ajoutons pas vos Pass à Apple Wallet ni Google Wallet. Nous n’envoyons pas de messages WhatsApp Business officiels. L’espace partenaire n’est pas ouvert au public.',
+    },
+    {
+      heading: 'Partage',
+      body: 'Supabase (hébergement et authentification). PayTech (paiement en test). L’organisateur voit les invités de son événement. Un scan est enregistré pour le contrôle d’accès.',
+    },
+    {
+      heading: 'Vos droits',
+      body: 'Vous pouvez consulter et modifier votre identité dans Profil. Vous pouvez supprimer votre compte depuis Profil → Sécurité. Cela anonymise votre profil et ferme la session.',
+    },
+    {
+      heading: 'Conservation',
+      body: 'Tant que le compte existe. Après suppression, le profil est anonymisé. Les scans et invitations déjà émis peuvent rester pour l’historique de l’événement, sans vos coordonnées personnelles.',
+    },
+  ],
+};
+
+export const TERMS_DOCUMENT: LegalDocument = {
+  id: 'terms',
+  title: 'Accord utilisateur',
+  updated: UPDATED,
+  intro:
+    'En créant un compte INVORA, vous acceptez ces règles. Elles décrivent le service tel qu’il existe aujourd’hui, pas un produit promis.',
+  sections: [
+    {
+      heading: 'Le service',
+      body: 'INVORA permet de créer des événements privés (Mother Cards), d’inviter des personnes, de récupérer un Pass (dans l’app ou sur la page HTTPS), et de scanner un QR à l’entrée. Les établissements publics n’apparaissent dans Explorer que s’ils sont approuvés et publiés.',
+    },
+    {
+      heading: 'Votre compte',
+      body: 'Vous êtes responsable de vos identifiants. Un compte n’est pas administrateur par défaut. Vous pouvez supprimer votre compte depuis Profil → Sécurité.',
+    },
+    {
+      heading: 'Invitations',
+      body: 'Le lien partagé est une page HTTPS publique (chemin /i/…, configurée dans l’app). L’invité récupère sa carte avec le code secret et le numéro WhatsApp enregistré — dans le navigateur ou dans l’application. La première récupération lie la carte à cet appareil.',
+    },
+    {
+      heading: 'Paiement',
+      body: 'PayTech est en mode test. Un paiement peut débiter un petit montant de test au lieu du prix affiché. Ce n’est pas un encaissement commercial définitif. Les crédits ou billets de test sont ajoutés après confirmation du prestataire.',
+    },
+    {
+      heading: 'Contenu',
+      body: 'Vous restez responsable des événements, invitations et visuels que vous publiez. Les invitations privées n’apparaissent pas dans Explorer.',
+    },
+    {
+      heading: 'Disponibilité',
+      body: 'Le service peut être interrompu pour maintenance. Les notifications push et le suivi des plantages ne sont actifs que si le projet store (EAS) et Sentry sont configurés — ce n’est pas le cas par défaut.',
+    },
+  ],
+};
+
+export function legalDocument(id: string): LegalDocument | null {
+  if (id === 'terms') return TERMS_DOCUMENT;
+  if (id === 'privacy') return PRIVACY_DOCUMENT;
+  return null;
+}

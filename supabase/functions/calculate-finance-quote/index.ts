@@ -16,6 +16,7 @@ Deno.serve(async (req) => {
       quantity?: number;
       existingCount?: number;
       priceFcfa?: number;
+      eventId?: string | null;
     };
 
     const supabase = createClient(
@@ -37,6 +38,7 @@ Deno.serve(async (req) => {
     const { data, error } = await supabase.rpc('calculate_vendre_pricing_quote', {
       p_price_fcfa: body.priceFcfa ?? 0,
       p_quantity: body.quantity ?? 1,
+      p_event_id: body.eventId ?? null,
     });
     if (error) throw error;
 

@@ -33,6 +33,11 @@ Deno.serve(async (req) => {
 
     const supabase = createClient(Deno.env.get('SUPABASE_URL') ?? '', serviceKey);
 
+    const { data: reminderResult, error: reminderErr } = await supabase.rpc(
+      'run_event_reminder_notifications',
+    );
+    if (reminderErr) console.warn('event_reminders', reminderErr.message);
+
     const { data: inAppResult, error: inAppErr } = await supabase.rpc(
       'process_notification_in_app_batch',
       { p_limit: 50 },
@@ -48,18 +53,35 @@ Deno.serve(async (req) => {
     const items = ((claimData as { items?: DispatchItem[] })?.items ?? []) as DispatchItem[];
     let sent = 0;
     let failed = 0;
+    const CONCURRENCY = 8;
 
-    for (const raw of items) {
+    const lookupPushTokens = async (userId: string) => {
+      const { data, error } = await supabase.rpc('list_active_push_tokens', {
+        p_user_id: userId,
+      });
+      if (error) {
+        console.warn('push_tokens', error.message);
+        return [] as string[];
+      }
+      return ((data ?? []) as { expo_push_token?: string }[])
+        .map((r) => String(r.expo_push_token ?? ''))
+        .filter((t) => t.length > 10);
+    };
+
+    const dispatchOne = async (raw: DispatchItem) => {
       const item: DispatchItem = {
         queueId: String(raw.queueId),
         channel: String(raw.channel),
         recipientEmail: raw.recipientEmail,
         recipientPhone: raw.recipientPhone,
+        recipientUserId: raw.recipientUserId ?? null,
         subject: raw.subject,
         body: String(raw.body ?? ''),
+        kind: raw.kind ?? null,
+        eventId: raw.eventId ?? null,
       };
 
-      const result = await dispatchItem(item);
+      const result = await dispatchItem(item, { lookupPushTokens });
 
       const { error: finErr } = await supabase.rpc('finalize_notification_dispatch', {
         p_queue_id: item.queueId,
@@ -71,25 +93,34 @@ Deno.serve(async (req) => {
 
       if (finErr) {
         console.error('finalize', item.queueId, finErr.message);
-        failed += 1;
-        continue;
+        return false;
       }
+      return result.ok;
+    };
 
-      if (result.ok) sent += 1;
-      else failed += 1;
+    for (let i = 0; i < items.length; i += CONCURRENCY) {
+      const chunk = items.slice(i, i + CONCURRENCY);
+      const results = await Promise.all(chunk.map((raw) => dispatchOne(raw)));
+      for (const ok of results) {
+        if (ok) sent += 1;
+        else failed += 1;
+      }
     }
 
     return new Response(
       JSON.stringify({
         ok: true,
+        reminders: reminderResult,
         inApp: inAppResult,
         claimed: items.length,
         sent,
         failed,
         providers: {
           resend: Boolean(Deno.env.get('RESEND_API_KEY')),
+          termii: Boolean(Deno.env.get('TERMII_API_KEY')),
           whatsapp: Boolean(
-            Deno.env.get('WHATSAPP_ACCESS_TOKEN') && Deno.env.get('WHATSAPP_PHONE_NUMBER_ID'),
+            (Deno.env.get('WHATSAPP_ACCESS_TOKEN') && Deno.env.get('WHATSAPP_PHONE_NUMBER_ID')) ||
+              Deno.env.get('TERMII_API_KEY'),
           ),
         },
       }),
