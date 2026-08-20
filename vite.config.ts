@@ -10,6 +10,13 @@ export default defineConfig({
     strictPort: false,
     open: process.env.VITE_NO_OPEN !== '1',
     host: true,
+    proxy: {
+      '/api/payments/paytech/webhook': {
+        target: process.env.VITE_SUPABASE_URL || 'http://127.0.0.1:54321',
+        changeOrigin: true,
+        rewrite: () => '/functions/v1/payments-paytech-webhook',
+      },
+    },
     // Requis pour ngrok : en-tête Host du tunnel accepté par Vite
     allowedHosts: [
       'localhost',

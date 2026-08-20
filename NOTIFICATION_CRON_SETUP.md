@@ -17,8 +17,12 @@ supabase functions deploy notification-dispatch
 | Secret | Usage |
 |--------|--------|
 | `RESEND_API_KEY` | Envoi email (Resend) |
-| `RESEND_FROM_EMAIL` | Ex. `INVORA <hello@yourdomain.com>` |
-| `WHATSAPP_ACCESS_TOKEN` | Meta WhatsApp Cloud API |
+| `RESEND_FROM_EMAIL` | Ex. `INVORA <hello@yourdomain.com>` (test: `INVORA <onboarding@resend.dev>`) |
+| `TERMII_API_KEY` | SMS + WhatsApp via Termii |
+| `TERMII_BASE_URL` | Ex. `https://v3.api.termii.com` (voir dashboard Termii) |
+| `TERMII_SENDER_ID` | Sender ID enregistré (3–11 car., ex. `INVORA`) |
+| `TERMII_CHANNEL` | `dnd` (OTP/transactionnel) ou `generic` (promo) |
+| `WHATSAPP_ACCESS_TOKEN` | Meta WhatsApp Cloud API (prioritaire si présent) |
 | `WHATSAPP_PHONE_NUMBER_ID` | ID du numéro WhatsApp Business |
 | `NOTIFICATION_CRON_SECRET` | (optionnel) Header `x-invora-cron-secret` pour cron externe |
 

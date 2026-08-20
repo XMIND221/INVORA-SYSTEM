@@ -1,9 +1,8 @@
 @echo off
 chcp 65001 >nul
 echo.
-echo Ouvre le QR Expo (Metro doit tourner dans 2-DEMARRER-EXPO.cmd)
+echo N'ouvrez PAS localhost:8082 dans Chrome — ca lance un bundle web et plante Metro.
 echo.
-start "" "http://localhost:8082"
-echo Navigateur ouvert. Scannez le QR avec Expo Go sur iPhone.
+echo Sur iPhone : Expo Go → Enter URL → l'adresse exp:// affichee dans 2-DEMARRER-EXPO.cmd
 echo.
 pause

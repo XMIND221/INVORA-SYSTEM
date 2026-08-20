@@ -10,6 +10,10 @@ dist-ssr
 .env
 .env.*
 !.env.example
+supabase/functions/.env
+
+# Import temporaire (clés PSP — ne pas commiter)
+_paytech-import/
 
 # Editor
 .vscode/*
@@ -33,3 +37,6 @@ npm-debug.log*
 # Supabase
 .branches
 .temp
+
+# Local e2e / scrape artifacts
+.tmp-e2e/

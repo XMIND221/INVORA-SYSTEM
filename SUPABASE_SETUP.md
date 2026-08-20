@@ -63,6 +63,20 @@ Lors du signup, passer dans `options.data` :
 
 Le trigger `handle_new_user` crée le profil automatiquement.
 
+### 6.1 Auth SMS — parcours claim invité (`/i/:slug`)
+
+Le claim invité vérifie le téléphone via **Supabase Phone Auth** (`signInWithOtp`).
+
+**Obligatoire en staging/production :**
+
+1. Dashboard → **Authentication** → **Providers** → **Phone** : activer + configurer **Twilio Verify** (ou Twilio).
+2. Twilio → **Verify** → **Geo permissions** : autoriser **Senegal (+221)** et les autres pays cibles.
+3. Numéros au format **E.164** (`+221771234567`).
+
+Si l’OTP échoue avec `Unsupported phone provider`, voir [docs/SUPABASE_PHONE_AUTH.md](docs/SUPABASE_PHONE_AUTH.md).
+
+> Termii (notifications événement) ≠ OTP Auth Supabase — deux intégrations séparées.
+
 ## 7. Storage
 
 Buckets créés par migration :
