@@ -14,7 +14,9 @@ import { hapticError, hapticSuccess } from '@/lib/haptics';
 import { formatDenialLabel } from '@/lib/scanner-display';
 import { formatZoneAccessList } from '@/services/universal-pass.service';
 import type { ScannerValidationDisplay } from '@invora-types/scanner';
-import { colors, fonts, spacing, typeScale } from '@/constants/theme';
+import { colors, fonts, spacing, typeScale,
+  createThemedStyles,
+} from '@/constants/theme';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 
 export type ScanFlashState = 'idle' | 'success' | 'denied' | 'offline';
@@ -35,6 +37,14 @@ function verdictCopy(
     };
   }
   if (state === 'success') {
+    const n = result?.partySize ?? 0;
+    if (n > 1) {
+      return {
+        title: 'VALIDÉ',
+        markLabel: `${n} personnes`,
+        reason: `${n} personnes — un seul scan`,
+      };
+    }
     return {
       title: 'VALIDÉ',
       markLabel: 'Accès accepté',
@@ -241,10 +251,12 @@ export function ScannerFullScreenResult({
           {isSuccess && zonesLabel ? (
             <Text style={[styles.zones, { color: ink }]}>Accès : {zonesLabel}</Text>
           ) : null}
-          {isSuccess &&
-          result?.maxEntries != null &&
-          result.maxEntries > 1 &&
-          result.entryCount != null ? (
+          {isSuccess && result?.partySize != null && result.partySize > 1 ? (
+            <Text style={[styles.zones, { color: ink }]}>{result.partySize} personnes</Text>
+          ) : isSuccess &&
+            result?.maxEntries != null &&
+            result.maxEntries > 1 &&
+            result.entryCount != null ? (
             <Text style={[styles.zones, { color: ink }]}>
               Entrée {result.entryCount}/{result.maxEntries}
             </Text>
@@ -259,7 +271,7 @@ export function ScannerFullScreenResult({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   fillPress: { flex: 1 },
   fill: {
     flex: 1,
@@ -326,4 +338,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     opacity: 0.7,
   },
-});
+}));
