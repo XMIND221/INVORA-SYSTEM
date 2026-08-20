@@ -18,6 +18,7 @@ foreach ($name in @('CI', 'CONTINUOUS_INTEGRATION', 'BUILD_ID', 'BUILD_NUMBER'))
 }
 $env:EXPO_NO_DEPENDENCY_VALIDATION = '1'
 $env:EXPO_NO_TELEMETRY = '1'
+$env:EXPO_NO_METRO_WORKSPACE_ROOT = '1'
 
 . (Join-Path $PSScriptRoot 'expo-lan-ip.ps1')
 $ip = Get-ExpoLanIp
@@ -36,17 +37,9 @@ Write-Host ''
 Write-Host 'URL Expo Go (Enter URL manually) :' -ForegroundColor Yellow
 Write-Host "  $expUrl" -ForegroundColor Green -BackgroundColor DarkBlue
 Write-Host ''
-Write-Host 'QR code navigateur (ouvre dans 12 sec) :' -ForegroundColor Yellow
-Write-Host "  http://localhost:$Port" -ForegroundColor Cyan
+Write-Host 'iPhone : MEME Wi-Fi que ce PC. Expo Go → Enter URL.' -ForegroundColor White
+Write-Host 'Ne pas ouvrir localhost dans Chrome — ce port est Metro, pas l''app.' -ForegroundColor Yellow
 Write-Host ''
-Write-Host 'iPhone : MEME Wi-Fi que ce PC. Gardez cette fenetre ouverte.' -ForegroundColor White
-Write-Host ''
-
-Start-Process powershell -WindowStyle Hidden -ArgumentList @(
-  '-NoProfile',
-  '-Command',
-  "Start-Sleep -Seconds 12; Start-Process 'http://localhost:$Port'"
-) | Out-Null
 
 # npx Windows (system32) quitte sans demarrer Metro — utiliser node + cli local
 & node $expoCli start --lan --port $Port

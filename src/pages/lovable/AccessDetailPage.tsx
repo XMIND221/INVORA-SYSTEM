@@ -7,6 +7,7 @@ import { WalletPassExportBar } from '@/components/lovable/WalletPassExportBar';
 import { TicketQrDisplay } from '@/components/lovable/TicketQrDisplay';
 import {
   ACCESS_STATUS_LABEL,
+  isAccessUsable,
   publicLinkForAccess,
 } from '@/features/engines/access.engine';
 import { claimStatusLabel, canClaimAccess } from '@/features/engines/claim.engine';
@@ -72,8 +73,18 @@ export default function AccessDetailPage() {
         />
 
         <div className="p-6 flex flex-col items-center bg-surface border border-border rounded-2xl mb-4">
-          <TicketQrDisplay payload={access.qrCode} codeLabel={access.accessCode} />
+          <TicketQrDisplay
+            payload={access.qrCode}
+            codeLabel={access.accessCode}
+            blocked={!isAccessUsable(access.status)}
+            blockedLabel={ACCESS_STATUS_LABEL[access.status]}
+          />
           <p className="text-sm text-muted-foreground mt-1">{access.holderName}</p>
+          {!isAccessUsable(access.status) && (
+            <p className="text-xs text-muted-foreground mt-3 text-center max-w-xs">
+              Cet accès ne peut plus être utilisé à l'entrée.
+            </p>
+          )}
         </div>
 
         <dl className="space-y-3 mb-6 text-sm">

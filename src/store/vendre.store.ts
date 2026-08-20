@@ -125,6 +125,7 @@ export const useVendreStore = create<VendreState>((set, get) => ({
       soldCount: 0,
       isActive: input.isActive,
       ticketingStatus: input.ticketingStatus ?? 'draft',
+      productKind: 'billet',
     };
     set((s) => ({
       ticketTypesByEvent: {

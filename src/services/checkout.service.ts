@@ -1,3 +1,4 @@
+import { paymentsSimulateEnabled } from '@/lib/payments-env';
 import { checkoutTitleForUniverse } from '@/features/engines/payments.engine';
 import * as paymentService from '@/services/payment.service';
 import type { CheckoutInitResult, CheckoutUniverse, PaymentProvider } from '@/types/payments';
@@ -32,7 +33,19 @@ export async function completeCheckoutAfterProvider(
   providerId: string,
   amountFcfa: number,
 ) {
+  if (!paymentsSimulateEnabled()) {
+    return { error: 'Utilisez la redirection vers le fournisseur de paiement.' };
+  }
   return paymentService.simulateProviderConfirmation(paymentAttemptId, providerId, amountFcfa);
+}
+
+export async function createProviderCheckoutSession(
+  paymentAttemptId: string,
+  providerId: string,
+): Promise<{ checkoutUrl: string } | { error: string }> {
+  const result = await paymentService.createPaymentSession(paymentAttemptId, providerId);
+  if ('error' in result) return { error: result.error };
+  return { checkoutUrl: result.checkoutUrl };
 }
 
 export function checkoutPageTitle(universe: CheckoutUniverse): string {

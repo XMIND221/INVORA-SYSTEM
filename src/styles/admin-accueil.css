@@ -1,0 +1,145 @@
+/**
+ * Tokens Admin alignés sur la DA Accueil INVORA (mobile) —
+ * chrome #1A1A1F / cartes #212128 / Playfair italic / Inter eyebrow.
+ * Pas de palette violette parallèle.
+ */
+.admin-shell {
+  --admin-bg: #1a1a1f;
+  --admin-card: #212128;
+  --admin-border: rgba(255, 255, 255, 0.08);
+  --admin-border-strong: rgba(255, 255, 255, 0.16);
+  --admin-fg: #fafafa;
+  --admin-muted: #9ca3af;
+  --admin-gold: #c4a574;
+  --admin-success: #22c55e;
+  --admin-danger: #ef4444;
+  --admin-warning: #f59e0b;
+  background-color: var(--admin-bg);
+  color: var(--admin-fg);
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+}
+
+.admin-shell .admin-eyebrow {
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--admin-muted);
+}
+
+.admin-shell .admin-title {
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-weight: 500;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  line-height: 1.15;
+  color: var(--admin-fg);
+  letter-spacing: -0.01em;
+}
+
+.admin-shell .admin-card {
+  background: var(--admin-card);
+  border: 1px solid var(--admin-border);
+  border-radius: 16px;
+}
+
+.admin-shell .admin-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: var(--admin-fg);
+  color: var(--admin-bg);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.625rem 1.25rem;
+  transition: opacity 0.15s ease;
+}
+
+.admin-shell .admin-btn-primary:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.admin-shell .admin-btn-primary:disabled {
+  opacity: 0.45;
+}
+
+.admin-shell .admin-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  border: 1px solid var(--admin-border-strong);
+  background: transparent;
+  color: var(--admin-fg);
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.4rem 0.85rem;
+  transition: background 0.15s ease;
+}
+
+.admin-shell .admin-btn-ghost:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.admin-shell .admin-btn-success {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--admin-success) 18%, transparent);
+  color: #86efac;
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.4rem 0.85rem;
+}
+
+.admin-shell .admin-btn-danger {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--admin-danger) 18%, transparent);
+  color: #fca5a5;
+  font-size: 0.75rem;
+  font-weight: 500;
+  padding: 0.4rem 0.85rem;
+}
+
+.admin-shell .admin-input {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--admin-border);
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--admin-fg);
+  padding: 0.7rem 1rem;
+  font-size: 0.875rem;
+  outline: none;
+}
+
+.admin-shell .admin-input:focus {
+  border-color: var(--admin-border-strong);
+}
+
+.admin-shell .admin-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 12px;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.875rem;
+  color: var(--admin-muted);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.admin-shell .admin-nav-link:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--admin-fg);
+}
+
+.admin-shell .admin-nav-link[data-active='true'] {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--admin-fg);
+  border: 1px solid var(--admin-border);
+}

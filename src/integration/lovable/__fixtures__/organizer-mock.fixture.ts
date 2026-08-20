@@ -21,6 +21,10 @@ export const ORGANIZER_MOCK_EVENTS: OrganizerEventRecord[] = [
     universe: 'inviter',
     visibility: 'private',
     status: 'live',
+    coverUrl: null,
+    locationAddress: null,
+    isProfessionalVenue: false,
+    venueProfile: {},
     journeyStep: 3,
     universeFlowStep: 2,
     metrics: {

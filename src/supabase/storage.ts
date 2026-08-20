@@ -19,6 +19,11 @@ export function getPublicUrl(bucket: StorageBucket, path: string) {
   return supabase.storage.from(bucket).getPublicUrl(path);
 }
 
+/** Bucket privé (ex: justificatifs professionnels) — URL signée temporaire. */
+export async function getSignedUrl(bucket: StorageBucket, path: string, expiresInSeconds = 300) {
+  return supabase.storage.from(bucket).createSignedUrl(path, expiresInSeconds);
+}
+
 export async function removeFiles(bucket: StorageBucket, paths: string[]) {
   return supabase.storage.from(bucket).remove(paths);
 }

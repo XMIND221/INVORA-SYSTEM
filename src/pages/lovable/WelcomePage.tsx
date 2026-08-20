@@ -49,13 +49,20 @@ export default function WelcomePage() {
             <ArrowUpRight className="size-4" />
           </Link>
           <Link
-            to={LOVABLE_ROUTES.accueil}
+            to={LOVABLE_ROUTES.decouvrir}
             className="group w-full p-4 bg-surface/70 border border-border rounded-2xl flex items-center justify-between text-left hover:border-border-strong transition"
           >
             <span className="text-sm text-muted-foreground">Explorer sans compte</span>
             <ArrowUpRight className="size-4 text-muted-foreground" />
           </Link>
         </div>
+
+        <Link
+          to={LOVABLE_ROUTES.professionnel}
+          className="mt-8 text-center text-xs text-muted-foreground underline underline-offset-2"
+        >
+          Vous représentez un musée, un parc ou un site touristique ? Devenir partenaire professionnel
+        </Link>
 
         <p className="mt-auto pt-8 text-center text-[11px] text-muted-foreground">
           Wallet transversal · INVITER · VENDRE · DIFFUSION · SCANNER

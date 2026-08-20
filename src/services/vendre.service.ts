@@ -1,6 +1,5 @@
 import { supabase } from '@/supabase/client';
 import { mapTicketTypeRow } from '@/lib/ticket-mapper';
-import { fixturePricingForPrice } from '@/integration/lovable/vendre-mock';
 import {
   claimTicketByToken,
   getPublicTicketByToken,
@@ -14,44 +13,61 @@ import type {
   VendreTicketType,
 } from '@/types/vendre';
 
-type RpcPricingRow = {
-  price_fcfa: number;
-  commission_fcfa: number;
-  organizer_net_fcfa: number;
+type RpcPricingQuote = {
+  priceFcfa: number;
+  visitorFeeFcfa: number;
+  totalPerTicketFcfa: number;
+  commissionPerTicketFcfa: number;
+  organizerNetFcfa: number;
+  planCode?: string;
   currency: string;
 };
 
-function mapPricingRow(row: RpcPricingRow): PricingBreakdown {
+function mapPricingQuote(row: RpcPricingQuote): PricingBreakdown {
   return {
-    priceFcfa: row.price_fcfa,
-    commissionFcfa: row.commission_fcfa,
-    organizerNetFcfa: row.organizer_net_fcfa,
+    priceFcfa: row.priceFcfa,
+    visitorFeeFcfa: row.visitorFeeFcfa,
+    totalFcfa: row.totalPerTicketFcfa,
+    commissionFcfa: row.commissionPerTicketFcfa,
+    organizerNetFcfa: row.organizerNetFcfa,
+    planCode: row.planCode,
     currency: row.currency,
   };
 }
 
-export async function fetchPricingFromServer(priceFcfa: number): Promise<PricingBreakdown> {
+/** Devis billet (prix + frais visiteur + total) — calculé côté serveur, jamais côté client. */
+export async function fetchPricingFromServer(
+  priceFcfa: number,
+  eventId?: string,
+): Promise<PricingBreakdown> {
   const { data, error } = await (
-    supabase.rpc as (fn: string, args: Record<string, number>) => ReturnType<typeof supabase.rpc>
-  )('calculate_invora_commission', { p_price_fcfa: priceFcfa });
+    supabase.rpc as (
+      fn: string,
+      args: Record<string, number | string | null>,
+    ) => ReturnType<typeof supabase.rpc>
+  )('calculate_vendre_pricing_quote', {
+    p_price_fcfa: priceFcfa,
+    p_quantity: 1,
+    p_event_id: eventId ?? null,
+  });
 
   if (!error && data) {
-    const row = (Array.isArray(data) ? data[0] : data) as RpcPricingRow;
-    if (row) return mapPricingRow(row);
+    const row = (Array.isArray(data) ? data[0] : data) as RpcPricingQuote;
+    if (row) return mapPricingQuote(row);
   }
 
   try {
     const { data: fnData, error: fnErr } = await supabase.functions.invoke('calculate-pricing', {
-      body: { priceFcfa },
+      body: { priceFcfa, eventId },
     });
     if (!fnErr && fnData?.pricing) {
-      return mapPricingRow(fnData.pricing as RpcPricingRow);
+      return mapPricingQuote(fnData.pricing as RpcPricingQuote);
     }
   } catch {
     /* offline */
   }
 
-  return fixturePricingForPrice(priceFcfa);
+  throw new Error('pricing_unavailable');
 }
 
 async function fetchPublicCatalog(eventKey: string): Promise<{
@@ -109,6 +125,11 @@ export const vendreService = {
       description?: string;
       priceFcfa: number;
       quantity: number | null;
+      productKind?: 'billet' | 'pass';
+      validFrom?: string;
+      validUntil?: string;
+      entriesAllowed?: number;
+      conditions?: string;
     },
   ): Promise<VendreTicketType> {
     const pricing = await fetchPricingFromServer(input.priceFcfa);
@@ -126,6 +147,11 @@ export const vendreService = {
         sold_count: 0,
         is_active: true,
         ticketing_status: 'draft',
+        product_kind: input.productKind ?? 'billet',
+        valid_from: input.validFrom ?? null,
+        valid_until: input.validUntil ?? null,
+        entries_allowed: input.entriesAllowed ?? null,
+        conditions: input.conditions ?? null,
       })
       .select()
       .single();
@@ -144,6 +170,7 @@ export const vendreService = {
       soldCount: data.sold_count,
       isActive: data.is_active,
       ticketingStatus: data.ticketing_status ?? 'draft',
+      productKind: data.product_kind ?? 'billet',
     });
   },
 

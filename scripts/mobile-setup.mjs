@@ -44,4 +44,11 @@ run('fonts phase 13B', mobileDir, npmCmd, [
 run('premium UI deps (expo-blur)', mobileDir, npxCmd, ['expo', 'install', 'expo-blur']);
 run('expo install --fix', mobileDir, npxCmd, ['expo', 'install', '--fix']);
 
+run(
+  'supabase migrations (local)',
+  root,
+  process.execPath,
+  [path.join(root, 'scripts', 'supabase-apply-migrations.mjs')],
+);
+
 console.log('\n[mobile-setup] OK — demarrage: npm run mobile:lan ou 2-DEMARRER-EXPO.cmd');

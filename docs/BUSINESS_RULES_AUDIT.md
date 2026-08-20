@@ -64,7 +64,7 @@ CREATE OR REPLACE FUNCTION public.calculate_inviter_unit_price(p_access_index IN
     ELSE 950
 ```
 
-RPC `calculate_inviter_pricing_quote` retourne `unitPriceFcfa`, `totalFcfa`, `tierLabel`, `nextTierHint` (ex. « Encore 11 accès pour débloquer 850 FCFA. »).
+RPC `calculate_inviter_pricing_quote` — depuis `20260827000001_pricing_coherence.sql` le total n'est plus progressif par rang : `total = quantity × unit_price_for_quantity(quantity)`. `p_existing_count` reste dans la signature mais n'affecte plus le montant.
 
 Mobile consomme le RPC via `fetchInviterPricingQuote` — **aucun calcul de palier en React**.
 

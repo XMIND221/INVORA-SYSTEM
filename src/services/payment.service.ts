@@ -1,3 +1,4 @@
+import { paymentsMockEnabled, paymentsSimulateEnabled } from '@/lib/payments-env';
 import { supabase } from '@/supabase/client';
 import {
   mockConfirmPayment,
@@ -13,7 +14,19 @@ import type {
   RefundRequest,
 } from '@/types/payments';
 
-const USE_MOCK = import.meta.env.VITE_PAYMENTS_MOCK !== 'false';
+/** Miroir grille INVITER PDF — mock uniquement. */
+function mockInviterTotal(quantity: number): number {
+  const qty = Math.max(0, Math.floor(quantity));
+  if (qty === 0) return 0;
+  let unit = 300;
+  if (qty <= 15) unit = 950;
+  else if (qty <= 30) unit = 900;
+  else if (qty <= 99) unit = 850;
+  else if (qty <= 150) unit = 750;
+  else if (qty <= 300) unit = 650;
+  else if (qty <= 500) unit = 550;
+  return qty * unit;
+}
 
 function mapProvider(row: {
   id: string;
@@ -41,7 +54,10 @@ export async function listPaymentProviders(phase = 1): Promise<PaymentProvider[]
       mapProvider,
     );
   }
-  return mockListProviders();
+  if (paymentsMockEnabled()) {
+    return mockListProviders();
+  }
+  return [];
 }
 
 export async function initiateInviterCheckout(
@@ -70,8 +86,8 @@ export async function initiateInviterCheckout(
     };
   }
 
-  if (USE_MOCK) {
-    return mockInitiateCheckout({ universe: 'inviter', amountFcfa: quantity * 950, providerId });
+  if (paymentsMockEnabled()) {
+    return mockInitiateCheckout({ universe: 'inviter', amountFcfa: mockInviterTotal(quantity), providerId });
   }
   return { error: error?.message ?? 'checkout_failed' };
 }
@@ -115,8 +131,8 @@ export async function initiateVendreCheckout(input: {
     };
   }
 
-  if (USE_MOCK) {
-    return mockInitiateCheckout({ universe: 'vendre', amountFcfa: 5000 * input.quantity, providerId: input.providerId });
+  if (paymentsMockEnabled()) {
+    return { error: 'checkout_requires_live_quote' };
   }
   return { error: error?.message ?? 'checkout_failed' };
 }
@@ -127,9 +143,13 @@ export async function simulateProviderConfirmation(
   providerId: string,
   amountFcfa: number,
 ): Promise<PaymentConfirmResult | { error: string }> {
-  if (USE_MOCK) {
+  if (paymentsMockEnabled()) {
     const mock = mockConfirmPayment(paymentAttemptId);
     if (mock) return mock;
+  }
+
+  if (!paymentsSimulateEnabled()) {
+    return { error: 'payment_simulation_disabled' };
   }
 
   const { data, error } = await supabase.functions.invoke('payment-simulate-confirm', {
@@ -138,6 +158,21 @@ export async function simulateProviderConfirmation(
   if (!error && data?.result) return data.result as PaymentConfirmResult;
 
   return { error: error?.message ?? 'confirm_failed' };
+}
+
+export async function createPaymentSession(
+  paymentAttemptId: string,
+  providerId: string,
+): Promise<{ checkoutUrl: string; providerRef?: string } | { error: string }> {
+  const { data, error } = await supabase.functions.invoke('payment-create-session', {
+    body: { paymentAttemptId, providerId },
+  });
+  if (error) return { error: error.message };
+  if (!data?.checkoutUrl) return { error: 'checkout_session_failed' };
+  return {
+    checkoutUrl: String(data.checkoutUrl),
+    providerRef: data.providerRef ? String(data.providerRef) : undefined,
+  };
 }
 
 export async function reconcilePayment(paymentAttemptId: string): Promise<ReconciliationResult | null> {
@@ -163,7 +198,10 @@ export async function reconcilePayment(paymentAttemptId: string): Promise<Reconc
       ticketTokens: Array.isArray(tokens) ? tokens : undefined,
     };
   }
-  return mockReconcile(paymentAttemptId);
+  if (paymentsMockEnabled()) {
+    return mockReconcile(paymentAttemptId);
+  }
+  return null;
 }
 
 export async function requestRefund(req: RefundRequest): Promise<string | { error: string }> {

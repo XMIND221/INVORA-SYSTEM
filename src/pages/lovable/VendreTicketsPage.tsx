@@ -37,6 +37,9 @@ function VendreTicketsContent({
   const [code, setCode] = useState('standard');
   const [price, setPrice] = useState(10000);
   const [qty, setQty] = useState(100);
+  const [productKind, setProductKind] = useState<'billet' | 'pass'>('billet');
+  const [entriesAllowed, setEntriesAllowed] = useState<number | ''>('');
+  const [validUntil, setValidUntil] = useState('');
   const { data: catalog, refetch } = useEventTicketTypes(eventId);
   const qc = useQueryClient();
 
@@ -48,6 +51,9 @@ function VendreTicketsContent({
       name,
       priceFcfa: price,
       quantity: qty,
+      productKind,
+      entriesAllowed: productKind === 'pass' && entriesAllowed !== '' ? entriesAllowed : undefined,
+      validUntil: productKind === 'pass' && validUntil ? validUntil : undefined,
     });
     void refetch();
     void qc.invalidateQueries({ queryKey: ['ticket-types', eventId] });
@@ -79,6 +85,26 @@ function VendreTicketsContent({
 
         <div className="p-4 mb-6 rounded-xl bg-surface border border-border space-y-3">
           <p className="eyebrow">Nouveau type</p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setProductKind('billet')}
+              className={`flex-1 py-2 rounded-lg text-xs border ${
+                productKind === 'billet' ? 'border-foreground bg-surface-2' : 'border-border text-muted-foreground'
+              }`}
+            >
+              Billet — accès ponctuel
+            </button>
+            <button
+              type="button"
+              onClick={() => setProductKind('pass')}
+              className={`flex-1 py-2 rounded-lg text-xs border ${
+                productKind === 'pass' ? 'border-foreground bg-surface-2' : 'border-border text-muted-foreground'
+              }`}
+            >
+              Pass — accès selon période
+            </button>
+          </div>
           <div className="flex flex-wrap gap-2">
             {TICKET_PRESETS.map((p) => (
               <button
@@ -116,6 +142,24 @@ function VendreTicketsContent({
             placeholder="Quantité"
             className="w-full p-3 bg-background border border-border rounded-lg text-sm"
           />
+          {productKind === 'pass' && (
+            <>
+              <input
+                type="number"
+                min={1}
+                value={entriesAllowed}
+                onChange={(e) => setEntriesAllowed(e.target.value ? Number(e.target.value) : '')}
+                placeholder="Nombre d'entrées autorisées (vide = illimité)"
+                className="w-full p-3 bg-background border border-border rounded-lg text-sm"
+              />
+              <input
+                type="date"
+                value={validUntil}
+                onChange={(e) => setValidUntil(e.target.value)}
+                className="w-full p-3 bg-background border border-border rounded-lg text-sm"
+              />
+            </>
+          )}
           <button
             type="button"
             onClick={() => void handleAdd()}
@@ -131,7 +175,12 @@ function VendreTicketsContent({
             <li key={t.id} className="p-4 rounded-xl bg-surface border border-border">
               <div className="flex justify-between items-start">
                 <div>
-                  <p className="font-medium">{t.name}</p>
+                  <p className="font-medium">
+                    {t.name}{' '}
+                    <span className="text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
+                      · {t.productKind === 'pass' ? 'Pass' : 'Billet'}
+                    </span>
+                  </p>
                   <p className="font-mono text-[10px] text-muted-foreground mt-1">
                     {t.priceFcfa.toLocaleString('fr-FR')} FCFA · {t.soldCount}/
                     {t.quantity ?? '∞'}

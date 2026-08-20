@@ -24,6 +24,7 @@ export const ACCESS_STATUS_LABEL: Record<InvoraAccessStatus, string> = {
   used: 'Utilisé',
   expired: 'Expiré',
   cancelled: 'Annulé',
+  refunded: 'Remboursé',
 };
 
 export const WALLET_SECTION_LABEL: Record<WalletSectionTab, string> = {
@@ -46,11 +47,25 @@ export function mapTicketToAccessStatus(ticket: PurchasedTicket): InvoraAccessSt
   return 'distributed';
 }
 
+const NON_USABLE_STATUSES: ReadonlySet<InvoraAccessStatus> = new Set([
+  'used',
+  'scanned',
+  'expired',
+  'cancelled',
+  'refunded',
+]);
+
+/** À utiliser = statut différent de utilisé/expiré/annulé/remboursé. La validité réelle
+ * reste vérifiée côté backend/scanner — ceci ne pilote que l'affichage du Wallet. */
+export function isAccessUsable(status: InvoraAccessStatus): boolean {
+  return !NON_USABLE_STATUSES.has(status);
+}
+
 export function walletTabForAccess(
   status: InvoraAccessStatus,
   eventId: string,
 ): WalletSectionTab {
-  if (status === 'cancelled') return 'cancelled';
+  if (status === 'cancelled' || status === 'refunded') return 'cancelled';
   if (status === 'expired') return 'expired';
   if (status === 'used' || status === 'scanned') return 'used';
   if (TODAY_EVENT_IDS.has(eventId)) return 'today';
@@ -159,9 +174,10 @@ export function computeWalletAnalytics(accesses: InvoraAccess[]): WalletAnalytic
   const used = accesses.filter((a) => a.status === 'used' || a.status === 'scanned').length;
   const expired = accesses.filter((a) => a.status === 'expired').length;
   const cancelled = accesses.filter((a) => a.status === 'cancelled').length;
+  const refunded = accesses.filter((a) => a.status === 'refunded').length;
   const total = accesses.length;
   const utilizationRate = total > 0 ? Math.round((1000 * used) / total) / 10 : 0;
-  return { active, used, expired, cancelled, utilizationRate };
+  return { active, used, expired, cancelled, refunded, utilizationRate };
 }
 
 export function buildWalletHistory(accesses: InvoraAccess[]): WalletHistoryEntry[] {

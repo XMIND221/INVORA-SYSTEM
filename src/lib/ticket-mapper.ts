@@ -95,6 +95,11 @@ export function mapTicketTypeRow(row: {
   soldCount: number;
   isActive: boolean;
   ticketingStatus: string;
+  productKind?: string;
+  validFrom?: string;
+  validUntil?: string;
+  entriesAllowed?: number;
+  conditions?: string;
 }): VendreTicketType {
   return {
     id: row.id,
@@ -109,6 +114,11 @@ export function mapTicketTypeRow(row: {
     soldCount: row.soldCount,
     isActive: row.isActive,
     ticketingStatus: row.ticketingStatus as VendreTicketType['ticketingStatus'],
+    productKind: row.productKind === 'pass' ? 'pass' : 'billet',
+    validFrom: row.validFrom,
+    validUntil: row.validUntil,
+    entriesAllowed: row.entriesAllowed,
+    conditions: row.conditions,
   };
 }
 
@@ -136,7 +146,7 @@ export type WalletUnifiedRow = {
 };
 
 function walletTabForRow(row: WalletUnifiedRow): WalletSectionTab {
-  if (row.status === 'cancelled') return 'cancelled';
+  if (row.status === 'cancelled' || row.status === 'refunded') return 'cancelled';
   if (row.status === 'expired') return 'expired';
   if (row.status === 'used' || row.status === 'scanned') return 'used';
   if (row.event_starts_at) {

@@ -1,0 +1,32 @@
+﻿node.exe : npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm 
+help npmrc` for supported config options.
+Au caractère Ligne:1 : 1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm warn Unknow...config options.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+ÔöîÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔö¼ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔö¼ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÉ
+Ôöé        step        Ôöé  ok  Ôöé                  detail                   Ôöé
+Ôö£ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔö╝ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔö╝ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöñ
+Ôöé billet_1_first     Ôöé true Ôöé VALID + ticket used                       Ôöé
+Ôöé billet_1_second    Ôöé true Ôöé Acc├¿s d├®j├á utilis├®                        Ôöé
+Ôöé deploy_markers     Ôöé true Ôöé Phase 4 function bodies confirmed         Ôöé
+Ôöé event_ended        Ôöé true Ôöé ├ëv├®nement termin├®                         Ôöé
+Ôöé expired_denied     Ôöé true Ôöé Pass expir├®                               Ôöé
+Ôöé history            Ôöé true Ôöé count=9                                   Ôöé
+Ôöé issued_denied      Ôöé true Ôöé Acc├¿s non pay├® / non activ├®               Ôöé
+Ôöé multi_1_of_3       Ôöé true Ôöé entry=1/3 ticket open                     Ôöé
+Ôöé multi_2_of_3       Ôöé true Ôöé entry=2/3 ticket open                     Ôöé
+Ôöé multi_3_of_3_last  Ôöé true Ôöé ticket used at exhaustion                 Ôöé
+Ôöé multi_extra_denied Ôöé true Ôöé Toutes les entr├®es ont d├®j├á ├®t├® utilis├®es Ôöé
+Ôöé stats              Ôöé true Ôöé entered=4 denied=5 todayValidated=4       Ôöé
+Ôöé summary            Ôöé true Ôöé passed=16 failed=0                        Ôöé
+Ôöé sync_1_entry       Ôöé true Ôöé max=1 entry=0                             Ôöé
+Ôöé sync_3_entries     Ôöé true Ôöé max=3 entry=0                             Ôöé
+Ôöé sync_issued        Ôöé true Ôöé ISSUED                                    Ôöé
+Ôöé wrong_venue        Ôöé true Ôöé Acc├¿s introuvable                         Ôöé
+ÔööÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔö┤ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔö┤ÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÇÔöÿ
+A new version of Supabase CLI is available: v2.113.0 (currently installed v2.102.0)
+We recommend updating regularly for new features and bug fixes: 
+https://supabase.com/docs/guides/cli/getting-started#updating-the-supabase-cli

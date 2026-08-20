@@ -10,7 +10,8 @@ export type InvoraAccessStatus =
   | 'scanned'
   | 'used'
   | 'expired'
-  | 'cancelled';
+  | 'cancelled'
+  | 'refunded';
 
 export type WalletSectionTab = 'today' | 'upcoming' | 'used' | 'expired' | 'cancelled';
 
@@ -55,6 +56,7 @@ export interface WalletAnalyticsSnapshot {
   used: number;
   expired: number;
   cancelled: number;
+  refunded: number;
   utilizationRate: number;
 }
 

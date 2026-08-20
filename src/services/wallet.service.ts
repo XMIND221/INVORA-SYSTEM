@@ -32,6 +32,7 @@ export async function getWalletAnalytics(userId: string): Promise<WalletAnalytic
     used: Number(row.used ?? 0),
     expired: Number(row.expired ?? 0),
     cancelled: Number(row.cancelled ?? 0),
+    refunded: Number(row.refunded ?? 0),
     utilizationRate: Number(row.utilizationRate ?? 0),
   };
 }

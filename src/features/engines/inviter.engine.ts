@@ -1,3 +1,4 @@
+import { buildPremiumWhatsAppClaimMessage } from '@/lib/premium-whatsapp-claim';
 import { buildInvitationShareUrl, isInvitationUniverse } from './invitation.engine';
 import { generateQrPayload } from './qr.engine';
 import type {
@@ -220,8 +221,28 @@ export function assertInviterUniverse(universe: EventUniverse): void {
   }
 }
 
-export function buildWhatsAppShareText(guest: InviterGuest, eventTitle: string): string {
-  return `Votre accès INVORA — ${eventTitle}\nCode : ${guest.uniqueCode}\n${guest.secureLink}`;
+export function buildWhatsAppShareText(
+  guest: InviterGuest,
+  eventTitle: string,
+  options?: { claimUrl?: string; claimSecret?: string },
+): string {
+  if (options?.claimUrl && options?.claimSecret) {
+    return buildPremiumWhatsAppClaimMessage({
+      claimUrl: options.claimUrl,
+      claimSecret: options.claimSecret,
+    });
+  }
+  void eventTitle;
+  return [
+    '🎟 Votre accès INVORA est disponible',
+    '',
+    `🔑 Code : ${guest.uniqueCode}`,
+    '',
+    '🔗 Récupérer votre carte :',
+    guest.secureLink,
+    '',
+    '⚠️ Utilisez le numéro WhatsApp associé à votre invitation.',
+  ].join('\n');
 }
 
 export function buildEmailShareSubject(eventTitle: string): string {

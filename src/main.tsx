@@ -1,4 +1,5 @@
 import '@/styles/lovable.css';
+import '@/styles/admin-accueil.css';
 import { createRoot } from 'react-dom/client';
 
 function renderBootstrapError(message: string, detail?: string) {
@@ -24,6 +25,8 @@ async function bootstrap() {
   }
 
   try {
+    const { initSentryWeb } = await import('./lib/sentry');
+    initSentryWeb(import.meta.env.VITE_SENTRY_DSN);
     const { AppShell } = await import('./app-shell');
     createRoot(root).render(<AppShell />);
   } catch (error) {

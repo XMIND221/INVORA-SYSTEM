@@ -4,8 +4,9 @@ import { ArrowLeft, Loader2 } from 'lucide-react';
 import { CheckoutTrustBar } from '@/components/lovable/CheckoutTrustBar';
 import { PaymentProviderSelect } from '@/components/lovable/PaymentProviderSelect';
 import { formatFcfa } from '@/features/engines/payments.engine';
+import { paymentsSimulateEnabled } from '@/lib/payments-env';
 import { lovablePaymentStatus } from '@/lib/constants';
-import { completeCheckoutAfterProvider, loadProviders, startCheckout } from '@/services/checkout.service';
+import { createProviderCheckoutSession, completeCheckoutAfterProvider, loadProviders, startCheckout } from '@/services/checkout.service';
 import type { CheckoutFlowInput } from '@/services/checkout.service';
 import type { CheckoutInitResult, PaymentProvider } from '@/types/payments';
 
@@ -46,20 +47,43 @@ export default function CheckoutPage() {
     if (!checkout) return;
     setLoading(true);
     setError(null);
-    const result = await completeCheckoutAfterProvider(
-      checkout.paymentAttemptId,
-      providerId,
-      checkout.amountFcfa,
-    );
+
+    if (paymentsSimulateEnabled()) {
+      const result = await completeCheckoutAfterProvider(
+        checkout.paymentAttemptId,
+        providerId,
+        checkout.amountFcfa,
+      );
+      setLoading(false);
+      if ('error' in result) {
+        setError(result.error);
+        return;
+      }
+      navigate(
+        `${lovablePaymentStatus(checkout.paymentAttemptId)}?status=${result.status}&universe=${universe}${statusExtraParams()}`,
+      );
+      return;
+    }
+
+    const session = await createProviderCheckoutSession(checkout.paymentAttemptId, providerId);
     setLoading(false);
-    if ('error' in result) {
-      setError(result.error);
+    if ('error' in session) {
+      setError(session.error);
+      return;
+    }
+    if (session.checkoutUrl.startsWith('http')) {
+      window.location.href = session.checkoutUrl;
       return;
     }
     navigate(
-      `${lovablePaymentStatus(checkout.paymentAttemptId)}?status=${result.status}&universe=${universe}`,
+      `${lovablePaymentStatus(checkout.paymentAttemptId)}?status=pending&universe=${universe}${statusExtraParams()}`,
     );
   };
+
+  function statusExtraParams(): string {
+    const eventId = params.get('eventId');
+    return eventId ? `&eventId=${encodeURIComponent(eventId)}` : '';
+  }
 
   const handleStart = async () => {
     const eventId = params.get('eventId');
@@ -133,7 +157,7 @@ export default function CheckoutPage() {
               disabled={loading || !checkout}
               className="w-full py-4 rounded-full bg-primary text-primary-foreground text-sm font-medium disabled:opacity-50"
             >
-              {loading ? <Loader2 className="size-4 animate-spin mx-auto" /> : 'Confirmer le paiement'}
+              {loading ? <Loader2 className="size-4 animate-spin mx-auto" /> : paymentsSimulateEnabled() ? 'Confirmer le paiement (dev)' : 'Payer via le fournisseur'}
             </button>
           )}
         </div>

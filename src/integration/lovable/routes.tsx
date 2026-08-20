@@ -1,7 +1,9 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, useParams, type RouteObject } from 'react-router-dom';
 import { LovableAppLayout } from '@/layouts/LovableAppLayout';
-import { LOVABLE_ROUTES, ROUTES } from '@/lib/constants';
+import { AdminLayout } from '@/layouts/AdminLayout';
+import { AdminGuard } from '@/components/admin/AdminGuard';
+import { ADMIN_ROUTES, LOVABLE_ROUTES, ROUTES } from '@/lib/constants';
 import { registerLovableManifest } from './registry';
 import {
   ExperiencesAliasRedirect,
@@ -19,7 +21,8 @@ import {
   WalletRouteRedirect,
 } from '@/pages/lovable/LegacyRouteRedirects';
 
-const WelcomePage = lazy(() => import('@/pages/lovable/WelcomePage'));
+// WelcomePage legacy conservée dans pages/lovable/ — plus servie à `/`.
+// App utilisateur officielle = apps/mobile. Port 8080 = Admin Vite.
 const AccountDashboardPage = lazy(() => import('@/pages/lovable/AccountDashboardPage'));
 const EvenementsPage = lazy(() => import('@/pages/lovable/EvenementsPage'));
 const CreerPage = lazy(() => import('@/pages/lovable/CreerPage'));
@@ -34,6 +37,7 @@ const EventMediasPage = lazy(() => import('@/pages/lovable/EventMediasPage'));
 const InviterGuestsPage = lazy(() => import('@/pages/lovable/InviterGuestsPage'));
 const InviterDistributePage = lazy(() => import('@/pages/lovable/InviterDistributePage'));
 const InvitePublicPage = lazy(() => import('@/pages/lovable/InvitePublicPage'));
+const InviteClaimBySlugPage = lazy(() => import('@/pages/lovable/InviteClaimBySlugPage'));
 const VendreTicketsPage = lazy(() => import('@/pages/lovable/VendreTicketsPage'));
 const VendrePublishPage = lazy(() => import('@/pages/lovable/VendrePublishPage'));
 const PublicTicketingPage = lazy(() => import('@/pages/lovable/PublicTicketingPage'));
@@ -53,12 +57,34 @@ const WalletAnalyticsPage = lazy(() => import('@/pages/lovable/WalletAnalyticsPa
 const WalletSearchPage = lazy(() => import('@/pages/lovable/WalletSearchPage'));
 const DesignStudioPage = lazy(() => import('@/pages/lovable/DesignStudioPage'));
 const OrganizerFinancePage = lazy(() => import('@/pages/lovable/OrganizerFinancePage'));
+const ProfessionalSpacePage = lazy(() => import('@/pages/lovable/ProfessionalSpacePage'));
+const ProfessionalApplicationFormPage = lazy(() => import('@/pages/lovable/ProfessionalApplicationFormPage'));
+const ProfessionalVenuePage = lazy(() => import('@/pages/lovable/ProfessionalVenuePage'));
+const DiscoveryPage = lazy(() => import('@/pages/lovable/DiscoveryPage'));
 const FinanceReportsPage = lazy(() => import('@/pages/lovable/FinanceReportsPage'));
 const InviterPricingPage = lazy(() => import('@/pages/lovable/InviterPricingPage'));
 const CheckoutPage = lazy(() => import('@/pages/lovable/CheckoutPage'));
 const PaymentStatusPage = lazy(() => import('@/pages/lovable/PaymentStatusPage'));
 const NotFoundPage = lazy(() => import('@/pages/lovable/NotFoundPage'));
 const AuthPage = lazy(() => import('@/pages/lovable/AuthPage'));
+const CreditsPage = lazy(() => import('@/pages/lovable/CreditsPage'));
+const CreditPurchaseReturnPage = lazy(() => import('@/pages/lovable/CreditPurchaseReturnPage'));
+
+const AdminLoginPage = lazy(() => import('@/pages/admin/AdminLoginPage'));
+const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
+const AdminUsersPage = lazy(() => import('@/pages/admin/AdminUsersPage'));
+const AdminEventsPage = lazy(() => import('@/pages/admin/AdminEventsPage'));
+const AdminCreditsPage = lazy(() => import('@/pages/admin/AdminCreditsPage'));
+const AdminPaymentsPage = lazy(() => import('@/pages/admin/AdminPaymentsPage'));
+const AdminSmsPage = lazy(() => import('@/pages/admin/AdminSmsPage'));
+const AdminSupportPage = lazy(() => import('@/pages/admin/AdminSupportPage'));
+const AdminLogsPage = lazy(() => import('@/pages/admin/AdminLogsPage'));
+const AdminSettingsPage = lazy(() => import('@/pages/admin/AdminSettingsPage'));
+const AdminPayoutsShellPage = lazy(() => import('@/pages/admin/AdminPayoutsShellPage'));
+const AdminProfessionalApplicationsPage = lazy(() => import('@/pages/admin/AdminProfessionalApplicationsPage'));
+const AdminFinanceOverviewPage = lazy(() => import('@/pages/admin/AdminFinanceOverviewPage'));
+const AdminVenuesPage = lazy(() => import('@/pages/admin/AdminVenuesPage'));
+const AdminTransactionsPage = lazy(() => import('@/pages/admin/AdminTransactionsPage'));
 
 const E = LOVABLE_ROUTES.evenements;
 
@@ -86,22 +112,56 @@ function MediasLegacyRedirect() {
 }
 
 export const lovableRoutes: RouteObject[] = [
-  { path: LOVABLE_ROUTES.root, element: wrap(<WelcomePage />) },
+  { path: LOVABLE_ROUTES.root, element: <Navigate to={ADMIN_ROUTES.login} replace /> },
   { path: LOVABLE_ROUTES.auth, element: wrap(<AuthPage />) },
   { path: ROUTES.auth, element: wrap(<AuthPage />) },
   { path: '/invite/:token', element: wrap(<InvitePublicPage />) },
+  { path: '/i/:slug', element: wrap(<InviteClaimBySlugPage />) },
   { path: '/billetterie/:eventId', element: wrap(<PublicTicketingPage />) },
   { path: '/billetterie/:eventId/acheter', element: wrap(<TicketPurchasePage />) },
   { path: '/checkout/:attemptId', element: wrap(<CheckoutPage />) },
   { path: '/paiement/statut/:attemptId', element: wrap(<PaymentStatusPage />) },
+  { path: '/credits/achat/succes', element: wrap(<CreditPurchaseReturnPage mode="success" />) },
+  { path: '/credits/achat/annule', element: wrap(<CreditPurchaseReturnPage mode="cancel" />) },
   { path: '/ticket/:token', element: wrap(<TicketPublicPage />) },
   { path: '/p/:partnerCode/:eventId', element: wrap(<PartnerRedirectPage />) },
+  { path: ADMIN_ROUTES.login, element: wrap(<AdminLoginPage />) },
+  {
+    path: ADMIN_ROUTES.root,
+    element: wrap(<AdminGuard />),
+    children: [
+      {
+        element: wrap(<AdminLayout />),
+        children: [
+          { index: true, element: wrap(<AdminDashboardPage />) },
+          { path: 'utilisateurs', element: wrap(<AdminUsersPage />) },
+          { path: 'evenements', element: wrap(<AdminEventsPage />) },
+          { path: 'credits', element: wrap(<AdminCreditsPage />) },
+          { path: 'paiements', element: wrap(<AdminPaymentsPage />) },
+          { path: 'sms', element: wrap(<AdminSmsPage />) },
+          { path: 'support', element: wrap(<AdminSupportPage />) },
+          { path: 'logs', element: wrap(<AdminLogsPage />) },
+          { path: 'parametres', element: wrap(<AdminSettingsPage />) },
+          { path: 'retraits', element: wrap(<AdminPayoutsShellPage />) },
+          { path: 'professionnels', element: wrap(<AdminProfessionalApplicationsPage />) },
+          { path: 'finances', element: wrap(<AdminFinanceOverviewPage />) },
+          { path: 'lieux', element: wrap(<AdminVenuesPage />) },
+          { path: 'transactions', element: wrap(<AdminTransactionsPage />) },
+          {
+            path: 'paiements-credits',
+            element: <Navigate to={ADMIN_ROUTES.payments} replace />,
+          },
+        ],
+      },
+    ],
+  },
   {
     element: wrap(<LovableAppLayout />),
     children: [
       { path: '/u/:universe', element: <UniverseShortcutRedirect /> },
       { path: LOVABLE_ROUTES.wallet, element: <WalletRouteRedirect /> },
       { path: LOVABLE_ROUTES.accueil, element: <AccountDashboardPage /> },
+      { path: LOVABLE_ROUTES.decouvrir, element: <DiscoveryPage /> },
       { path: E, element: <EvenementsPage /> },
       { path: `${E}/:eventId`, element: <EventHubPage /> },
       { path: `${E}/:eventId/analytics`, element: <ExperienceAnalyticsPage /> },
@@ -145,8 +205,14 @@ export const lovableRoutes: RouteObject[] = [
       { path: `${LOVABLE_ROUTES.partenaires}/retraits`, element: <PartnerWithdrawalsPage /> },
       { path: `${LOVABLE_ROUTES.partenaires}/analytics`, element: <PartnerAnalyticsPage /> },
       { path: `${LOVABLE_ROUTES.partenaires}/rayonner/:eventId`, element: <RayonnerToDiffusionRedirect /> },
+      { path: LOVABLE_ROUTES.professionnel, element: <ProfessionalSpacePage /> },
+      { path: LOVABLE_ROUTES.professionnelDemande, element: <ProfessionalApplicationFormPage /> },
+      { path: '/professionnel/etablissement/:eventId', element: <ProfessionalVenuePage /> },
       { path: LOVABLE_ROUTES.finance, element: <OrganizerFinancePage /> },
       { path: `${LOVABLE_ROUTES.finance}/rapports`, element: <FinanceReportsPage /> },
+      { path: LOVABLE_ROUTES.credits, element: wrap(<CreditsPage />) },
+      { path: LOVABLE_ROUTES.adminCreditsPayments, element: <Navigate to={ADMIN_ROUTES.payments} replace /> },
+      { path: LOVABLE_ROUTES.adminPayouts, element: <Navigate to={ADMIN_ROUTES.payouts} replace /> },
       { path: LOVABLE_ROUTES.parametres, element: <ParametresPage /> },
       { path: '/acces', element: <AccesPage /> },
     ],

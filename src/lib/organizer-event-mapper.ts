@@ -70,6 +70,10 @@ export function mapEventToOrganizerView(
     universe: event.universe,
     visibility: event.visibility,
     status: event.status,
+    coverUrl: event.cover_url ?? null,
+    locationAddress: event.location_address ?? null,
+    isProfessionalVenue: event.is_professional_venue ?? false,
+    venueProfile: event.venue_profile ?? {},
     journeyStep: journeyStepFromStatus(event.status),
     universeFlowStep: universeFlowStep(event.status, event.universe),
     metrics: {
@@ -85,7 +89,7 @@ export function mapEventToOrganizerView(
     analytics: {
       views,
       invitationsSent,
-      invitationsAccepted: invitationsSent,
+      invitationsAccepted: metrics?.invitations_claimed ?? 0,
       ticketsSold,
       scansDone: scans,
       attendanceRate: accessesMax > 0 ? Math.round((invitationsSent / accessesMax) * 100) : 0,

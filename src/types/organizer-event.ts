@@ -32,6 +32,10 @@ export interface OrganizerEventRecord {
   universe: EventUniverse;
   visibility: EventVisibility;
   status: EventStatus;
+  coverUrl: string | null;
+  locationAddress: string | null;
+  isProfessionalVenue: boolean;
+  venueProfile: Record<string, string>;
   metrics: OrganizerEventMetrics;
   analytics: OrganizerEventAnalytics;
   journeyStep: number;

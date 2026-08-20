@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { isTerminalPaymentStatus } from '@/features/engines/payments.engine';
 import { reconciliationSummary } from '@/features/engines/payment-reconciliation.engine';
 import { reconcilePayment } from '@/services/payment.service';
 import { partnerService } from '@/services/partner.service';
@@ -8,7 +9,9 @@ import {
   clearStoredPartnerCampaignCode,
   getStoredPartnerCampaignCode,
 } from '@/lib/partner-attribution';
-import { lovableTicketPublic } from '@/lib/constants';
+import { lovableTicketPublic, LOVABLE_ROUTES } from '@/lib/constants';
+import { usePublicEventMeta } from '@/hooks/usePublicEventMeta';
+import { formatFcfa } from '@/features/engines/payments.engine';
 import type { ReconciliationResult } from '@/types/payments';
 import { NetworkErrorState } from '@/components/lovable/ui-states';
 
@@ -23,31 +26,46 @@ export default function PaymentStatusPage() {
 
   useEffect(() => {
     if (!attemptId) return;
-    void reconcilePayment(attemptId)
-      .then((r) => {
-        setRecon(r);
+    let cancelled = false;
+    let attempts = 0;
+
+    const poll = async () => {
+      const r = await reconcilePayment(attemptId);
+      if (cancelled) return;
+      setRecon(r);
+      const terminal = r?.attemptStatus ? isTerminalPaymentStatus(r.attemptStatus) : false;
+      if (terminal || attempts >= 12) {
         setLoading(false);
-        if (r && status === 'paid' && r.transactionId) {
+        if (r && r.attemptStatus === 'paid' && r.transactionId) {
           const campaignCode = getStoredPartnerCampaignCode();
           if (campaignCode) {
             void partnerService
               .attributeVendreSale(r.transactionId, campaignCode)
               .then(() => clearStoredPartnerCampaignCode())
-              .catch(() => {
-                /* attribution optionnelle */
-              });
+              .catch(() => {});
           }
         }
-      })
-      .catch(() => {
-        setLoadError(true);
-        setLoading(false);
-      });
-  }, [attemptId, status]);
+        return;
+      }
+      attempts += 1;
+      setTimeout(() => void poll(), 3000);
+    };
 
-  const paid = status === 'paid';
+    void poll().catch(() => {
+      setLoadError(true);
+      setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [attemptId]);
+
+  const paid = recon?.attemptStatus === 'paid' || status === 'paid';
   const universe = params.get('universe') ?? 'vendre';
   const ticketToken = recon?.primaryTicketToken;
+  const eventId = params.get('eventId') ?? undefined;
+  const { data: venue } = usePublicEventMeta(eventId);
 
   if (loadError) {
     return (
@@ -70,10 +88,18 @@ export default function PaymentStatusPage() {
         <XCircle className="size-12 text-destructive mb-4" strokeWidth={1.5} />
       )}
 
-      <p className="eyebrow mb-2">{paid ? 'Paiement validé' : 'Paiement non validé'}</p>
+      <p className="eyebrow mb-2">{paid ? 'Accès confirmé' : 'Paiement non validé'}</p>
       <h1 className="font-serif italic text-3xl">
         {paid ? 'Billet émis' : 'Échec ou en attente'}
       </h1>
+
+      {paid && venue ? (
+        <p className="text-sm text-muted-foreground mt-4 max-w-xs">{venue.title}</p>
+      ) : null}
+
+      {paid && recon ? (
+        <p className="font-mono text-2xl mt-2">{formatFcfa(recon.receivedFcfa || recon.expectedFcfa)}</p>
+      ) : null}
 
       {paid && universe === 'vendre' ? (
         <p className="text-sm text-muted-foreground mt-4 max-w-xs">
@@ -89,17 +115,26 @@ export default function PaymentStatusPage() {
         {paid && ticketToken ? (
           <button
             type="button"
-            onClick={() => navigate(lovableTicketPublic(ticketToken))}
+            onClick={() => navigate(LOVABLE_ROUTES.acces)}
             className="w-full px-6 py-3 rounded-full bg-primary text-primary-foreground text-sm font-medium"
           >
-            Voir mon billet
+            Voir mon accès
+          </button>
+        ) : null}
+        {paid && ticketToken ? (
+          <button
+            type="button"
+            onClick={() => navigate(lovableTicketPublic(ticketToken))}
+            className="inline-flex justify-center px-6 py-3 rounded-full border border-border text-sm font-medium"
+          >
+            Ouvrir sans compte
           </button>
         ) : null}
         <Link
-          to={params.get('next') ?? '/'}
+          to={paid ? LOVABLE_ROUTES.decouvrir : (params.get('next') ?? '/')}
           className="inline-flex justify-center px-6 py-3 rounded-full border border-border text-sm font-medium"
         >
-          {paid && ticketToken ? 'Plus tard' : 'Continuer'}
+          {paid ? 'Retour à la découverte' : 'Continuer'}
         </Link>
       </div>
     </div>

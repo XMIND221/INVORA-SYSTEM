@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Loader2 } from 'lucide-react';
-import { lovableCheckout, lovablePublicTicketing } from '@/lib/constants';
+import { ArrowLeft, Loader2, LogIn } from 'lucide-react';
+import { lovableCheckout, lovablePublicTicketing, LOVABLE_ROUTES } from '@/lib/constants';
 import { usePublicEventMeta } from '@/hooks/usePublicEventMeta';
 import { useEventTicketTypes } from '@/hooks/useEventTicketTypes';
 import { LoadingPage, NotFoundState } from '@/components/lovable/ui-states';
@@ -9,12 +9,14 @@ import { vendreService } from '@/services/vendre.service';
 import { initiateVendreCheckout } from '@/services/payment.service';
 import { validateCheckoutInput } from '@/features/engines/vendre.engine';
 import { PricingBreakdownCard } from '@/components/lovable/PricingBreakdownCard';
+import { useAuth } from '@/hooks/useAuth';
 import type { PricingBreakdown, VendreTicketType } from '@/types/vendre';
 
 export default function TicketPurchasePage() {
   const { eventId } = useParams<{ eventId: string }>();
   const [params] = useSearchParams();
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const { data: event, isBlocking: eventBlocking } = usePublicEventMeta(eventId);
   const { data: catalog, isBlocking: typesBlocking } = useEventTicketTypes(eventId);
 
@@ -37,8 +39,8 @@ export default function TicketPurchasePage() {
 
   useEffect(() => {
     if (!type) return;
-    void vendreService.fetchPricing(type.priceFcfa).then(setPricing);
-  }, [type]);
+    void vendreService.fetchPricing(type.priceFcfa, eventId).then(setPricing);
+  }, [type, eventId]);
 
   if (eventBlocking || typesBlocking) {
     return (
@@ -116,6 +118,19 @@ export default function TicketPurchasePage() {
           {type?.name ?? '—'} · {event.title}
         </p>
 
+        {!isAuthenticated && (
+          <Link
+            to={`${LOVABLE_ROUTES.auth}?redirect=${encodeURIComponent(
+              `${window.location.pathname}${window.location.search}`,
+            )}`}
+            className="mt-4 flex items-center gap-2 p-3 rounded-xl border border-border bg-surface text-xs text-muted-foreground"
+          >
+            <LogIn className="size-3.5 shrink-0" />
+            Connectez-vous pour retrouver facilement cet accès dans votre Wallet — optionnel,
+            vous pouvez aussi continuer sans compte.
+          </Link>
+        )}
+
         <div className="mt-6 space-y-3">
           <input
             type="number"
@@ -156,8 +171,9 @@ export default function TicketPurchasePage() {
           <div className="mt-4">
             <PricingBreakdownCard pricing={pricing} />
             <p className="text-[10px] text-muted-foreground mt-2">
-              Total indicatif : {(pricing.priceFcfa * qty).toLocaleString('fr-FR')} FCFA (confirmé
-              serveur au paiement)
+              Total pour {qty} billet{qty > 1 ? 's' : ''} :{' '}
+              {(pricing.totalFcfa * qty).toLocaleString('fr-FR')} FCFA (confirmé serveur au
+              paiement)
             </p>
           </div>
         )}

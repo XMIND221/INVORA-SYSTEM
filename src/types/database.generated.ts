@@ -282,6 +282,76 @@ export type Database = {
           },
         ]
       }
+      checkout_attempts: {
+        Row: {
+          attempt_created: boolean
+          created_at: string
+          device_id: string | null
+          event_id: string | null
+          id: string
+          phone_norm: string | null
+        }
+        Insert: {
+          attempt_created?: boolean
+          created_at?: string
+          device_id?: string | null
+          event_id?: string | null
+          id?: string
+          phone_norm?: string | null
+        }
+        Update: {
+          attempt_created?: boolean
+          created_at?: string
+          device_id?: string | null
+          event_id?: string | null
+          id?: string
+          phone_norm?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkout_attempts_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      claim_lookup_attempts: {
+        Row: {
+          challenge_created: boolean
+          created_at: string
+          device_id: string | null
+          event_id: string | null
+          id: string
+          phone_norm: string
+        }
+        Insert: {
+          challenge_created?: boolean
+          created_at?: string
+          device_id?: string | null
+          event_id?: string | null
+          id?: string
+          phone_norm: string
+        }
+        Update: {
+          challenge_created?: boolean
+          created_at?: string
+          device_id?: string | null
+          event_id?: string | null
+          id?: string
+          phone_norm?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claim_lookup_attempts_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       commission_versions: {
         Row: {
           created_at: string
@@ -472,6 +542,7 @@ export type Database = {
           identity_base: Json
           is_active: boolean
           kit_asset_kinds: string[]
+          signature_studio_version: number
           variant_presets: Json
         }
         Insert: {
@@ -482,6 +553,7 @@ export type Database = {
           identity_base?: Json
           is_active?: boolean
           kit_asset_kinds?: string[]
+          signature_studio_version?: number
           variant_presets?: Json
         }
         Update: {
@@ -492,6 +564,7 @@ export type Database = {
           identity_base?: Json
           is_active?: boolean
           kit_asset_kinds?: string[]
+          signature_studio_version?: number
           variant_presets?: Json
         }
         Relationships: []
@@ -543,6 +616,115 @@ export type Database = {
             columns: ["template_id"]
             isOneToOne: false
             referencedRelation: "creative_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_packs: {
+        Row: {
+          created_at: string
+          credits: number
+          description: string | null
+          id: string
+          is_active: boolean
+          label: string
+          price_fcfa: number
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          credits: number
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          label: string
+          price_fcfa: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          credits?: number
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          label?: string
+          price_fcfa?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      credit_transactions: {
+        Row: {
+          balance_after: number
+          created_at: string
+          credits: number
+          id: string
+          metadata: Json
+          reference_id: string | null
+          reference_type: string | null
+          tx_type: Database["public"]["Enums"]["credit_transaction_type"]
+          user_id: string
+        }
+        Insert: {
+          balance_after: number
+          created_at?: string
+          credits: number
+          id?: string
+          metadata?: Json
+          reference_id?: string | null
+          reference_type?: string | null
+          tx_type: Database["public"]["Enums"]["credit_transaction_type"]
+          user_id: string
+        }
+        Update: {
+          balance_after?: number
+          created_at?: string
+          credits?: number
+          id?: string
+          metadata?: Json
+          reference_id?: string | null
+          reference_type?: string | null
+          tx_type?: Database["public"]["Enums"]["credit_transaction_type"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      credit_wallets: {
+        Row: {
+          balance: number
+          created_at: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          created_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "credit_wallets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -679,11 +861,115 @@ export type Database = {
           },
         ]
       }
+      event_activity_log: {
+        Row: {
+          action_key: string
+          action_label: string
+          actor_name: string
+          actor_user_id: string | null
+          created_at: string
+          event_id: string
+          id: string
+          metadata: Json
+        }
+        Insert: {
+          action_key: string
+          action_label: string
+          actor_name: string
+          actor_user_id?: string | null
+          created_at?: string
+          event_id: string
+          id?: string
+          metadata?: Json
+        }
+        Update: {
+          action_key?: string
+          action_label?: string
+          actor_name?: string
+          actor_user_id?: string | null
+          created_at?: string
+          event_id?: string
+          id?: string
+          metadata?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_activity_log_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      event_collaborators: {
+        Row: {
+          created_at: string
+          display_name: string
+          email: string | null
+          event_id: string
+          id: string
+          invite_token: string
+          invited_at: string
+          invited_by: string
+          phone: string | null
+          responded_at: string | null
+          role_id: Database["public"]["Enums"]["collaborator_role_id"]
+          status: Database["public"]["Enums"]["collaborator_status"]
+          updated_at: string
+          user_id: string | null
+          whatsapp: string | null
+        }
+        Insert: {
+          created_at?: string
+          display_name: string
+          email?: string | null
+          event_id: string
+          id?: string
+          invite_token: string
+          invited_at?: string
+          invited_by: string
+          phone?: string | null
+          responded_at?: string | null
+          role_id: Database["public"]["Enums"]["collaborator_role_id"]
+          status?: Database["public"]["Enums"]["collaborator_status"]
+          updated_at?: string
+          user_id?: string | null
+          whatsapp?: string | null
+        }
+        Update: {
+          created_at?: string
+          display_name?: string
+          email?: string | null
+          event_id?: string
+          id?: string
+          invite_token?: string
+          invited_at?: string
+          invited_by?: string
+          phone?: string | null
+          responded_at?: string | null
+          role_id?: Database["public"]["Enums"]["collaborator_role_id"]
+          status?: Database["public"]["Enums"]["collaborator_status"]
+          updated_at?: string
+          user_id?: string | null
+          whatsapp?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_collaborators_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_metrics: {
         Row: {
           cart_adds: number
           conversion_rate: number
           event_id: string
+          invitations_cards_downloaded: number
           invitations_claimed: number
           invitations_created: number
           invitations_opened: number
@@ -703,6 +989,7 @@ export type Database = {
           cart_adds?: number
           conversion_rate?: number
           event_id: string
+          invitations_cards_downloaded?: number
           invitations_claimed?: number
           invitations_created?: number
           invitations_opened?: number
@@ -722,6 +1009,7 @@ export type Database = {
           cart_adds?: number
           conversion_rate?: number
           event_id?: string
+          invitations_cards_downloaded?: number
           invitations_claimed?: number
           invitations_created?: number
           invitations_opened?: number
@@ -1008,7 +1296,9 @@ export type Database = {
       events: {
         Row: {
           access_types_config: Json
+          admin_suspended: boolean
           capacity: number | null
+          claim_secret_code: string | null
           cover_url: string | null
           created_at: string
           creative_category: string | null
@@ -1027,6 +1317,7 @@ export type Database = {
           location_lat: number | null
           location_lng: number | null
           location_place_id: string | null
+          management_mode: string
           organizer_id: string
           published_at: string | null
           selected_variant_id: string | null
@@ -1044,7 +1335,9 @@ export type Database = {
         }
         Insert: {
           access_types_config?: Json
+          admin_suspended?: boolean
           capacity?: number | null
+          claim_secret_code?: string | null
           cover_url?: string | null
           created_at?: string
           creative_category?: string | null
@@ -1063,6 +1356,7 @@ export type Database = {
           location_lat?: number | null
           location_lng?: number | null
           location_place_id?: string | null
+          management_mode?: string
           organizer_id: string
           published_at?: string | null
           selected_variant_id?: string | null
@@ -1080,7 +1374,9 @@ export type Database = {
         }
         Update: {
           access_types_config?: Json
+          admin_suspended?: boolean
           capacity?: number | null
+          claim_secret_code?: string | null
           cover_url?: string | null
           created_at?: string
           creative_category?: string | null
@@ -1099,6 +1395,7 @@ export type Database = {
           location_lat?: number | null
           location_lng?: number | null
           location_place_id?: string | null
+          management_mode?: string
           organizer_id?: string
           published_at?: string | null
           selected_variant_id?: string | null
@@ -1379,6 +1676,54 @@ export type Database = {
           },
         ]
       }
+      invitation_claim_challenges: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          device_id: string | null
+          event_id: string
+          expires_at: string
+          id: string
+          invitation_id: string
+          phone_norm: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          device_id?: string | null
+          event_id: string
+          expires_at: string
+          id?: string
+          invitation_id: string
+          phone_norm: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          device_id?: string | null
+          event_id?: string
+          expires_at?: string
+          id?: string
+          invitation_id?: string
+          phone_norm?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invitation_claim_challenges_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "invitation_claim_challenges_invitation_id_fkey"
+            columns: ["invitation_id"]
+            isOneToOne: false
+            referencedRelation: "invitations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       invitation_distributions: {
         Row: {
           channel: Database["public"]["Enums"]["distribution_channel"]
@@ -1416,10 +1761,12 @@ export type Database = {
           accepted_at: string | null
           access_type_code: string
           cancelled_at: string | null
+          card_downloaded_at: string | null
           claimed: boolean
           claimed_at: string | null
           claimed_by: string | null
           created_at: string
+          credit_consumed: boolean
           distributed_at: string | null
           distribution_channels:
             | Database["public"]["Enums"]["distribution_channel"][]
@@ -1445,10 +1792,12 @@ export type Database = {
           accepted_at?: string | null
           access_type_code?: string
           cancelled_at?: string | null
+          card_downloaded_at?: string | null
           claimed?: boolean
           claimed_at?: string | null
           claimed_by?: string | null
           created_at?: string
+          credit_consumed?: boolean
           distributed_at?: string | null
           distribution_channels?:
             | Database["public"]["Enums"]["distribution_channel"][]
@@ -1474,10 +1823,12 @@ export type Database = {
           accepted_at?: string | null
           access_type_code?: string
           cancelled_at?: string | null
+          card_downloaded_at?: string | null
           claimed?: boolean
           claimed_at?: string | null
           claimed_by?: string | null
           created_at?: string
+          credit_consumed?: boolean
           distributed_at?: string | null
           distribution_channels?:
             | Database["public"]["Enums"]["distribution_channel"][]
@@ -3191,6 +3542,132 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_transactions: {
+        Row: {
+          amount_fcfa: number
+          checkout_url: string | null
+          created_at: string
+          credit_pack_id: string | null
+          credits: number
+          currency: string
+          failed_at: string | null
+          id: string
+          metadata: Json
+          paid_at: string | null
+          provider_id: string
+          provider_token: string | null
+          ref_command: string
+          status: Database["public"]["Enums"]["credit_payment_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          amount_fcfa: number
+          checkout_url?: string | null
+          created_at?: string
+          credit_pack_id?: string | null
+          credits: number
+          currency?: string
+          failed_at?: string | null
+          id?: string
+          metadata?: Json
+          paid_at?: string | null
+          provider_id: string
+          provider_token?: string | null
+          ref_command: string
+          status?: Database["public"]["Enums"]["credit_payment_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_fcfa?: number
+          checkout_url?: string | null
+          created_at?: string
+          credit_pack_id?: string | null
+          credits?: number
+          currency?: string
+          failed_at?: string | null
+          id?: string
+          metadata?: Json
+          paid_at?: string | null
+          provider_id?: string
+          provider_token?: string | null
+          ref_command?: string
+          status?: Database["public"]["Enums"]["credit_payment_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_transactions_credit_pack_id_fkey"
+            columns: ["credit_pack_id"]
+            isOneToOne: false
+            referencedRelation: "credit_packs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_transactions_provider_id_fkey"
+            columns: ["provider_id"]
+            isOneToOne: false
+            referencedRelation: "payment_providers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_webhooks: {
+        Row: {
+          created_at: string
+          event_type: string
+          id: string
+          last_error: string | null
+          payload: Json
+          payment_transaction_id: string | null
+          processed_at: string | null
+          processing_status: Database["public"]["Enums"]["credit_webhook_status"]
+          provider_event_id: string
+          provider_id: string
+        }
+        Insert: {
+          created_at?: string
+          event_type: string
+          id?: string
+          last_error?: string | null
+          payload?: Json
+          payment_transaction_id?: string | null
+          processed_at?: string | null
+          processing_status?: Database["public"]["Enums"]["credit_webhook_status"]
+          provider_event_id: string
+          provider_id: string
+        }
+        Update: {
+          created_at?: string
+          event_type?: string
+          id?: string
+          last_error?: string | null
+          payload?: Json
+          payment_transaction_id?: string | null
+          processed_at?: string | null
+          processing_status?: Database["public"]["Enums"]["credit_webhook_status"]
+          provider_event_id?: string
+          provider_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_webhooks_payment_transaction_id_fkey"
+            columns: ["payment_transaction_id"]
+            isOneToOne: false
+            referencedRelation: "payment_transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       payments: {
         Row: {
           amount_fcfa: number
@@ -3243,6 +3720,126 @@ export type Database = {
             columns: ["transaction_id"]
             isOneToOne: false
             referencedRelation: "transactions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_support_ticket_messages: {
+        Row: {
+          author_name: string | null
+          author_role: string
+          author_user_id: string | null
+          body: string
+          created_at: string
+          id: string
+          is_internal: boolean
+          ticket_id: string
+        }
+        Insert: {
+          author_name?: string | null
+          author_role: string
+          author_user_id?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          is_internal?: boolean
+          ticket_id: string
+        }
+        Update: {
+          author_name?: string | null
+          author_role?: string
+          author_user_id?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          is_internal?: boolean
+          ticket_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_support_ticket_messages_author_user_id_fkey"
+            columns: ["author_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_support_ticket_messages_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "platform_support_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      platform_support_tickets: {
+        Row: {
+          assigned_admin_id: string | null
+          category: string
+          created_at: string
+          id: string
+          last_message_at: string
+          message: string
+          priority: Database["public"]["Enums"]["support_ticket_priority"]
+          reference: string | null
+          resolution_note: string | null
+          source: string
+          status: Database["public"]["Enums"]["support_ticket_status"]
+          subject: string
+          updated_at: string
+          user_email: string | null
+          user_id: string | null
+          user_name: string | null
+        }
+        Insert: {
+          assigned_admin_id?: string | null
+          category?: string
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          message: string
+          priority?: Database["public"]["Enums"]["support_ticket_priority"]
+          reference?: string | null
+          resolution_note?: string | null
+          source?: string
+          status?: Database["public"]["Enums"]["support_ticket_status"]
+          subject: string
+          updated_at?: string
+          user_email?: string | null
+          user_id?: string | null
+          user_name?: string | null
+        }
+        Update: {
+          assigned_admin_id?: string | null
+          category?: string
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          message?: string
+          priority?: Database["public"]["Enums"]["support_ticket_priority"]
+          reference?: string | null
+          resolution_note?: string | null
+          source?: string
+          status?: Database["public"]["Enums"]["support_ticket_status"]
+          subject?: string
+          updated_at?: string
+          user_email?: string | null
+          user_id?: string | null
+          user_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "platform_support_tickets_assigned_admin_id_fkey"
+            columns: ["assigned_admin_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "platform_support_tickets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3324,6 +3921,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          account_status: string
           active_role: Database["public"]["Enums"]["user_role"] | null
           avatar_url: string | null
           created_at: string
@@ -3343,6 +3941,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          account_status?: string
           active_role?: Database["public"]["Enums"]["user_role"] | null
           avatar_url?: string | null
           created_at?: string
@@ -3362,6 +3961,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          account_status?: string
           active_role?: Database["public"]["Enums"]["user_role"] | null
           avatar_url?: string | null
           created_at?: string
@@ -3894,6 +4494,9 @@ export type Database = {
             | Database["public"]["Enums"]["scanner_gate_code"][]
             | null
           app_version: string | null
+          approval_status: Database["public"]["Enums"]["scanner_session_approval_status"]
+          approved_at: string | null
+          approved_by: string | null
           created_at: string
           device_fingerprint: string | null
           device_id: string
@@ -3905,6 +4508,7 @@ export type Database = {
           id: string
           is_active: boolean
           last_scan_at: string | null
+          rejected_at: string | null
           scan_level: Database["public"]["Enums"]["scanner_access_level"] | null
           session_token: string
         }
@@ -3914,6 +4518,9 @@ export type Database = {
             | Database["public"]["Enums"]["scanner_gate_code"][]
             | null
           app_version?: string | null
+          approval_status?: Database["public"]["Enums"]["scanner_session_approval_status"]
+          approved_at?: string | null
+          approved_by?: string | null
           created_at?: string
           device_fingerprint?: string | null
           device_id: string
@@ -3925,6 +4532,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           last_scan_at?: string | null
+          rejected_at?: string | null
           scan_level?:
             | Database["public"]["Enums"]["scanner_access_level"]
             | null
@@ -3936,6 +4544,9 @@ export type Database = {
             | Database["public"]["Enums"]["scanner_gate_code"][]
             | null
           app_version?: string | null
+          approval_status?: Database["public"]["Enums"]["scanner_session_approval_status"]
+          approved_at?: string | null
+          approved_by?: string | null
           created_at?: string
           device_fingerprint?: string | null
           device_id?: string
@@ -3947,6 +4558,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           last_scan_at?: string | null
+          rejected_at?: string | null
           scan_level?:
             | Database["public"]["Enums"]["scanner_access_level"]
             | null
@@ -3958,6 +4570,13 @@ export type Database = {
             columns: ["activation_code_id"]
             isOneToOne: false
             referencedRelation: "event_scanner_codes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "scanner_temporary_sessions_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
           {
@@ -4716,15 +5335,18 @@ export type Database = {
           benefits: Json
           code: string | null
           commission_fcfa: number | null
+          conditions: string | null
           created_at: string
           currency: string
           description: string | null
+          entries_allowed: number | null
           event_id: string
           id: string
           is_active: boolean
           name: string
           organizer_net_fcfa: number | null
           price_cents: number
+          product_kind: string
           quantity: number | null
           sale_ends_at: string | null
           sale_starts_at: string | null
@@ -4732,20 +5354,25 @@ export type Database = {
           sort_order: number
           ticketing_status: Database["public"]["Enums"]["ticketing_status"]
           updated_at: string
+          valid_from: string | null
+          valid_until: string | null
         }
         Insert: {
           benefits?: Json
           code?: string | null
           commission_fcfa?: number | null
+          conditions?: string | null
           created_at?: string
           currency?: string
           description?: string | null
+          entries_allowed?: number | null
           event_id: string
           id?: string
           is_active?: boolean
           name: string
           organizer_net_fcfa?: number | null
           price_cents?: number
+          product_kind?: string
           quantity?: number | null
           sale_ends_at?: string | null
           sale_starts_at?: string | null
@@ -4753,20 +5380,25 @@ export type Database = {
           sort_order?: number
           ticketing_status?: Database["public"]["Enums"]["ticketing_status"]
           updated_at?: string
+          valid_from?: string | null
+          valid_until?: string | null
         }
         Update: {
           benefits?: Json
           code?: string | null
           commission_fcfa?: number | null
+          conditions?: string | null
           created_at?: string
           currency?: string
           description?: string | null
+          entries_allowed?: number | null
           event_id?: string
           id?: string
           is_active?: boolean
           name?: string
           organizer_net_fcfa?: number | null
           price_cents?: number
+          product_kind?: string
           quantity?: number | null
           sale_ends_at?: string | null
           sale_starts_at?: string | null
@@ -4774,6 +5406,8 @@ export type Database = {
           sort_order?: number
           ticketing_status?: Database["public"]["Enums"]["ticketing_status"]
           updated_at?: string
+          valid_from?: string | null
+          valid_until?: string | null
         }
         Relationships: [
           {
@@ -5076,6 +5710,98 @@ export type Database = {
             columns: ["event_id"]
             isOneToOne: false
             referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_activity_log: {
+        Row: {
+          action: string
+          category: string
+          created_at: string
+          entity_id: string | null
+          entity_type: string | null
+          id: string
+          metadata: Json
+          user_id: string
+        }
+        Insert: {
+          action: string
+          category: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          metadata?: Json
+          user_id: string
+        }
+        Update: {
+          action?: string
+          category?: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string | null
+          id?: string
+          metadata?: Json
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_activity_log_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          event_id: string | null
+          id: string
+          metadata: Json
+          notification_type: string
+          read_at: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body?: string | null
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          metadata?: Json
+          notification_type: string
+          read_at?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          metadata?: Json
+          notification_type?: string
+          read_at?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_notifications_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -5960,9 +6686,19 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      _credit_used_for_user: { Args: { p_user_id: string }; Returns: number }
       _partner_campaign_code: {
         Args: { p_event_id: string; p_partner_code: string }
         Returns: string
+      }
+      _resolve_inviter_event_id: {
+        Args: { p_event_key: string }
+        Returns: string
+      }
+      _support_ticket_reference: { Args: never; Returns: string }
+      activate_collaborator_invite: {
+        Args: { p_invite_token: string }
+        Returns: Json
       }
       activate_scanner_temp_session: {
         Args: {
@@ -5977,6 +6713,20 @@ export type Database = {
       activate_team_invite: {
         Args: { p_device_id?: string; p_invite_token: string }
         Returns: Json
+      }
+      admin_reconcile_paytech_test_payment: {
+        Args: { p_ref_command: string }
+        Returns: Json
+      }
+      append_event_activity: {
+        Args: {
+          p_action_key: string
+          p_action_label: string
+          p_actor_name?: string
+          p_event_id: string
+          p_metadata?: Json
+        }
+        Returns: string
       }
       append_financial_ledger: {
         Args: {
@@ -5993,7 +6743,23 @@ export type Database = {
         }
         Returns: string
       }
+      approve_scanner_session: {
+        Args: { p_session_id: string }
+        Returns: boolean
+      }
       archive_experience: { Args: { p_event_id: string }; Returns: string }
+      assert_event_administrator: {
+        Args: { p_event_id: string }
+        Returns: undefined
+      }
+      assert_event_collaborator_module: {
+        Args: { p_event_id: string; p_module: string; p_user_id?: string }
+        Returns: undefined
+      }
+      assert_event_governance_access: {
+        Args: { p_event_id: string; p_module?: string }
+        Returns: undefined
+      }
       assert_event_scanner_manage: {
         Args: { p_event_id: string }
         Returns: undefined
@@ -6003,6 +6769,7 @@ export type Database = {
         Returns: undefined
       }
       assert_permission: { Args: { p_permission: string }; Returns: undefined }
+      assert_super_admin: { Args: never; Returns: undefined }
       attribute_partner_vendre_sale: {
         Args: {
           p_campaign_code: string
@@ -6068,6 +6835,26 @@ export type Database = {
         Args: { p_pass_id: string; p_reason?: string }
         Returns: boolean
       }
+      check_checkout_rate_limit: {
+        Args: {
+          p_device_id?: string
+          p_event_id: string
+          p_max_per_device?: number
+          p_max_per_phone_event?: number
+          p_phone_norm?: string
+        }
+        Returns: boolean
+      }
+      check_claim_lookup_rate_limit: {
+        Args: {
+          p_device_id?: string
+          p_event_id: string
+          p_max_per_device?: number
+          p_max_per_phone_event?: number
+          p_phone_norm?: string
+        }
+        Returns: boolean
+      }
       check_otp_rate_limit: {
         Args: {
           p_channel?: Database["public"]["Enums"]["otp_channel"]
@@ -6086,6 +6873,15 @@ export type Database = {
         Args: { p_token: string; p_user_id?: string }
         Returns: string
       }
+      claim_inviter_guest_access: {
+        Args: {
+          p_device_id?: string
+          p_event_key: string
+          p_secret_code: string
+          p_whatsapp: string
+        }
+        Returns: Json
+      }
       claim_notification_queue_batch: {
         Args: { p_limit?: number }
         Returns: Json
@@ -6093,6 +6889,14 @@ export type Database = {
       claim_ticket: {
         Args: { p_access_token: string; p_user_id?: string }
         Returns: string
+      }
+      collaborator_hub_modules: {
+        Args: { p_role: Database["public"]["Enums"]["collaborator_role_id"] }
+        Returns: string[]
+      }
+      complete_guest_invitation_claim: {
+        Args: { p_challenge_id: string; p_device_id?: string }
+        Returns: Json
       }
       complete_ticket_payment: {
         Args: { p_transaction_id: string }
@@ -6154,6 +6958,15 @@ export type Database = {
         }
         Returns: Json
       }
+      consume_inviter_credit_on_card_generation: {
+        Args: {
+          p_event_id: string
+          p_invitation_id: string
+          p_organizer_id: string
+        }
+        Returns: boolean
+      }
+      create_credit_purchase: { Args: { p_pack_id: string }; Returns: Json }
       create_event_scanner_share: {
         Args: {
           p_event_id: string
@@ -6243,6 +7056,10 @@ export type Database = {
         Args: { p_member_id: string }
         Returns: boolean
       }
+      decline_collaborator_invite: {
+        Args: { p_invite_token: string }
+        Returns: Json
+      }
       delete_draft_experience: {
         Args: { p_event_id: string }
         Returns: boolean
@@ -6286,6 +7103,11 @@ export type Database = {
         Args: { p_access_token: string; p_channel: string; p_user_id?: string }
         Returns: Json
       }
+      ensure_auth_profile: { Args: never; Returns: string }
+      ensure_event_claim_secret: {
+        Args: { p_event_id: string }
+        Returns: string
+      }
       ensure_event_pass_zones: { Args: { p_event_id: string }; Returns: number }
       ensure_event_scanner_gates: {
         Args: { p_event_id: string }
@@ -6298,6 +7120,15 @@ export type Database = {
         Returns: string
       }
       expire_scanner_temp_sessions: { Args: never; Returns: number }
+      export_creative_asset: { Args: { p_asset_id: string }; Returns: Json }
+      finalize_event_governance: {
+        Args: {
+          p_collaborators?: Json
+          p_event_id: string
+          p_management_mode?: string
+        }
+        Returns: Json
+      }
       finalize_notification_dispatch: {
         Args: {
           p_error?: string
@@ -6325,17 +7156,50 @@ export type Database = {
         Args: { p_event_id: string }
         Returns: Json
       }
+      generate_event_claim_secret: { Args: never; Returns: string }
       generate_invora_id: { Args: never; Returns: string }
       generate_profile_slug: {
         Args: { p_base_name: string; p_user_id: string }
         Returns: string
       }
       get_creative_studio: { Args: { p_event_id: string }; Returns: Json }
+      get_credit_purchase_status: {
+        Args: { p_payment_transaction_id: string }
+        Returns: Json
+      }
+      get_credit_wallet_summary: { Args: never; Returns: Json }
       get_digital_pass_by_reference: {
         Args: { p_device_id?: string; p_reference: string }
         Returns: Json
       }
       get_event_by_slug_or_id: { Args: { p_key: string }; Returns: Json }
+      get_event_collaborator_row: {
+        Args: { p_event_id: string; p_user_id?: string }
+        Returns: {
+          created_at: string
+          display_name: string
+          email: string | null
+          event_id: string
+          id: string
+          invite_token: string
+          invited_at: string
+          invited_by: string
+          phone: string | null
+          responded_at: string | null
+          role_id: Database["public"]["Enums"]["collaborator_role_id"]
+          status: Database["public"]["Enums"]["collaborator_status"]
+          updated_at: string
+          user_id: string | null
+          whatsapp: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "event_collaborators"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      get_event_hub_snapshot: { Args: { p_event_id: string }; Returns: Json }
       get_event_scanner_staff_dashboard: {
         Args: { p_event_id: string }
         Returns: Json
@@ -6372,6 +7236,14 @@ export type Database = {
           unique_code: string
         }[]
       }
+      get_inviter_event_distribution_stats: {
+        Args: { p_event_id: string }
+        Returns: Json
+      }
+      get_my_collaborator_dashboard: {
+        Args: { p_event_id?: string }
+        Returns: Json
+      }
       get_my_team_dashboard: { Args: { p_event_id: string }; Returns: Json }
       get_navigation_for_role: {
         Args: { p_role?: Database["public"]["Enums"]["user_role"] }
@@ -6403,6 +7275,22 @@ export type Database = {
         Args: { p_limit?: number; p_pass_id: string }
         Returns: Json
       }
+      get_paytech_credit_admin_dashboard: { Args: never; Returns: Json }
+      get_platform_admin_dashboard: { Args: never; Returns: Json }
+      get_platform_admin_event_detail: {
+        Args: { p_event_id: string }
+        Returns: Json
+      }
+      get_platform_admin_support_dashboard: { Args: never; Returns: Json }
+      get_platform_admin_support_ticket_detail: {
+        Args: { p_ticket_id: string }
+        Returns: Json
+      }
+      get_platform_admin_user_detail: {
+        Args: { p_user_id: string }
+        Returns: Json
+      }
+      get_public_claim_preview: { Args: { p_key: string }; Returns: Json }
       get_public_profile_by_slug: { Args: { p_slug: string }; Returns: Json }
       get_public_ticket_by_token: {
         Args: { p_access_token: string }
@@ -6485,15 +7373,40 @@ export type Database = {
         Args: { p_access_type_code: string; p_source_kind: string }
         Returns: Database["public"]["Enums"]["universal_pass_type"]
       }
-      initiate_vendre_checkout: {
+      initiate_vendre_checkout:
+        | {
+            Args: {
+              p_buyer_email?: string
+              p_buyer_name: string
+              p_buyer_phone: string
+              p_event_id: string
+              p_provider_id?: string
+              p_quantity: number
+              p_ticket_type_id: string
+            }
+            Returns: Json
+          }
+        | {
+            Args: {
+              p_buyer_email?: string
+              p_buyer_name: string
+              p_buyer_phone: string
+              p_device_id?: string
+              p_event_id: string
+              p_provider_id?: string
+              p_quantity: number
+              p_ticket_type_id: string
+            }
+            Returns: Json
+          }
+      invite_event_collaborator: {
         Args: {
-          p_buyer_email?: string
-          p_buyer_name: string
-          p_buyer_phone: string
+          p_display_name: string
+          p_email?: string
           p_event_id: string
-          p_provider_id?: string
-          p_quantity: number
-          p_ticket_type_id: string
+          p_phone?: string
+          p_role_id: Database["public"]["Enums"]["collaborator_role_id"]
+          p_whatsapp?: string
         }
         Returns: Json
       }
@@ -6518,7 +7431,12 @@ export type Database = {
         Returns: string
       }
       inviter_tier_label: { Args: { p_access_index: number }; Returns: string }
+      is_event_administrator: {
+        Args: { p_event_id: string; p_user_id?: string }
+        Returns: boolean
+      }
       is_event_organizer: { Args: { p_event_id: string }; Returns: boolean }
+      is_super_admin: { Args: { p_user_id?: string }; Returns: boolean }
       issue_pass: {
         Args: {
           p_event_id: string
@@ -6536,12 +7454,68 @@ export type Database = {
         Args: { p_device_id: string; p_user_id?: string }
         Returns: Json
       }
+      list_credit_packs: {
+        Args: never
+        Returns: {
+          credits: number
+          description: string
+          id: string
+          label: string
+          price_fcfa: number
+          sort_order: number
+        }[]
+      }
+      list_credit_purchase_history: {
+        Args: { p_limit?: number }
+        Returns: {
+          amount_fcfa: number
+          created_at: string
+          credits: number
+          currency: string
+          id: string
+          pack_label: string
+          paid_at: string
+          payment_method: string
+          provider_id: string
+          ref_command: string
+          status: Database["public"]["Enums"]["credit_payment_status"]
+        }[]
+      }
+      list_credit_transactions: {
+        Args: { p_limit?: number }
+        Returns: {
+          balance_after: number
+          created_at: string
+          credits: number
+          id: string
+          metadata: Json
+          reference_id: string | null
+          reference_type: string | null
+          tx_type: Database["public"]["Enums"]["credit_transaction_type"]
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "credit_transactions"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      list_event_activity: {
+        Args: { p_event_id: string; p_limit?: number }
+        Returns: Json
+      }
+      list_event_collaborators: { Args: { p_event_id: string }; Returns: Json }
       list_event_scanner_devices: {
         Args: { p_event_id: string }
         Returns: Json
       }
       list_event_scanner_shares: { Args: { p_event_id: string }; Returns: Json }
       list_event_staff: { Args: { p_event_id: string }; Returns: Json }
+      list_inviter_card_recoveries: {
+        Args: { p_event_id: string; p_limit?: number }
+        Returns: Json
+      }
       list_organizer_payout_requests: {
         Args: { p_limit?: number; p_offset?: number }
         Returns: Json
@@ -6570,6 +7544,62 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      list_pending_payouts_admin: { Args: { p_scope?: string }; Returns: Json }
+      list_platform_admin_audit_logs: {
+        Args: { p_action_filter?: string; p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
+      list_platform_admin_credit_ledger: {
+        Args: { p_limit?: number; p_offset?: number; p_user_id?: string }
+        Returns: Json
+      }
+      list_platform_admin_events: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_status?: string
+        }
+        Returns: Json
+      }
+      list_platform_admin_payments: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_status?: string
+        }
+        Returns: Json
+      }
+      list_platform_admin_sms: {
+        Args: {
+          p_kind?: string
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+        }
+        Returns: Json
+      }
+      list_platform_admin_support_tickets: {
+        Args: {
+          p_category?: string
+          p_limit?: number
+          p_offset?: number
+          p_priority?: string
+          p_search?: string
+          p_status?: string
+        }
+        Returns: Json
+      }
+      list_platform_admin_users: {
+        Args: {
+          p_limit?: number
+          p_offset?: number
+          p_search?: string
+          p_status?: string
+        }
+        Returns: Json
+      }
       list_public_ticket_types: { Args: { p_event_key: string }; Returns: Json }
       list_team_announcements: {
         Args: { p_event_id: string; p_limit?: number }
@@ -6578,6 +7608,10 @@ export type Database = {
       list_team_members: { Args: { p_event_id: string }; Returns: Json }
       list_team_shifts: {
         Args: { p_event_id: string; p_from?: string; p_to?: string }
+        Returns: Json
+      }
+      list_user_activity: {
+        Args: { p_limit?: number; p_offset?: number }
         Returns: Json
       }
       list_user_wallet_accesses: {
@@ -6618,6 +7652,24 @@ export type Database = {
           p_is_new_user?: boolean
           p_metadata?: Json
           p_user_id: string
+        }
+        Returns: string
+      }
+      log_checkout_attempt: {
+        Args: {
+          p_attempt_created?: boolean
+          p_device_id?: string
+          p_event_id: string
+          p_phone_norm?: string
+        }
+        Returns: string
+      }
+      log_claim_lookup_attempt: {
+        Args: {
+          p_challenge_created?: boolean
+          p_device_id?: string
+          p_event_id: string
+          p_phone_norm: string
         }
         Returns: string
       }
@@ -6673,6 +7725,16 @@ export type Database = {
         }
         Returns: string
       }
+      log_platform_admin_action: {
+        Args: {
+          p_action: string
+          p_entity_id?: string
+          p_entity_type: string
+          p_metadata?: Json
+        }
+        Returns: string
+      }
+      log_platform_admin_login: { Args: never; Returns: Json }
       log_scanner_security_event: {
         Args: {
           p_alert_kind: string
@@ -6727,6 +7789,10 @@ export type Database = {
         }
         Returns: string
       }
+      lookup_inviter_guest_for_claim: {
+        Args: { p_device_id?: string; p_event_key: string; p_phone: string }
+        Returns: Json
+      }
       map_digital_pass_type: {
         Args: {
           p_access_type_code: string
@@ -6734,15 +7800,29 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["digital_pass_type"]
       }
+      mark_invitation_claim_started: {
+        Args: { p_device_id?: string; p_token: string }
+        Returns: Json
+      }
       mark_invitation_opened: {
         Args: { p_token: string }
         Returns: Database["public"]["Enums"]["invitation_status"]
+      }
+      mark_organizer_payout_paid: {
+        Args: { p_provider_ref?: string; p_request_id: string }
+        Returns: Json
+      }
+      mark_partner_withdrawal_paid: {
+        Args: { p_provider_ref?: string; p_request_id: string }
+        Returns: Json
       }
       mission_to_staff_role: {
         Args: { p_mission: Database["public"]["Enums"]["team_mission"] }
         Returns: Database["public"]["Enums"]["event_staff_role"]
       }
+      normalize_claim_secret: { Args: { p_secret: string }; Returns: string }
       normalize_pass_reference: { Args: { p_raw: string }; Returns: string }
+      normalize_phone_e164: { Args: { p_phone: string }; Returns: string }
       notification_channel_allowed: {
         Args: {
           p_channel: Database["public"]["Enums"]["notification_channel"]
@@ -6754,6 +7834,48 @@ export type Database = {
       pass_zone_to_gate: {
         Args: { p_zone: Database["public"]["Enums"]["pass_zone_code"] }
         Returns: Database["public"]["Enums"]["scanner_gate_code"]
+      }
+      platform_admin_adjust_credits: {
+        Args: { p_delta: number; p_reason: string; p_user_id: string }
+        Returns: Json
+      }
+      platform_admin_create_support_ticket: {
+        Args: {
+          p_category?: string
+          p_message: string
+          p_priority?: string
+          p_subject: string
+          p_user_email?: string
+          p_user_name?: string
+        }
+        Returns: Json
+      }
+      platform_admin_delete_user: { Args: { p_user_id: string }; Returns: Json }
+      platform_admin_reply_support_ticket: {
+        Args: {
+          p_body: string
+          p_is_internal?: boolean
+          p_priority?: string
+          p_status?: string
+          p_ticket_id: string
+        }
+        Returns: Json
+      }
+      platform_admin_set_event_action: {
+        Args: { p_action: string; p_event_id: string }
+        Returns: Json
+      }
+      platform_admin_set_user_status: {
+        Args: { p_status: string; p_user_id: string }
+        Returns: Json
+      }
+      platform_admin_update_support_ticket: {
+        Args: {
+          p_resolution_note?: string
+          p_status: string
+          p_ticket_id: string
+        }
+        Returns: Json
       }
       process_notification_in_app_batch: {
         Args: { p_limit?: number }
@@ -6772,6 +7894,18 @@ export type Database = {
           p_provider_event_id: string
           p_provider_id: string
           p_provider_ref: string
+        }
+        Returns: Json
+      }
+      process_paytech_credit_webhook: {
+        Args: {
+          p_allow_test_amount?: boolean
+          p_amount_fcfa: number
+          p_event_type: string
+          p_payload: Json
+          p_provider_event_id: string
+          p_provider_token: string
+          p_ref_command: string
         }
         Returns: Json
       }
@@ -6863,13 +7997,22 @@ export type Database = {
         Args: { p_action: string; p_event_id: string }
         Returns: undefined
       }
+      refresh_creative_variants: { Args: { p_event_id: string }; Returns: Json }
       refresh_partner_campaigns: {
         Args: { p_partner_id: string }
         Returns: number
       }
+      reject_scanner_session: {
+        Args: { p_session_id: string }
+        Returns: boolean
+      }
       render_notification_template: {
         Args: { p_template: string; p_variables: Json }
         Returns: string
+      }
+      resend_collaborator_invite: {
+        Args: { p_collaborator_id: string }
+        Returns: Json
       }
       resolve_creative_category: {
         Args: { p_event_id: string }
@@ -6921,6 +8064,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      review_organizer_payout: {
+        Args: { p_action: string; p_note?: string; p_request_id: string }
+        Returns: Json
+      }
+      review_partner_withdrawal: {
+        Args: { p_action: string; p_note?: string; p_request_id: string }
+        Returns: Json
+      }
       revoke_event_scanner_share: {
         Args: { p_code_id: string }
         Returns: boolean
@@ -6930,8 +8081,13 @@ export type Database = {
         Args: { p_session_id: string; p_session_kind?: string }
         Returns: boolean
       }
+      safe_auth_profile_id: { Args: never; Returns: string }
       search_access_for_scan: {
         Args: { p_event_id: string; p_query: string }
+        Returns: Json
+      }
+      search_event_guests: {
+        Args: { p_event_id: string; p_limit?: number; p_query: string }
         Returns: Json
       }
       search_user_wallet_accesses: {
@@ -6973,10 +8129,18 @@ export type Database = {
         Args: { p_event_id: string; p_variant_id: string }
         Returns: Json
       }
+      set_event_management_mode: {
+        Args: { p_event_id: string; p_mode: string }
+        Returns: Json
+      }
       slugify_profile_text: { Args: { p_input: string }; Returns: string }
       switch_active_role: {
         Args: { p_role: Database["public"]["Enums"]["user_role"] }
         Returns: Json
+      }
+      sync_event_invitation_metrics: {
+        Args: { p_event_id: string }
+        Returns: undefined
       }
       sync_partner_media_kit_for_event: {
         Args: { p_event_id: string }
@@ -7004,6 +8168,21 @@ export type Database = {
         }
         Returns: Json
       }
+      update_collaborator_status: {
+        Args: {
+          p_collaborator_id: string
+          p_status: Database["public"]["Enums"]["collaborator_status"]
+        }
+        Returns: Json
+      }
+      update_credit_payment_checkout: {
+        Args: {
+          p_checkout_url: string
+          p_payment_transaction_id: string
+          p_provider_token?: string
+        }
+        Returns: undefined
+      }
       update_event_access_config: {
         Args: { p_access_types: Json; p_event_id: string }
         Returns: Json
@@ -7022,6 +8201,14 @@ export type Database = {
           p_visibility?: Database["public"]["Enums"]["event_visibility"]
         }
         Returns: string
+      }
+      update_payment_attempt_checkout: {
+        Args: {
+          p_checkout_url: string
+          p_payment_attempt_id: string
+          p_provider_ref?: string
+        }
+        Returns: Json
       }
       update_public_profile: {
         Args: {
@@ -7123,6 +8310,10 @@ export type Database = {
         }
         Returns: Json
       }
+      verify_event_claim_secret: {
+        Args: { p_event_key: string; p_secret_code: string }
+        Returns: Json
+      }
       verify_team_badge: { Args: { p_badge_reference: string }; Returns: Json }
     }
     Enums: {
@@ -7140,6 +8331,13 @@ export type Database = {
         | "guest"
         | "ticketing"
         | "service"
+      collaborator_role_id:
+        | "invitations"
+        | "billetterie"
+        | "communication"
+        | "jour_j"
+        | "equipe"
+      collaborator_status: "pending" | "accepted" | "declined" | "suspended"
       creative_asset_kind:
         | "poster_a4"
         | "poster_a3"
@@ -7154,6 +8352,24 @@ export type Database = {
         | "badge"
         | "digital_pass"
         | "wallet_pass"
+      credit_payment_status:
+        | "pending"
+        | "processing"
+        | "completed"
+        | "failed"
+        | "cancelled"
+        | "expired"
+      credit_transaction_type:
+        | "purchase"
+        | "consumption"
+        | "adjustment"
+        | "refund"
+      credit_webhook_status:
+        | "received"
+        | "processing"
+        | "processed"
+        | "failed"
+        | "ignored"
       digital_pass_status:
         | "active"
         | "used"
@@ -7311,7 +8527,10 @@ export type Database = {
         | "press"
         | "staff"
         | "corporate"
+      scanner_session_approval_status: "pending" | "approved" | "rejected"
       scanner_team_role: "chef_scanner" | "scanner_agent" | "supervisor"
+      support_ticket_priority: "low" | "normal" | "high" | "urgent"
+      support_ticket_status: "open" | "in_progress" | "resolved" | "closed"
       team_announcement_priority: "normal" | "urgent" | "info"
       team_attendance_action:
         | "arrived"
@@ -7994,6 +9213,14 @@ export const Constants = {
         "ticketing",
         "service",
       ],
+      collaborator_role_id: [
+        "invitations",
+        "billetterie",
+        "communication",
+        "jour_j",
+        "equipe",
+      ],
+      collaborator_status: ["pending", "accepted", "declined", "suspended"],
       creative_asset_kind: [
         "poster_a4",
         "poster_a3",
@@ -8008,6 +9235,27 @@ export const Constants = {
         "badge",
         "digital_pass",
         "wallet_pass",
+      ],
+      credit_payment_status: [
+        "pending",
+        "processing",
+        "completed",
+        "failed",
+        "cancelled",
+        "expired",
+      ],
+      credit_transaction_type: [
+        "purchase",
+        "consumption",
+        "adjustment",
+        "refund",
+      ],
+      credit_webhook_status: [
+        "received",
+        "processing",
+        "processed",
+        "failed",
+        "ignored",
       ],
       digital_pass_status: [
         "active",
@@ -8178,7 +9426,10 @@ export const Constants = {
         "staff",
         "corporate",
       ],
+      scanner_session_approval_status: ["pending", "approved", "rejected"],
       scanner_team_role: ["chef_scanner", "scanner_agent", "supervisor"],
+      support_ticket_priority: ["low", "normal", "high", "urgent"],
+      support_ticket_status: ["open", "in_progress", "resolved", "closed"],
       team_announcement_priority: ["normal", "urgent", "info"],
       team_attendance_action: [
         "arrived",

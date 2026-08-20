@@ -12,10 +12,17 @@ export type TicketPaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
 /** Réponse serveur — ne jamais recalculer côté React. */
 export interface PricingBreakdown {
   priceFcfa: number;
+  /** Frais visiteur (10 % du prix billet) — ajoutés au montant payé. */
+  visitorFeeFcfa: number;
+  /** Prix billet + frais visiteur — c'est le montant réellement payé. */
+  totalFcfa: number;
   commissionFcfa: number;
   organizerNetFcfa: number;
+  planCode?: string;
   currency: string;
 }
+
+export type ProductKind = 'billet' | 'pass';
 
 export interface VendreTicketType {
   id: string;
@@ -30,6 +37,12 @@ export interface VendreTicketType {
   soldCount: number;
   isActive: boolean;
   ticketingStatus: TicketingStatus;
+  /** Billet = accès ponctuel. Pass = accès selon période/règle. */
+  productKind: ProductKind;
+  validFrom?: string;
+  validUntil?: string;
+  entriesAllowed?: number;
+  conditions?: string;
 }
 
 export interface PurchasedTicket {

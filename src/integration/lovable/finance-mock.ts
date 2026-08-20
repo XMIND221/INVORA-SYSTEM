@@ -8,53 +8,48 @@ import type {
 } from '@/types/finance';
 import { fixturePricingForPrice } from '@/integration/lovable/vendre-mock';
 
-/** Fixtures offline — alignées sur RPC Phase 9. */
+/** Fixtures offline — qty × unit(qty), comme inviter_total. existingCount ignoré. */
 export function fixtureInviterQuote(quantity: number, existingCount: number): InviterPricingQuote {
-  let total = 0;
-  for (let i = 1; i <= quantity; i++) {
-    total += unitFixture(existingCount + i);
-  }
-  const unit = unitFixture(existingCount + 1);
-  const next = nextHintFixture(existingCount + quantity);
+  const qty = Math.max(0, Math.floor(quantity));
+  const unit = unitForQuantity(qty);
+  const total = qty * unit;
   return {
-    quantity,
+    quantity: qty,
     existingCount,
     totalFcfa: total,
     unitPriceFcfa: unit,
-    averageUnitFcfa: quantity > 0 ? Math.round(total / quantity) : unit,
-    tierLabel: tierLabelFixture(existingCount + 1),
-    nextTierHint: next,
+    averageUnitFcfa: unit,
+    tierLabel: tierLabelForQuantity(qty),
+    nextTierHint: nextHintForQuantity(qty),
     currency: 'XOF',
   };
 }
 
-function unitFixture(index: number): number {
-  if (index >= 501) return 300;
-  if (index >= 301) return 550;
-  if (index >= 151) return 650;
-  if (index >= 100) return 750;
-  if (index >= 31) return 850;
-  if (index >= 16) return 900;
+function unitForQuantity(qty: number): number {
+  if (qty >= 501) return 300;
+  if (qty >= 301) return 550;
+  if (qty >= 151) return 650;
+  if (qty >= 100) return 750;
+  if (qty >= 31) return 850;
+  if (qty >= 16) return 900;
   return 950;
 }
 
-function tierLabelFixture(index: number): string {
-  if (index >= 501) return '501+';
-  if (index >= 301) return '301–500';
-  if (index >= 151) return '151–300';
-  if (index >= 100) return '100–150';
-  if (index >= 31) return '31–99';
-  if (index >= 16) return '16–30';
+function tierLabelForQuantity(qty: number): string {
+  if (qty >= 501) return '501+';
+  if (qty >= 301) return '301–500';
+  if (qty >= 151) return '151–300';
+  if (qty >= 100) return '100–150';
+  if (qty >= 31) return '31–99';
+  if (qty >= 16) return '16–30';
   return '1–15';
 }
 
-function nextHintFixture(after: number): string | null {
+function nextHintForQuantity(qty: number): string | null {
   const th =
-    after < 15 ? 16 : after < 30 ? 31 : after < 99 ? 100 : after < 150 ? 151 : after < 300 ? 301 : after < 500 ? 501 : null;
+    qty < 16 ? 16 : qty < 31 ? 31 : qty < 100 ? 100 : qty < 151 ? 151 : qty < 301 ? 301 : qty < 501 ? 501 : null;
   if (!th) return null;
-  const until = th - after;
-  if (until <= 0) return null;
-  return `Encore ${until} accès pour débloquer ${unitFixture(th)} FCFA.`;
+  return `Encore ${th - qty} accès pour débloquer ${unitForQuantity(th)} FCFA.`;
 }
 
 export function fixtureVendreQuote(priceFcfa: number, quantity = 1): VendrePricingQuote {
@@ -62,9 +57,9 @@ export function fixtureVendreQuote(priceFcfa: number, quantity = 1): VendrePrici
   return {
     priceFcfa: p.priceFcfa,
     quantity,
-    clientTotalFcfa: p.priceFcfa * quantity,
-    commissionFcfa: p.commissionFcfa,
-    organizerNetFcfa: p.organizerNetFcfa,
+    clientTotalFcfa: p.totalFcfa * quantity,
+    commissionFcfa: p.commissionFcfa * quantity,
+    organizerNetFcfa: p.organizerNetFcfa * quantity,
     commissionPerTicketFcfa: p.commissionFcfa,
     currency: p.currency,
   };

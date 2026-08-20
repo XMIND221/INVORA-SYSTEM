@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, Mail, Radio, ScanLine, Ticket, Wallet } from 'lucide-react';
+import { ArrowUpRight, Compass, Mail, Radio, ScanLine, Ticket, Wallet } from 'lucide-react';
 import {
   LOVABLE_ROUTES,
   lovableEventDiffusion,
@@ -131,6 +131,20 @@ export default function AccountDashboardPage() {
           }
           description="Expériences · Wallet · Diffusion — en 3 niveaux maximum."
         />
+
+        <Link
+          to={LOVABLE_ROUTES.decouvrir}
+          className="flex items-center gap-3 p-4 mb-6 rounded-xl bg-surface border border-border hover:border-border-strong transition"
+        >
+          <Compass className="size-5 shrink-0 text-muted-foreground" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium">Découvrir un lieu</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">
+              Musées, galeries, parcs — trouvez votre prochain accès
+            </p>
+          </div>
+          <ArrowUpRight className="size-4 text-muted-foreground" />
+        </Link>
 
         <p className="eyebrow mb-3 mt-2">À faire maintenant</p>
         {isLoading ? (

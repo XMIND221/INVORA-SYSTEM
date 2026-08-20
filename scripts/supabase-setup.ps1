@@ -21,8 +21,7 @@ if (-not $token -or -not $dbPass) {
 $env:SUPABASE_ACCESS_TOKEN = $token
 & $supabase login --token $token | Out-Null
 & $supabase link --project-ref njucvyxucacgiztaczkn --password $dbPass
-& $supabase db push
-& $supabase functions deploy validate-scan
-& $supabase functions deploy audit-log
+& "C:\Program Files\nodejs\node.exe" (Join-Path $PWD "scripts\supabase-apply-migrations.mjs") --remote
+& "C:\Program Files\nodejs\npm.cmd" run supabase:functions:deploy:prod
 & "C:\Program Files\nodejs\npm.cmd" run supabase:types
 Write-Host "Supabase OK — projet lié, migrations, functions, types." -ForegroundColor Green

@@ -2,22 +2,25 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FinanceBalanceCard } from '@/components/lovable/FinanceBalanceCard';
 import { PageHeader } from '@/components/lovable/PageHeader';
+import { ProfessionalPlanSummaryCard } from '@/components/lovable/ProfessionalPlanSummaryCard';
 import { RoleContextBar } from '@/components/lovable/RoleContextBar';
 import { formatFcfa, ledgerRowLabel, PAYOUT_STATUS_LABEL } from '@/features/engines/finance.engine';
 import { FINANCE_ENGINE_COPY } from '@/integration/lovable/product-copy';
 import { lovableFinanceReports, LOVABLE_ROUTES } from '@/lib/constants';
-import { financeService } from '@/services/finance.service';
+import { financeService, type OrganizerSalesSummary } from '@/services/finance.service';
 import type { BalanceSummary, FinanceLedgerRow, PayoutRequest } from '@/types/finance';
 
 export default function OrganizerFinancePage() {
   const [balance, setBalance] = useState<BalanceSummary | null>(null);
   const [ledger, setLedger] = useState<FinanceLedgerRow[]>([]);
   const [payouts, setPayouts] = useState<PayoutRequest[]>([]);
+  const [salesSummary, setSalesSummary] = useState<OrganizerSalesSummary | null>(null);
 
   useEffect(() => {
     void financeService.organizerBalance().then(setBalance);
     void financeService.organizerLedger().then(setLedger).catch(() => setLedger([]));
     void financeService.organizerPayouts().then(setPayouts).catch(() => setPayouts([]));
+    void financeService.salesSummary().then(setSalesSummary).catch(() => setSalesSummary(null));
   }, []);
 
   return (
@@ -36,6 +39,13 @@ export default function OrganizerFinancePage() {
           description={FINANCE_ENGINE_COPY.organizerDesc}
         />
         {balance && <FinanceBalanceCard balance={balance} />}
+
+        {salesSummary && (
+          <div className="mt-6">
+            <p className="eyebrow mb-3">Ventes billetterie (30 derniers jours)</p>
+            <ProfessionalPlanSummaryCard summary={salesSummary} />
+          </div>
+        )}
 
         <Link
           to={lovableFinanceReports()}

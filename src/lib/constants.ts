@@ -12,6 +12,8 @@ export const STORAGE_BUCKETS = {
   media: 'event-media',
   avatars: 'avatars',
   qrAssets: 'qr-assets',
+  /** Privé — justificatifs de vérification professionnelle. Jamais public. */
+  professionalDocuments: 'professional-documents',
 } as const;
 
 export const ROUTES = {
@@ -42,9 +44,35 @@ export const LOVABLE_ROUTES = {
   collaborations: '/collaborations',
   parametres: '/parametres',
   finance: '/finance',
+  credits: '/credits',
+  professionnel: '/professionnel',
+  professionnelDemande: '/professionnel/demande',
+  decouvrir: '/decouvrir',
+  adminPayouts: '/admin/retraits',
+  adminCreditsPayments: '/admin/paiements-credits',
   auth: '/auth',
   uInviter: '/u/inviter',
   uVendre: '/u/vendre',
+} as const;
+
+/** Back-office plateforme INVORA — Super Admin uniquement */
+export const ADMIN_ROUTES = {
+  root: '/admin',
+  login: '/admin/login',
+  dashboard: '/admin',
+  users: '/admin/utilisateurs',
+  events: '/admin/evenements',
+  credits: '/admin/credits',
+  payments: '/admin/paiements',
+  sms: '/admin/sms',
+  support: '/admin/support',
+  logs: '/admin/logs',
+  settings: '/admin/parametres',
+  payouts: '/admin/retraits',
+  professionalApplications: '/admin/professionnels',
+  financeOverview: '/admin/finances',
+  venues: '/admin/lieux',
+  transactions: '/admin/transactions',
 } as const;
 
 export const STUDIO_STEPS = 3 as const;
@@ -225,6 +253,10 @@ export function lovableDesignDiversity(): string {
 
 export function lovableFinance(): string {
   return LOVABLE_ROUTES.finance;
+}
+
+export function lovableProfessionalVenue(eventId: string): string {
+  return `/professionnel/etablissement/${eventId}`;
 }
 
 export function lovableFinanceReports(): string {

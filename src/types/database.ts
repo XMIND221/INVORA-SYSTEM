@@ -36,11 +36,14 @@ export interface Event {
   starts_at: string | null;
   ends_at: string | null;
   location: string | null;
+  location_address?: string | null;
   cover_url: string | null;
   capacity?: number | null;
   published_at: string | null;
   created_at: string;
   updated_at: string;
+  is_professional_venue?: boolean;
+  venue_profile?: Record<string, string> | null;
 }
 
 export interface EventRole {

@@ -49,8 +49,9 @@ Jamais : billetterie, vente, panier, checkout, revenus billet.
 
 ## Tarification accès INVORA
 
-Grille backend RPC `calculate_inviter_pricing_quote` — paliers 950→300 FCFA.  
-Affichage création : quantité, prix unitaire, total, prochain palier (`create/participants.tsx`).
+Grille backend RPC `calculate_inviter_pricing_quote` / `inviter_total` — paliers 950→300 FCFA.  
+`total = quantité × prix unitaire du palier` (pas de tarification progressive par rang).  
+1 crédit = 1 accès. Affichage création : quantité, prix unitaire, total, prochain palier.
 
 ---
 

@@ -34,6 +34,7 @@ const ACCOUNT_PATHS = [
   LOVABLE_ROUTES.acces,
   LOVABLE_ROUTES.parametres,
   LOVABLE_ROUTES.finance,
+  LOVABLE_ROUTES.credits,
   LOVABLE_ROUTES.collaborations,
 ] as const;
 
@@ -61,6 +62,7 @@ export function isPublicAppPath(pathname: string): boolean {
     pathname.startsWith('/ticket/') ||
     pathname.startsWith('/checkout/') ||
     pathname.startsWith('/paiement/') ||
-    pathname.startsWith('/p/')
+    pathname.startsWith('/p/') ||
+    pathname.startsWith(LOVABLE_ROUTES.decouvrir)
   );
 }

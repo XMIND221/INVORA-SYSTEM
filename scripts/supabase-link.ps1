@@ -23,8 +23,7 @@ Write-Host "3/4 — Lien projet INVORA..." -ForegroundColor Cyan
 
 Write-Host "4/4 — Push migrations + functions + types..." -ForegroundColor Cyan
 & $supabase db push
-& $supabase functions deploy validate-scan
-& $supabase functions deploy audit-log
+& "C:\Program Files\nodejs\npm.cmd" run supabase:functions:deploy:prod
 & "C:\Program Files\nodejs\npm.cmd" run supabase:types
 
 Write-Host "Terminé." -ForegroundColor Green

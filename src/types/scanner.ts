@@ -84,6 +84,11 @@ export interface ScannerValidationDisplay {
   passKind?: 'invitation' | 'ticket' | 'universal';
   reference?: string;
   validationMs?: number;
+  /** Consommation multi-entrées (universal_passes) — présent après Phase 4. */
+  entryCount?: number | null;
+  maxEntries?: number | null;
+  /** Groupe d’entrée — un scan, N personnes (serveur). */
+  partySize?: number | null;
 }
 
 export interface ScannerHistoryEntry {

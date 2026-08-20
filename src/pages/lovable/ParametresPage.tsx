@@ -38,6 +38,18 @@ export default function ParametresPage() {
         <section className="p-4 mb-4 bg-surface border border-border rounded-2xl space-y-2">
           <p className="eyebrow">Compte</p>
           <Link
+            to={LOVABLE_ROUTES.credits}
+            className="block w-full py-3 text-center rounded-xl border border-border text-sm font-medium"
+          >
+            Crédits INVORA
+          </Link>
+          <Link
+            to={LOVABLE_ROUTES.professionnel}
+            className="block w-full py-3 text-center rounded-xl border border-border text-sm font-medium"
+          >
+            Espace professionnel
+          </Link>
+          <Link
             to={LOVABLE_ROUTES.auth}
             className="block w-full py-3 text-center rounded-xl bg-primary text-primary-foreground text-sm"
           >

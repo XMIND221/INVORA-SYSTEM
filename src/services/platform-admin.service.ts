@@ -1,0 +1,404 @@
+import { supabase } from '@/supabase/client';
+
+export interface PlatformAdminDashboard {
+  usersTotal: number;
+  eventsTotal: number;
+  eventsActive: number;
+  eventsEnded: number;
+  creditsSold: number;
+  creditsConsumed: number;
+  paymentsSuccess: number;
+  paymentsFailed: number;
+  smsSent: number;
+  invitationsDistributed: number;
+  charts: {
+    users: { day: string; count: number }[];
+    events: { day: string; count: number }[];
+    payments: { day: string; count: number }[];
+  };
+}
+
+export interface PaginatedRows<T> {
+  total: number;
+  rows: T[];
+}
+
+export interface AdminUserRow {
+  id: string;
+  fullName: string | null;
+  email: string;
+  phone: string | null;
+  accountStatus: string;
+  primaryRole: string;
+  createdAt: string;
+  creditBalance: number;
+  eventsCount: number;
+}
+
+export interface AdminUserDetail {
+  id: string;
+  fullName: string | null;
+  email: string;
+  phone: string | null;
+  accountStatus: string;
+  primaryRole: string;
+  createdAt: string;
+  creditBalance: number;
+  events: {
+    id: string;
+    title: string;
+    status: string;
+    universe: string;
+    startsAt: string | null;
+    createdAt: string;
+  }[];
+  creditHistory: {
+    id: string;
+    txType: string;
+    credits: number;
+    balanceAfter: number;
+    reason: string | null;
+    createdAt: string;
+  }[];
+}
+
+export interface AdminEventRow {
+  id: string;
+  title: string;
+  famille: string | null;
+  subCategory: string | null;
+  startsAt: string | null;
+  status: string;
+  adminSuspended: boolean;
+  universe: string;
+  guestsCount: number;
+  organizerName: string | null;
+  organizerEmail: string;
+  createdAt: string;
+}
+
+export interface AdminEventDetail {
+  id: string;
+  title: string;
+  slug: string;
+  status: string;
+  adminSuspended: boolean;
+  universe: string;
+  famille: string | null;
+  subCategory: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  location: string | null;
+  createdAt: string;
+  organizer: { id: string; fullName: string | null; email: string; phone: string | null } | null;
+  stats: {
+    invitationsCreated: number;
+    invitationsSent: number;
+    invitationsClaimed: number;
+    cardsDownloaded: number;
+  };
+}
+export interface AdminCreditRow {
+  id: string;
+  userId: string;
+  userName: string | null;
+  userEmail: string;
+  txType: string;
+  credits: number;
+  balanceAfter: number;
+  motif: string | null;
+  createdAt: string;
+}
+
+export interface AdminPaymentRow {
+  id: string;
+  reference: string;
+  userName: string | null;
+  userEmail: string;
+  amount: number;
+  credits: number;
+  status: string;
+  paymentMethod: string;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminSmsRow {
+  id: string;
+  phone: string | null;
+  status: string;
+  kind: string;
+  preview: string;
+  error: string | null;
+  createdAt: string;
+}
+
+export interface AdminSupportRow {
+  id: string;
+  reference: string | null;
+  subject: string;
+  preview: string;
+  category: string;
+  priority: string;
+  status: string;
+  source: string;
+  userId: string | null;
+  userEmail: string | null;
+  userName: string | null;
+  resolutionNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+  lastMessageAt: string;
+  messageCount: number;
+}
+
+export interface AdminSupportDashboard {
+  open: number;
+  inProgress: number;
+  resolved: number;
+  closed: number;
+  urgent: number;
+  today: number;
+  byCategory: Record<string, number>;
+}
+
+export interface AdminSupportMessage {
+  id: string;
+  authorRole: string;
+  authorName: string | null;
+  body: string;
+  isInternal: boolean;
+  createdAt: string;
+}
+
+export interface AdminSupportTicketDetail {
+  id: string;
+  reference: string | null;
+  subject: string;
+  message: string;
+  category: string;
+  priority: string;
+  status: string;
+  source: string;
+  userEmail: string | null;
+  userName: string | null;
+  userId: string | null;
+  resolutionNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+  lastMessageAt: string;
+  user: {
+    id: string;
+    fullName: string | null;
+    email: string;
+    phone: string | null;
+    accountStatus: string;
+  } | null;
+  messages: AdminSupportMessage[];
+}
+
+export interface AdminAuditRow {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  actorName: string | null;
+  actorEmail: string | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: string;
+}
+
+export interface UserPermissionsPayload {
+  userId: string;
+  primaryRole: string;
+  activeRole: string;
+  permissions: string[];
+}
+
+async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
+  const { data, error } = await supabase.rpc(fn as never, args as never);
+  if (error) throw error;
+  return data as T;
+}
+
+export async function fetchSuperAdminPermissions(): Promise<UserPermissionsPayload | null> {
+  const { data, error } = await supabase.rpc('get_user_permissions');
+  if (error) return null;
+  const payload = data as unknown as UserPermissionsPayload & { permissions?: string[] };
+  if (!payload?.permissions) return null;
+  return {
+    userId: payload.userId,
+    primaryRole: payload.primaryRole,
+    activeRole: payload.activeRole,
+    permissions: Array.isArray(payload.permissions) ? payload.permissions : [],
+  };
+}
+
+export function hasSuperAdminAccess(permissions: string[] | undefined): boolean {
+  return !!permissions?.includes('admin.global');
+}
+
+export async function logPlatformAdminLogin(): Promise<void> {
+  await rpc('log_platform_admin_login');
+}
+
+export async function fetchPlatformAdminDashboard(): Promise<PlatformAdminDashboard> {
+  return rpc<PlatformAdminDashboard>('get_platform_admin_dashboard');
+}
+
+export async function listPlatformAdminUsers(
+  search?: string,
+  status?: string,
+  limit = 50,
+  offset = 0,
+): Promise<PaginatedRows<AdminUserRow>> {
+  return rpc('list_platform_admin_users', { p_search: search ?? null, p_status: status ?? null, p_limit: limit, p_offset: offset });
+}
+
+export async function getPlatformAdminUserDetail(userId: string): Promise<AdminUserDetail> {
+  return rpc<AdminUserDetail>('get_platform_admin_user_detail', { p_user_id: userId });
+}
+
+export async function platformAdminSetUserStatus(userId: string, status: 'active' | 'suspended') {
+  return rpc('platform_admin_set_user_status', { p_user_id: userId, p_status: status });
+}
+
+export async function platformAdminDeleteUser(userId: string) {
+  return rpc('platform_admin_delete_user', { p_user_id: userId });
+}
+
+export async function listPlatformAdminEvents(
+  search?: string,
+  status?: string,
+  limit = 50,
+  offset = 0,
+): Promise<PaginatedRows<AdminEventRow>> {
+  return rpc('list_platform_admin_events', { p_search: search ?? null, p_status: status ?? null, p_limit: limit, p_offset: offset });
+}
+
+export async function getPlatformAdminEventDetail(eventId: string): Promise<AdminEventDetail> {
+  return rpc<AdminEventDetail>('get_platform_admin_event_detail', { p_event_id: eventId });
+}
+
+export async function platformAdminSetEventAction(
+  eventId: string,
+  action: 'suspend' | 'unsuspend' | 'archive' | 'delete',
+) {
+  return rpc('platform_admin_set_event_action', { p_event_id: eventId, p_action: action });
+}
+
+export async function listPlatformAdminCreditLedger(
+  userId?: string,
+  limit = 50,
+  offset = 0,
+): Promise<PaginatedRows<AdminCreditRow>> {
+  return rpc('list_platform_admin_credit_ledger', { p_user_id: userId ?? null, p_limit: limit, p_offset: offset });
+}
+
+export async function platformAdminAdjustCredits(userId: string, delta: number, reason: string) {
+  return rpc('platform_admin_adjust_credits', { p_user_id: userId, p_delta: delta, p_reason: reason });
+}
+
+export async function listPlatformAdminPayments(
+  status?: string,
+  search?: string,
+  limit = 50,
+  offset = 0,
+): Promise<PaginatedRows<AdminPaymentRow>> {
+  return rpc('list_platform_admin_payments', { p_status: status ?? null, p_search: search ?? null, p_limit: limit, p_offset: offset });
+}
+
+export async function listPlatformAdminSms(
+  kind?: string,
+  search?: string,
+  limit = 50,
+  offset = 0,
+): Promise<PaginatedRows<AdminSmsRow> & { summary: { sent: number; otp: number; failed: number } }> {
+  return rpc('list_platform_admin_sms', { p_kind: kind ?? null, p_search: search ?? null, p_limit: limit, p_offset: offset });
+}
+
+export async function fetchPlatformAdminSupportDashboard(): Promise<AdminSupportDashboard> {
+  return rpc<AdminSupportDashboard>('get_platform_admin_support_dashboard');
+}
+
+export async function listPlatformAdminSupportTickets(
+  status?: string,
+  category?: string,
+  priority?: string,
+  search?: string,
+  limit = 50,
+  offset = 0,
+): Promise<PaginatedRows<AdminSupportRow>> {
+  return rpc('list_platform_admin_support_tickets', {
+    p_status: status ?? null,
+    p_category: category ?? null,
+    p_priority: priority ?? null,
+    p_search: search ?? null,
+    p_limit: limit,
+    p_offset: offset,
+  });
+}
+
+export async function getPlatformAdminSupportTicketDetail(
+  ticketId: string,
+): Promise<AdminSupportTicketDetail> {
+  return rpc<AdminSupportTicketDetail>('get_platform_admin_support_ticket_detail', {
+    p_ticket_id: ticketId,
+  });
+}
+
+export async function platformAdminReplySupportTicket(
+  ticketId: string,
+  body: string,
+  options?: { status?: string; priority?: string; isInternal?: boolean },
+) {
+  return rpc('platform_admin_reply_support_ticket', {
+    p_ticket_id: ticketId,
+    p_body: body,
+    p_status: options?.status ?? null,
+    p_priority: options?.priority ?? null,
+    p_is_internal: options?.isInternal ?? false,
+  });
+}
+
+export async function platformAdminCreateSupportTicket(input: {
+  subject: string;
+  message: string;
+  category?: string;
+  priority?: string;
+  userEmail?: string;
+  userName?: string;
+}) {
+  return rpc('platform_admin_create_support_ticket', {
+    p_subject: input.subject,
+    p_message: input.message,
+    p_category: input.category ?? null,
+    p_priority: input.priority ?? null,
+    p_user_email: input.userEmail ?? null,
+    p_user_name: input.userName ?? null,
+  });
+}
+
+export async function platformAdminUpdateSupportTicket(
+  ticketId: string,
+  status: string,
+  resolutionNote?: string,
+) {
+  return rpc('platform_admin_update_support_ticket', {
+    p_ticket_id: ticketId,
+    p_status: status,
+    p_resolution_note: resolutionNote ?? null,
+  });
+}
+
+export async function listPlatformAdminAuditLogs(
+  actionFilter?: string,
+  limit = 50,
+  offset = 0,
+): Promise<PaginatedRows<AdminAuditRow>> {
+  return rpc('list_platform_admin_audit_logs', {
+    p_action_filter: actionFilter ?? null,
+    p_limit: limit,
+    p_offset: offset,
+  });
+}
