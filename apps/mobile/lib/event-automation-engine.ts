@@ -1,4 +1,5 @@
 import type { OrganizerEventListItem } from '@/services/events.service';
+import { mesAccesHref } from '@/lib/mes-acces-routes';
 import type {
   InviterHubSummary,
   PartnerHubSummary,
@@ -38,9 +39,13 @@ export function detectMissingSetup(input: AutomationInput): EventAutomationItem[
     items.push({
       id: 'supports',
       severity: 'medium',
-      label: 'Supports manquants',
-      detail: 'Générez le kit créatif depuis le studio.',
-      route: `/(tabs)/evenements/${eventId}/studio`,
+      label: 'Mother Card à finaliser',
+      detail: isInviter
+        ? 'Finalisez votre Mother Card Signature en Distribution.'
+        : 'Finalisez votre Mother Card Signature en Communication.',
+      route: isInviter
+        ? mesAccesHref(eventId, { tab: 'distribute' })
+        : `/(tabs)/evenements/${eventId}/studio`,
     });
   }
 
@@ -71,9 +76,9 @@ export function detectMissingSetup(input: AutomationInput): EventAutomationItem[
     items.push({
       id: 'invitations',
       severity: 'high',
-      label: 'Invitations non envoyées',
-      detail: 'Distribuez les accès invités.',
-      route: `/(tabs)/evenements/${eventId}/invitations`,
+      label: 'Distribution en attente',
+      detail: 'Envoyez la Mother Card, le lien sécurisé et le code secret à vos invités.',
+      route: mesAccesHref(eventId, { tab: 'distribute' }),
     });
   }
 
@@ -82,8 +87,8 @@ export function detectMissingSetup(input: AutomationInput): EventAutomationItem[
       id: 'tickets',
       severity: 'high',
       label: 'Aucune vente',
-      detail: 'Activez la billetterie et partagez le lien.',
-      route: `/(tabs)/evenements/${eventId}/billets`,
+      detail: 'Partagez la Mother Card avec QR Achat et lien billetterie.',
+      route: mesAccesHref(eventId),
     });
   }
 

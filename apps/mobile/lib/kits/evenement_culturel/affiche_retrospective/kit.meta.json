@@ -1,0 +1,12 @@
+{
+  "categorySlug": "evenement_culturel",
+  "name": "affiche_retrospective",
+  "label": "Archive Vivante",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#36302A", "accent": "#C49A4D", "text": "#FFFFFF", "surface": "#1E1A16", "ink": "#0B0907" },
+  "mood": ["elegant", "intimate", "cultural"],
+  "tags": ["rétrospective", "carte postale", "cinéma"],
+  "brief": "Carte digitale style carte postale : photo cinéma à gauche tamponnée, infos manuscrites à droite.",
+  "templateId": "postcard-archive",
+  "photoComposition": "postcard"
+}

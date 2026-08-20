@@ -1,0 +1,43 @@
+export { default as voute_des_promesses } from '../mariage/voute_des_promesses/KitTemplate';
+export { default as memoire_des_lignages } from '../mariage/memoire_des_lignages/KitTemplate';
+export { default as serment_editorial } from '../mariage/serment_editorial/KitTemplate';
+export { default as canopee_nuptiale } from '../mariage/canopee_nuptiale/KitTemplate';
+export { default as minuit_souverain } from '../mariage/minuit_souverain/KitTemplate';
+export { default as couronnement_kente } from '../mariage/couronnement_kente/KitTemplate';
+export { default as crepuscule_boheme } from '../mariage/crepuscule_boheme/KitTemplate';
+export { default as cristal_de_reception } from '../mariage/cristal_de_reception/KitTemplate';
+export { default as coucher_d_union } from '../mariage/coucher_d_union/KitTemplate';
+export { default as affiche_cinema_nuptial } from '../mariage/affiche_cinema_nuptial/KitTemplate';
+
+export { default as halo_angelique } from '../bapteme/halo_angelique/KitTemplate';
+export { default as palme_benediction } from '../bapteme/palme_benediction/KitTemplate';
+export { default as berceau_de_lumiere } from '../bapteme/berceau_de_lumiere/KitTemplate';
+export { default as grace_kente } from '../bapteme/grace_kente/KitTemplate';
+export { default as chapelle_de_pierre } from '../bapteme/chapelle_de_pierre/KitTemplate';
+export { default as vitrail_sacre } from '../bapteme/vitrail_sacre/KitTemplate';
+export { default as cercle_familial } from '../bapteme/cercle_familial/KitTemplate';
+export { default as parchemin_de_naissance } from '../bapteme/parchemin_de_naissance/KitTemplate';
+export { default as story_communaute } from '../bapteme/story_communaute/KitTemplate';
+export { default as pass_famille } from '../bapteme/pass_famille/KitTemplate';
+
+export { default as milestone_or } from '../anniversaire/milestone_or/KitTemplate';
+export { default as neon_festif } from '../anniversaire/neon_festif/KitTemplate';
+export { default as polaroid_souvenirs } from '../anniversaire/polaroid_souvenirs/KitTemplate';
+export { default as garden_brunch } from '../anniversaire/garden_brunch/KitTemplate';
+export { default as disco_sphere } from '../anniversaire/disco_sphere/KitTemplate';
+export { default as afro_celebration } from '../anniversaire/afro_celebration/KitTemplate';
+export { default as vintage_vinyl } from '../anniversaire/vintage_vinyl/KitTemplate';
+export { default as surprise_reveal } from '../anniversaire/surprise_reveal/KitTemplate';
+export { default as ticket_moment } from '../anniversaire/ticket_moment/KitTemplate';
+export { default as editorial_age } from '../anniversaire/editorial_age/KitTemplate';
+
+export { default as sanctuaire_lumiere } from '../ceremonie_religieuse/sanctuaire_lumiere/KitTemplate';
+export { default as parchemin_foi } from '../ceremonie_religieuse/parchemin_foi/KitTemplate';
+export { default as procession_sacree } from '../ceremonie_religieuse/procession_sacree/KitTemplate';
+export { default as mihrab_minimal } from '../ceremonie_religieuse/mihrab_minimal/KitTemplate';
+export { default as esprit_kente } from '../ceremonie_religieuse/esprit_kente/KitTemplate';
+export { default as veillee_priere } from '../ceremonie_religieuse/veillee_priere/KitTemplate';
+export { default as banniere_solennelle } from '../ceremonie_religieuse/banniere_solennelle/KitTemplate';
+export { default as voute_de_pierre } from '../ceremonie_religieuse/voute_de_pierre/KitTemplate';
+export { default as communaute_ensemble } from '../ceremonie_religieuse/communaute_ensemble/KitTemplate';
+export { default as meditation } from '../ceremonie_religieuse/meditation/KitTemplate';

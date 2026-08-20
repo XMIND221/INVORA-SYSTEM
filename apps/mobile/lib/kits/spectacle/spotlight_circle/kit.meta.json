@@ -1,0 +1,12 @@
+{
+  "categorySlug": "spectacle",
+  "name": "spotlight_circle",
+  "label": "Spotlight Circle",
+  "primarySupportKind": "story",
+  "palette": { "primary": "#1A0707", "accent": "#C9A24A", "text": "#F4ECD8", "surface": "#0E0707", "ink": "#F4ECD8" },
+  "mood": ["intimate", "elegant"],
+  "tags": ["spotlight", "halo", "circulaire"],
+  "brief": "Photo en disque cerclée de halos concentriques, cônes de lumière, titre serif au sol.",
+  "templateId": "spotlight-circle",
+  "photoComposition": "circle"
+}

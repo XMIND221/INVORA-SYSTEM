@@ -1,0 +1,12 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "vintage_vinyl",
+  "label": "Vinyle Vintage",
+  "primarySupportKind": "story",
+  "palette": { "primary": "#E2C078", "accent": "#A02A1B", "text": "#F8F2E2", "surface": "#0F0A06", "ink": "#000000" },
+  "mood": ["festive", "modern"],
+  "tags": ["vinyl", "music", "retro"],
+  "brief": "Disque 33-tours centré avec photo dans le label, ambiance jazz feutrée.",
+  "templateId": "vintage-vinyl-record",
+  "photoComposition": "circle"
+}

@@ -1,8 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   title: string;
@@ -21,14 +24,15 @@ export function TicketAccordionSection({
   children,
   accent = '#3B82F6',
 }: Props) {
+  useTheme();
   return (
     <View style={styles.wrap}>
       <PressableClean style={styles.header} onPress={onToggle} pressedOpacity={0.9}>
         <Text style={styles.title}>{title}</Text>
         <View style={styles.headerRight}>
           {summary && !expanded ? <Text style={styles.summary}>{summary}</Text> : null}
-          <Ionicons
-            name={expanded ? 'chevron-up' : 'chevron-down'}
+          <InvoraIcon
+            name={expanded ? 'chevron-back' : 'chevron-forward'}
             size={18}
             color={expanded ? accent : colors.mutedForeground}
           />
@@ -39,7 +43,7 @@ export function TicketAccordionSection({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -64,4 +68,4 @@ const styles = StyleSheet.create({
   headerRight: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   summary: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, maxWidth: 140 },
   body: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.sm },
-});
+}));

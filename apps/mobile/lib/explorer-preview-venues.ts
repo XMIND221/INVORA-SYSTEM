@@ -15,6 +15,9 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     startsAt: null,
     locationLat: null,
     locationLng: null,
+    minPriceCents: null,
+    hasAvailableOffer: false,
+    distanceKm: null,
   },
   {
     id: 'preview-parc-almadies',
@@ -28,6 +31,9 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     startsAt: null,
     locationLat: null,
     locationLng: null,
+    minPriceCents: null,
+    hasAvailableOffer: false,
+    distanceKm: null,
   },
   {
     id: 'preview-galerie-plateau',
@@ -41,6 +47,9 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     startsAt: null,
     locationLat: null,
     locationLng: null,
+    minPriceCents: null,
+    hasAvailableOffer: false,
+    distanceKm: null,
   },
   {
     id: 'preview-expo-goree',
@@ -54,6 +63,9 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     startsAt: null,
     locationLat: null,
     locationLng: null,
+    minPriceCents: null,
+    hasAvailableOffer: false,
+    distanceKm: null,
   },
   {
     id: 'preview-centre-culturel',
@@ -67,6 +79,9 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     startsAt: null,
     locationLat: null,
     locationLng: null,
+    minPriceCents: null,
+    hasAvailableOffer: false,
+    distanceKm: null,
   },
   {
     id: 'preview-site-touristique',
@@ -80,6 +95,9 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     startsAt: null,
     locationLat: null,
     locationLng: null,
+    minPriceCents: null,
+    hasAvailableOffer: false,
+    distanceKm: null,
   },
   {
     id: 'preview-parc-attractions',
@@ -93,6 +111,9 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     startsAt: null,
     locationLat: null,
     locationLng: null,
+    minPriceCents: null,
+    hasAvailableOffer: false,
+    distanceKm: null,
   },
   {
     id: 'preview-salle-loisirs',
@@ -106,6 +127,9 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     startsAt: null,
     locationLat: null,
     locationLng: null,
+    minPriceCents: null,
+    hasAvailableOffer: false,
+    distanceKm: null,
   },
 ];
 

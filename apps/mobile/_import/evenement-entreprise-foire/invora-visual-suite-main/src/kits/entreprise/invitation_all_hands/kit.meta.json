@@ -1,0 +1,12 @@
+{
+  "categorySlug": "entreprise",
+  "name": "invitation_all_hands",
+  "label": "Convocation Helvétique",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#FFFFFF", "accent": "#E63946", "text": "#0A0A0A", "surface": "#F5F5F2", "ink": "#0A0A0A" },
+  "mood": ["modern", "minimal", "swiss"],
+  "tags": ["all-hands", "clean", "grid"],
+  "brief": "Grille suisse stricte: typo gauche, photo droite, séparateur typographique fort.",
+  "templateId": "swiss-grid-split",
+  "photoComposition": "magazine-split"
+}

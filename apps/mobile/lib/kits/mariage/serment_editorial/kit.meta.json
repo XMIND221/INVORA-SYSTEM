@@ -1,0 +1,26 @@
+{
+  "categorySlug": "mariage",
+  "name": "serment_editorial",
+  "label": "Serment Éditorial",
+  "primarySupportKind": "affiche",
+  "palette": {
+    "primary": "#1F1F1F",
+    "accent": "#C9A14A",
+    "text": "#1A1A1A",
+    "surface": "#F7F4EE",
+    "ink": "#0A0A0A"
+  },
+  "mood": [
+    "modern",
+    "elegant",
+    "editorial"
+  ],
+  "tags": [
+    "magazine",
+    "split",
+    "éditorial"
+  ],
+  "brief": "Split magazine 55/45 — photo colonne gauche, typographie monumentale à droite.",
+  "templateId": "magazine-split-55",
+  "photoComposition": "magazine-split"
+}

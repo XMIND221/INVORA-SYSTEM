@@ -1,10 +1,15 @@
 import { Redirect } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
+import { AppLandingScreen } from '@/components/landing/AppLandingScreen';
 import { useAuth } from '@/contexts/AuthContext';
 import { LoadingState } from '@/components/states/LoadingState';
-import { colors } from '@/constants/theme';
+import { colors,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export default function Index() {
+  useTheme();
   const { session, loading } = useAuth();
 
   if (loading) {
@@ -16,14 +21,14 @@ export default function Index() {
   }
 
   if (session) return <Redirect href="/(tabs)/accueil" />;
-  return <Redirect href="/public" />;
+  return <AppLandingScreen />;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   loader: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: colors.background,
   },
-});
+}));

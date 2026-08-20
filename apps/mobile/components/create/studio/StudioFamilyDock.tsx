@@ -2,7 +2,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { CREATIVE_FAMILIES, type CreativeFamilyId } from '@/lib/signature-studio/lines';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius } from '@/constants/theme';
+import { colors, fonts, radius,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const FAMILY_GLYPH: Record<CreativeFamilyId, string> = {
   emotion: '♥',
@@ -19,6 +22,7 @@ type Props = {
 
 /** 5 univers — une rangée fixe, zéro scroll */
 export function StudioFamilyDock({ selectedFamilyId, onSelect }: Props) {
+  useTheme();
   return (
     <View style={styles.row}>
       {CREATIVE_FAMILIES.map((family) => {
@@ -53,7 +57,7 @@ export function StudioFamilyDock({ selectedFamilyId, onSelect }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: { flexDirection: 'row', gap: 4 },
   cell: { flex: 1, alignItems: 'center', paddingVertical: 4 },
   cellActive: {},
@@ -75,4 +79,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   labelActive: { fontFamily: fonts.sansSemiBold, color: colors.foreground },
-});
+}));

@@ -1,19 +1,55 @@
+import { logEventAction } from '@/lib/log-event-action';
 import { supabase } from '@/lib/supabase';
+import {
+  parseTerrainRoleFromLabel,
+  terrainRoleStorageLabel,
+  terrainScannerRole,
+} from '@/lib/scanner-terrain-roles';
 import type {
   ScannerAccessLevel,
   ScannerDeviceRow,
   ScannerShareCode,
   ScannerStaffDashboard,
+  TerrainScannerRole,
 } from '@/types/event-scanner';
 import type { ScannerGateCode } from '@invora-types/scanner';
 
+/** PostgREST renvoie parfois un JSONB tableau/objet sous forme de string. */
+function parseRpcJsonValue<T>(data: unknown): T | null {
+  if (data == null) return null;
+  if (typeof data === 'string') {
+    try {
+      return JSON.parse(data) as T;
+    } catch {
+      return null;
+    }
+  }
+  return data as T;
+}
+
+function parseRpcJsonArray(data: unknown): Record<string, unknown>[] {
+  const parsed = parseRpcJsonValue<unknown>(data);
+  if (Array.isArray(parsed)) return parsed as Record<string, unknown>[];
+  return [];
+}
+
+function assertScannerShareRow(share: ScannerShareCode): void {
+  if (!share.id?.trim() || !share.code?.trim()) {
+    throw new Error('scanner_share_incomplete');
+  }
+}
+
 function mapShare(row: Record<string, unknown>): ScannerShareCode {
   const gates = Array.isArray(row.allowedGates) ? row.allowedGates : [];
+  const scanLevel = (row.scanLevel as ScannerAccessLevel) ?? 'standard';
+  const label = String(row.label ?? 'Scanner');
+  const terrainRole = parseTerrainRoleFromLabel(label, scanLevel);
   return {
     id: String(row.id ?? ''),
     code: String(row.code ?? ''),
-    label: String(row.label ?? 'Scanner'),
-    scanLevel: (row.scanLevel as ScannerAccessLevel) ?? 'standard',
+    label,
+    terrainRole,
+    scanLevel,
     gateCode: (row.gateCode as ScannerGateCode) ?? 'main',
     allowedGates: gates.map((g) => String(g) as ScannerGateCode),
     expiresAt: String(row.expiresAt ?? ''),
@@ -28,6 +64,12 @@ function mapShare(row: Record<string, unknown>): ScannerShareCode {
 }
 
 function mapDevice(row: Record<string, unknown>): ScannerDeviceRow {
+  const scanLevel = (row.scan_level ?? row.scanLevel ?? 'standard') as ScannerAccessLevel;
+  const activationCode = row.activation_code != null ? String(row.activation_code) : row.activationCode != null ? String(row.activationCode) : null;
+  const roleLabel = row.role_label != null ? String(row.role_label) : row.roleLabel != null ? String(row.roleLabel) : undefined;
+  const approvalRaw = String(row.approval_status ?? row.approvalStatus ?? 'approved');
+  const approvalStatus =
+    approvalRaw === 'pending' || approvalRaw === 'rejected' ? approvalRaw : 'approved';
   return {
     sessionId: String(row.session_id ?? row.sessionId ?? ''),
     sessionKind: row.session_kind === 'authenticated' || row.sessionKind === 'authenticated'
@@ -36,17 +78,52 @@ function mapDevice(row: Record<string, unknown>): ScannerDeviceRow {
     deviceId: String(row.device_id ?? row.deviceId ?? ''),
     deviceLabel: String(row.device_label ?? row.deviceLabel ?? 'Appareil'),
     gateCode: (row.gate_code ?? row.gateCode ?? 'main') as ScannerGateCode,
-    scanLevel: (row.scan_level ?? row.scanLevel ?? 'standard') as ScannerAccessLevel,
+    scanLevel,
+    terrainRole: parseTerrainRoleFromLabel(roleLabel ?? String(row.device_label ?? row.deviceLabel ?? ''), scanLevel),
     isActive: Boolean(row.is_active ?? row.isActive ?? false),
+    approvalStatus,
+    roleLabel,
     expiresAt: row.expires_at != null ? String(row.expires_at) : row.expiresAt != null ? String(row.expiresAt) : null,
     lastScanAt: row.last_scan_at != null ? String(row.last_scan_at) : row.lastScanAt != null ? String(row.lastScanAt) : null,
     startedAt: String(row.started_at ?? row.startedAt ?? ''),
     appVersion: row.app_version != null ? String(row.app_version) : row.appVersion != null ? String(row.appVersion) : null,
-    activationCode: row.activation_code != null ? String(row.activation_code) : row.activationCode != null ? String(row.activationCode) : null,
+    activationCode,
   };
 }
 
 export async function createScannerShare(input: {
+  eventId: string;
+  terrainRole: TerrainScannerRole;
+  gateCode?: ScannerGateCode;
+  expiresHours?: number;
+  maxSessions?: number;
+}): Promise<ScannerShareCode> {
+  const role = terrainScannerRole(input.terrainRole);
+  const { data, error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('create_event_scanner_share', {
+    p_event_id: input.eventId,
+    p_scan_level: role.scanLevel,
+    p_gate_code: input.gateCode ?? role.defaultGate,
+    p_expires_hours: input.expiresHours ?? 24,
+    p_max_sessions: input.maxSessions ?? 50,
+    p_label: terrainRoleStorageLabel(input.terrainRole),
+  });
+
+  if (error) throw error;
+  const share = mapShare(parseRpcJsonValue<Record<string, unknown>>(data) ?? {});
+  assertScannerShareRow(share);
+  void logEventAction({
+    eventId: input.eventId,
+    actionKey: 'scanner.added',
+    actionLabel: `a ajouté un poste scanner ${role.label}`,
+    metadata: { terrainRole: input.terrainRole, shareId: share.id },
+  });
+  return share;
+}
+
+/** @deprecated utiliser terrainRole */
+export async function createScannerShareLegacy(input: {
   eventId: string;
   scanLevel?: ScannerAccessLevel;
   gateCode?: ScannerGateCode;
@@ -66,7 +143,9 @@ export async function createScannerShare(input: {
   });
 
   if (error) throw error;
-  return mapShare((data ?? {}) as Record<string, unknown>);
+  const share = mapShare(parseRpcJsonValue<Record<string, unknown>>(data) ?? {});
+  assertScannerShareRow(share);
+  return share;
 }
 
 export async function listScannerShares(eventId: string): Promise<ScannerShareCode[]> {
@@ -75,8 +154,7 @@ export async function listScannerShares(eventId: string): Promise<ScannerShareCo
   )('list_event_scanner_shares', { p_event_id: eventId });
 
   if (error) throw error;
-  const rows = Array.isArray(data) ? data : [];
-  return rows.map((r) => mapShare(r as Record<string, unknown>));
+  return parseRpcJsonArray(data).map((r) => mapShare(r));
 }
 
 export async function revokeScannerShare(codeId: string): Promise<void> {
@@ -108,6 +186,22 @@ export async function revokeScannerDevice(
     p_session_id: sessionId,
     p_session_kind: sessionKind,
   });
+
+  if (error) throw error;
+}
+
+export async function approveScannerSession(sessionId: string): Promise<void> {
+  const { error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('approve_scanner_session', { p_session_id: sessionId });
+
+  if (error) throw error;
+}
+
+export async function rejectScannerSession(sessionId: string): Promise<void> {
+  const { error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('reject_scanner_session', { p_session_id: sessionId });
 
   if (error) throw error;
 }

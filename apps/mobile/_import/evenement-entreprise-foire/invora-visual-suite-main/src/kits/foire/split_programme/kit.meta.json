@@ -1,0 +1,12 @@
+{
+  "categorySlug": "foire",
+  "name": "split_programme",
+  "label": "Programme Split",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#FFFFFF", "accent": "#0F766E", "text": "#0B1F1D", "surface": "#FFFFFF", "ink": "#0B1F1D" },
+  "mood": ["modern", "festive", "credible"],
+  "tags": ["programme", "split", "horaires"],
+  "brief": "Photo haut 50%, programme structuré bas avec horaires.",
+  "templateId": "split-program-bottom",
+  "photoComposition": "magazine-split"
+}

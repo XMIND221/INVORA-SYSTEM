@@ -1,0 +1,26 @@
+{
+  "categorySlug": "mariage",
+  "name": "minuit_souverain",
+  "label": "Minuit Souverain",
+  "primarySupportKind": "affiche",
+  "palette": {
+    "primary": "#0D1B2A",
+    "accent": "#D4AF37",
+    "text": "#FFFFFF",
+    "surface": "#0D1B2A",
+    "ink": "#FFFFFF"
+  },
+  "mood": [
+    "elegant",
+    "modern",
+    "intense"
+  ],
+  "tags": [
+    "plein",
+    "nuit",
+    "overlay"
+  ],
+  "brief": "Photo plein cadre dominant, bandeau noir bas avec texte overlay or.",
+  "templateId": "full-bleed-bottom-overlay",
+  "photoComposition": "full-bleed"
+}

@@ -2,7 +2,10 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { linesForFamily, type CreativeFamilyId, type CreativeLineId } from '@/lib/signature-studio/lines';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   familyId: CreativeFamilyId;
@@ -11,6 +14,7 @@ type Props = {
 };
 
 export function CreativeLinePills({ familyId, selectedLineId, onSelect }: Props) {
+  useTheme();
   const lines = linesForFamily(familyId);
 
   return (
@@ -43,7 +47,7 @@ export function CreativeLinePills({ familyId, selectedLineId, onSelect }: Props)
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: { gap: spacing.xs, paddingBottom: spacing.xs, marginBottom: spacing.sm },
   pill: {
     paddingHorizontal: 10,
@@ -56,4 +60,4 @@ const styles = StyleSheet.create({
   pillActive: { borderWidth: 2 },
   pillTxt: { fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
   pillTxtActive: { fontFamily: fonts.sansMedium, color: colors.foreground },
-});
+}));

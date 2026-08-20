@@ -1,29 +1,40 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { CtaButton } from '@/components/ux/CtaButton';
-import { INVITER_GUEST_TYPE_CODES } from '@/lib/access-types';
-import { accessVisualForCode } from '@/lib/inviter-access-visuals';
+import { guestRolesForCategory } from '@/lib/category-access-profiles';
+import { normalizeCategorySlug, type CreativeCategorySlug } from '@/lib/creative-categories';
+import { accessRoleMeta } from '@/lib/access-role-meta';
 import { createStarterAccessPack } from '@/services/inviter-guest.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
+  categorySlug?: CreativeCategorySlug | string | null;
   activeCodes: string[];
   onCreated: () => void;
 };
 
-export function InviterStarterPack({ eventId, activeCodes, onCreated }: Props) {
+export function InviterStarterPack({ eventId, categorySlug, activeCodes, onCreated }: Props) {
+  useTheme();
   const [busy, setBusy] = useState(false);
-  const missing = INVITER_GUEST_TYPE_CODES.filter((c) => !activeCodes.includes(c));
+  const slug = normalizeCategorySlug(String(categorySlug ?? 'entreprise'));
+  const packRoles = useMemo(() => guestRolesForCategory('inviter', slug), [slug]);
+  const missing = packRoles.filter((r) => !activeCodes.includes(r.code));
 
   if (missing.length === 0) return null;
 
   async function handleCreatePack() {
     setBusy(true);
     try {
-      await createStarterAccessPack(eventId);
+      await createStarterAccessPack(eventId, slug);
       onCreated();
-      Alert.alert('Accès créés', 'Famille, Standard, VIP et Presse sont prêts — ajustez les quantités.');
+      Alert.alert(
+        'Accès créés',
+        `${missing.map((r) => r.label).join(', ')} — ajustez les quantités si besoin.`,
+      );
     } catch (e) {
       Alert.alert('Création impossible', e instanceof Error ? e.message : 'Réessayez.');
     } finally {
@@ -33,20 +44,20 @@ export function InviterStarterPack({ eventId, activeCodes, onCreated }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.title}>Pack de démarrage</Text>
+      <Text style={styles.title}>Modèles d'accès</Text>
       <Text style={styles.hint}>
-        Créez Famille, Standard, VIP et Presse en une fois — quantités par défaut, modifiables ensuite.
+        Active les types recommandés pour votre catégorie — quantités par défaut, modifiables ensuite.
       </Text>
       <View style={styles.chips}>
-        {INVITER_GUEST_TYPE_CODES.map((code) => {
-          const v = accessVisualForCode(code);
-          const done = activeCodes.includes(code);
+        {packRoles.map((role) => {
+          const v = accessRoleMeta(role.code);
+          const done = activeCodes.includes(role.code);
           return (
             <View
-              key={code}
+              key={role.code}
               style={[styles.chip, { backgroundColor: v.soft, opacity: done ? 0.45 : 1 }]}
             >
-              <Text style={[styles.chipText, { color: v.accent }]}>{v.label}</Text>
+              <Text style={[styles.chipText, { color: v.accent }]}>{role.label.toUpperCase()}</Text>
             </View>
           );
         })}
@@ -61,7 +72,7 @@ export function InviterStarterPack({ eventId, activeCodes, onCreated }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -76,4 +87,4 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.pill },
   chipText: { fontFamily: fonts.sansSemiBold, fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' },
-});
+}));

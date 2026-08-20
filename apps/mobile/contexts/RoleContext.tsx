@@ -23,6 +23,7 @@ import {
   type NavigationPayload,
   type UserPermissionsPayload,
 } from '@/services/permissions.service';
+import { ensureOrganizerRoleForMobileSession } from '@/services/organizer-role.service';
 
 type RoleContextValue = {
   loading: boolean;
@@ -75,16 +76,28 @@ export function RoleProvider({ children }: { children: ReactNode }) {
 
   const prepareSpace = useCallback(
     async (role: AppRole) => {
-      if (
-        role !== 'participant' &&
-        availableRoles.includes(role) &&
-        activeRole !== role &&
-        !isAdmin
-      ) {
+      if (role === 'organisateur' && user?.id) {
+        const upgraded = await ensureOrganizerRoleForMobileSession(user.id);
+        if (upgraded) {
+          await queryClient.invalidateQueries({ queryKey: ['user-permissions', user.id] });
+        }
+      }
+      if (availableRoles.includes(role) && activeRole !== role && !isAdmin) {
         await switchRole(role);
       }
+      // Si organisateur vient d'être créé, recharger puis basculer
+      if (role === 'organisateur' && !availableRoles.includes('organisateur') && user?.id) {
+        await queryClient.invalidateQueries({ queryKey: ['user-permissions', user.id] });
+        const next = await queryClient.fetchQuery({
+          queryKey: ['user-permissions', user.id],
+          queryFn: () => fetchUserPermissions(user.id),
+        });
+        if (next.activeRole !== 'organisateur' && next.availableRoles.includes('organisateur')) {
+          await switchRole('organisateur');
+        }
+      }
     },
-    [activeRole, availableRoles, isAdmin, switchRole],
+    [activeRole, availableRoles, isAdmin, queryClient, switchRole, user?.id],
   );
 
   const permissions = permissionsQuery.data?.permissions ?? [];
@@ -138,9 +151,27 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   return <RoleContext.Provider value={value}>{children}</RoleContext.Provider>;
 }
 
-export function useRole() {
+export function useRole(): RoleContextValue {
   const ctx = useContext(RoleContext);
-  if (!ctx) throw new Error('useRole must be used within RoleProvider');
+  if (!ctx) {
+    return {
+      loading: false,
+      activeRole: 'participant',
+      primaryRole: 'participant',
+      availableRoles: ['participant'],
+      permissions: [],
+      navigation: FALLBACK_NAV.participant,
+      permissionsPayload: null,
+      can: () => false,
+      canAccess: () => false,
+      switchRole: async () => undefined,
+      prepareSpace: async () => undefined,
+      defaultHome: FALLBACK_NAV.participant.defaultTab
+        ? `/(tabs)/${FALLBACK_NAV.participant.defaultTab}`
+        : '/(tabs)/accueil',
+      mergedPermissions: [],
+    };
+  }
   return ctx;
 }
 

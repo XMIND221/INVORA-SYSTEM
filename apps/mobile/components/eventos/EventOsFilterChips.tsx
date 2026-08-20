@@ -1,6 +1,8 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
 
 export function EventOsFilterChips<T extends string>({
   items,
@@ -63,7 +65,7 @@ export function EventOsSortRow<T extends string>({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   scroll: { marginTop: spacing.md, flexGrow: 0 },
   row: { gap: spacing.sm, paddingRight: spacing.lg },
   chip: {
@@ -107,4 +109,4 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     backgroundColor: colors.surface3,
   },
-});
+}));

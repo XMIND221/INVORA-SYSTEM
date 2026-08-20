@@ -1,4 +1,5 @@
 import { getScannerDeviceId } from '@/lib/device-id';
+import { isUnrealScanReference } from '@/lib/qr-payload';
 import { mapUniversalPassValidation } from '@/lib/universal-pass';
 import { isOfflineError as isNetworkOffline } from '@/lib/user-error';
 import { supabase } from '@/lib/supabase';
@@ -45,10 +46,28 @@ export async function validateAccessScan(input: {
   passReference: string;
   gateCode?: ScannerGateCode;
   forceOffline?: boolean;
+  /** Si true : pas de file hors-ligne ni résultat VALID inventé — erreur réelle. */
+  onlineOnly?: boolean;
 }): Promise<ScannerValidationDisplay> {
   const deviceId = await getScannerDeviceId();
   const gateCode = input.gateCode ?? 'main';
   const passReference = input.passReference.trim();
+  if (isUnrealScanReference(passReference)) {
+    return {
+      scanId: '',
+      auditId: '',
+      result: 'invalid',
+      status: 'denied',
+      displayStatus: 'UNKNOWN',
+      denialReason: 'invalid_qr',
+      denialMessage: 'QR de simulation — ce n’est pas un vrai pass.',
+      firstName: '',
+      lastName: '',
+      accessTypeLabel: 'Refusé',
+      eventTitle: '',
+      gateCode,
+    };
+  }
 
   try {
     const { data, error } = await (
@@ -67,7 +86,7 @@ export async function validateAccessScan(input: {
     await setLastScannerSyncAt(new Date().toISOString());
     return mapRpc(data as Record<string, unknown>);
   } catch (error) {
-    if (input.forceOffline || isNetworkOffline(error)) {
+    if (!input.onlineOnly && (input.forceOffline || isNetworkOffline(error))) {
       return queueOfflineScan(input.eventId, passReference, gateCode, deviceId);
     }
     throw error;
@@ -107,9 +126,11 @@ async function queueOfflineScan(
   return {
     scanId: local.id,
     auditId: '',
-    result: 'valid',
-    status: 'validated',
-    displayStatus: 'VALID',
+    result: 'invalid',
+    status: 'denied',
+    /** Never present offline queue as server VALID — UI must treat as pending sync. */
+    displayStatus: 'UNKNOWN',
+    denialMessage: 'Scan enregistré hors ligne — validation serveur en attente. Pas encore VALID.',
     firstName: '',
     lastName: '',
     accessTypeLabel: 'En file d\'attente',

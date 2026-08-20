@@ -1,8 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PressableClean } from '@/components/PressableClean';
-import { colors, fonts, gradients, radius, spacing } from '@/constants/theme';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { colors, fonts, gradients, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
 
 export function EventOsEmptyHero({
   onCreate,
@@ -15,30 +17,29 @@ export function EventOsEmptyHero({
     <View style={styles.wrap}>
       <LinearGradient colors={[...gradients.hero]} style={StyleSheet.absoluteFill} />
       <View style={styles.iconWrap}>
-        <Ionicons name="sparkles" size={22} color={colors.foreground} />
+        <InvoraIcon name="sparkles" size={22} color={colors.foreground} variant="filled" />
       </View>
-      <Text style={styles.title}>Tout part d'une Mother Card.</Text>
+      <Text style={styles.title}>Vos événements INVITER</Text>
       <Text style={styles.body}>
-        Créez votre premier événement. INVORA orchestre invitations, billets, scans, équipe et
-        revenus depuis un seul endroit.
+        Créez un événement, enregistrez vos invités, communiquez le lien public et contrôlez les
+        entrées le Jour J — tout depuis le hub de chaque événement.
       </Text>
       <PressableClean style={styles.cta} onPress={onCreate} disabled={creating}>
-        <Ionicons name="add" size={18} color={colors.primaryForeground} />
+        <InvoraIcon name="add" size={18} color={colors.primaryForeground} />
         <Text style={styles.ctaTxt}>
-          {creating ? 'Ouverture…' : 'Créer ma première Mother Card'}
+          {creating ? 'Ouverture…' : 'Créer un événement'}
         </Text>
       </PressableClean>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
-    marginTop: spacing.xl,
     borderRadius: radius.xl,
     borderWidth: 1,
     borderColor: colors.borderStrong,
-    padding: spacing.xl,
+    padding: spacing.lg,
     alignItems: 'center',
     overflow: 'hidden',
   },
@@ -67,13 +68,14 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
   },
   cta: {
-    marginTop: spacing.lg,
+    marginTop: spacing.md,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
     backgroundColor: colors.foreground,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm + 4,
+    paddingVertical: 10,
+    minHeight: 44,
     borderRadius: radius.pill,
   },
   ctaTxt: {
@@ -81,4 +83,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.primaryForeground,
   },
-});
+}));

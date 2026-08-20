@@ -2,7 +2,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import type { OrganizerEventListItem } from '@/services/events.service';
 import { formatEventStatus } from '@/lib/format-event-status';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
 
 export function ScannerEventCard({
   event,
@@ -41,7 +43,7 @@ export function ScannerEventCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   card: {
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -76,4 +78,4 @@ const styles = StyleSheet.create({
     color: colors.success,
     textTransform: 'uppercase',
   },
-});
+}));

@@ -1,4 +1,4 @@
-import type { Ionicons } from '@expo/vector-icons';
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
 
 export type PublicActionId =
   | 'create'
@@ -12,7 +12,7 @@ export type PublicAction = {
   id: PublicActionId;
   title: string;
   subtitle: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: InvoraIconName;
   href: string;
 };
 
@@ -21,36 +21,29 @@ export const PUBLIC_ACTIONS: PublicAction[] = [
     id: 'create',
     title: 'Créer une expérience',
     subtitle: 'Organisez, publiez et gérez votre événement',
-    icon: 'add-circle-outline',
+    icon: 'add-circle',
     href: '/auth/enter?intent=create',
   },
   {
     id: 'invitation',
     title: "J'ai reçu une invitation",
     subtitle: 'Code ou QR reçu par message',
-    icon: 'mail-outline',
+    icon: 'mail',
     href: '/public/access',
   },
   {
     id: 'ticket',
     title: "J'ai un billet",
     subtitle: 'Référence ou QR de billet',
-    icon: 'ticket-outline',
+    icon: 'ticket',
     href: '/public/ticket',
   },
   {
     id: 'scanner',
     title: 'Accès Scanner',
     subtitle: 'Contrôle d\'accès sur le terrain',
-    icon: 'scan-outline',
+    icon: 'scan',
     href: '/public/scanner',
-  },
-  {
-    id: 'partner',
-    title: 'Programme Partenaire',
-    subtitle: 'Commissions sur vos partages',
-    icon: 'people-outline',
-    href: '/public/partner',
   },
 ];
 

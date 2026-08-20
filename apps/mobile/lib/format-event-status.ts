@@ -23,6 +23,12 @@ export function formatUniverseModeLabel(universe: 'inviter' | 'vendre'): string 
 
 export function formatUniversePrinciple(universe: 'inviter' | 'vendre'): string {
   return universe === 'inviter'
-    ? 'Distribuer des invitations — pas vendre'
-    : 'Le public achète via le lien public';
+    ? 'Je choisis qui entre.'
+    : 'Le public achète son accès.';
+}
+
+export function formatUniverseObjective(universe: 'inviter' | 'vendre'): string {
+  return universe === 'inviter'
+    ? 'Distribuer des accès — pas de billetterie publique'
+    : 'Vendre des accès au grand public';
 }

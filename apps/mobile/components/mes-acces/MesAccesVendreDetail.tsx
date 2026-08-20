@@ -6,7 +6,10 @@ import { PublicDistributionCenter } from '@/components/distribution/PublicDistri
 import { accessRoleMeta } from '@/lib/access-role-meta';
 import { vendreActionsForAccess, type MesAccesRow } from '@/lib/mes-acces-hub';
 import { formatFcfa } from '@/lib/format-fcfa';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Panel = 'link' | 'qr' | null;
 
@@ -18,6 +21,7 @@ type Props = {
 };
 
 export function MesAccesVendreDetail({ eventId, eventTitle, slug, row }: Props) {
+  useTheme();
   const router = useRouter();
   const [panel, setPanel] = useState<Panel>(null);
   const meta = accessRoleMeta(row.code);
@@ -100,6 +104,7 @@ export function MesAccesVendreDetail({ eventId, eventTitle, slug, row }: Props) 
 }
 
 function Stat({ label, value }: { label: string; value: number | string }) {
+  useTheme();
   return (
     <View style={styles.stat}>
       <Text style={styles.statVal}>{value}</Text>
@@ -108,7 +113,7 @@ function Stat({ label, value }: { label: string; value: number | string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.sm },
   hero: {
     backgroundColor: colors.card,
@@ -141,4 +146,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
   },
   panel: { marginTop: spacing.xs },
-});
+}));

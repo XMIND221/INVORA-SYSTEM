@@ -1,15 +1,18 @@
-import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
-import { SignatureCanvasRenderer } from '@/components/signature-canvas/SignatureCanvasRenderer';
-import { StyleKitRenderer } from '@/components/creative/StyleKitRenderer';
+import { LiveSupportRender } from '@/components/create/LiveSupportRender';
 import type { VariantPreset } from '@/lib/creative-variants';
-import { artDirectionForKit, hasSignatureCanvas } from '@/lib/signature-canvas';
-import { formatForKind } from '@/lib/support-formats';
+import { INVORA_CARD_VARIANT } from '@/lib/invora-card/default-variant';
+import { INVORA_CARD_HEIGHT, INVORA_CARD_WIDTH } from '@/lib/invora-card/types';
+import { invoraLightTheme } from '@/lib/invora-card/palette';
 import type { StyleKit } from '@/lib/style-kits/types';
 import type { SupportKind } from '@/lib/support-formats';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 
 type PreviewProps = {
   title: string;
@@ -17,44 +20,36 @@ type PreviewProps = {
   dateLabel?: string;
   location?: string;
   locationAddress?: string;
-  lat?: number | null;
-  lng?: number | null;
-  mapsUrl?: string;
   coverUri?: string | null;
-  roleLabel?: string;
-  roleCode?: string;
   organizer?: string;
 };
 
 type Props = PreviewProps & {
   kit: StyleKit;
   variant: VariantPreset;
-  subStyleId?: string;
   previewKind: SupportKind;
-  supportLabels: Record<SupportKind, string>;
   isRecommended?: boolean;
   formatLabel?: string;
-  fontPair?: string;
-  layoutLabel?: string;
   onPrev: () => void;
   onNext: () => void;
 };
 
 type Size = { width: number; height: number };
+const ASPECT = INVORA_CARD_WIDTH / INVORA_CARD_HEIGHT;
 
-function fitPreviewSize(containerW: number, containerH: number, aspectRatio: number): Size | null {
+function fitPreviewSize(containerW: number, containerH: number): Size | null {
   if (containerW <= 0 || containerH <= 0) return null;
-  const widthAtFullHeight = containerH * aspectRatio;
+  const widthAtFullHeight = containerH * ASPECT;
   if (widthAtFullHeight <= containerW) {
     return { width: widthAtFullHeight, height: containerH };
   }
-  return { width: containerW, height: containerW / aspectRatio };
+  return { width: containerW, height: containerW / ASPECT };
 }
 
+/** Aperçu studio — INVORA LIGHT CARD uniquement */
 export function StudioLiveCanvas({
   kit,
   variant,
-  subStyleId,
   previewKind,
   isRecommended,
   formatLabel,
@@ -68,18 +63,12 @@ export function StudioLiveCanvas({
   coverUri,
   organizer,
 }: Props) {
+  useTheme();
   const fade = useRef(new Animated.Value(1)).current;
-  const kitKey = kit.invoraKitId ?? kit.signatureMasterId ?? kit.id;
-  const signatureMode = hasSignatureCanvas(kit);
-  const artDirection = useMemo(() => artDirectionForKit(kit), [kit]);
-  const effectiveKind = signatureMode
-    ? (kit.primarySupportKind ?? artDirection?.primarySupportKind ?? previewKind)
-    : previewKind;
-  const fmt = formatForKind(effectiveKind);
-  const aspect = fmt.aspectRatio;
+  const theme = invoraLightTheme(kit.categorySlug, 'inviter');
   const [canvasSize, setCanvasSize] = useState<Size>({ width: 0, height: 0 });
-  const previewSize = fitPreviewSize(canvasSize.width, canvasSize.height, aspect);
-  const studioScale = previewSize ? previewSize.width / fmt.width : 1;
+  const previewSize = fitPreviewSize(canvasSize.width, canvasSize.height);
+  const studioScale = previewSize ? previewSize.width / INVORA_CARD_WIDTH : 0.2;
 
   const onCanvasLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -90,24 +79,8 @@ export function StudioLiveCanvas({
 
   useEffect(() => {
     fade.setValue(0.72);
-    Animated.timing(fade, {
-      toValue: 1,
-      duration: 160,
-      useNativeDriver: true,
-    }).start();
-  }, [kitKey, effectiveKind, fade]);
-
-  const displayFormat =
-    formatLabel ??
-    (effectiveKind === 'story'
-      ? 'Story'
-      : effectiveKind === 'invitation'
-        ? 'Invitation'
-        : effectiveKind === 'digital'
-          ? 'Pass'
-          : effectiveKind === 'affiche'
-            ? 'Affiche'
-            : effectiveKind);
+    Animated.timing(fade, { toValue: 1, duration: 160, useNativeDriver: true }).start();
+  }, [kit.id, fade, title, coverUri]);
 
   return (
     <View style={styles.stage}>
@@ -120,7 +93,7 @@ export function StudioLiveCanvas({
           <View style={styles.flex} />
         )}
         <View style={styles.formatChip}>
-          <Text style={styles.formatChipTxt}>{displayFormat}</Text>
+          <Text style={styles.formatChipTxt}>{formatLabel ?? 'Mother Card officielle'}</Text>
         </View>
       </View>
 
@@ -128,100 +101,52 @@ export function StudioLiveCanvas({
         <View style={styles.canvasInner} onLayout={onCanvasLayout}>
           {previewSize ? (
             <Animated.View style={[styles.previewShell, { opacity: fade }]}>
-              {signatureMode && artDirection ? (
-                <SignatureCanvasRenderer
-                  key={`${kitKey}-sig`}
-                  kit={kit}
-                  studioScale={studioScale}
-                  title={title}
-                  subtitle={subtitle}
-                  dateLabel={dateLabel}
-                  location={location}
-                  locationAddress={locationAddress}
-                  coverUri={coverUri}
-                  organizer={organizer}
-                />
-              ) : (
-                <StyleKitRenderer
-                  key={`${kitKey}-${effectiveKind}`}
-                  kind={effectiveKind}
-                  styleKit={kit}
-                  variant={variant}
-                  subStyleId={subStyleId}
-                  studioPreview
-                  studioScale={studioScale}
-                  title={title}
-                  subtitle={subtitle}
-                  dateLabel={dateLabel}
-                  location={location}
-                  locationAddress={locationAddress}
-                  coverUri={coverUri}
-                  organizer={organizer}
-                />
-              )}
+              <LiveSupportRender
+                kind={previewKind}
+                variant={variant ?? INVORA_CARD_VARIANT}
+                categorySlug={kit.categorySlug}
+                categoryLabel={kit.label}
+                title={title}
+                subtitle={subtitle}
+                dateLabel={dateLabel}
+                location={location}
+                locationAddress={locationAddress}
+                coverUri={coverUri}
+                organizer={organizer}
+                studioPreview
+                studioScale={studioScale}
+              />
             </Animated.View>
           ) : null}
         </View>
 
-        <PressableClean
-          style={[styles.navOverlay, styles.navLeft]}
-          onPress={onPrev}
-          accessibilityLabel="Kit précédent"
-        >
+        <PressableClean style={[styles.navOverlay, styles.navLeft]} onPress={onPrev} accessibilityLabel="Précédent">
           <View style={styles.navBtn}>
-            <Ionicons name="chevron-back" size={18} color={colors.foreground} />
+            <InvoraIcon name="chevron-back" size={18} color={colors.foreground} />
           </View>
         </PressableClean>
 
-        <PressableClean
-          style={[styles.navOverlay, styles.navRight]}
-          onPress={onNext}
-          accessibilityLabel="Kit suivant"
-        >
+        <PressableClean style={[styles.navOverlay, styles.navRight]} onPress={onNext} accessibilityLabel="Suivant">
           <View style={styles.navBtn}>
-            <Ionicons name="chevron-forward" size={18} color={colors.foreground} />
+            <InvoraIcon name="chevron-forward" size={18} color={colors.foreground} />
           </View>
         </PressableClean>
       </View>
 
       <View style={styles.footer}>
-        {artDirection ? (
-          <>
-            <View style={styles.kitRow}>
-              <Text style={styles.kitIndex}>
-                KIT {String(artDirection.kitIndex).padStart(2, '0')}
-              </Text>
-              <View style={styles.swatches}>
-                {[artDirection.palette.primary, artDirection.palette.accent, artDirection.palette.surface, artDirection.palette.text].map(
-                  (c) => (
-                    <View key={c} style={[styles.swatch, { backgroundColor: c, borderColor: `${colors.border}` }]} />
-                  ),
-                )}
-              </View>
-            </View>
-            <Text style={styles.kitName} numberOfLines={1}>
-              {artDirection.label}
-            </Text>
-            <Text style={styles.kitTags} numberOfLines={1}>
-              {artDirection.tags.join(' · ')}
-            </Text>
-          </>
-        ) : (
-          <>
-            <Text style={styles.kitName} numberOfLines={1}>
-              {kit.label}
-            </Text>
-            <Text style={styles.brief} numberOfLines={2}>
-              {kit.brief}
-            </Text>
-          </>
-        )}
+        <Text style={[styles.kitIndex, { color: theme.accent }]}>CARTE OFFICIELLE</Text>
+        <Text style={styles.kitName} numberOfLines={1}>
+          {title}
+        </Text>
+        <Text style={styles.kitTags} numberOfLines={1}>
+          {theme.ambianceLabel}
+        </Text>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   stage: {
     flex: 1,
     minHeight: 0,
@@ -265,29 +190,10 @@ const styles = StyleSheet.create({
     fontSize: 9,
     color: colors.foreground,
   },
-  canvasFrame: {
-    flex: 1,
-    minHeight: 300,
-    position: 'relative',
-  },
-  canvasInner: {
-    flex: 1,
-    minHeight: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  previewShell: {
-    flex: 1,
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  navOverlay: {
-    position: 'absolute',
-    top: '50%',
-    marginTop: -18,
-    zIndex: 2,
-  },
+  canvasFrame: { flex: 1, minHeight: 300, position: 'relative' },
+  canvasInner: { flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' },
+  previewShell: { flex: 1, width: '100%', alignItems: 'center', justifyContent: 'center' },
+  navOverlay: { position: 'absolute', top: '50%', marginTop: -18, zIndex: 2 },
   navLeft: { left: 2 },
   navRight: { right: 2 },
   navBtn: {
@@ -300,35 +206,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  footer: {
-    marginTop: 4,
-    gap: 2,
-    flexShrink: 0,
-    minHeight: 44,
-  },
-  kitRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  footer: { marginTop: 4, gap: 2, flexShrink: 0, minHeight: 44 },
   kitIndex: {
     fontFamily: fonts.sansMedium,
     fontSize: 9,
     letterSpacing: 1.5,
-    color: '#D4AF37',
     textTransform: 'uppercase',
   },
-  swatches: { flexDirection: 'row', gap: 4 },
-  swatch: { width: 10, height: 10, borderRadius: 5, borderWidth: 1 },
-  kitName: {
-    fontFamily: fonts.serif,
-    fontSize: 16,
-    color: colors.foreground,
-  },
-  kitTags: {
-    fontFamily: fonts.sans,
-    fontSize: 9,
-    color: colors.mutedForeground,
-  },
-  brief: {
-    fontFamily: fonts.sans,
-    fontSize: 9,
-    color: colors.mutedForeground,
-  },
-});
+  kitName: { fontFamily: fonts.serif, fontSize: 16, color: colors.foreground },
+  kitTags: { fontFamily: fonts.sans, fontSize: 9, color: colors.mutedForeground },
+}));

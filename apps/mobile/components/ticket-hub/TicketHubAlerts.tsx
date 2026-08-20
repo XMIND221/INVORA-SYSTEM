@@ -1,6 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { TicketHubAlert } from '@/lib/ticket-hub-alerts';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const TONE_COLOR: Record<TicketHubAlert['tone'], string> = {
   info: '#3B82F6',
@@ -13,6 +16,7 @@ type Props = {
 };
 
 export function TicketHubAlerts({ alerts }: Props) {
+  useTheme();
   if (alerts.length === 0) return null;
 
   return (
@@ -29,7 +33,7 @@ export function TicketHubAlerts({ alerts }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.xs, marginBottom: spacing.md },
   row: {
     backgroundColor: colors.card,
@@ -40,4 +44,4 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
   },
   text: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18, color: colors.foreground },
-});
+}));

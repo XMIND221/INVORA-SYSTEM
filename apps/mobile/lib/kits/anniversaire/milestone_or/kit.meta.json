@@ -1,0 +1,12 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "milestone_or",
+  "label": "Milestone d'Or",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#C9A24A", "accent": "#F4E7C4", "text": "#1A150E", "surface": "#FBF6EA", "ink": "#0B0905" },
+  "mood": ["elegant", "intimate"],
+  "tags": ["age", "or", "monument"],
+  "brief": "Chiffre d'âge monumental ciselé en or sur arche photo cathédrale.",
+  "templateId": "milestone-or-arch",
+  "photoComposition": "arch"
+}

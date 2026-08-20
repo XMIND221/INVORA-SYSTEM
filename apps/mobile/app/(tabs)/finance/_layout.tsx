@@ -1,8 +1,10 @@
 import { Stack } from 'expo-router';
 import { RouteGuard } from '@/components/RouteGuard';
 import { colors } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export default function FinanceLayout() {
+  useTheme();
   return (
     <RouteGuard routeKey="finance">
     <Stack

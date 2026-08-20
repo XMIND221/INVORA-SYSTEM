@@ -2,6 +2,11 @@ import { buildWalletHistory } from '@/lib/wallet-engine';
 import { mapWalletRowToAccess, type WalletUnifiedRow } from '@/lib/wallet-mapper';
 import { isRpcMissing } from '@/lib/supabase-errors';
 import { saveWalletCache, loadWalletCache, getCachedAccess } from '@/services/wallet-cache.service';
+import {
+  listOfflinePassSnapshots,
+  syncOfflinePassSnapshots,
+  walletAccessFromSnapshot,
+} from '@/lib/visitor/offline-pass-cache';
 import { supabase } from '@/lib/supabase';
 import type { InvoraAccess, WalletHistoryEntry, WalletReconcileResult } from '@invora-types/access';
 import type { WalletAccess } from '@/types/wallet';
@@ -107,6 +112,7 @@ export async function listUserWalletAccesses(
 
   const enriched = await enrichAccesses(list);
   await saveWalletCache(userId, enriched);
+  await syncOfflinePassSnapshots(userId, enriched);
   return enriched;
 }
 
@@ -221,5 +227,8 @@ export async function claimWalletAccess(publicToken: string, userId: string): Pr
 
 export async function loadOfflineWallet(userId: string): Promise<WalletAccess[]> {
   const cache = await loadWalletCache(userId);
-  return (cache?.accesses ?? []) as WalletAccess[];
+  const cached = (cache?.accesses ?? []) as WalletAccess[];
+  if (cached.length > 0) return cached;
+  const snaps = await listOfflinePassSnapshots(userId);
+  return snaps.map(walletAccessFromSnapshot);
 }

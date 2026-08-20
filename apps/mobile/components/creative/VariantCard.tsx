@@ -2,7 +2,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import type { CreativeVariant } from '@/types/creative';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const PALETTE_FALLBACK = ['#1A1A1A', '#C9A962', '#0F172A', '#E11D48', '#6366F1'];
 
@@ -21,6 +24,7 @@ type Props = {
 };
 
 export function VariantCard({ variant, selected, onSelect, loading }: Props) {
+  useTheme();
   const [bg, accent] = paletteFromIdentity(variant.identity, variant.index - 1);
 
   return (
@@ -47,7 +51,7 @@ export function VariantCard({ variant, selected, onSelect, loading }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -86,4 +90,4 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     letterSpacing: 0.5,
   },
-});
+}));

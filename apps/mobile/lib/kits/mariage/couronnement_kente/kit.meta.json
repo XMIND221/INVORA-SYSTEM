@@ -1,0 +1,26 @@
+{
+  "categorySlug": "mariage",
+  "name": "couronnement_kente",
+  "label": "Couronnement Kente",
+  "primarySupportKind": "affiche",
+  "palette": {
+    "primary": "#C7892D",
+    "accent": "#1A3A6B",
+    "text": "#2A1A08",
+    "surface": "#F5EBD2",
+    "ink": "#1A1208"
+  },
+  "mood": [
+    "festive",
+    "cultural",
+    "afro-luxe"
+  ],
+  "tags": [
+    "kente",
+    "or",
+    "cultural"
+  ],
+  "brief": "Photo encadrée or entre deux bandes kente verticales colorées.",
+  "templateId": "kente-bands-frame",
+  "photoComposition": "triptych"
+}

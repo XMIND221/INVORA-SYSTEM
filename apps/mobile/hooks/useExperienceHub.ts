@@ -11,6 +11,7 @@ import {
   fetchScannerHubSummary,
   fetchVendreHubSummary,
 } from '@/services/experience-hub.service';
+import { fetchHubInvitationsSafe } from '@/services/hub-operations.service';
 import { fetchTeamHubSummary } from '@/services/event-team.service';
 
 export function useExperienceHub(eventId: string | undefined) {
@@ -44,8 +45,11 @@ export function useExperienceHub(eventId: string | undefined) {
   const inviterQuery = useQuery({
     queryKey: ['event-inviter-summary', eventId],
     queryFn: async () => {
-      const metrics = await fetchEventMetricsRaw(String(eventId));
-      return fetchInviterHubSummary(event!, metrics);
+      const [metrics, invitations] = await Promise.all([
+        fetchEventMetricsRaw(String(eventId)),
+        fetchHubInvitationsSafe(String(eventId)),
+      ]);
+      return fetchInviterHubSummary(event!, metrics, invitations);
     },
     enabled: enabled && isInviter && !!event,
   });

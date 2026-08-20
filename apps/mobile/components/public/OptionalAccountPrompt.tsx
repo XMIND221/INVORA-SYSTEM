@@ -1,7 +1,10 @@
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { CtaButton } from '@/components/ux/CtaButton';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { colors, fonts, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   redirectPath?: string;
@@ -16,6 +19,7 @@ export function OptionalAccountPrompt({
   accessCount = 0,
   onContinueWithoutAccount,
 }: Props) {
+  useTheme();
   const router = useRouter();
   const enterHref = redirectPath
     ? `/auth/enter?redirect=${encodeURIComponent(redirectPath)}`
@@ -51,7 +55,7 @@ export function OptionalAccountPrompt({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     marginTop: spacing.lg,
     paddingTop: spacing.lg,
@@ -66,4 +70,4 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: colors.mutedForeground,
   },
-});
+}));

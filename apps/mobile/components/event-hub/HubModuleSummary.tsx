@@ -1,5 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   headline: string;
@@ -9,6 +12,7 @@ type Props = {
 
 /** Résumé lisible en tête de module Hub — 1 phrase + max 2 chiffres */
 export function HubModuleSummary({ headline, hint, stats = [] }: Props) {
+  useTheme();
   const shown = stats.slice(0, 2);
   return (
     <View style={styles.shell}>
@@ -28,7 +32,7 @@ export function HubModuleSummary({ headline, hint, stats = [] }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   shell: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -54,4 +58,4 @@ const styles = StyleSheet.create({
   stat: { flex: 1 },
   statValue: { fontFamily: fonts.sansSemiBold, fontSize: 20, color: colors.foreground },
   statLabel: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground, marginTop: 2 },
-});
+}));

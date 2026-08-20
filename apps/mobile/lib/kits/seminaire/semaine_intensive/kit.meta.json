@@ -1,0 +1,12 @@
+{
+  "categorySlug": "seminaire",
+  "name": "semaine_intensive",
+  "label": "Semaine Intensive",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#1B1A2E", "accent": "#FB7185", "text": "#1B1A2E", "surface": "#FAFAF7", "ink": "#0F0E1C" },
+  "mood": ["modern", "festive"],
+  "tags": ["calendrier", "intensif", "5jours"],
+  "brief": "Invitation calendrier 5 jours dense, photo bandeau, énergie focus.",
+  "templateId": "sem-semaine-intensive-calendar",
+  "photoComposition": "magazine-spine"
+}

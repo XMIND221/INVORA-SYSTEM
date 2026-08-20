@@ -1,0 +1,12 @@
+{
+  "categorySlug": "entreprise",
+  "name": "billet_convention",
+  "label": "Billet Convention",
+  "primarySupportKind": "billet",
+  "palette": { "primary": "#FFFFFF", "accent": "#1E40AF", "text": "#0A0A0A", "surface": "#F0F4FF", "ink": "#1E40AF" },
+  "mood": ["modern", "credible", "international"],
+  "tags": ["billet", "convention", "ticket"],
+  "brief": "Ticket horizontal: photo gauche, infos centre, souche perforée droite.",
+  "templateId": "ticket-strip-stub",
+  "photoComposition": "ticket-strip"
+}

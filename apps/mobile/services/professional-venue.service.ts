@@ -74,6 +74,11 @@ export async function updateVenueProfile(
     p_website: input.website ?? null,
     p_social_links: input.socialLinks ?? null,
     p_opening_hours: input.openingHours ?? null,
+    p_about: input.about ?? null,
+    p_history: input.history ?? null,
+    p_gallery_urls: input.galleryUrls ?? null,
+    p_accessibility: input.accessibility ?? null,
+    p_parking: input.parking ?? null,
   });
 }
 

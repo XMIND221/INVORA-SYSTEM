@@ -1,0 +1,12 @@
+{
+  "categorySlug": "foire",
+  "name": "medaillon_famille",
+  "label": "Médaillon Famille",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#FFF0DB", "accent": "#C1440E", "text": "#3A1A0A", "surface": "#FFF0DB", "ink": "#3A1A0A" },
+  "mood": ["intimate", "cultural", "festive"],
+  "tags": ["médaillon", "famille", "circle"],
+  "brief": "Photo circulaire centrée, titre courbé visuellement autour.",
+  "templateId": "circle-center",
+  "photoComposition": "circle"
+}

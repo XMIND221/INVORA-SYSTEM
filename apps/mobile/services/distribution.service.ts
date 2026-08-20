@@ -1,9 +1,8 @@
 import { PARTICIPANT_ROLES } from '@/lib/access-types';
-import {
-  buildGuestInviteLink,
-  buildPassLink,
-} from '@/lib/distribution-share';
+import { buildPassLink, buildBulkShareText as composeBulkShareText } from '@/lib/distribution-share';
+import { buildOfficialCardClaimUrl, guestClaimStatusLabel } from '@/lib/inviter-official-card-flow';
 import { env } from '@/lib/env';
+import { logEventAction } from '@/lib/log-event-action';
 import { supabase } from '@/lib/supabase';
 import { listTeamMembersSafe } from '@/services/event-team.service';
 import type {
@@ -14,20 +13,26 @@ import type {
 } from '@/types/distribution';
 
 const STATUS_LABELS: Record<DistributionCardStatus, string> = {
-  pending: 'En attente',
-  sent: 'Envoyé',
-  opened: 'Ouvert',
-  claimed: 'Confirmé',
-  scanned: 'Scanné',
-  active: 'Actif',
+  pending: guestClaimStatusLabel('pending'),
+  sent: guestClaimStatusLabel('sent'),
+  opened: guestClaimStatusLabel('opened'),
+  claimed: guestClaimStatusLabel('claimed'),
+  downloaded: guestClaimStatusLabel('downloaded'),
+  scanned: guestClaimStatusLabel('scanned'),
+  active: guestClaimStatusLabel('active'),
 };
 
 function labelForCode(code: string): string {
   return PARTICIPANT_ROLES.find((r) => r.code === code)?.label ?? code;
 }
 
-function guestStatus(raw: string, distributedAt: string | null): DistributionCardStatus {
+function guestStatus(
+  raw: string,
+  distributedAt: string | null,
+  cardDownloadedAt: string | null,
+): DistributionCardStatus {
   if (raw === 'scanned') return 'scanned';
+  if (cardDownloadedAt) return 'downloaded';
   if (raw === 'claimed') return 'claimed';
   if (raw === 'opened') return 'opened';
   if (raw === 'distributed' || distributedAt) return 'sent';
@@ -52,28 +57,56 @@ type InvitationRow = {
   unique_code: string | null;
   status: string | null;
   distributed_at: string | null;
+  card_downloaded_at?: string | null;
 };
 
-export async function listDistributionQueue(eventId: string): Promise<DistributionQueueSummary> {
-  const [invRes, members] = await Promise.all([
-    supabase
+async function fetchDistributionInvitations(eventId: string) {
+  const full = await supabase
+    .from('invitations')
+    .select(
+      'id, guest_first_name, guest_last_name, guest_name, guest_phone, guest_email, access_type_code, token, unique_code, status, distributed_at, card_downloaded_at',
+    )
+    .eq('event_id', eventId)
+    .order('created_at', { ascending: false });
+
+  if (!full.error) return full;
+
+  const msg = full.error.message.toLowerCase();
+  if (msg.includes('card_downloaded_at') || msg.includes('column')) {
+    return supabase
       .from('invitations')
       .select(
         'id, guest_first_name, guest_last_name, guest_name, guest_phone, guest_email, access_type_code, token, unique_code, status, distributed_at',
       )
       .eq('event_id', eventId)
-      .order('created_at', { ascending: false }),
+      .order('created_at', { ascending: false });
+  }
+
+  return full;
+}
+
+export async function listDistributionQueue(eventId: string): Promise<DistributionQueueSummary> {
+  const [invRes, members, eventRes] = await Promise.all([
+    fetchDistributionInvitations(eventId),
     listTeamMembersSafe(eventId),
+    supabase.from('events').select('slug').eq('id', eventId).maybeSingle(),
   ]);
 
   if (invRes.error) throw invRes.error;
+
+  const eventSlug = eventRes.data?.slug ? String(eventRes.data.slug) : undefined;
+  const officialClaimUrl = buildOfficialCardClaimUrl(eventId, eventSlug);
 
   const cards: DistributionCard[] = [];
 
   for (const row of (invRes.data ?? []) as InvitationRow[]) {
     const token = String(row.token ?? '');
     const code = String(row.unique_code ?? token.slice(0, 12));
-    const status = guestStatus(String(row.status ?? 'created'), row.distributed_at);
+    const status = guestStatus(
+      String(row.status ?? 'created'),
+      row.distributed_at,
+      row.card_downloaded_at ?? null,
+    );
     const name =
       row.guest_name?.trim() ||
       `${row.guest_first_name ?? ''} ${row.guest_last_name ?? ''}`.trim() ||
@@ -83,11 +116,13 @@ export async function listDistributionQueue(eventId: string): Promise<Distributi
       id: String(row.id),
       kind: 'guest',
       displayName: name,
+      firstName: row.guest_first_name?.trim() || name.split(/\s+/)[0] || null,
       phone: row.guest_phone,
       email: row.guest_email,
       accessLabel: labelForCode(String(row.access_type_code ?? 'standard')),
+      accessTypeCode: String(row.access_type_code ?? 'standard'),
       accessCode: code,
-      shareLink: token ? buildGuestInviteLink(token) : buildPassLink(code),
+      shareLink: officialClaimUrl,
       status,
       statusLabel: STATUS_LABELS[status],
       pending: status === 'pending',
@@ -104,6 +139,7 @@ export async function listDistributionQueue(eventId: string): Promise<Distributi
       phone: member.phone,
       email: member.email,
       accessLabel: member.missionLabel || member.teamLabel || 'Équipe',
+      accessTypeCode: member.teamCode ?? 'staff',
       accessCode: ref,
       shareLink: ref ? buildPassLink(ref) : `${env.appUrl}/public/team`,
       status,
@@ -139,9 +175,44 @@ export async function markInvitationsDistributed(
     })
     .eq('event_id', eventId)
     .in('id', invitationIds)
-    .eq('status', 'created');
+    .in('status', ['created', 'pending']);
 
   if (error) throw error;
+}
+
+export type DistributionSelection = {
+  guestIds: string[];
+  teamIds: string[];
+};
+
+export function splitDistributionSelection(cards: DistributionCard[]): DistributionSelection {
+  const guestIds: string[] = [];
+  const teamIds: string[] = [];
+  for (const card of cards) {
+    if (card.kind === 'guest') guestIds.push(card.id);
+    else teamIds.push(card.id);
+  }
+  return { guestIds, teamIds };
+}
+
+/** Marque les invitations invités comme distribuées (envoi manuel ou groupé). */
+export async function markCardsDistributed(
+  eventId: string,
+  cards: DistributionCard[],
+): Promise<{ guests: number; team: number }> {
+  const { guestIds, teamIds } = splitDistributionSelection(cards);
+  if (guestIds.length > 0) {
+    await markInvitationsDistributed(eventId, guestIds);
+  }
+  return { guests: guestIds.length, team: teamIds.length };
+}
+
+export function buildBulkShareText(
+  cards: DistributionCard[],
+  eventTitle: string,
+  options?: { eventId?: string; claimSecret?: string; officialClaimUrl?: string },
+): string {
+  return composeBulkShareText(cards, eventTitle, options);
 }
 
 export async function enqueueInviterDistributions(
@@ -163,5 +234,14 @@ export async function enqueueInviterDistributions(
 
   if (error) throw error;
   const row = (data ?? {}) as { queued?: number };
-  return { queued: Number(row.queued ?? 0) };
+  const queued = Number(row.queued ?? 0);
+  if (queued > 0) {
+    void logEventAction({
+      eventId,
+      actionKey: 'guests.distributed',
+      actionLabel: `a lancé la distribution de ${queued} invitation${queued > 1 ? 's' : ''}`,
+      metadata: { queued, channels },
+    });
+  }
+  return { queued };
 }

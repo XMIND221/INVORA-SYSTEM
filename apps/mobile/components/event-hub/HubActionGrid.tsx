@@ -1,4 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
+/**
+ * @deprecated Hub live = MotherCardHubWorkspace. Ne pas réintégrer sans revue produit.
+ */
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
@@ -7,7 +10,10 @@ import { hubSectionHref } from '@/lib/event-os-hub-sections';
 import { hubGridSectionsForUniverse } from '@/lib/mode-operating-system';
 import type { MotherCardUniverse } from '@/lib/mother-card';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
@@ -18,9 +24,10 @@ type Props = {
 
 /** Grille cockpit Hub — Gestion événement + Outils, filtrée par univers. */
 export function HubActionGrid({ eventId, universe, phase, accent }: Props) {
+  useTheme();
   const router = useRouter();
   const sections = hubGridSectionsForUniverse(universe, phase);
-  const tileAccent = accent ?? (universe === 'inviter' ? '#D4AF37' : '#3B82F6');
+  const tileAccent = accent ?? (universe === 'inviter' ? colors.gold : colors.vendre);
 
   return (
     <View style={styles.wrap}>
@@ -34,11 +41,11 @@ export function HubActionGrid({ eventId, universe, phase, accent }: Props) {
                 style={styles.tile}
                 onPress={() => {
                   hapticLight();
-                  router.push(hubSectionHref(eventId, item) as never);
+                  router.push(hubSectionHref(eventId, item, universe) as never);
                 }}
               >
                 <View style={[styles.iconWrap, { borderColor: `${tileAccent}44` }]}>
-                  <Ionicons name={item.icon} size={20} color={tileAccent} />
+                  <InvoraIcon name={item.icon} size={20} color={tileAccent} />
                 </View>
                 <Text style={styles.label} numberOfLines={2}>
                   {item.label}
@@ -52,7 +59,7 @@ export function HubActionGrid({ eventId, universe, phase, accent }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginBottom: spacing.md, gap: spacing.lg },
   section: { gap: spacing.sm },
   sectionTitle: {
@@ -93,4 +100,4 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: colors.foreground,
   },
-});
+}));

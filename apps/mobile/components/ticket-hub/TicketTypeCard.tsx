@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { TicketStockProgress } from '@/components/experience-hub/TicketStockProgress';
 import { PressableClean } from '@/components/PressableClean';
@@ -9,7 +9,10 @@ import {
   tierVisualForCode,
 } from '@/lib/ticket-type-visuals';
 import type { HubTicketTypeRow } from '@/types/hub-operations';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   type: HubTicketTypeRow;
@@ -32,6 +35,7 @@ export function TicketTypeCard({
   onDuplicate,
   onToggleActive,
 }: Props) {
+  useTheme();
   const visual = tierVisualForCode(type.code);
   const status = ticketTypeStatusLabel(type);
   const period = salePeriodLabel(type.saleStartsAt, type.saleEndsAt);
@@ -90,13 +94,13 @@ export function TicketTypeCard({
         }}
         pressedOpacity={0.88}
       >
-        <Ionicons name="ellipsis-horizontal" size={18} color={colors.mutedForeground} />
+        <InvoraIcon name="ellipsis" size={18} color={colors.mutedForeground} />
       </PressableClean>
     </PressableClean>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   card: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -125,4 +129,4 @@ const styles = StyleSheet.create({
     right: spacing.sm,
     padding: spacing.xs,
   },
-});
+}));

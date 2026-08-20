@@ -1,5 +1,5 @@
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
-import { MARIAGE_DIRECTIONS } from '@/lib/signature-canvas/registry';
+import { getInvoraKitMeta } from '@/lib/kits/registry';
 import { buildStyleKit } from '@/lib/style-kits/factory';
 import { slotToDefinition, surfacePalette } from '@/lib/style-kits/catalog/archetypes';
 import type { StyleKit, StyleMood } from '@/lib/style-kits/types';
@@ -32,17 +32,23 @@ export function buildInvoraCatalog(
     def.index = i + 1;
     def.id = `${categorySlug}_${spec.name}`;
     const kit = buildStyleKit(categorySlug, def);
-    const mariageDir =
-      categorySlug === 'mariage' && spec.name in MARIAGE_DIRECTIONS
-        ? MARIAGE_DIRECTIONS[spec.name as keyof typeof MARIAGE_DIRECTIONS]
-        : null;
+    const lovableMeta = getInvoraKitMeta(categorySlug, spec.name);
     return {
       ...kit,
       index: i + 1,
       id: `${categorySlug}_${spec.name}`,
       invoraKitId: `${categorySlug}_${spec.name}`,
       primarySupportKind: spec.primarySupportKind,
-      signatureTemplateId: mariageDir?.templateId,
+      signatureTemplateId: lovableMeta?.templateId,
+      palette: lovableMeta
+        ? {
+            primary: lovableMeta.palette.primary,
+            accent: lovableMeta.palette.accent,
+            text: lovableMeta.palette.text,
+            surface: lovableMeta.palette.surface,
+            ink: lovableMeta.palette.ink,
+          }
+        : kit.palette,
     };
   });
 }

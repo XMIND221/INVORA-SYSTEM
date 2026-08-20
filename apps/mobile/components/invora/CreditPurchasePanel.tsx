@@ -3,8 +3,13 @@ import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } 
 import { GlassPanel } from '@/components/ux/GlassPanel';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
-import { colors, fonts, radius } from '@/constants/theme';
+import { colors, fonts, radius,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 import { formatFcfa, formatPaymentMethodLabel, formatCredits, pricePerCreditForQuantity } from '@/lib/invora-credits';
+import { inviterCliffHint, inviterNextTierHint } from '@/lib/inviter-pricing-hints';
+import { isPaytechTestMode } from '@/lib/paytech-env';
 import {
   useCreditPacks,
   useCreditPurchaseHistory,
@@ -80,6 +85,8 @@ function PackRow({
   onBuy: (pack: CreditPack) => void;
 }) {
   const unitPrice = pricePerCreditForQuantity(pack.credits);
+  const cliff = inviterCliffHint(pack.credits);
+  const nextTier = inviterNextTierHint(pack.credits);
 
   return (
     <Pressable
@@ -106,8 +113,9 @@ function PackRow({
             </View>
           ) : null}
         </View>
-        <Text style={styles.rowMeta} numberOfLines={1}>
-          {formatFcfa(unitPrice)} / crédit · PayTech
+        <Text style={styles.rowMeta} numberOfLines={2}>
+          {formatFcfa(unitPrice)} / crédit · grille officielle
+          {cliff ? `\n${cliff}` : nextTier ? `\n${nextTier}` : ''}
         </Text>
       </View>
 
@@ -187,6 +195,7 @@ function PackList({
 }
 
 export function CreditPurchasePanel({ onPurchaseComplete, compact = false }: Props) {
+  useTheme();
   const { data: packs = [], isLoading: packsLoading } = useCreditPacks();
   const { data: history = [], isLoading: historyLoading } = useCreditPurchaseHistory(10);
   const { data: ledger = [], isLoading: ledgerLoading } = useCreditTransactions(10);
@@ -257,13 +266,16 @@ export function CreditPurchasePanel({ onPurchaseComplete, compact = false }: Pro
     <View style={styles.wrap}>
       {compact ? (
         <View style={styles.compactBlock}>
-          <Text style={styles.compactHint}>Tap pour payer · Wave, OM ou carte</Text>
+          <Text style={styles.compactHint}>
+            1 crédit = 1 accès · grille officielle
+            {isPaytechTestMode() ? ' · PayTech test' : ''}
+          </Text>
           {packBlock}
         </View>
       ) : (
         <GlassPanel>
           <Text style={styles.eyebrow}>Recharger</Text>
-          <Text style={styles.hint}>PayTech · crédits ajoutés après confirmation</Text>
+          <Text style={styles.hint}>1 crédit = 1 accès · ajoutés après confirmation PayTech</Text>
           {packBlock}
         </GlassPanel>
       )}
@@ -332,7 +344,7 @@ export function CreditPurchasePanel({ onPurchaseComplete, compact = false }: Pro
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { gap: 12 },
   section: { marginTop: 0 },
   compactBlock: {
@@ -510,4 +522,4 @@ const styles = StyleSheet.create({
     color: colors.accent2,
   },
   refreshBtn: { marginTop: 12 },
-});
+}));

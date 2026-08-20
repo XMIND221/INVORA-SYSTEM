@@ -1,0 +1,117 @@
+/**
+ * Tests unitaires — miroir client de la grille INVITER / arrondis VENDRE.
+ * Le checkout n'utilise pas ces helpers : le serveur reste la source de vérité.
+ * Run: npx tsx apps/mobile/scripts/test-pricing-coherence.ts
+ */
+import {
+  INVORA_CREDIT_PRICING,
+  pricePerCreditForQuantity,
+  totalPriceForCredits,
+} from '../lib/invora-credits';
+import {
+  PROFESSIONAL_PACK_FCFA,
+  invoraGrossFcfa,
+  venueCommissionFcfa,
+  venueNetFcfa,
+  visitorFeeFcfa,
+  visitorTotalFcfa,
+} from '../lib/vendre-pricing';
+import { inviterCliffHint } from '../lib/inviter-pricing-hints';
+
+const cases: [string, boolean][] = [];
+function check(id: string, ok: boolean) {
+  cases.push([id, ok]);
+}
+
+const INVITER: Array<[number, number, number]> = [
+  [1, 950, 950],
+  [15, 950, 14250],
+  [16, 900, 14400],
+  [17, 900, 15300],
+  [30, 900, 27000],
+  [31, 850, 26350],
+  [99, 850, 84150],
+  [100, 750, 75000],
+  [150, 750, 112500],
+  [151, 650, 98150],
+  [300, 650, 195000],
+  [301, 550, 165550],
+  [500, 550, 275000],
+  [501, 300, 150300],
+  [1000, 300, 300000],
+];
+
+for (const [qty, unit, total] of INVITER) {
+  check(`inviter_${qty}_unit`, pricePerCreditForQuantity(qty) === unit);
+  check(`inviter_${qty}_total`, totalPriceForCredits(qty) === total);
+}
+
+check('inviter_zero', totalPriceForCredits(0) === 0);
+check('inviter_neg', totalPriceForCredits(-8) === 0);
+check('inviter_grid_950', INVORA_CREDIT_PRICING[0]?.pricePerCreditFcfa === 950);
+check('inviter_grid_300', INVORA_CREDIT_PRICING[6]?.pricePerCreditFcfa === 300);
+check('inviter_no_old_1250', INVORA_CREDIT_PRICING.every((t) => t.pricePerCreditFcfa !== 1250));
+
+function visitorFee(price: number): number {
+  if (!Number.isInteger(price) || price <= 0) return 0;
+  return Math.round((price * 10) / 100);
+}
+function venueCommission(price: number): number {
+  if (!Number.isInteger(price) || price <= 0) return 0;
+  return Math.round((price * 4) / 100);
+}
+function visitorTotal(price: number): number {
+  return price <= 0 ? 0 : price + visitorFee(price);
+}
+function venueNet(price: number): number {
+  return price <= 0 ? 0 : price - venueCommission(price);
+}
+function invoraGross(price: number): number {
+  return visitorFee(price) + venueCommission(price);
+}
+
+const VENDRE: Array<[number, number, number, number, number, number]> = [
+  [0, 0, 0, 0, 0, 0],
+  [500, 50, 550, 20, 480, 70],
+  [1000, 100, 1100, 40, 960, 140],
+  [2000, 200, 2200, 80, 1920, 280],
+  [5000, 500, 5500, 200, 4800, 700],
+  [10000, 1000, 11000, 400, 9600, 1400],
+  [20000, 2000, 22000, 800, 19200, 2800],
+  [50000, 5000, 55000, 2000, 48000, 7000],
+  [100000, 10000, 110000, 4000, 96000, 14000],
+  [15, 2, 17, 1, 14, 3],
+  [25, 3, 28, 1, 24, 4],
+  [12, 1, 13, 0, 12, 1],
+  [13, 1, 14, 1, 12, 2],
+];
+
+for (const [price, fee, total, venue, net, gross] of VENDRE) {
+  check(`vendre_${price}_fee`, visitorFee(price) === fee);
+  check(`vendre_${price}_total`, visitorTotal(price) === total);
+  check(`vendre_${price}_venue`, venueCommission(price) === venue);
+  check(`vendre_${price}_net`, venueNet(price) === net);
+  check(`vendre_${price}_gross`, invoraGross(price) === gross);
+}
+
+check('no_float_fee', Number.isInteger(visitorFee(15)));
+check('no_float_venue', Number.isInteger(venueCommission(13)));
+
+check('pack_pro_30k', PROFESSIONAL_PACK_FCFA === 30000);
+check('lib_visitor_1000', visitorFeeFcfa(1000) === 100);
+check('lib_venue_1000', venueCommissionFcfa(1000) === 40);
+check('lib_net_1000', venueNetFcfa(1000) === 960);
+check('lib_gross_1000', invoraGrossFcfa(1000) === 140);
+check('lib_visitor_total_1000', visitorTotalFcfa(1000) === 1100);
+check('cliff_100', inviterCliffHint(100) != null);
+check('cliff_99_none', inviterCliffHint(99) == null);
+
+const failed = cases.filter(([, ok]) => !ok);
+for (const [id, ok] of cases) {
+  console.log(`${ok ? 'PASS' : 'FAIL'} ${id}`);
+}
+if (failed.length > 0) {
+  console.error(`\n${failed.length} failed`);
+  process.exit(1);
+}
+console.log(`\n${cases.length} passed`);

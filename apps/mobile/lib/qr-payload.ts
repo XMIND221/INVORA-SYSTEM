@@ -70,6 +70,24 @@ export function buildUniversalPassQr(reference: string): string {
   return `invora://pass/${reference.trim()}`;
 }
 
+/** QR affiché au visiteur — toujours une référence scannable, jamais une simulation. */
+export function toScannableQr(raw: string | null | undefined): string | null {
+  const trimmed = raw?.trim() ?? '';
+  if (!trimmed) return null;
+  if (isUnrealScanReference(trimmed)) return null;
+  if (/^invora:\/\//i.test(trimmed)) return trimmed;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  if (/^PARTY\./i.test(trimmed)) return buildUniversalPassQr(trimmed);
+  return buildUniversalPassQr(trimmed);
+}
+
+/** QR de démo / simulation — le serveur ne doit jamais les valider. */
+export function isUnrealScanReference(raw: string | null | undefined): boolean {
+  const u = (raw ?? '').trim().toUpperCase();
+  if (!u) return false;
+  return u.includes('INVORA-SIMULATION') || u.includes('PARTY.SIM') || /\/SIM\d/.test(u);
+}
+
 /** Extrait la référence pass pour validate_access_scan (aligné Web). */
 export function passReferenceFromScan(raw: string): string {
   const normalized = normalizePassReference(raw);

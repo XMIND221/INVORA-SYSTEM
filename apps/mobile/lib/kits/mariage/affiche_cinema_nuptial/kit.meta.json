@@ -1,0 +1,26 @@
+{
+  "categorySlug": "mariage",
+  "name": "affiche_cinema_nuptial",
+  "label": "Affiche Cinéma Nuptial",
+  "primarySupportKind": "affiche",
+  "palette": {
+    "primary": "#1A1A1A",
+    "accent": "#E8C26B",
+    "text": "#F5F1E8",
+    "surface": "#0F0F0F",
+    "ink": "#F5F1E8"
+  },
+  "mood": [
+    "editorial",
+    "modern",
+    "dramatic"
+  ],
+  "tags": [
+    "cinéma",
+    "générique",
+    "héro"
+  ],
+  "brief": "Photo héro 75% haut, crédits style générique de film en bas.",
+  "templateId": "cinema-poster-credits",
+  "photoComposition": "cinema-top"
+}

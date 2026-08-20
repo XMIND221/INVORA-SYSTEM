@@ -1,17 +1,7 @@
 import type { SupportKind } from '@/lib/support-formats';
 
-/** 10 directions mariage — 1 kit = 1 template unique (aucun partage) */
-export type SignatureTemplateId =
-  | 'golden-veil-arch'
-  | 'heritage-parchment'
-  | 'magazine-split'
-  | 'eternal-garden'
-  | 'noir-silhouette'
-  | 'kente-coronation'
-  | 'boho-dusk-story'
-  | 'crystal-lounge'
-  | 'sunset-embrace'
-  | 'cinema-legacy';
+/** Identifiant layout Lovable / INVORA kit */
+export type SignatureTemplateId = string;
 
 export type SignaturePalette = {
   primary: string;

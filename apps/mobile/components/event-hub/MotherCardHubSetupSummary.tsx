@@ -5,6 +5,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
+import { SurfaceCard } from '@/components/ux/SurfaceCard';
 import { loadParticipantRolesFromEvent } from '@/lib/access-types';
 import { accessTypeTheme } from '@/lib/access-type-theme';
 import { CREATIVE_CATEGORIES, normalizeCategorySlug } from '@/lib/creative-categories';
@@ -14,7 +16,10 @@ import {
 } from '@/lib/event-create-metadata';
 import { loadEventOperations } from '@/services/event-collaborators.service';
 import { fetchHubEventSettings } from '@/services/hub-operations.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
@@ -49,6 +54,7 @@ function SetupRow({
 }
 
 export function MotherCardHubSetupSummary({ eventId, universe }: Props) {
+  useTheme();
   const router = useRouter();
 
   const settingsQuery = useQuery({
@@ -95,9 +101,9 @@ export function MotherCardHubSetupSummary({ eventId, universe }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.eyebrow}>Vos réglages</Text>
+      <SectionEyebrow mono>Vos réglages</SectionEyebrow>
 
-      <View style={styles.card}>
+      <SurfaceCard flat style={styles.card}>
         <SetupRow label="Catégorie" value={categoryLabel} onPress={() => open('parametres')} />
         <SetupRow
           label="Gestion"
@@ -158,25 +164,15 @@ export function MotherCardHubSetupSummary({ eventId, universe }: Props) {
             </View>
           )}
         </View>
-      </View>
+      </SurfaceCard>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.xs },
-  eyebrow: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 10,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: colors.accentText,
-  },
   card: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
+    padding: 0,
     overflow: 'hidden',
   },
   row: {
@@ -260,4 +256,4 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: colors.mutedForeground,
   },
-});
+}));

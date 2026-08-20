@@ -1,0 +1,12 @@
+{
+  "categorySlug": "festival",
+  "name": "affiche_sunset",
+  "label": "Affiche Sunset",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#1F1108", "accent": "#FF8A3D", "text": "#FFFFFF", "surface": "#0B0B0B", "ink": "#FFFFFF" },
+  "mood": ["festive", "elegant"],
+  "tags": ["sunset", "desert", "horizon"],
+  "brief": "Photo full bleed, soleil cerclé en superposition, dégradé d'overlay limité au tiers bas.",
+  "templateId": "affiche-sunset",
+  "photoComposition": "full-bleed"
+}

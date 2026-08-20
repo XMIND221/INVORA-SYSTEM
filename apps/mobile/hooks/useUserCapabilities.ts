@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
 import { useRole } from '@/contexts/RoleContext';
+import { useResolvedNavigation } from '@/hooks/useResolvedNavigation';
 import { capsFromPermissions, ROLE_CAPS, type AppRole } from '@/lib/role-capabilities';
 import { isFinanceTabVisible, isTabVisible } from '@/lib/navigation-engine';
 
 export function useUserCapabilities() {
   const roleCtx = useRole();
-  const { activeRole, availableRoles, mergedPermissions, navigation, can } = roleCtx;
+  const resolvedNav = useResolvedNavigation();
+  const { activeRole, availableRoles, mergedPermissions, can } = roleCtx;
   const role = activeRole as AppRole;
   const caps = capsFromPermissions(mergedPermissions, role);
   const hasOrganizer =
@@ -22,9 +24,9 @@ export function useUserCapabilities() {
       isPartner: hasPartner,
       isAdmin: availableRoles.includes('admin'),
       showOrganizerDashboard: can('events.manage') || can('events.create') || can('analytics.view'),
-      showExperiencesTab: isTabVisible('evenements', navigation.tabs),
-      showScannerTab: isTabVisible('scanner', navigation.tabs),
-      showWalletTab: isTabVisible('wallet', navigation.tabs),
+      showExperiencesTab: isTabVisible('evenements', resolvedNav.tabs),
+      showScannerTab: isTabVisible('scanner', resolvedNav.tabs),
+      showWalletTab: isTabVisible('wallet', resolvedNav.tabs),
       showFinanceTab: isFinanceTabVisible(availableRoles),
       showWallet: can('wallet.view'),
       showPartners: can('partners.manage'),
@@ -33,7 +35,7 @@ export function useUserCapabilities() {
       permissions: caps,
       permissionKeys: mergedPermissions,
     }),
-    [roleCtx, role, caps, mergedPermissions, navigation.tabs, can, hasOrganizer, hasPartner, availableRoles],
+    [roleCtx, role, caps, mergedPermissions, resolvedNav.tabs, can, hasOrganizer, hasPartner, availableRoles],
   );
 }
 

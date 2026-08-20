@@ -75,6 +75,8 @@ export type ActivityFeedItem = {
 
 export type HubActionKind =
   | 'complete_mother_card'
+  | 'configure_access'
+  | 'register_guests'
   | 'create_access'
   | 'send_access'
   | 'create_tickets'

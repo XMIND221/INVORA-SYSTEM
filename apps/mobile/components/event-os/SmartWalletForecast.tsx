@@ -1,20 +1,24 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { formatFcfa } from '@/lib/format-fcfa';
 import type { SmartWalletForecast } from '@/types/event-os';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function SmartWalletForecastCard({ forecast }: { forecast: SmartWalletForecast }) {
+  useTheme();
   const max = Math.max(...forecast.curve, 1);
 
   return (
     <View style={styles.wrap}>
       <Text style={styles.title}>Smart Wallet</Text>
       <View style={styles.row}>
-        <Metric label="Revenus estimés" value={formatFcfa(forecast.estimatedRevenueFcfa)} />
-        <Metric label="Commission projetée" value={formatFcfa(forecast.projectedCommissionFcfa)} />
+        <Metric label="Revenus nets" value={formatFcfa(forecast.estimatedRevenueFcfa)} />
+        <Metric label="Commission INVORA" value={formatFcfa(forecast.projectedCommissionFcfa)} />
       </View>
       <View style={styles.withdraw}>
-        <Text style={styles.withdrawLabel}>Retrait recommandé</Text>
+        <Text style={styles.withdrawLabel}>Disponible</Text>
         <Text style={styles.withdrawValue}>{formatFcfa(forecast.recommendedWithdrawalFcfa)}</Text>
       </View>
       <View style={styles.curve}>
@@ -28,6 +32,7 @@ export function SmartWalletForecastCard({ forecast }: { forecast: SmartWalletFor
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
+  useTheme();
   return (
     <View style={styles.metric}>
       <Text style={styles.metricLabel}>{label}</Text>
@@ -36,7 +41,7 @@ function Metric({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.md, marginBottom: spacing.md },
   title: { fontSize: 10, letterSpacing: 1.6, textTransform: 'uppercase', color: colors.mutedForeground, fontFamily: fonts.sansMedium, marginBottom: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },
@@ -49,4 +54,4 @@ const styles = StyleSheet.create({
   curve: { flexDirection: 'row', alignItems: 'flex-end', gap: 4, height: 52, marginTop: spacing.md },
   bar: { flex: 1, backgroundColor: colors.foreground, borderRadius: 2, opacity: 0.7 },
   trend: { marginTop: spacing.sm, fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
-});
+}));

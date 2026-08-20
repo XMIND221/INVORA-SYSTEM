@@ -47,6 +47,12 @@ export async function fetchVendrePricingQuote(
     priceFcfa: Number(row.priceFcfa ?? priceFcfa),
     quantity: Number(row.quantity ?? quantity),
     clientTotalFcfa: Number(row.clientTotalFcfa ?? 0),
+    visitorFeeFcfa: Number(row.visitorFeeFcfa ?? 0),
+    visitorTotalFcfa: Number(row.visitorTotalFcfa ?? 0),
+    venueCommissionFcfa: Number(row.venueCommissionFcfa ?? 0),
+    venueNetFcfa: Number(row.venueNetFcfa ?? 0),
+    invoraGrossFcfa: Number(row.invoraGrossFcfa ?? 0),
+    invoraNetFcfa: row.invoraNetFcfa != null ? Number(row.invoraNetFcfa) : undefined,
     commissionFcfa: Number(row.commissionFcfa ?? 0),
     organizerNetFcfa: Number(row.organizerNetFcfa ?? 0),
     commissionPerTicketFcfa: Number(row.commissionPerTicketFcfa ?? 0),
@@ -91,6 +97,30 @@ export async function fetchFinanceReport(
     status: raw.status != null ? String(raw.status) : undefined,
   }));
   return { rows };
+}
+
+export async function fetchOrganizerProfessionalPlan(): Promise<{
+  code: string;
+  monthlyPriceFcfa: number;
+  commissionRate: number;
+} | null> {
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError) throw userError;
+  const uid = userData.user?.id;
+  if (!uid) return null;
+
+  const { data, error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('get_organizer_plan', { p_organizer_id: uid });
+
+  if (error) throw error;
+  if (!data || typeof data !== 'object') return null;
+  const row = data as Record<string, unknown>;
+  return {
+    code: String(row.code ?? 'pro'),
+    monthlyPriceFcfa: Number(row.monthly_price_fcfa ?? 30000),
+    commissionRate: Number(row.commission_rate ?? 0.04),
+  };
 }
 
 export type OrganizerBalanceSummary = {

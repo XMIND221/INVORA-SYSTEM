@@ -6,12 +6,11 @@
     "orientation": "portrait",
     "scheme": "invora",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": false,
     "icon": "./assets/icon.png",
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#080808"
+      "backgroundColor": "#0C0C0F"
     },
     "ios": {
       "supportsTablet": false,
@@ -20,19 +19,32 @@
       "infoPlist": {
         "NSCameraUsageDescription": "INVORA utilise la caméra pour scanner les QR d'accès.",
         "NSPhotoLibraryUsageDescription": "INVORA accède à vos photos pour la couverture d'une expérience.",
-        "NSLocationWhenInUseUsageDescription": "INVORA utilise votre position pour proposer les meilleurs lieux à proximité."
+        "NSContactsUsageDescription": "INVORA accède à vos contacts pour enregistrer des invités rapidement.",
+        "NSLocationWhenInUseUsageDescription": "INVORA utilise votre position pour proposer les meilleurs lieux à proximité.",
+        "NSCalendarsUsageDescription": "INVORA peut ajouter vos événements à votre calendrier.",
+        "NSRemindersUsageDescription": "INVORA peut proposer des rappels liés à votre agenda."
       }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#080808"
+        "backgroundColor": "#0C0C0F"
       },
       "package": "com.invora.mobile",
       "versionCode": 1,
-      "permissions": ["CAMERA", "READ_MEDIA_IMAGES", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"]
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "CAMERA",
+        "READ_MEDIA_IMAGES",
+        "READ_CONTACTS",
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "READ_CALENDAR",
+        "WRITE_CALENDAR"
+      ]
     },
     "plugins": [
+      "@sentry/react-native",
       "expo-router",
       [
         "expo-camera",
@@ -46,11 +58,31 @@
           "photosPermission": "INVORA accède à vos photos pour la couverture d'une expérience."
         }
       ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "INVORA accède à vos contacts pour enregistrer des invités rapidement."
+        }
+      ],
       "expo-secure-store",
       [
         "expo-location",
         {
           "locationWhenInUsePermission": "INVORA utilise votre position pour proposer les meilleurs lieux à proximité."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#C45C26",
+          "sounds": []
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "INVORA peut ajouter vos événements à votre calendrier."
         }
       ]
     ],
@@ -59,9 +91,7 @@
       "tsconfigPaths": true
     },
     "extra": {
-      "eas": {
-        "projectId": "invora-mobile-production"
-      }
+      "sentryDsnNote": "Set EXPO_PUBLIC_SENTRY_DSN via EAS secrets; run eas init for a real projectId UUID — do not invent one"
     }
   }
 }

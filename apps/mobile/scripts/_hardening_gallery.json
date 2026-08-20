@@ -1,0 +1,30 @@
+{
+  "total": 6,
+  "failed": [],
+  "cases": [
+    [
+      "real_uses_cover",
+      true
+    ],
+    [
+      "real_no_unsplash",
+      true
+    ],
+    [
+      "real_no_other_venue",
+      true
+    ],
+    [
+      "empty_neutral",
+      true
+    ],
+    [
+      "empty_no_unsplash",
+      true
+    ],
+    [
+      "catalog_empty_no_fake",
+      true
+    ]
+  ]
+}

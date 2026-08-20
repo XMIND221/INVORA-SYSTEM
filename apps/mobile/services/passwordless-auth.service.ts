@@ -1,4 +1,7 @@
+import { mapOtpAuthError } from '@/lib/auth-otp-errors';
 import { getDeviceId } from '@/lib/device-id';
+import { readEnvValue } from '@/lib/env';
+import { isRpcMissing } from '@/lib/supabase-errors';
 import { supabase } from '@/lib/supabase';
 
 export type OtpChannel = 'email' | 'sms' | 'whatsapp' | 'apple' | 'google' | 'password';
@@ -11,6 +14,11 @@ export type SendOtpResult = {
 };
 
 const PHONE_RE = /^\+?[0-9\s().-]{8,20}$/;
+
+function shouldFailClosedOnRateLimitError(): boolean {
+  const env = readEnvValue('EXPO_PUBLIC_APP_ENV');
+  return env === 'production' || env === 'staging';
+}
 
 export function parseAuthIdentifier(raw: string): SendOtpResult | null {
   const value = raw.trim();
@@ -33,17 +41,26 @@ export async function checkOtpRateLimit(
   identifier: string,
   channel: OtpChannel = 'email',
 ): Promise<boolean> {
-  const deviceId = await getDeviceId();
-  const { data, error } = await (
-    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
-  )('check_otp_rate_limit', {
-    p_identifier: identifier,
-    p_channel: channel,
-    p_device_id: deviceId,
-  });
+  try {
+    const deviceId = await getDeviceId();
+    const { data, error } = await (
+      supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+    )('check_otp_rate_limit', {
+      p_identifier: identifier,
+      p_channel: channel,
+      p_device_id: deviceId,
+    });
 
-  if (error) throw error;
-  return Boolean(data);
+    if (error) {
+      if (isRpcMissing(error)) return !shouldFailClosedOnRateLimitError();
+      console.warn('[otp] rate limit RPC failed', error);
+      return !shouldFailClosedOnRateLimitError();
+    }
+    return Boolean(data);
+  } catch (e) {
+    console.warn('[otp] rate limit check error', e);
+    return !shouldFailClosedOnRateLimitError();
+  }
 }
 
 export async function logOtpAttempt(input: {
@@ -52,17 +69,21 @@ export async function logOtpAttempt(input: {
   attemptKind: 'send' | 'verify' | 'fail';
   success?: boolean;
 }): Promise<void> {
-  const deviceId = await getDeviceId();
-  await (
-    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
-  )('log_otp_attempt', {
-    p_identifier: input.identifier,
-    p_channel: input.channel,
-    p_attempt_kind: input.attemptKind,
-    p_device_id: deviceId,
-    p_success: input.success ?? false,
-    p_metadata: {},
-  });
+  try {
+    const deviceId = await getDeviceId();
+    await (
+      supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+    )('log_otp_attempt', {
+      p_identifier: input.identifier,
+      p_channel: input.channel,
+      p_attempt_kind: input.attemptKind,
+      p_device_id: deviceId,
+      p_success: input.success ?? false,
+      p_metadata: {},
+    });
+  } catch {
+    /* journalisation best-effort */
+  }
 }
 
 export async function sendOtp(identifier: SendOtpResult): Promise<{ error: string | null }> {
@@ -83,7 +104,7 @@ export async function sendOtp(identifier: SendOtpResult): Promise<{ error: strin
           channel: 'email',
           attemptKind: 'fail',
         });
-        return { error: error.message };
+        return { error: mapOtpAuthError(error.message) };
       }
     } else {
       const { error } = await supabase.auth.signInWithOtp({
@@ -96,7 +117,7 @@ export async function sendOtp(identifier: SendOtpResult): Promise<{ error: strin
           channel: 'sms',
           attemptKind: 'fail',
         });
-        return { error: error.message };
+        return { error: mapOtpAuthError(error.message) };
       }
     }
 
@@ -108,7 +129,8 @@ export async function sendOtp(identifier: SendOtpResult): Promise<{ error: strin
     });
     return { error: null };
   } catch (e) {
-    return { error: e instanceof Error ? e.message : 'Envoi impossible' };
+    const raw = e instanceof Error ? e.message : 'Envoi impossible';
+    return { error: mapOtpAuthError(raw) };
   }
 }
 
@@ -136,7 +158,7 @@ export async function verifyOtp(input: {
         channel,
         attemptKind: 'fail',
       });
-      return { session: false, error: error.message };
+      return { session: false, error: mapOtpAuthError(error.message) };
     }
 
     await logOtpAttempt({
@@ -148,7 +170,8 @@ export async function verifyOtp(input: {
 
     return { session: !!data.session, error: null };
   } catch (e) {
-    return { session: false, error: e instanceof Error ? e.message : 'Vérification impossible' };
+    const raw = e instanceof Error ? e.message : 'Vérification impossible';
+    return { session: false, error: mapOtpAuthError(raw) };
   }
 }
 

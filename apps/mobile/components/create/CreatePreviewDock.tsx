@@ -2,12 +2,16 @@ import { usePathname } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { MotherCardVisual } from '@/components/create/MotherCardVisual';
 import { useExperienceCreate } from '@/contexts/ExperienceCreateContext';
-import { colors, radius, spacing } from '@/constants/theme';
+import { colors, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const HIDE_ON = new Set(['publish']);
 
 /** Preview Mother Card persistante pendant la création (sauf publish/preview plein écran) */
 export function CreatePreviewDock() {
+  useTheme();
   const pathname = usePathname();
   const { draft } = useExperienceCreate();
 
@@ -22,7 +26,7 @@ export function CreatePreviewDock() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   dock: {
     marginBottom: spacing.md,
     borderRadius: radius.lg,
@@ -31,4 +35,4 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.card,
   },
-});
+}));

@@ -1,0 +1,12 @@
+{
+  "categorySlug": "entreprise",
+  "name": "team_offsite",
+  "label": "Échappée Collective",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#1F3A2E", "accent": "#E8E1D1", "text": "#FFFFFF", "surface": "#EFE9DD", "ink": "#1F3A2E" },
+  "mood": ["modern", "intimate", "natural"],
+  "tags": ["offsite", "team", "outdoor"],
+  "brief": "Photo plein air pleine page, titre superposé bas-gauche, étiquette équipe haut-droit.",
+  "templateId": "full-bleed-overlay-bottom",
+  "photoComposition": "full-bleed"
+}

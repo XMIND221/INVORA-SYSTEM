@@ -1,9 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import type { OperatingStepState } from '@/lib/smart-hub-engine';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const VISIBLE_COLLAPSED = 4;
 
@@ -13,6 +16,7 @@ type Props = {
 };
 
 export function EventJourneyList({ steps, accent = colors.gold }: Props) {
+  useTheme();
   const [expanded, setExpanded] = useState(false);
   const currentIndex = steps.findIndex((s) => s.current);
   const visible =
@@ -29,8 +33,8 @@ export function EventJourneyList({ steps, accent = colors.gold }: Props) {
       <Text style={styles.title}>Votre parcours</Text>
       {visible.map((step) => (
         <View key={step.id} style={[styles.row, step.current && styles.rowCurrent]}>
-          <Ionicons
-            name={step.done ? 'checkmark-circle' : step.current ? 'arrow-forward-circle' : 'ellipse-outline'}
+          <InvoraIcon
+            name={step.done ? 'checkmark-circle' : step.current ? 'arrow-forward-circle' : 'ellipse'}
             size={16}
             color={step.done ? colors.mutedForeground : step.current ? accent : colors.border}
           />
@@ -56,7 +60,7 @@ export function EventJourneyList({ steps, accent = colors.gold }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -92,4 +96,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     textDecorationLine: 'underline',
   },
-});
+}));

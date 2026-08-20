@@ -1,0 +1,12 @@
+{
+  "categorySlug": "seminaire",
+  "name": "workshop_focus",
+  "label": "Atelier Focus",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#1F2937", "accent": "#F59E0B", "text": "#F9FAFB", "surface": "#111827", "ink": "#0B1019" },
+  "mood": ["modern", "intimate"],
+  "tags": ["workshop", "modules", "pass"],
+  "brief": "Pass digital atelier avec liste modules à droite, photo focus à gauche.",
+  "templateId": "sem-workshop-focus-modules",
+  "photoComposition": "pass-medallion"
+}

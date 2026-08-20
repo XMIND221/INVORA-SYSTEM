@@ -1,23 +1,27 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { Share, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export type SupportActionKey = 'preview' | 'download' | 'share' | 'edit' | 'regenerate' | 'duplicate';
 
 type ActionDef = {
   key: SupportActionKey;
   label: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: InvoraIconName;
 };
 
 const ACTIONS: ActionDef[] = [
-  { key: 'preview', label: 'Aperçu', icon: 'eye-outline' },
-  { key: 'download', label: 'Télécharger', icon: 'download-outline' },
-  { key: 'share', label: 'Partager', icon: 'share-social-outline' },
-  { key: 'edit', label: 'Modifier', icon: 'create-outline' },
-  { key: 'regenerate', label: 'Régénérer', icon: 'refresh-outline' },
-  { key: 'duplicate', label: 'Dupliquer', icon: 'copy-outline' },
+  { key: 'preview', label: 'Aperçu', icon: 'eye' },
+  { key: 'download', label: 'Télécharger', icon: 'download' },
+  { key: 'share', label: 'Partager', icon: 'share-social' },
+  { key: 'edit', label: 'Modifier', icon: 'construct' },
+  { key: 'regenerate', label: 'Régénérer', icon: 'refresh' },
+  { key: 'duplicate', label: 'Dupliquer', icon: 'copy-link' },
 ];
 
 type Props = {
@@ -28,6 +32,7 @@ type Props = {
 };
 
 export function SupportAssetActions({ onAction, disabledKeys = [], busyKey, compact }: Props) {
+  useTheme();
   const disabled = new Set(disabledKeys);
 
   return (
@@ -43,7 +48,7 @@ export function SupportAssetActions({ onAction, disabledKeys = [], busyKey, comp
             disabled={isDisabled || isBusy}
             pressedOpacity={0.85}
           >
-            <Ionicons
+            <InvoraIcon
               name={action.icon}
               size={compact ? 16 : 18}
               color={isDisabled ? colors.mutedForeground : colors.foreground}
@@ -60,7 +65,7 @@ export async function shareSupportAsset(title: string, message: string, url?: st
   await Share.share({ title, message, url });
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -83,4 +88,4 @@ const styles = StyleSheet.create({
   chipDisabled: { opacity: 0.45 },
   chipBusy: { opacity: 0.6 },
   chipLabel: { fontFamily: fonts.sansMedium, fontSize: 11, color: colors.foreground },
-});
+}));

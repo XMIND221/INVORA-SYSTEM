@@ -8,7 +8,10 @@ import {
   type MyTeamDashboard,
   type TeamAttendanceAction,
 } from '@/types/event-team';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const QUICK_ACTIONS: TeamAttendanceAction[] = ['arrived', 'break_start', 'break_end', 'departed'];
 
@@ -19,6 +22,7 @@ type Props = {
 };
 
 export function StaffTeamMission({ eventId, dashboard, onRefresh }: Props) {
+  useTheme();
   if (!dashboard.found || !dashboard.memberId) return null;
 
   async function onAttendance(action: TeamAttendanceAction) {
@@ -97,7 +101,7 @@ export function StaffTeamMission({ eventId, dashboard, onRefresh }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -184,4 +188,4 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textAlign: 'center',
   },
-});
+}));

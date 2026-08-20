@@ -1,11 +1,10 @@
 # Assets App Store
 
-Des placeholders minimaux sont générés automatiquement via `npm run postinstall` (ou `npm run assets:placeholder`).
+Fichiers issus du logo lockup officiel INVORA (symbole + mot-symbole).
 
-**Avant soumission App Store**, remplacer par les vrais fichiers :
+- `icon.png` — 1024×1024 (stores / launcher)
+- `adaptive-icon.png` — foreground Android
+- `splash.png` — écran de démarrage
+- `brand/invora-logo-lockup.png` — marque dans l’UI
 
-- `icon.png` — 1024×1024
-- `splash.png` — 1284×2778 (fond #080808)
-- `adaptive-icon.png` — 1024×1024 (Android)
-
-Référencés dans `app.json`.
+`postinstall` ne remplace plus ces fichiers s’ils sont déjà présents (assets brand).

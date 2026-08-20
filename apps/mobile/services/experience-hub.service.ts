@@ -42,11 +42,18 @@ export function buildHubKpis(
 export async function fetchInviterHubSummary(
   event: OrganizerEventListItem,
   metrics?: MetricsRow | null,
+  liveInvitations?: { total: number; sent: number; claimed: number; opened: number } | null,
 ): Promise<InviterHubSummary> {
-  const created = readNum(metrics, 'invitations_created', 'invitations_sent');
-  const sent = readNum(metrics, 'invitations_sent', 'invitations_created');
-  const opened = readNum(metrics, 'invitations_opened');
-  const claimed = readNum(metrics, 'invitations_claimed');
+  const created = Math.max(
+    readNum(metrics, 'invitations_created', 'invitations_sent'),
+    liveInvitations?.total ?? 0,
+  );
+  const sent = Math.max(
+    readNum(metrics, 'invitations_sent', 'invitations_created'),
+    liveInvitations?.sent ?? 0,
+  );
+  const opened = Math.max(readNum(metrics, 'invitations_opened'), liveInvitations?.opened ?? 0);
+  const claimed = Math.max(readNum(metrics, 'invitations_claimed'), liveInvitations?.claimed ?? 0);
   const used = readNum(metrics, 'invitations_used', 'scans_total');
   const totalAccess = event.metrics.accessesMax || created || sent;
   const remaining = Math.max(0, totalAccess - used);

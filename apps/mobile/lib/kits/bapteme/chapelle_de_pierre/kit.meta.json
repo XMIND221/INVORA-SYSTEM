@@ -1,0 +1,26 @@
+{
+  "categorySlug": "bapteme",
+  "name": "chapelle_de_pierre",
+  "label": "Chapelle de Pierre",
+  "primarySupportKind": "affiche",
+  "palette": {
+    "primary": "#7A6E5D",
+    "accent": "#D4AF37",
+    "text": "#2A2418",
+    "surface": "#E8E0CE",
+    "ink": "#1A1408"
+  },
+  "mood": [
+    "sacré",
+    "intemporel",
+    "intimate"
+  ],
+  "tags": [
+    "pierre",
+    "chapelle",
+    "texture"
+  ],
+  "brief": "Texture pierre dominante, photo centrale en cadre taillé.",
+  "templateId": "stone-chapel-centered",
+  "photoComposition": "octagon"
+}

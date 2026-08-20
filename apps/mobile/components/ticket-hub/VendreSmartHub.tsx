@@ -79,7 +79,7 @@ export function VendreSmartHub({
         if (data.totalSold > 0) {
           router.push(`/(tabs)/evenements/${eventId}/statistiques` as never);
         } else {
-          router.push(`/(tabs)/evenements/${eventId}/pass-digitaux` as never);
+          router.push(`/(tabs)/evenements/${eventId}/mes-acces` as never);
         }
         break;
     }
@@ -87,7 +87,7 @@ export function VendreSmartHub({
 
   function secondaryLink() {
     if (phase === 'publish' || (phase === 'track' && data.totalSold === 0)) {
-      router.push(`/(tabs)/evenements/${eventId}/pass-digitaux` as never);
+      router.push(`/(tabs)/evenements/${eventId}/mes-acces` as never);
     } else if (phase === 'track' && data.totalSold > 0) {
       router.push(`/(tabs)/evenements/${eventId}/wallet` as never);
     }
@@ -127,7 +127,7 @@ export function VendreSmartHub({
           summary={mission.typesSummary}
           expanded={showEditor}
           onPress={() => setShowEditor((v) => !v)}
-          icon="ticket-outline"
+          icon="ticket"
           accent={ACCENT}
         />
       ) : null}

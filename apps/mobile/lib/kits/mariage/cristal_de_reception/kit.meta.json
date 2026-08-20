@@ -1,0 +1,26 @@
+{
+  "categorySlug": "mariage",
+  "name": "cristal_de_reception",
+  "label": "Cristal de Réception",
+  "primarySupportKind": "invitation",
+  "palette": {
+    "primary": "#A8C8D8",
+    "accent": "#D4AF37",
+    "text": "#1A2E3A",
+    "surface": "#EEF5F8",
+    "ink": "#0F1A22"
+  },
+  "mood": [
+    "elegant",
+    "modern",
+    "luminous"
+  ],
+  "tags": [
+    "cristal",
+    "glacé",
+    "lumineux"
+  ],
+  "brief": "Photo dans cadre glacé lumineux, halos et reflets cristallins.",
+  "templateId": "crystal-frame-luminous",
+  "photoComposition": "octagon"
+}

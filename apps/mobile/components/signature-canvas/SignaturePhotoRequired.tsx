@@ -1,8 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { formatForKind } from '@/lib/support-formats';
 import type { SupportKind } from '@/lib/support-formats';
-import { colors, fonts, radius } from '@/constants/theme';
+import { colors, fonts, radius,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   kind: SupportKind;
@@ -16,6 +19,7 @@ export function SignaturePhotoRequired({
   studioScale = 1,
   label = 'Ajoutez votre photo',
 }: Props) {
+  useTheme();
   const fmt = formatForKind(kind);
   const scale = Math.max(0.08, Math.min(1, studioScale));
   const w = fmt.width * scale;
@@ -25,7 +29,7 @@ export function SignaturePhotoRequired({
     <View style={[styles.wrap, { width: w, height: h }]}>
       <View style={styles.inner}>
         <View style={styles.iconRing}>
-          <Ionicons name="image-outline" size={28} color={colors.mutedForeground} />
+          <InvoraIcon name="image" size={28} color={colors.mutedForeground} />
         </View>
         <Text style={styles.title}>{label}</Text>
         <Text style={styles.hint}>Étape photo · requis pour l'identité</Text>
@@ -34,7 +38,7 @@ export function SignaturePhotoRequired({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     borderRadius: radius.md,
     borderWidth: 1,
@@ -68,4 +72,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     textAlign: 'center',
   },
-});
+}));

@@ -1,18 +1,23 @@
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import * as Clipboard from 'expo-clipboard';
 
-import { Ionicons } from '@expo/vector-icons';
 
 import { Alert, Linking, Share, StyleSheet, Text, View } from 'react-native';
 
 import { PressableClean } from '@/components/PressableClean';
 
 import { distributionShareMessage } from '@/lib/smart-distribution-engine';
+import { buildEventPublicShareUrl } from '@/lib/public-links';
 
 import type { DistributionChannel } from '@/types/event-os';
 
 import type { ExperienceUniverse } from '@/types/experience-create';
 
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 
 
@@ -25,6 +30,10 @@ type Props = {
   compact?: boolean;
 };
 
+/**
+ * @deprecated Prefer `InviterDistributionShareActions` + `shareMotherCardInvitation`.
+ * Legacy channel grid — WhatsApp uses native Share (no wa.me text-only).
+ */
 export function SmartDistributionPanel({
   channels,
   eventTitle,
@@ -33,8 +42,9 @@ export function SmartDistributionPanel({
   universe = 'inviter',
   compact,
 }: Props) {
+  useTheme();
   const message = distributionShareMessage({ eventId, title: eventTitle, slug, universe });
-  const publicUrl = `https://invora.app/e/${slug ?? eventId}`;
+  const publicUrl = buildEventPublicShareUrl(eventId, slug);
   const visible = compact ? channels.slice(0, 4) : channels;
 
 
@@ -78,13 +88,8 @@ export function SmartDistributionPanel({
     }
 
     if (ch.id === 'whatsapp') {
-
-      const wa = `https://wa.me/?text=${encodeURIComponent(message)}`;
-
-      await Linking.openURL(wa);
-
+      await Share.share({ message, title: eventTitle, url: publicUrl });
       return;
-
     }
 
     await Share.share({ message, title: eventTitle, url: publicUrl });
@@ -104,7 +109,7 @@ export function SmartDistributionPanel({
 
           <PressableClean key={ch.id} style={styles.chip} onPress={() => void handleChannel(ch)}>
 
-            <Ionicons name={ch.icon as keyof typeof Ionicons.glyphMap} size={18} color={colors.foreground} />
+            <InvoraIcon name={ch.icon} size={18} color={colors.foreground} />
 
             <Text style={styles.chipLabel}>{ch.label}</Text>
 
@@ -124,7 +129,7 @@ export function SmartDistributionPanel({
 
 
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
 
   wrap: { marginBottom: spacing.md },
 
@@ -140,6 +145,6 @@ const styles = StyleSheet.create({
 
   chipSupport: { fontFamily: fonts.sans, fontSize: 9, color: colors.mutedForeground, textTransform: 'uppercase', letterSpacing: 0.8 },
 
-});
+}));
 
 

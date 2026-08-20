@@ -1,0 +1,12 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "garden_brunch",
+  "label": "Brunch Jardin",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#3F5D3B", "accent": "#E8C8A0", "text": "#1F2A1C", "surface": "#F6F1E4", "ink": "#0E140C" },
+  "mood": ["intimate", "elegant"],
+  "tags": ["botanical", "garden", "soft"],
+  "brief": "Invitation botanique, médaillon ovale et frises de feuilles fines.",
+  "templateId": "garden-oval-botanical",
+  "photoComposition": "oval"
+}

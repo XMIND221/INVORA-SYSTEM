@@ -2,9 +2,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { FadeInView } from '@/components/public/landing/FadeInView';
 import { ACCENT_GOLD, UNIVERSE_CARDS } from '@/lib/public-landing';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function UniverseGallery() {
+  useTheme();
   return (
     <View style={styles.wrap}>
       <FadeInView>
@@ -43,7 +47,7 @@ export function UniverseGallery() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     paddingTop: spacing.xl * 2,
     paddingBottom: spacing.xl,
@@ -117,4 +121,4 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     color: 'rgba(245,245,245,0.82)',
   },
-});
+}));

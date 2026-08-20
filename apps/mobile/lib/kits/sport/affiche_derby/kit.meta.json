@@ -1,0 +1,12 @@
+{
+  "categorySlug": "sport",
+  "name": "affiche_derby",
+  "label": "Clash Couleurs",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#C8102E", "accent": "#003DA5", "text": "#FFFFFF", "surface": "#FFFFFF", "ink": "#0B0B0B" },
+  "mood": ["modern", "festive"],
+  "tags": ["derby", "VS", "diptyque"],
+  "brief": "Affiche derby diptyque rouge/bleu, photo center diamond et bandeau VS dynamique.",
+  "templateId": "diptych-vs-diamond",
+  "photoComposition": "diptych"
+}

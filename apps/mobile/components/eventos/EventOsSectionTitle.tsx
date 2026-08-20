@@ -1,6 +1,9 @@
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { colors, fonts, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function EventOsSectionTitle({
   eyebrow,
@@ -11,6 +14,7 @@ export function EventOsSectionTitle({
   title: string;
   action?: ReactNode;
 }) {
+  useTheme();
   return (
     <View style={styles.row}>
       <View style={styles.textWrap}>
@@ -24,7 +28,7 @@ export function EventOsSectionTitle({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -48,4 +52,4 @@ const styles = StyleSheet.create({
     letterSpacing: -0.2,
     color: colors.foreground,
   },
-});
+}));

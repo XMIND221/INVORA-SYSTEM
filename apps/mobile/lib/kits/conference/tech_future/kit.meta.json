@@ -1,0 +1,12 @@
+{
+  "categorySlug": "conference",
+  "name": "tech_future",
+  "label": "Terminal Futur",
+  "primarySupportKind": "story",
+  "palette": { "primary": "#020617", "accent": "#A3E635", "text": "#E2E8F0", "surface": "#0F172A", "ink": "#020617" },
+  "mood": ["modern", "tech"],
+  "tags": ["terminal", "glitch", "tech"],
+  "brief": "Story aesthetic terminal, photo hero avec glitch léger overlay.",
+  "templateId": "conf-tech-future-terminal",
+  "photoComposition": "story-overlay"
+}

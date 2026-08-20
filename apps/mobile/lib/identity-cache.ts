@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { UniversalProfile } from '@/types/ecosystem-identity';
+import { buildPublicProfileUrl } from '@/lib/public-links';
 
 const KEY_PREFIX = 'invora:identity:';
 
@@ -31,7 +32,7 @@ export function buildLocalIdentityFallback(
     invoraId,
     slug,
     qrPayload: `invora://profile/${slug}`,
-    profileUrl: `https://invora.app/u/${slug}`,
+    profileUrl: buildPublicProfileUrl(slug) || `invora://public/profile/${slug}`,
     publicName: displayName,
     publicBio: null,
     publicAvatar: null,

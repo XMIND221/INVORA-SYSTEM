@@ -1,4 +1,5 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import type { SmartWalletStatus } from '@/lib/wallet-premium';
@@ -26,8 +27,8 @@ export function WalletStatusBadge({ status }: { status: SmartWalletStatus }) {
         { borderColor: status.color, transform: [{ scale }] },
       ]}
     >
-      <Ionicons
-        name={status.icon as keyof typeof Ionicons.glyphMap}
+      <InvoraIcon
+        name={status.icon}
         size={12}
         color={status.color}
       />

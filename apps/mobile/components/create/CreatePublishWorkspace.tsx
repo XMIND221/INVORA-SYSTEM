@@ -1,25 +1,27 @@
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Text, useWindowDimensions, View } from 'react-native';
 import { CreateDraftOfficialCard } from '@/components/create/CreateDraftOfficialCard';
 import { PackMotherCard } from '@/components/mother-cards/PackMotherCard';
 import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
 import { formatEssentielTimeLabel } from '@/lib/create-essentiel-smart';
 import type { AccessTypeItem } from '@/lib/access-types';
-import { hapticSelection } from '@/lib/haptics';
 import { officialMotherCardByLabel } from '@/lib/mother-cards';
+import { motherLiveFromDraft } from '@/lib/mother-cards/mother-live-from-draft';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   draft: ExperienceCreateDraft;
   previewDraft: ExperienceCreateDraft;
   enabledGuestTypes: AccessTypeItem[];
   totalAccess: number;
-  onSelectTheme: (color: string, name: string) => void;
 };
 
-/** Hauteur max de l'aperçu — évite une carte qui mange tout l'écran. */
-const PREVIEW_MAX_H = 340;
+/** Aperçu Mother Card — taille lisible, page scrollable via le shell. */
+const PREVIEW_MAX_H = 420;
 
 function shortDateLabel(iso: string): string {
   const d = new Date(`${iso}T12:00:00`);
@@ -31,9 +33,10 @@ function shortDateLabel(iso: string): string {
   });
 }
 
-function MetaCell({ label, value }: { label: string; value: string }) {
+function MetaRow({ label, value }: { label: string; value: string }) {
+  useTheme();
   return (
-    <View style={styles.metaCell}>
+    <View style={styles.metaRow}>
       <Text style={styles.metaLabel}>{label}</Text>
       <Text style={styles.metaValue} numberOfLines={2}>
         {value}
@@ -42,15 +45,19 @@ function MetaCell({ label, value }: { label: string; value: string }) {
   );
 }
 
+/**
+ * Étape Publier — Mother Card en aperçu + résumé en liste.
+ * Le scroll est géré par CreateStudioShell (plus de page figée).
+ */
 export function CreatePublishWorkspace({
   draft,
   previewDraft,
   enabledGuestTypes,
   totalAccess,
-  onSelectTheme,
 }: Props) {
+  useTheme();
   const { height: winH } = useWindowDimensions();
-  const cardMaxH = Math.min(PREVIEW_MAX_H, Math.round(winH * 0.38));
+  const cardMaxH = Math.min(PREVIEW_MAX_H, Math.round(winH * 0.42));
 
   const when = draft.date?.trim()
     ? `${shortDateLabel(draft.date)}${draft.time?.trim() ? ` · ${formatEssentielTimeLabel(draft.time)}` : ''}`
@@ -67,13 +74,7 @@ export function CreatePublishWorkspace({
   const coverUri =
     previewDraft.coverUri?.trim() || previewDraft.coverUrl?.trim() || '';
 
-  const themeColor = draft.packThemeColor?.trim() || packMeta?.palette[0]?.value || null;
-  const themeName =
-    draft.packThemeName?.trim() ||
-    packMeta?.palette.find((p) => p.value.toLowerCase() === (themeColor ?? '').toLowerCase())
-      ?.name ||
-    packMeta?.palette[0]?.name ||
-    'Thème';
+  const themeColor = packMeta?.palette[0]?.value || draft.packThemeColor?.trim() || null;
 
   const accessSummary =
     totalAccess > 0
@@ -86,186 +87,109 @@ export function CreatePublishWorkspace({
         <SectionEyebrow>
           {packMeta ? `${packMeta.serial} · Aperçu` : 'Aperçu'}
         </SectionEyebrow>
-        <Text style={styles.stepTitle} numberOfLines={1}>
-          {title}
-        </Text>
-        <Text style={styles.stepSub} numberOfLines={1}>
+        <Text style={styles.stepTitle}>{title}</Text>
+        <Text style={styles.stepSub}>
           {draft.categoryLabel || 'Événement'} · {managementLabel}
         </Text>
       </View>
 
-      <View style={[styles.stage, { maxHeight: cardMaxH + 8 }]}>
+      <View style={styles.stage}>
         {packMeta ? (
           <PackMotherCard
             card={packMeta}
             imageUri={coverUri}
-            size="md"
+            size="lg"
             maxHeight={cardMaxH}
+            createUnifiedDesign
             themeColor={themeColor}
-            themeSelectable
-            onSelectTheme={onSelectTheme}
-            live={{
-              title,
-              dateLabel: when,
-              location: where,
-              organizer: draft.organizer?.trim() || null,
-            }}
+            live={motherLiveFromDraft(draft)}
           />
         ) : (
           <CreateDraftOfficialCard draft={previewDraft} size="md" />
         )}
       </View>
 
-      {packMeta ? (
-        <View style={styles.themeStrip}>
-          <Text style={styles.themeHint}>Thème · {themeName}</Text>
-          <View style={styles.themeSwatches}>
-            {packMeta.palette.map((p) => {
-              const active = p.value.toLowerCase() === (themeColor ?? '').toLowerCase();
-              return (
-                <Pressable
-                  key={p.name}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Thème ${p.name}`}
-                  accessibilityState={{ selected: active }}
-                  hitSlop={8}
-                  onPress={() => {
-                    hapticSelection();
-                    onSelectTheme(p.value, p.name);
-                  }}
-                  style={({ pressed }) => [
-                    styles.themeSwatch,
-                    { backgroundColor: p.value },
-                    active && styles.themeSwatchActive,
-                    pressed && { opacity: 0.85, transform: [{ scale: 0.94 }] },
-                  ]}
-                />
-              );
-            })}
-          </View>
-        </View>
-      ) : null}
-
       <View style={styles.facts}>
-        <MetaCell label="Quand" value={when} />
+        <MetaRow label="Quand" value={when} />
         <View style={styles.factsDivider} />
-        <MetaCell label="Où" value={where} />
+        <MetaRow label="Où" value={where} />
         <View style={styles.factsDivider} />
-        <MetaCell
+        <MetaRow
           label={draft.universe === 'vendre' ? 'Billets' : 'Accès'}
           value={accessSummary}
         />
+        {draft.organizer?.trim() ? (
+          <>
+            <View style={styles.factsDivider} />
+            <MetaRow label="Organisateur" value={draft.organizer.trim()} />
+          </>
+        ) : null}
       </View>
-
-      {draft.organizer?.trim() ? (
-        <Text style={styles.organizerLine} numberOfLines={1}>
-          Organisé par {draft.organizer.trim()}
-        </Text>
-      ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
-    flex: 1,
-    minHeight: 0,
-    gap: spacing.sm,
+    gap: spacing.md,
+    paddingBottom: spacing.md,
   },
   head: {
-    gap: 2,
+    gap: 4,
     alignItems: 'center',
     paddingHorizontal: spacing.xs,
   },
-  eyebrow: {
-    marginBottom: 0,
-  },
   stepTitle: {
     fontFamily: fonts.displaySemiBold,
-    fontSize: 24,
+    fontSize: 22,
     lineHeight: 28,
-    letterSpacing: -0.35,
+    letterSpacing: -0.3,
     color: colors.textPrimary,
     textAlign: 'center',
   },
   stepSub: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 13,
     color: colors.textSecondary,
     textAlign: 'center',
   },
   stage: {
     alignItems: 'center',
     justifyContent: 'center',
-    flexGrow: 0,
-    flexShrink: 1,
-  },
-  themeStrip: {
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 2,
-  },
-  themeHint: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    textAlign: 'center',
-    color: colors.textSecondary,
-  },
-  themeSwatches: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  themeSwatch: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.22)',
-  },
-  themeSwatchActive: {
-    borderColor: colors.accent,
-    transform: [{ scale: 1.1 }],
   },
   facts: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.xs,
+    paddingHorizontal: spacing.md,
   },
-  metaCell: {
-    flex: 1,
-    gap: 3,
-    paddingHorizontal: 6,
-    alignItems: 'center',
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
   },
   metaLabel: {
     fontFamily: fonts.sansMedium,
-    fontSize: 9,
-    letterSpacing: 0.8,
+    fontSize: 11,
+    letterSpacing: 0.6,
     textTransform: 'uppercase',
     color: colors.textMuted,
+    width: 96,
   },
   metaValue: {
+    flex: 1,
     fontFamily: fonts.sansSemiBold,
-    fontSize: 11,
-    lineHeight: 15,
+    fontSize: 14,
+    lineHeight: 20,
     color: colors.textPrimary,
-    textAlign: 'center',
+    textAlign: 'right',
   },
   factsDivider: {
-    width: 1,
+    height: 1,
     backgroundColor: colors.border,
-    marginVertical: 2,
   },
-  organizerLine: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    color: colors.textSecondary,
-    textAlign: 'center',
-  },
-});
+}));

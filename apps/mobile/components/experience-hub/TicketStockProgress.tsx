@@ -1,5 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   label: string;
@@ -15,12 +18,14 @@ export function TicketStockProgress({
   current,
   total,
   accent = colors.foreground,
-  idleLabel = 'En attente de ventes',
+  idleLabel = 'Non défini',
   footerLabel = 'vendus',
 }: Props) {
+  useTheme();
   const safeTotal = Math.max(total, 1);
   const pct = Math.min(100, Math.round((current / safeTotal) * 100));
   const hasActivity = current > 0;
+  const displayValue = total > 0 ? `${current} / ${total}` : idleLabel;
 
   return (
     <View style={styles.wrap}>
@@ -28,9 +33,7 @@ export function TicketStockProgress({
         <Text style={styles.label} numberOfLines={1}>
           {label}
         </Text>
-        <Text style={styles.value}>
-          {hasActivity ? `${current} / ${total}` : idleLabel}
-        </Text>
+        <Text style={styles.value}>{displayValue}</Text>
       </View>
       <View style={styles.track}>
         <View
@@ -49,7 +52,7 @@ export function TicketStockProgress({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.xs },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm },
   label: {
@@ -73,4 +76,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.mutedForeground,
   },
-});
+}));

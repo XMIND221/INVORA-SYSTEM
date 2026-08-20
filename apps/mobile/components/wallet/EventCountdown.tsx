@@ -1,8 +1,12 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { getEventCountdown } from '@/lib/wallet-premium';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function EventCountdown({ eventDate }: { eventDate?: string }) {
+  useTheme();
   const label = getEventCountdown(eventDate);
   if (!label) return null;
 
@@ -15,7 +19,7 @@ export function EventCountdown({ eventDate }: { eventDate?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   pill: {
     alignSelf: 'flex-start',
     paddingHorizontal: spacing.sm,
@@ -36,4 +40,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
   },
   textUrgent: { color: '#16a34a' },
-});
+}));

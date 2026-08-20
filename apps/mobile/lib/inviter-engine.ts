@@ -1,4 +1,5 @@
 import { randomToken, randomUUID } from '@/lib/random-id';
+import { whatsAppPhoneDigits } from '@/lib/whatsapp-phone';
 
 export type InviterGuestInput = {
   firstName: string;
@@ -77,5 +78,7 @@ export function buildGuestQrPayload(eventId: string, guestId: string, token: str
 }
 
 export function normalizePhone(phone: string): string {
-  return phone.replace(/\s+/g, '').trim();
+  const digits = whatsAppPhoneDigits(phone);
+  if (!digits) return phone.replace(/\s+/g, '').trim();
+  return `+${digits}`;
 }

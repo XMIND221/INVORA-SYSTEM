@@ -1,0 +1,12 @@
+{
+  "categorySlug": "conference",
+  "name": "panel_discussion",
+  "label": "Cercle Panel",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#1C1917", "accent": "#F97316", "text": "#FAFAF9", "surface": "#292524", "ink": "#0C0A09" },
+  "mood": ["modern", "festive"],
+  "tags": ["panel", "avatars", "débat"],
+  "brief": "Photo principale dominante avec médaillons avatars en bas — panel multi-intervenants.",
+  "templateId": "conf-panel-medallions",
+  "photoComposition": "cinema-top"
+}

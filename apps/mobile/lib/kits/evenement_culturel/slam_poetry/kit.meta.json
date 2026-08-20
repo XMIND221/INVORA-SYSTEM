@@ -1,0 +1,12 @@
+{
+  "categorySlug": "evenement_culturel",
+  "name": "slam_poetry",
+  "label": "Souffle Brut",
+  "primarySupportKind": "story",
+  "palette": { "primary": "#FFD400", "accent": "#FF3D2E", "text": "#FFFFFF", "surface": "#0A0A0A", "ink": "#000000" },
+  "mood": ["modern", "festive"],
+  "tags": ["slam", "typo bold", "scène"],
+  "brief": "Story octogone jaune punk, photo scène cadrée et typo capitale massive en couche.",
+  "templateId": "octagon-punk-typo",
+  "photoComposition": "octagon"
+}

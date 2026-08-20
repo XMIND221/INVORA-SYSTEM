@@ -48,6 +48,8 @@ export type TeamMemberRow = {
   activatedAt: string | null;
   permissions: string[];
   badgeReference: string | null;
+  inviteLink?: string | null;
+  inviteCode?: string | null;
   nextShift: { startsAt: string; endsAt: string; postLabel: string } | null;
 };
 

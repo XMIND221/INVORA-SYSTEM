@@ -1,6 +1,8 @@
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, TextInput, View } from 'react-native';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
 
 export function EventOsSearchBar({
   value,
@@ -13,7 +15,7 @@ export function EventOsSearchBar({
 }) {
   return (
     <View style={styles.wrap}>
-      <Ionicons name="search-outline" size={16} color={colors.mutedForeground} />
+      <InvoraIcon name="search" size={16} color={colors.mutedForeground} />
       <TextInput
         style={styles.input}
         value={value}
@@ -27,7 +29,7 @@ export function EventOsSearchBar({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -47,4 +49,4 @@ const styles = StyleSheet.create({
     color: colors.foreground,
     padding: 0,
   },
-});
+}));

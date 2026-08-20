@@ -1,0 +1,26 @@
+{
+  "categorySlug": "bapteme",
+  "name": "halo_angelique",
+  "label": "Halo Angélique",
+  "primarySupportKind": "affiche",
+  "palette": {
+    "primary": "#D4AF37",
+    "accent": "#E8D9B5",
+    "text": "#3A2F1F",
+    "surface": "#FBF6EA",
+    "ink": "#1F1808"
+  },
+  "mood": [
+    "elegant",
+    "sacré",
+    "intimate"
+  ],
+  "tags": [
+    "halo",
+    "cercle",
+    "ivoire"
+  ],
+  "brief": "Cercle doré radieux, photo dans le halo, fond ivoire.",
+  "templateId": "halo-circle-ivory",
+  "photoComposition": "circle"
+}

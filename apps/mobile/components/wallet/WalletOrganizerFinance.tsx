@@ -4,10 +4,14 @@ import { PressableClean } from '@/components/PressableClean';
 import { useAuth } from '@/contexts/AuthContext';
 import { useOrganizerFinanceDashboard } from '@/hooks/useOrganizerFinance';
 import { formatFcfa } from '@/lib/format-fcfa';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 /** Mes revenus — organisateur */
 export function WalletOrganizerFinance() {
+  useTheme();
   const router = useRouter();
   const { user } = useAuth();
   const dashboard = useOrganizerFinanceDashboard(user?.id);
@@ -47,7 +51,7 @@ export function WalletOrganizerFinance() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginBottom: spacing.md },
   section: {
     fontSize: 10,
@@ -79,4 +83,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   linkTxt: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.foreground },
-});
+}));

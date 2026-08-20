@@ -8,6 +8,9 @@ type OrganizerFinanceRow = {
   invoraCommissionFcfa?: number;
 };
 
+/**
+ * Synthèse wallet — chiffres backend uniquement (pas de projection heuristique).
+ */
 export function buildSmartWalletForecast(
   dashboard: OrganizerFinanceRow | null | undefined,
   finance: EventFinanceSummary | null | undefined,
@@ -19,28 +22,36 @@ export function buildSmartWalletForecast(
   const pending = finance?.pendingFcfa ?? dashboard?.pendingFcfa ?? 0;
 
   const curve =
-    recentRevenueCurve.length >= 3
+    recentRevenueCurve.length >= 2
       ? recentRevenueCurve
-      : [Math.max(0, net * 0.4), Math.max(0, net * 0.7), net, net + pending * 0.3, available];
+      : [net, net + pending, available].filter((v, i, arr) => i === 0 || v !== arr[i - 1]);
 
   const last = curve[curve.length - 1] ?? 0;
-  const prev = curve[curve.length - 2] ?? 0;
+  const prev = curve[curve.length - 2] ?? last;
   const trend: SmartWalletForecast['trend'] =
-    last > prev * 1.05 ? 'up' : last < prev * 0.95 ? 'down' : 'flat';
+    recentRevenueCurve.length >= 2
+      ? last > prev * 1.05
+        ? 'up'
+        : last < prev * 0.95
+          ? 'down'
+          : 'flat'
+      : 'flat';
 
   const trendLabel =
-    trend === 'up' ? 'Croissance' : trend === 'down' ? 'Ralentissement' : 'Stable';
-
-  const estimatedRevenueFcfa = Math.round(net + pending * 0.6);
-  const projectedCommissionFcfa = Math.round(commission * 1.1);
-  const recommendedWithdrawalFcfa = Math.max(0, Math.floor(available * 0.7));
+    recentRevenueCurve.length < 2
+      ? 'Données live'
+      : trend === 'up'
+        ? 'Croissance'
+        : trend === 'down'
+          ? 'Ralentissement'
+          : 'Stable';
 
   return {
-    estimatedRevenueFcfa,
-    projectedCommissionFcfa,
-    recommendedWithdrawalFcfa,
+    estimatedRevenueFcfa: Math.round(net),
+    projectedCommissionFcfa: Math.round(commission),
+    recommendedWithdrawalFcfa: Math.max(0, Math.floor(available)),
     trend,
     trendLabel,
-    curve,
+    curve: curve.length ? curve : [0],
   };
 }

@@ -1,9 +1,16 @@
-import { ReactNode } from 'react';
-import { HubCompactHeader } from '@/components/experience-hub/HubCompactHeader';
+import { useRouter } from 'expo-router';
+import { ReactNode, useEffect } from 'react';
+import { AppHeader } from '@/components/ux/AppHeader';
+import { FadeInView } from '@/components/ux/FadeInView';
 import { Screen } from '@/components/Screen';
+import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
 import { LoadingState } from '@/components/states/LoadingState';
 import { OfflineState } from '@/components/states/OfflineState';
+import { FLOW_MOTION } from '@/design/motion-system';
+import { useEventHubAccess } from '@/hooks/useEventHubAccess';
+import { hubModuleFromActiveId } from '@/lib/event-hub-modules';
+import type { HubModuleId } from '@/lib/invora-role-taxonomy';
 import type { MotherCardUniverse } from '@/lib/mother-card';
 import { formatUniverseModeLabel } from '@/lib/format-event-status';
 import { formatUserError, isOfflineError } from '@/lib/user-error';
@@ -20,6 +27,7 @@ type Props = {
   isError?: boolean;
   error?: unknown;
   onRetry?: () => void;
+  requiredModule?: HubModuleId;
   children: ReactNode;
 };
 
@@ -32,12 +40,39 @@ export function HubScreenLayout({
   isError,
   error,
   onRetry,
+  activeId,
+  requiredModule,
   children,
 }: Props) {
+  const router = useRouter();
+  const access = useEventHubAccess(eventId);
+  const module = requiredModule ?? hubModuleFromActiveId(activeId);
+  const accessDenied =
+    !access.loading && module != null && !access.canAccessModule(module);
+
+  useEffect(() => {
+    if (accessDenied) {
+      router.replace(`/(tabs)/evenements/${eventId}` as never);
+    }
+  }, [accessDenied, eventId, router]);
+
   return (
-    <Screen scroll title={title} eyebrow={`${formatUniverseModeLabel(universe)} · ${subtitle}`}>
-      <HubCompactHeader eventId={eventId} moduleLabel={title} />
-      {isLoading ? <LoadingState skeleton count={2} /> : null}
+    <Screen scroll>
+      <AppHeader
+        variant="hub"
+        eventId={eventId}
+        eyebrow={formatUniverseModeLabel(universe)}
+        title={title}
+        subtitle={subtitle}
+      />
+      {isLoading || access.loading ? <LoadingState skeleton variant="hub" /> : null}
+      {accessDenied ? (
+        <EmptyState
+          icon="lock-closed"
+          title="Accès restreint"
+          description="Vous n'avez pas la permission d'accéder à ce module pour cet événement."
+        />
+      ) : null}
       {isError ? (
         isOfflineError(error) ? (
           <OfflineState onRetry={onRetry} />
@@ -45,7 +80,9 @@ export function HubScreenLayout({
           <ErrorState message={formatUserError(error, 'events')} onRetry={onRetry} />
         )
       ) : null}
-      {!isLoading && !isError ? children : null}
+      {!isLoading && !isError && !access.loading && !accessDenied ? (
+        <FadeInView preset={FLOW_MOTION.hub}>{children}</FadeInView>
+      ) : null}
     </Screen>
   );
 }

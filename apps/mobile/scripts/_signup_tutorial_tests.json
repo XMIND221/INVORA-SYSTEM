@@ -1,0 +1,93 @@
+{
+  "cases": [
+    [
+      "three intro cards",
+      true
+    ],
+    [
+      "intro has no skip hint except last",
+      true
+    ],
+    [
+      "seven guided steps",
+      true
+    ],
+    [
+      "all tour steps have a route",
+      true
+    ],
+    [
+      "all tour steps have a target",
+      true
+    ],
+    [
+      "no wallet secrets",
+      true
+    ],
+    [
+      "roles stay on accueil",
+      true
+    ],
+    [
+      "last step highlights + Créer",
+      true
+    ],
+    [
+      "visits explorer as visitor",
+      true
+    ],
+    [
+      "visits wallet as visitor",
+      true
+    ],
+    [
+      "invitations send not catalog",
+      true
+    ],
+    [
+      "ends without forcing create",
+      true
+    ],
+    [
+      "private stay private",
+      true
+    ],
+    [
+      "qr stays in app",
+      true
+    ],
+    [
+      "new account now",
+      true
+    ],
+    [
+      "old account false",
+      true
+    ],
+    [
+      "missing created false",
+      true
+    ],
+    [
+      "future created false",
+      true
+    ],
+    [
+      "seen never shows",
+      true
+    ],
+    [
+      "pending shows",
+      true
+    ],
+    [
+      "new unsseen shows",
+      true
+    ],
+    [
+      "old unseen hides",
+      true
+    ]
+  ],
+  "failed": []
+}

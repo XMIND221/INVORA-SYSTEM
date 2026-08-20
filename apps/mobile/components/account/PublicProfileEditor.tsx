@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { CtaButton } from '@/components/ux/CtaButton';
 import type { UniversalProfile } from '@/types/ecosystem-identity';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   profile: UniversalProfile;
@@ -16,6 +19,7 @@ type Props = {
 };
 
 export function PublicProfileEditor({ profile, onSave, saving }: Props) {
+  useTheme();
   const [publicName, setPublicName] = useState(profile.publicName ?? '');
   const [publicBio, setPublicBio] = useState(profile.publicBio ?? '');
   const [publicCity, setPublicCity] = useState(profile.publicCity ?? '');
@@ -66,7 +70,7 @@ export function PublicProfileEditor({ profile, onSave, saving }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -95,4 +99,4 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   bio: { minHeight: 88, textAlignVertical: 'top' },
-});
+}));

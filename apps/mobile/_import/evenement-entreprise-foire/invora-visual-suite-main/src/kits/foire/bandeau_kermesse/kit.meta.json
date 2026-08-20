@@ -1,0 +1,12 @@
+{
+  "categorySlug": "foire",
+  "name": "bandeau_kermesse",
+  "label": "Bandeau Kermesse",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#F77F00", "accent": "#003049", "text": "#FFFFFF", "surface": "#FFF8E7", "ink": "#003049" },
+  "mood": ["festive", "cultural", "modern"],
+  "tags": ["bandeau", "strips", "kermesse"],
+  "brief": "Trois bandes horizontales: typo, photo, infos — verticale 9:16.",
+  "templateId": "horizontal-strips-vertical",
+  "photoComposition": "full-bleed"
+}

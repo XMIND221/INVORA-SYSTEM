@@ -1,0 +1,61 @@
+{
+  "total": 11,
+  "failed": [],
+  "cases": [
+    [
+      "1_initial",
+      true,
+      "n=1"
+    ],
+    [
+      "1_display",
+      true,
+      null
+    ],
+    [
+      "2_name",
+      true,
+      null
+    ],
+    [
+      "2_no_preview",
+      true,
+      null
+    ],
+    [
+      "3_category",
+      true,
+      null
+    ],
+    [
+      "3_cat_no_preview",
+      true,
+      null
+    ],
+    [
+      "4_none",
+      true,
+      null
+    ],
+    [
+      "4_empty_no_preview",
+      true,
+      null
+    ],
+    [
+      "5_pagination",
+      true,
+      null
+    ],
+    [
+      "6_with_coords",
+      true,
+      null
+    ],
+    [
+      "7_without_coords",
+      true,
+      null
+    ]
+  ]
+}

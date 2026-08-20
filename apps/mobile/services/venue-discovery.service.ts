@@ -1,53 +1,31 @@
 import { supabase } from '@/lib/supabase';
 import type { GeoPoint } from '@/lib/geo-distance';
 import { isValidGeoPoint } from '@/lib/geo-distance';
+import {
+  normalizeExplorerFilters,
+  toListPublishedVenuesRpcParams,
+  type ExplorerSearchFilters,
+  type NormalizedExplorerFilters,
+} from '@/lib/explorer-filters';
+import {
+  mapPublishedVenueRow,
+  type PublishedVenueMapped,
+} from '@/lib/explorer-venue-map';
 
-/** Miroir list_published_venues / get_published_venue (Phase 1 + lat/lng). */
-export type PublishedVenue = {
-  id: string;
-  slug: string;
-  title: string;
-  description: string | null;
-  coverUrl: string | null;
-  locationAddress: string | null;
-  city: string | null;
-  establishmentType: string | null;
-  startsAt: string | null;
-  /** Nullable — absents si non renseignés côté établissement. */
-  locationLat: number | null;
-  locationLng: number | null;
-};
+export { mapPublishedVenueRow } from '@/lib/explorer-venue-map';
+
+/** Miroir list_published_venues / get_published_venue (Phase 1 + 5.1 + profil public Phase 8). */
+export type PublishedVenue = PublishedVenueMapped;
 
 export function publishedVenuePoint(venue: PublishedVenue): GeoPoint | null {
   const p = { lat: venue.locationLat ?? NaN, lng: venue.locationLng ?? NaN };
   return isValidGeoPoint(p) ? p : null;
 }
 
-function readCoord(row: Record<string, unknown>, ...keys: string[]): number | null {
-  for (const key of keys) {
-    const v = row[key];
-    if (typeof v === 'number' && Number.isFinite(v)) return v;
-    if (typeof v === 'string' && v.trim() && Number.isFinite(Number(v))) return Number(v);
-  }
-  return null;
-}
-
-function mapRow(row: Record<string, unknown>): PublishedVenue {
-  return {
-    id: String(row.id),
-    slug: String(row.slug ?? ''),
-    title: String(row.title ?? ''),
-    description: (row.description as string | null) ?? null,
-    coverUrl: (row.cover_url as string | null) ?? null,
-    locationAddress: (row.location_address as string | null) ?? null,
-    city: (row.city as string | null) ?? null,
-    establishmentType: (row.establishment_type as string | null) ?? null,
-    startsAt: (row.starts_at as string | null) ?? null,
-    locationLat: readCoord(row, 'location_lat', 'locationLat'),
-    locationLng: readCoord(row, 'location_lng', 'locationLng'),
-  };
-}
-
+/**
+ * Ancien appel Explorer — conservé pour compatibilité UI (Phase 5.3 migrera).
+ * Ne pad pas avec preview.
+ */
 export async function listPublishedVenues(params?: {
   search?: string;
   establishmentType?: string;
@@ -64,7 +42,40 @@ export async function listPublishedVenues(params?: {
   });
 
   if (error) throw error;
-  return ((data ?? []) as Record<string, unknown>[]).map(mapRow);
+  return ((data ?? []) as Record<string, unknown>[]).map(mapPublishedVenueRow);
+}
+
+export class ExplorerSearchValidationError extends Error {
+  readonly reason: string;
+
+  constructor(reason: string) {
+    super(`Filtres Explorer invalides: ${reason}`);
+    this.name = 'ExplorerSearchValidationError';
+    this.reason = reason;
+  }
+}
+
+/**
+ * Recherche avancée Explorer (Phase 5.2) — RPC Phase 5.1 sans padding preview.
+ * @throws ExplorerSearchValidationError si filtres incohérents (ex. min > max)
+ */
+export async function searchPublishedVenues(
+  input: ExplorerSearchFilters = {},
+): Promise<PublishedVenue[]> {
+  const normalized = normalizeExplorerFilters(input);
+  if (!normalized.ok) {
+    throw new ExplorerSearchValidationError(normalized.reason);
+  }
+  return searchPublishedVenuesNormalized(normalized.filters);
+}
+
+export async function searchPublishedVenuesNormalized(
+  filters: NormalizedExplorerFilters,
+): Promise<PublishedVenue[]> {
+  const rpcParams = toListPublishedVenuesRpcParams(filters);
+  const { data, error } = await supabase.rpc('list_published_venues', rpcParams);
+  if (error) throw error;
+  return ((data ?? []) as Record<string, unknown>[]).map(mapPublishedVenueRow);
 }
 
 /** Détail public d’un établissement (sécurité = même filtre que la liste). */
@@ -75,7 +86,7 @@ export async function getPublishedVenue(eventId: string): Promise<PublishedVenue
   if (error) throw error;
   const rows = (data ?? []) as Record<string, unknown>[];
   if (rows.length === 0) return null;
-  return mapRow(rows[0]!);
+  return mapPublishedVenueRow(rows[0]!);
 }
 
 /** Offre publique d'un établissement — miroir exact de list_public_ticket_types. */

@@ -2,7 +2,10 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { EVENT_BLUEPRINTS, blueprintsForCategory } from '@/lib/event-blueprints';
 import type { EventBlueprint, EventBlueprintId } from '@/types/event-os';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   categorySlug: string;
@@ -11,6 +14,7 @@ type Props = {
 };
 
 export function BlueprintPicker({ categorySlug, selectedId, onSelect }: Props) {
+  useTheme();
   const list = categorySlug ? blueprintsForCategory(categorySlug) : EVENT_BLUEPRINTS;
 
   if (list.length === 0) return null;
@@ -36,7 +40,7 @@ export function BlueprintPicker({ categorySlug, selectedId, onSelect }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginBottom: spacing.md },
   title: { fontSize: 10, letterSpacing: 1.6, textTransform: 'uppercase', color: colors.mutedForeground, fontFamily: fonts.sansMedium },
   hint: { marginTop: 4, marginBottom: spacing.sm, fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
@@ -46,4 +50,4 @@ const styles = StyleSheet.create({
   cardTitleActive: { color: colors.background },
   cardDesc: { marginTop: 4, fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
   cardMeta: { marginTop: spacing.sm, fontFamily: fonts.sansMedium, fontSize: 9, letterSpacing: 1, color: colors.mutedForeground, textTransform: 'uppercase' },
-});
+}));

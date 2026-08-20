@@ -1,7 +1,10 @@
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, fonts, gradients, radius, spacing } from '@/constants/theme';
+import { colors, fonts, gradients, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function EventOsHeroGradient({
   children,
@@ -12,6 +15,7 @@ export function EventOsHeroGradient({
   accent?: string;
   style?: ViewStyle;
 }) {
+  useTheme();
   return (
     <View style={[styles.wrap, style]}>
       <LinearGradient colors={[...gradients.hero]} style={StyleSheet.absoluteFill} />
@@ -32,12 +36,14 @@ export function EventOsSurfaceCard({
   style?: ViewStyle;
   elevated?: boolean;
 }) {
+  useTheme();
   return (
     <View style={[styles.surface, elevated && styles.elevated, style]}>{children}</View>
   );
 }
 
 export function EventOsStatPill({ label, value }: { label: string; value: string }) {
+  useTheme();
   return (
     <View style={styles.pill}>
       <Text style={styles.pillValue}>{value}</Text>
@@ -46,7 +52,7 @@ export function EventOsStatPill({ label, value }: { label: string; value: string
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     borderRadius: radius.xl,
     borderWidth: 1,
@@ -96,4 +102,4 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.65)',
     marginTop: 2,
   },
-});
+}));

@@ -1,0 +1,69 @@
+{
+  "cases": [
+    [
+      "venue has title",
+      true
+    ],
+    [
+      "venue has discover",
+      true
+    ],
+    [
+      "venue has path",
+      true
+    ],
+    [
+      "event emoji",
+      true
+    ],
+    [
+      "event place",
+      true
+    ],
+    [
+      "event date",
+      true
+    ],
+    [
+      "event no qr",
+      true
+    ],
+    [
+      "come title",
+      true
+    ],
+    [
+      "come come=1",
+      true
+    ],
+    [
+      "come no token",
+      true
+    ],
+    [
+      "assert blocks secret",
+      true
+    ],
+    [
+      "assert allows clean",
+      true
+    ],
+    [
+      "wallet public share blocks pass secrets",
+      true
+    ],
+    [
+      "wallet leak message blocked",
+      true
+    ],
+    [
+      "format date",
+      true
+    ],
+    [
+      "format null",
+      true
+    ]
+  ],
+  "failed": []
+}

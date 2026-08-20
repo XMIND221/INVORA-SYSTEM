@@ -104,6 +104,7 @@ export type HubEventSettings = {
   title: string;
   status: string;
   universe: string;
+  visibility: 'private' | 'public' | 'unlisted';
   dateLabel: string;
   startsAt: string | null;
   description: string | null;

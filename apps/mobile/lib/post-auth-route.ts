@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { INVORA_V1_CREATE_ROUTE } from '@/lib/invora-v1';
 
 const KEY = 'invora_post_auth_route';
 
@@ -17,8 +18,15 @@ export function resolvePostAuthRoute(params: PostAuthParams & { defaultHome?: st
       return redirect;
     }
   }
-  if (intent === 'create') return '/(tabs)/evenements/create';
+  if (intent === 'create') return INVORA_V1_CREATE_ROUTE;
   if (intent === 'scanner') return '/(tabs)/scanner';
+  if (intent === 'collaborate' && redirect) {
+    try {
+      return decodeURIComponent(redirect);
+    } catch {
+      return redirect;
+    }
+  }
   if (intent === 'partner' || role === 'partenaire') return '/(tabs)/accueil';
   return defaultHome;
 }

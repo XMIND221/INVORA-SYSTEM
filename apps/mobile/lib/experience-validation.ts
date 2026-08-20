@@ -1,4 +1,9 @@
-import { participantTotals } from '@/lib/access-types';
+import {
+  defaultVendrePriceForCode,
+  participantTotals,
+  vendreSellableTicketRoles,
+} from '@/lib/access-types';
+import { validateCategoryIdentity } from '@/lib/create-category-identity';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
 
 export function toStartsAtIso(date: string, time: string): string | undefined {
@@ -24,28 +29,40 @@ export function isoToDateTimeParts(iso: string | null | undefined): { date: stri
 export function validateCategoryStep(draft: ExperienceCreateDraft): string[] {
   const errors: string[] = [];
   if (!draft.categorySlug) errors.push('Choisissez une catégorie pour continuer');
+  if (!draft.universe) errors.push('Choisissez INVITER ou VENDRE');
   return errors;
 }
 
-export function validatePhotoStep(_draft: ExperienceCreateDraft): string[] {
+export function validateGestionStep(draft: ExperienceCreateDraft): string[] {
+  if (!draft.managementMode) return ['Choisissez solo ou collaboratif'];
   return [];
 }
 
-export function validateVariantStep(draft: ExperienceCreateDraft): string[] {
-  const errors: string[] = [];
-  if (!draft.selectedVariant) errors.push('Choisissez un style visuel');
-  return errors;
+/** @deprecated alias intent */
+export function validateIntentStep(draft: ExperienceCreateDraft): string[] {
+  return validateCategoryStep(draft);
+}
+
+export function validatePhotoStep(draft: ExperienceCreateDraft): string[] {
+  if (draft.coverUri || draft.photoSkipped) return [];
+  return ['Ajoutez une photo ou utilisez le visuel catégorie'];
+}
+
+export function validateVariantStep(_draft: ExperienceCreateDraft): string[] {
+  return [];
 }
 
 export function validateInfoStep(draft: ExperienceCreateDraft): string[] {
   const errors: string[] = [];
+  errors.push(...validateCategoryIdentity(draft));
   if (draft.title.trim().length < 2) errors.push('Donnez un nom à votre expérience (2 caractères minimum)');
   if (!draft.date.trim()) errors.push('Indiquez la date de l\'événement');
   if (!toStartsAtIso(draft.date, draft.time)) errors.push('Date ou heure incorrecte');
   return errors;
 }
 
-export function validateLocationStep(draft: ExperienceCreateDraft): string[] {
+export function validateLocationStep(draft: ExperienceCreateDraft, express = false): string[] {
+  if (draft.locationPending || express) return [];
   const errors: string[] = [];
   const loc = draft.locationAddress.trim() || draft.location.trim();
   if (!loc) errors.push('Sélectionnez ou saisissez un lieu');
@@ -55,13 +72,27 @@ export function validateLocationStep(draft: ExperienceCreateDraft): string[] {
   return errors;
 }
 
+export function validateEssentielStep(draft: ExperienceCreateDraft, express = false): string[] {
+  return [
+    ...validateInfoStep(draft),
+    ...validateLocationStep(draft, express),
+    ...validatePhotoStep(draft),
+  ];
+}
+
 export function validateParticipantsStep(draft: ExperienceCreateDraft): string[] {
   const errors: string[] = [];
   if (draft.universe === 'vendre') {
-    const price = parseInt(draft.ticketPriceFcfa.replace(/\s/g, ''), 10);
-    const qty = parseInt(draft.ticketQuantity, 10);
-    if (!price || price < 100) errors.push('Indiquez un prix billet valide (min. 100 FCFA)');
-    if (!qty || qty < 1) errors.push('Indiquez une quantité de billets');
+    const sellable = vendreSellableTicketRoles(draft.participantRoles);
+    if (sellable.length === 0) {
+      errors.push('Activez au moins un type de billet avec un prix (min. 100 FCFA)');
+    }
+    for (const role of draft.participantRoles.filter((r) => r.group === 'guest' && r.quantity > 0)) {
+      const price = role.priceFcfa ?? defaultVendrePriceForCode(role.code);
+      if (price > 0 && price < 100) {
+        errors.push(`Prix invalide pour ${role.label} (min. 100 FCFA)`);
+      }
+    }
     return errors;
   }
   const { total } = participantTotals(draft.participantRoles);
@@ -77,8 +108,7 @@ export function validateAccessStep(draft: ExperienceCreateDraft): string[] {
 export function validatePreviewStep(draft: ExperienceCreateDraft): string[] {
   return [
     ...validateCategoryStep(draft),
-    ...validateInfoStep(draft),
-    ...validateLocationStep(draft),
+    ...validateEssentielStep(draft, false),
     ...validateParticipantsStep(draft),
     ...validateVariantStep(draft),
   ];

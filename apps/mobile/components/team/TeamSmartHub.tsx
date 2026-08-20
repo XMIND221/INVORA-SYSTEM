@@ -3,17 +3,28 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { EventMissionProgress } from '@/components/event-hub/EventMissionProgress';
-import { HubStatPair, HubStatRow } from '@/components/experience-hub/HubStatPair';
+import { PressableClean } from '@/components/PressableClean';
+import { buildTeamModuleSummary } from '@/lib/hub-module-copy';
 import { TeamAnnouncementsPanel } from '@/components/team/TeamAnnouncementsPanel';
 import { TeamBadgeCapacityPanel } from '@/components/team/TeamBadgeCapacityPanel';
 import { TeamInvitePanel } from '@/components/team/TeamInvitePanel';
+import { TeamJourneyBar } from '@/components/team/TeamJourneyBar';
 import { TeamMemberList } from '@/components/team/TeamMemberList';
+import { TeamOperatePanel } from '@/components/team/TeamOperatePanel';
 import { CtaButton } from '@/components/ux/CtaButton';
-import { HubToggleAction } from '@/components/ux/HubToggleAction';
 import { loadParticipantRolesFromEvent, participantTotals } from '@/lib/access-types';
 import { buildTeamMission } from '@/lib/team-module-intelligence';
+import { UNIVERSE_ACCENT } from '@/lib/universe-journey-copy';
+import { hapticLight } from '@/lib/haptics';
 import type { TeamAnnouncement, TeamDashboard, TeamMemberRow } from '@/types/event-team';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
+
+type PanelId = 'badges' | 'invite' | 'members' | 'live' | 'announcements';
 
 type Props = {
   eventId: string;
@@ -24,6 +35,13 @@ type Props = {
   onRefresh: () => void;
 };
 
+type QuickNavItem = {
+  id: PanelId;
+  label: string;
+  icon: InvoraIconName;
+  badge?: string;
+};
+
 export function TeamSmartHub({
   eventId,
   universe,
@@ -32,11 +50,11 @@ export function TeamSmartHub({
   announcements,
   onRefresh,
 }: Props) {
+  useTheme();
   const router = useRouter();
-  const [showBadges, setShowBadges] = useState(false);
-  const [showAnnouncements, setShowAnnouncements] = useState(false);
+  const [activePanel, setActivePanel] = useState<PanelId | null>(null);
 
-  const accent = universe === 'vendre' ? '#3B82F6' : '#D4AF37';
+  const accent = UNIVERSE_ACCENT[universe];
 
   const rolesQuery = useQuery({
     queryKey: ['event-access-roles', eventId],
@@ -46,7 +64,7 @@ export function TeamSmartHub({
 
   const roles = rolesQuery.data ?? [];
   const badgesConfigured = participantTotals(roles).teamTotal;
-  const activeTeamTypes = roles.filter((r) => r.group === 'team' && r.quantity > 0).length;
+  const activeTeamTypes = roles.filter((role) => role.group === 'team' && role.quantity > 0).length;
   const membersInvited = members.length;
   const present = dashboard?.present ?? 0;
   const totalStaff = dashboard?.totalStaff ?? membersInvited;
@@ -65,17 +83,50 @@ export function TeamSmartHub({
   );
 
   const phase = mission.phase;
-  const badgesOpen = phase === 'configure_badges' || showBadges;
-  const showInvite = phase === 'invite_staff';
-  const showOperate = phase === 'operate';
+  const badgesDone = badgesConfigured > 0;
+  const inviteDone = membersInvited > 0;
+
+  const moduleSummary = useMemo(
+    () =>
+      buildTeamModuleSummary({
+        membersInvited,
+        present,
+        totalStaff,
+        activeScanners: dashboard?.activeScanners,
+        badgesConfigured,
+        phase,
+      }),
+    [membersInvited, present, totalStaff, dashboard?.activeScanners, badgesConfigured, phase],
+  );
+
+  const quickNav: QuickNavItem[] = [
+    { id: 'badges', label: 'Badges', icon: 'id-card', badge: String(badgesConfigured) },
+    { id: 'invite', label: 'Inviter', icon: 'person-add', badge: membersInvited > 0 ? String(membersInvited) : undefined },
+    { id: 'members', label: 'Équipe', icon: 'people', badge: membersInvited > 0 ? String(membersInvited) : undefined },
+    ...(phase === 'operate' ? [{ id: 'live' as const, label: 'Live', icon: 'pulse' as const }] : []),
+    {
+      id: 'announcements',
+      label: 'Infos',
+      icon: 'megaphone',
+      badge: announcements.length > 0 ? String(announcements.length) : undefined,
+    },
+  ];
+
+  function togglePanel(id: PanelId) {
+    hapticLight();
+    setActivePanel((current) => (current === id ? null : id));
+  }
 
   function onMissionCta() {
     switch (phase) {
-      case 'configure_badges':
-        setShowBadges(true);
+      case 'configure_roles':
+        setActivePanel('badges');
         break;
-      case 'invite_staff':
-        setShowBadges(false);
+      case 'add_members':
+        setActivePanel('invite');
+        break;
+      case 'distribute_access':
+        router.push(`/(tabs)/evenements/${eventId}/equipe/distribute` as never);
         break;
       case 'operate':
         router.push(`/(tabs)/evenements/${eventId}/scanner-share` as never);
@@ -84,13 +135,29 @@ export function TeamSmartHub({
   }
 
   return (
-    <>
-      <View style={styles.mission}>
-        <Text style={styles.step}>
-          Étape {mission.stepNumber}/{mission.stepTotal} · {mission.stepLabel}
+    <View style={styles.wrap}>
+      <View style={[styles.hero, { borderColor: `${accent}44` }]}>
+        <TeamJourneyBar
+          phase={phase}
+          accent={accent}
+          badgesDone={badgesDone}
+          inviteDone={inviteDone}
+          compact
+        />
+
+        <Text style={styles.headline}>{moduleSummary.headline}</Text>
+        <Text style={styles.hint} numberOfLines={2}>
+          {moduleSummary.hint}
         </Text>
-        <Text style={styles.headline}>{mission.headline}</Text>
-        <Text style={styles.hint}>{mission.hint}</Text>
+
+        <View style={styles.statsRow}>
+          {moduleSummary.stats.map((stat) => (
+            <View key={stat.label} style={styles.stat}>
+              <Text style={styles.statValue}>{stat.value}</Text>
+              <Text style={styles.statLabel}>{stat.label}</Text>
+            </View>
+          ))}
+        </View>
 
         <EventMissionProgress
           label={mission.progressLabel}
@@ -99,111 +166,111 @@ export function TeamSmartHub({
           accent={accent}
         />
 
-        <CtaButton
-          label={mission.ctaLabel}
-          variant="primary"
-          onPress={onMissionCta}
-          style={{ marginTop: spacing.xs }}
-        />
-
-        {phase !== 'configure_badges' ? (
-          <HubToggleAction
-            label="Modifier les badges"
-            summary={mission.badgeSummary}
-            expanded={showBadges}
-            onPress={() => setShowBadges((v) => !v)}
-            icon="id-card-outline"
-            accent={accent}
-          />
-        ) : null}
+        <CtaButton label={mission.ctaLabel} onPress={onMissionCta} />
       </View>
 
-      {badgesOpen ? (
-        <TeamBadgeCapacityPanel eventId={eventId} compact onSaved={onRefresh} />
+      {phase === 'operate' && dashboard && activePanel !== 'live' ? (
+        <TeamOperatePanel eventId={eventId} dashboard={dashboard} accent={accent} compact />
       ) : null}
 
-      {showInvite ? <TeamInvitePanel eventId={eventId} onInvited={onRefresh} /> : null}
+      <View style={styles.quickNav}>
+        {quickNav.map((item) => {
+          const active = activePanel === item.id;
+          return (
+            <PressableClean
+              key={item.id}
+              style={[styles.quickChip, active && { borderColor: accent, backgroundColor: `${accent}12` }]}
+              onPress={() => togglePanel(item.id)}
+              pressedOpacity={0.92}
+            >
+              <InvoraIcon name={item.icon} size={16} color={active ? accent : colors.mutedForeground} />
+              <Text style={[styles.quickLabel, active && { color: colors.foreground }]}>{item.label}</Text>
+              {item.badge ? <Text style={[styles.quickBadge, { color: accent }]}>{item.badge}</Text> : null}
+            </PressableClean>
+          );
+        })}
+      </View>
 
-      {showOperate && totalStaff > 0 ? (
-        <View style={styles.operate}>
-          <HubStatRow>
-            <HubStatPair label="Présents" value={String(present)} />
-            <HubStatPair label="Effectif" value={String(totalStaff)} />
-            <HubStatPair label="Scanners" value={String(dashboard?.activeScanners ?? 0)} />
-          </HubStatRow>
+      {activePanel === 'badges' ? (
+        <View style={styles.panel}>
+          <TeamBadgeCapacityPanel eventId={eventId} compact embedded onSaved={onRefresh} />
         </View>
       ) : null}
 
-      {membersInvited > 0 ? (
-        <TeamMemberList members={members} onChanged={onRefresh} />
+      {activePanel === 'invite' ? (
+        <View style={styles.panel}>
+          <TeamInvitePanel eventId={eventId} onInvited={onRefresh} />
+        </View>
       ) : null}
 
-      {announcements.length > 0 ? (
-        <>
-          <HubToggleAction
-            label="Annonces équipe"
-            summary={`${announcements.length} message${announcements.length > 1 ? 's' : ''}`}
-            expanded={showAnnouncements}
-            onPress={() => setShowAnnouncements((v) => !v)}
-            icon="megaphone-outline"
-            accent={accent}
-          />
-          {showAnnouncements ? (
-            <TeamAnnouncementsPanel
-              eventId={eventId}
-              announcements={announcements}
-              onCreated={onRefresh}
-            />
-          ) : null}
-        </>
-      ) : (
-        <TeamAnnouncementsPanel
-          eventId={eventId}
-          announcements={announcements}
-          onCreated={onRefresh}
-        />
-      )}
+      {activePanel === 'members' ? (
+        <View style={styles.panel}>
+          <TeamMemberList members={members} onChanged={onRefresh} embedded limit={8} />
+        </View>
+      ) : null}
 
-      {phase === 'operate' ? null : (
-        <CtaButton
-          label="Accès scanner équipe"
-          variant="secondary"
-          onPress={() => router.push(`/(tabs)/evenements/${eventId}/scanner-share` as never)}
-          style={{ marginTop: spacing.md, marginBottom: spacing.lg }}
-        />
-      )}
-    </>
+      {activePanel === 'live' && dashboard ? (
+        <View style={styles.panel}>
+          <TeamOperatePanel
+            eventId={eventId}
+            dashboard={dashboard}
+            accent={accent}
+            showOrgChart
+          />
+        </View>
+      ) : null}
+
+      {activePanel === 'announcements' ? (
+        <View style={styles.panel}>
+          <TeamAnnouncementsPanel
+            eventId={eventId}
+            announcements={announcements}
+            onCreated={onRefresh}
+          />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  mission: {
+const styles = createThemedStyles(() => ({
+  wrap: { gap: spacing.sm, paddingBottom: spacing.lg },
+  hero: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
     padding: spacing.md,
-    marginBottom: spacing.md,
     gap: spacing.sm,
-  },
-  step: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 11,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: colors.mutedForeground,
   },
   headline: {
     fontFamily: fonts.sansSemiBold,
-    fontSize: 20,
-    lineHeight: 26,
+    fontSize: 17,
+    lineHeight: 22,
     color: colors.foreground,
   },
   hint: {
     fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.mutedForeground,
   },
-  operate: { marginBottom: spacing.md },
-});
+  statsRow: { flexDirection: 'row', gap: spacing.md },
+  stat: { flex: 1 },
+  statValue: { fontFamily: fonts.sansSemiBold, fontSize: 18, color: colors.foreground },
+  statLabel: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, marginTop: 2 },
+  quickNav: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  quickChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.card,
+  },
+  quickLabel: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.mutedForeground },
+  quickBadge: { fontFamily: fonts.sansSemiBold, fontSize: 11 },
+  panel: { marginTop: spacing.xs },
+}));

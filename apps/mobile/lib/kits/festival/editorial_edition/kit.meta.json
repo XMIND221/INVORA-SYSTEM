@@ -1,0 +1,12 @@
+{
+  "categorySlug": "festival",
+  "name": "editorial_edition",
+  "label": "Édition Éditoriale",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#F5F0E6", "accent": "#E0531F", "text": "#0B0B0B", "surface": "#F5F0E6", "ink": "#0B0B0B" },
+  "mood": ["elegant", "cultural", "modern"],
+  "tags": ["magazine", "édito", "presse"],
+  "brief": "Couverture magazine : masthead serif, photo dominante, double colonne édito/lineup en bas.",
+  "templateId": "editorial-edition",
+  "photoComposition": "editorial-cover"
+}

@@ -19,7 +19,10 @@ import {
   createTicketType,
   formatTicketTypeError,
 } from '@/services/ticket-types.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
@@ -32,6 +35,7 @@ export function TicketTypesInlinePanel({
   sortOrderBase = 0,
   onCreated,
 }: Props) {
+  useTheme();
   const [preset, setPreset] = useState<TicketTypePreset>(TICKET_TYPE_PRESETS[0]!);
   const [name, setName] = useState(preset.name);
   const [priceText, setPriceText] = useState(String(preset.defaultPriceFcfa));
@@ -130,7 +134,7 @@ export function TicketTypesInlinePanel({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.sm },
   chip: {
     paddingHorizontal: spacing.sm,
@@ -154,4 +158,4 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', gap: spacing.sm },
   half: { flex: 1 },
-});
+}));

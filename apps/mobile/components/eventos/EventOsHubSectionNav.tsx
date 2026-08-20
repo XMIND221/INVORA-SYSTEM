@@ -1,26 +1,37 @@
+/**
+ * @deprecated Hub live = MotherCardHubWorkspace. Ne pas réintégrer sans revue produit.
+ */
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { PressableClean } from '@/components/PressableClean';
-import {
-  hubSectionHref,
-  type HubSectionId,
-} from '@/lib/event-os-hub-sections';
+import { hubSectionHref, type HubSectionId } from '@/lib/event-os-hub-sections';
+import { hubSectionToModule } from '@/lib/hub-section-modules';
 import { hubSectionsForUniverse } from '@/lib/mode-operating-system';
+import type { HubModuleId } from '@/lib/invora-role-taxonomy';
 import type { MotherCardUniverse } from '@/lib/mother-card';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
 
 export function EventOsHubSectionNav({
   eventId,
   universe,
   activeSection = 'overview',
+  canAccessModule,
 }: {
   eventId: string;
   universe: MotherCardUniverse;
   activeSection?: HubSectionId;
+  canAccessModule?: (module: HubModuleId) => boolean;
 }) {
   const router = useRouter();
-  const sections = hubSectionsForUniverse(universe);
+  const sections = hubSectionsForUniverse(universe).filter((section) => {
+    if (!canAccessModule) return true;
+    const module = hubSectionToModule(section.id);
+    if (!module) return true;
+    return canAccessModule(module);
+  });
 
   return (
     <View style={styles.wrap}>
@@ -37,10 +48,10 @@ export function EventOsHubSectionNav({
               style={[styles.chip, active && styles.chipActive]}
               onPress={() => {
                 if (section.id === activeSection) return;
-                router.push(hubSectionHref(eventId, section) as never);
+                router.push(hubSectionHref(eventId, section, universe) as never);
               }}
             >
-              <Ionicons
+              <InvoraIcon
                 name={section.icon}
                 size={14}
                 color={active ? colors.primaryForeground : colors.mutedForeground}
@@ -54,7 +65,7 @@ export function EventOsHubSectionNav({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
@@ -82,4 +93,4 @@ const styles = StyleSheet.create({
   labelActive: {
     color: colors.primaryForeground,
   },
-});
+}));

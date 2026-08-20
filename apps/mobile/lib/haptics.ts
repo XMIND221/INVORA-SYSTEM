@@ -1,10 +1,29 @@
-import { Platform, Vibration } from 'react-native';
+/** Retour haptique — désactivé (feedback visuel uniquement). */
+function vibrate(_ms: number | number[]) {
+  // no-op
+}
 
-/** Retour haptique léger sur action principale (fallback natif, sans dépendance). */
+/** Retour haptique léger — action standard */
 export function hapticLight(): void {
-  if (Platform.OS === 'android') {
-    Vibration.vibrate(12);
-  } else if (Platform.OS === 'ios') {
-    Vibration.vibrate(8);
-  }
+  vibrate(0);
+}
+
+/** Sélection / navigation */
+export function hapticSelection(): void {
+  vibrate(0);
+}
+
+/** Succès — scan validé, téléchargement, envoi */
+export function hapticSuccess(): void {
+  vibrate(0);
+}
+
+/** Erreur — scan refusé, action impossible */
+export function hapticError(): void {
+  vibrate(0);
+}
+
+/** Avertissement */
+export function hapticWarning(): void {
+  vibrate(0);
 }

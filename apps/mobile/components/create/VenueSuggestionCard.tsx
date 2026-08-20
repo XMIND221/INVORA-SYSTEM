@@ -1,8 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import type { PlaceResult } from '@/services/location.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   venue: PlaceResult;
@@ -12,6 +15,7 @@ type Props = {
 };
 
 export function VenueSuggestionCard({ venue, selected, onPress, featured }: Props) {
+  useTheme();
   return (
     <PressableClean
       style={[styles.card, selected && styles.cardSelected, featured && styles.featured]}
@@ -19,7 +23,7 @@ export function VenueSuggestionCard({ venue, selected, onPress, featured }: Prop
       pressedOpacity={0.9}
     >
       <View style={styles.iconWrap}>
-        <Ionicons name={featured ? 'star' : 'location-outline'} size={18} color={colors.foreground} />
+        <InvoraIcon name={featured ? 'star' : 'location'} size={18} color={colors.foreground} />
       </View>
       <View style={styles.body}>
         <Text style={styles.label}>{venue.label}</Text>
@@ -27,12 +31,12 @@ export function VenueSuggestionCard({ venue, selected, onPress, featured }: Prop
           {venue.address}
         </Text>
       </View>
-      {selected ? <Ionicons name="checkmark-circle" size={20} color={colors.foreground} /> : null}
+      {selected ? <InvoraIcon name="checkmark-circle" size={20} color={colors.foreground} /> : null}
     </PressableClean>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -57,4 +61,4 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   label: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.foreground },
   address: { marginTop: 2, fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
-});
+}));

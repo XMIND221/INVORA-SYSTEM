@@ -1,0 +1,26 @@
+{
+  "categorySlug": "bapteme",
+  "name": "cercle_familial",
+  "label": "Cercle Familial",
+  "primarySupportKind": "invitation",
+  "palette": {
+    "primary": "#A8784A",
+    "accent": "#E8D9B5",
+    "text": "#3A2818",
+    "surface": "#FBF6EA",
+    "ink": "#1F1408"
+  },
+  "mood": [
+    "intimate",
+    "famille",
+    "elegant"
+  ],
+  "tags": [
+    "médaillon",
+    "famille",
+    "serif"
+  ],
+  "brief": "Médaillon photo circulaire + noms parents en serif élégant.",
+  "templateId": "medallion-parents-serif",
+  "photoComposition": "circle"
+}

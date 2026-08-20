@@ -3,9 +3,13 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { useGuestPasses } from '@/hooks/useGuestPasses';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function PublicPassesWorkspace() {
+  useTheme();
   const router = useRouter();
   const { data: passes, isLoading, refetch, isRefetching } = useGuestPasses();
 
@@ -23,7 +27,7 @@ export function PublicPassesWorkspace() {
           </Text>
           <PressableClean
             style={styles.emptyBtn}
-            onPress={() => router.push('/public/access' as never)}
+            onPress={() => router.push('/public/claim' as never)}
             pressedOpacity={0.9}
           >
             <Text style={styles.emptyBtnTxt}>J'ai une invitation</Text>
@@ -61,7 +65,7 @@ export function PublicPassesWorkspace() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     flex: 1,
     paddingHorizontal: spacing.lg,
@@ -135,4 +139,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.mutedForeground,
   },
-});
+}));

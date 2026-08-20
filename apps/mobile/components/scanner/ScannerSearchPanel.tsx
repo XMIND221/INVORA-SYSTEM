@@ -2,7 +2,9 @@ import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-nati
 import { PressableClean } from '@/components/PressableClean';
 import { useScannerSearch } from '@/hooks/useScannerSearch';
 import type { ScannerSearchHit } from '@invora-types/scanner';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
 
 export function ScannerSearchPanel({
   eventId,
@@ -52,7 +54,7 @@ export function ScannerSearchPanel({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginTop: spacing.md },
   label: {
     fontSize: 10,
@@ -81,4 +83,4 @@ const styles = StyleSheet.create({
   },
   hitName: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.foreground },
   hitMeta: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, marginTop: 2 },
-});
+}));

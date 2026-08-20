@@ -1,9 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { HubStatPair, HubStatRow } from '@/components/experience-hub/HubStatPair';
 import type { PassportTotals } from '@/types/ecosystem-identity';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { colors, fonts, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function PassportStatsGrid({ totals, title = 'Mon passeport' }: { totals: PassportTotals; title?: string }) {
+  useTheme();
   const stats = [
     { label: 'Participations', value: totals.eventsParticipated },
     { label: 'Créations', value: totals.eventsCreated },
@@ -25,7 +29,7 @@ export function PassportStatsGrid({ totals, title = 'Mon passeport' }: { totals:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginBottom: spacing.md },
   title: {
     fontSize: 10,
@@ -35,4 +39,4 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sansMedium,
     marginBottom: spacing.sm,
   },
-});
+}));

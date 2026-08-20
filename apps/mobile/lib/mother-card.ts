@@ -8,12 +8,12 @@ export type MotherCardProvisioning = {
 
 /** Ressources créées automatiquement à la naissance d'une Mother Card */
 export const MOTHER_CARD_AUTO_PROVISION: MotherCardProvisioning[] = [
-  { id: 'hub', label: 'Hub événementiel', description: 'Centre de pilotage unique' },
-  { id: 'wallet', label: 'Mes accès', description: 'Passes invités et équipe' },
-  { id: 'qr', label: 'QR sécurisés', description: 'Un QR unique par rôle' },
-  { id: 'supports', label: 'Supports', description: 'Générés depuis la Mother Card' },
-  { id: 'roles', label: 'Rôles', description: 'Standard, VIP, Staff…' },
-  { id: 'access', label: 'Accès', description: 'Invitations et billets actifs' },
+  { id: 'hub', label: 'Hub événementiel', description: 'Pilotage · distribution · vente · Jour J' },
+  { id: 'mother_card', label: 'Mother Card', description: 'Distribution · vendre · récupérer les accès' },
+  { id: 'wallet', label: 'Mes accès', description: 'Invités enregistrés · billets · badges équipe' },
+  { id: 'qr', label: 'QR sécurisés', description: 'QR Achat (VENDRE) ou lien de réclamation (INVITER)' },
+  { id: 'roles', label: 'Rôles', description: 'Invité · VIP · Presse · Staff · Famille…' },
+  { id: 'access', label: 'Accès nominatifs', description: 'Générés après vérification téléphone ou achat' },
 ];
 
 export type HubNavItem =
@@ -30,29 +30,24 @@ export type HubGroup = {
 
 export type MotherCardUniverse = 'inviter' | 'vendre';
 
-/** Groupes hub — Gestion événement + Outils (canon INVITER / VENDRE). */
+/**
+ * Hubs produit — INVITER / VENDRE
+ * Routes existantes conservées ; libellés et ordre alignés vision produit.
+ */
 export function hubGroupsForUniverse(universe: MotherCardUniverse): HubGroup[] {
   if (universe === 'vendre') {
     return [
       {
         id: 'gerer',
-        label: 'Gestion événement',
+        label: 'Hub',
         items: [
-          { id: 'billets', label: 'Billets', route: 'billets', hint: 'Prix & stock' },
-          { id: 'distribution', label: 'Distribution', route: 'pass-digitaux', hint: 'Lien public' },
+          { id: 'mes-acces', label: 'Mes accès', route: 'mes-acces', hint: 'Billets · stock · ventes' },
+          { id: 'revenus', label: 'Revenus', route: 'wallet', hint: 'Encaissements & suivi' },
+          { id: 'communication', label: 'Communication', route: 'studio', hint: 'Mother Card · QR Achat' },
           { id: 'equipe', label: 'Équipe', route: 'equipe', hint: 'Badges staff' },
-          { id: 'scanner', label: 'Scanner', route: 'scanner-share', hint: 'Jour J' },
-          { id: 'revenus', label: 'Revenus', route: 'wallet', hint: 'Encaissements' },
-          { id: 'stats', label: 'Statistiques', route: 'statistiques', hint: 'Bilan' },
-        ],
-      },
-      {
-        id: 'suivre',
-        label: 'Outils',
-        items: [
-          { id: 'studio', label: 'Supports', route: 'studio', hint: 'Kit com' },
-          { id: 'partenaires', label: 'Partenaires', route: 'partenaires', hint: 'Commissions' },
-          { id: 'parametres', label: 'Paramètres', route: 'parametres', hint: 'Publication' },
+          { id: 'jour-j', label: 'Jour J', route: 'jour-j', hint: 'Scanner · contrôle entrées' },
+          { id: 'stats', label: 'Statistiques', route: 'statistiques', hint: 'Bilan & KPI' },
+          { id: 'parametres', label: 'Paramètres', route: 'parametres', hint: 'Infos & publication' },
         ],
       },
     ];
@@ -61,22 +56,14 @@ export function hubGroupsForUniverse(universe: MotherCardUniverse): HubGroup[] {
   return [
     {
       id: 'gerer',
-      label: 'Gestion',
+      label: 'Hub',
       items: [
-        { id: 'invitations', label: 'Invitations', route: 'invitations', hint: 'Types & accès' },
-        { id: 'invites', label: 'Invités', route: 'invites', hint: 'Liste & ajout' },
-        { id: 'distribution', label: 'Distribution', route: 'pass-digitaux', hint: 'Envoyer les cartes' },
-        { id: 'scanner', label: 'Scanner', route: 'scanner-share', hint: 'Jour J' },
-        { id: 'stats', label: 'Statistiques', route: 'statistiques', hint: 'Bilan' },
-      ],
-    },
-    {
-      id: 'suivre',
-      label: 'Outils',
-      items: [
-        { id: 'equipe', label: 'Équipe', route: 'equipe', hint: 'Staff & sécurité' },
-        { id: 'studio', label: 'Supports', route: 'studio', hint: 'Kit com' },
-        { id: 'parametres', label: 'Modifier l\'événement', route: 'parametres', hint: 'Titre, date, lieu' },
+        { id: 'mes-acces', label: 'Mes accès', route: 'mes-acces', hint: 'Invités enregistrés · types · quotas' },
+        { id: 'communication', label: 'Distribution', route: 'mes-acces/distribute', hint: 'Invités · accès · badges équipe · Mother Card' },
+        { id: 'equipe', label: 'Équipe', route: 'equipe', hint: 'Staff & scanners' },
+        { id: 'jour-j', label: 'Jour J', route: 'jour-j', hint: 'Scanner · contrôle entrées' },
+        { id: 'stats', label: 'Statistiques', route: 'statistiques', hint: 'Bilan & présence' },
+        { id: 'parametres', label: 'Paramètres', route: 'parametres', hint: 'Infos & affiche' },
       ],
     },
   ];

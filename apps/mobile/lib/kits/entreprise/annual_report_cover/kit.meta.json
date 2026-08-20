@@ -1,0 +1,12 @@
+{
+  "categorySlug": "entreprise",
+  "name": "annual_report_cover",
+  "label": "Couverture Rapport",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#F3EFE6", "accent": "#8B0000", "text": "#1A1A1A", "surface": "#F3EFE6", "ink": "#1A1A1A" },
+  "mood": ["elegant", "editorial", "credible"],
+  "tags": ["report", "editorial", "cover"],
+  "brief": "Cover éditoriale: gros serif haut, photo bas 50%.",
+  "templateId": "editorial-cover",
+  "photoComposition": "editorial-cover"
+}

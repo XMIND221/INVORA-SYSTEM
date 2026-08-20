@@ -5,7 +5,10 @@ import { CtaButton } from '@/components/ux/CtaButton';
 import { formatFcfa } from '@/lib/format-fcfa';
 import { ticketingStatusLabel, type VendreMission } from '@/lib/vendre-module-intelligence';
 import type { HubBilletsData } from '@/types/hub-operations';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const ACCENT = '#3B82F6';
 
@@ -26,6 +29,7 @@ export function TicketCatalogHero({
   onSecondaryLink,
   secondaryLinkLabel,
 }: Props) {
+  useTheme();
   const { totalSold, totalCapacity, grossRevenueFcfa, types, ticketingStatus } = data;
 
   return (
@@ -90,7 +94,7 @@ export function TicketCatalogHero({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -138,4 +142,4 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
     textAlign: 'center',
   },
-});
+}));

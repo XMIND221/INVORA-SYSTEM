@@ -1,4 +1,5 @@
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import type { SupportKind } from '@/lib/support-formats';
 import type { ActivityFeedItem } from '@/types/experience-hub';
 
@@ -41,7 +42,7 @@ export type EventHealthScore = {
 export type DistributionChannel = {
   id: string;
   label: string;
-  icon: string;
+  icon: InvoraIconName;
   description: string;
   recommendedSupport: SupportKind;
   action: 'share' | 'copy' | 'qr' | 'email';
@@ -63,7 +64,7 @@ export type EventInsight = {
 };
 
 export type TimelineEntry = ActivityFeedItem & {
-  icon: string;
+  icon: InvoraIconName;
   relativeLabel?: string;
 };
 

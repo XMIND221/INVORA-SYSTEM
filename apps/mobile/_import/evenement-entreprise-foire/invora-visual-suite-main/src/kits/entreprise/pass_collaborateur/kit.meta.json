@@ -1,0 +1,12 @@
+{
+  "categorySlug": "entreprise",
+  "name": "pass_collaborateur",
+  "label": "Médaillon Collaborateur",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#101820", "accent": "#FEE715", "text": "#FFFFFF", "surface": "#1A2230", "ink": "#FEE715" },
+  "mood": ["modern", "tech", "credible"],
+  "tags": ["pass", "badge", "id"],
+  "brief": "Badge digital: médaillon photo circulaire à gauche, identité et infos à droite.",
+  "templateId": "pass-medallion",
+  "photoComposition": "pass-medallion"
+}

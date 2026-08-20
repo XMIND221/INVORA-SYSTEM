@@ -1,13 +1,17 @@
-import { Ionicons } from '@expo/vector-icons';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { FadeInView } from '@/components/public/landing/FadeInView';
 import { PressableClean } from '@/components/PressableClean';
 import { FLOW_STEPS } from '@/lib/public-landing';
 import { trackPublicAction } from '@/services/public-analytics.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function PremiumHowItWorks() {
+  useTheme();
   const router = useRouter();
 
   return (
@@ -22,7 +26,7 @@ export function PremiumHowItWorks() {
           <FadeInView key={step.id} delay={100 + i * 90}>
             <View style={styles.stepRow}>
               <View style={styles.iconCircle}>
-                <Ionicons name={step.icon} size={20} color={colors.foreground} />
+                <InvoraIcon name={step.icon} size={20} color={colors.foreground} />
               </View>
               <Text style={styles.stepLabel}>{step.label}</Text>
             </View>
@@ -45,14 +49,14 @@ export function PremiumHowItWorks() {
           pressedOpacity={0.9}
         >
           <Text style={styles.createLabel}>Créer votre première expérience</Text>
-          <Ionicons name="arrow-forward" size={18} color={colors.background} />
+          <InvoraIcon name="arrow-forward" size={18} color={colors.background} />
         </PressableClean>
       </FadeInView>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.xl * 2,
@@ -120,4 +124,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.background,
   },
-});
+}));

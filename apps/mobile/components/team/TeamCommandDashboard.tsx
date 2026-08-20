@@ -1,9 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { HubStatPair, HubStatRow } from '@/components/experience-hub/HubStatPair';
 import type { TeamDashboard } from '@/types/event-team';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { colors, fonts, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function TeamCommandDashboard({ dashboard }: { dashboard: TeamDashboard }) {
+  useTheme();
   return (
     <View>
       <Text style={styles.title}>Vue commandement</Text>
@@ -19,7 +23,7 @@ export function TeamCommandDashboard({ dashboard }: { dashboard: TeamDashboard }
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   title: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 13,
@@ -28,4 +32,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     marginBottom: spacing.sm,
   },
-});
+}));

@@ -12,7 +12,8 @@ export function resolveEventUniverse(
 }
 
 export function requiredUniverseForHubRoute(route: string): MotherCardUniverse | null {
-  if (route === 'invitations') return 'inviter';
+  if (route === 'mes-acces') return null;
+  if (route === 'invitations' || route === 'invites' || route === 'pass-digitaux') return null;
   if (route === 'billets') return 'vendre';
   return null;
 }

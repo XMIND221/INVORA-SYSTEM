@@ -1,8 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { colors, fonts, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
@@ -11,6 +14,7 @@ type Props = {
 
 /** Navigation module — retour au Hub cockpit */
 export function HubCompactHeader({ eventId, moduleLabel }: Props) {
+  useTheme();
   const router = useRouter();
 
   return (
@@ -19,7 +23,7 @@ export function HubCompactHeader({ eventId, moduleLabel }: Props) {
         style={styles.back}
         onPress={() => router.push(`/(tabs)/evenements/${eventId}` as never)}
       >
-        <Ionicons name="chevron-back" size={18} color={colors.foreground} />
+        <InvoraIcon name="chevron-back" size={18} color={colors.foreground} />
         <Text style={styles.backTxt}>Retour au Hub</Text>
       </PressableClean>
       <Text style={styles.module}>{moduleLabel}</Text>
@@ -27,7 +31,7 @@ export function HubCompactHeader({ eventId, moduleLabel }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -45,4 +49,4 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 1,
   },
-});
+}));

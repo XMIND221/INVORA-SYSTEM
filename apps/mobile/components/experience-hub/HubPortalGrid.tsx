@@ -3,7 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { MOTHER_CARD_HUB_SECTIONS, type MotherCardUniverse } from '@/lib/mother-card';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type PortalItem = {
   id: string;
@@ -22,7 +25,8 @@ const PORTAL_HINTS: Record<string, string> = {
   equipe: 'Missions & présence',
   'scanner-share': 'Partage terrain',
   wallet: 'Revenus événement',
-  studio: 'Kit communication',
+  studio: 'Mother Card · communication',
+  supports: 'Cartes · billets · badges',
   partenaires: 'Commissions',
   statistiques: 'KPI détaillés',
   parametres: 'Mother Card',
@@ -37,6 +41,7 @@ export function HubPortalGrid({
   universe: MotherCardUniverse;
   stats?: Record<string, string>;
 }) {
+  useTheme();
   const router = useRouter();
 
   const items: PortalItem[] = MOTHER_CARD_HUB_SECTIONS.filter((s) => {
@@ -72,7 +77,7 @@ export function HubPortalGrid({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   card: {
     width: '47%',
@@ -87,4 +92,4 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.foreground },
   value: { marginTop: 4, fontFamily: fonts.sansSemiBold, fontSize: 18, color: colors.foreground },
   hint: { marginTop: 6, fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
-});
+}));

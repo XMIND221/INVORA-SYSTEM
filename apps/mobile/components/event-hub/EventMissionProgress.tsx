@@ -1,6 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   label: string;
@@ -10,6 +13,7 @@ type Props = {
 };
 
 export function EventMissionProgress({ label, line, pct, accent = colors.gold }: Props) {
+  useTheme();
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
@@ -28,7 +32,7 @@ export function EventMissionProgress({ label, line, pct, accent = colors.gold }:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { gap: 6 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: spacing.sm },
   label: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.foreground, flex: 1 },
@@ -40,4 +44,4 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   fill: { height: '100%', borderRadius: radius.sm },
-});
+}));

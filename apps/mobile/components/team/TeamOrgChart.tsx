@@ -1,8 +1,12 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { TeamOrgSection } from '@/types/event-team';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function TeamOrgChart({ sections }: { sections: TeamOrgSection[] }) {
+  useTheme();
   if (!sections.length) return null;
 
   return (
@@ -21,8 +25,8 @@ export function TeamOrgChart({ sections }: { sections: TeamOrgSection[] }) {
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { marginTop: spacing.lg },
+const styles = createThemedStyles(() => ({
+  wrap: { marginTop: spacing.sm },
   title: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 13,
@@ -61,4 +65,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.textMuted,
   },
-});
+}));

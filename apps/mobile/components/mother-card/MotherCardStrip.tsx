@@ -1,10 +1,13 @@
-import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { FadeInView } from '@/components/public/landing/FadeInView';
 import { FLOW_MOTION } from '@/design/motion-system';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   title: string;
@@ -26,6 +29,7 @@ export function MotherCardStrip({
   onPress,
   height = 96,
 }: Props) {
+  useTheme();
   const content = (
     <FadeInView preset={FLOW_MOTION.card}>
       <View style={[styles.shell, { height }]}>
@@ -49,7 +53,7 @@ export function MotherCardStrip({
         </View>
         {onPress ? (
           <View style={styles.chevron}>
-            <Ionicons name="chevron-forward" size={16} color="rgba(255,255,255,0.7)" />
+            <InvoraIcon name="chevron-forward" size={16} color="rgba(255,255,255,0.7)" />
           </View>
         ) : null}
       </View>
@@ -67,7 +71,7 @@ export function MotherCardStrip({
   return <View style={styles.wrap}>{content}</View>;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginBottom: spacing.md },
   shell: {
     borderRadius: radius.lg,
@@ -90,4 +94,4 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.serif, fontSize: 18, color: '#FFF', lineHeight: 22 },
   meta: { marginTop: 2, fontFamily: fonts.sans, fontSize: 11, color: 'rgba(255,255,255,0.72)' },
   chevron: { position: 'absolute', right: spacing.sm, top: '50%', marginTop: -8, zIndex: 2 },
-});
+}));

@@ -1,0 +1,12 @@
+{
+  "categorySlug": "spectacle",
+  "name": "rideau_rouge",
+  "label": "Rideau Rouge",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#7A1414", "accent": "#C9A24A", "text": "#F4ECD8", "surface": "#F4ECD8", "ink": "#1A0707" },
+  "mood": ["elegant", "cultural"],
+  "tags": ["théâtre", "rideau", "scène"],
+  "brief": "Rideaux velours latéraux, festons hauts, scène cadrée, typographie serif théâtre.",
+  "templateId": "rideau-rouge-affiche",
+  "photoComposition": "cinema-top"
+}

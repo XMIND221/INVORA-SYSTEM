@@ -13,7 +13,10 @@ import { LIVE_PREVIEW_SUPPORTS } from '@/lib/support-formats';
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import type { VariantPreset } from '@/lib/creative-variants';
 import { useAuth } from '@/contexts/AuthContext';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export type PublishSnapshot = {
   title: string;
@@ -37,6 +40,7 @@ type Props = {
 };
 
 export function MotherCardPublishReveal({ eventId, snapshot, durationLabel }: Props) {
+  useTheme();
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user } = useAuth();
@@ -116,13 +120,15 @@ export function MotherCardPublishReveal({ eventId, snapshot, durationLabel }: Pr
         <Animated.View style={{ opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }) }}>
           <Ionicons name="checkmark-circle" size={40} color={accent} />
         </Animated.View>
-        <Text style={styles.successTitle}>Votre univers est en ligne</Text>
+        <Text style={styles.successTitle}>Vos invitations sont prêtes</Text>
         <Text style={styles.successSub}>{snapshot.title}</Text>
         {durationLabel ? (
           <Text style={styles.timing}>Créé en {durationLabel}</Text>
         ) : null}
         <Text style={styles.nextStep}>{nextStepLabel}</Text>
-        <Text style={styles.saved}>Votre Mother Card est enregistrée · visible sur l'accueil</Text>
+        <Text style={styles.saved}>
+          Mother Card enregistrée · invitations et QR, pas le catalogue Explorer
+        </Text>
       </View>
 
       <Animated.View
@@ -194,7 +200,7 @@ export function MotherCardPublishReveal({ eventId, snapshot, durationLabel }: Pr
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   hero: { alignItems: 'center', paddingVertical: spacing.lg, gap: spacing.sm },
   successTitle: {
     fontFamily: fonts.serif,
@@ -281,4 +287,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     textDecorationLine: 'underline',
   },
-});
+}));

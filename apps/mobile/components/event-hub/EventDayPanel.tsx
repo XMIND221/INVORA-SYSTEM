@@ -1,9 +1,12 @@
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import type { ScannerHubSummary } from '@/types/experience-hub';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 
 type Props = {
   eventId: string;
@@ -12,13 +15,14 @@ type Props = {
 };
 
 const DAY_ACTIONS = [
-  { id: 'scanner', label: 'Scanner', icon: 'scan-outline' as const, route: '/(tabs)/scanner' },
-  { id: 'entries', label: 'Entrées', icon: 'people-outline' as const, routeSuffix: 'statistiques' },
-  { id: 'stats', label: 'Live', icon: 'pulse-outline' as const, routeSuffix: 'statistiques' },
-  { id: 'passes', label: 'Pass utilisés', icon: 'ticket-outline' as const, routeSuffix: 'pass-digitaux' },
+  { id: 'scanner', label: 'Scanner', icon: 'scan' as const, routeSuffix: 'scanner' },
+  { id: 'entries', label: 'Entrées', icon: 'people' as const, routeSuffix: 'statistiques' },
+  { id: 'stats', label: 'Live', icon: 'pulse' as const, routeSuffix: 'statistiques' },
+  { id: 'passes', label: 'Mes accès', icon: 'key' as const, routeSuffix: 'mes-acces' },
 ];
 
 export function EventDayPanel({ eventId, scanner, passesUsed = 0 }: Props) {
+  useTheme();
   const router = useRouter();
   const denied = scanner?.denied ?? 0;
   const validated = scanner?.validated ?? 0;
@@ -54,7 +58,7 @@ export function EventDayPanel({ eventId, scanner, passesUsed = 0 }: Props) {
       <View style={styles.grid}>
         {DAY_ACTIONS.map((action) => (
           <PressableClean key={action.id} style={styles.chip} onPress={() => open(action)}>
-            <Ionicons name={action.icon} size={18} color={colors.foreground} />
+            <InvoraIcon name={action.icon} size={18} color={colors.foreground} />
             <Text style={styles.chipLabel}>{action.label}</Text>
           </PressableClean>
         ))}
@@ -63,7 +67,7 @@ export function EventDayPanel({ eventId, scanner, passesUsed = 0 }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -103,4 +107,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   chipLabel: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.foreground },
-});
+}));

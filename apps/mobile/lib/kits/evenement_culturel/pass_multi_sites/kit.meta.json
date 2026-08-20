@@ -1,0 +1,12 @@
+{
+  "categorySlug": "evenement_culturel",
+  "name": "pass_multi_sites",
+  "label": "Sceau Itinérant",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#234E3B", "accent": "#C9974B", "text": "#0E1A14", "surface": "#F2EBDC", "ink": "#06100B" },
+  "mood": ["elegant", "cultural"],
+  "tags": ["pass", "itinéraire", "médaillon"],
+  "brief": "Pass digital avec photo en médaillon circulaire, colonne info et sceau gravé.",
+  "templateId": "pass-medallion-warm",
+  "photoComposition": "pass-medallion"
+}

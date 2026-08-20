@@ -4,7 +4,10 @@ import { EventMissionProgress } from '@/components/event-hub/EventMissionProgres
 import { CtaButton } from '@/components/ux/CtaButton';
 import { accessVisualForCode } from '@/lib/inviter-access-visuals';
 import type { InviterMission } from '@/lib/inviter-module-intelligence';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const ACCENT = '#D4AF37';
 
@@ -34,6 +37,7 @@ export function InviterAccessHero({
   onSecondaryLink,
   secondaryLinkLabel,
 }: Props) {
+  useTheme();
   const activeRows = accessRows.filter((r) => r.configured > 0);
 
   return (
@@ -86,7 +90,7 @@ export function InviterAccessHero({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -128,4 +132,4 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
     textAlign: 'center',
   },
-});
+}));

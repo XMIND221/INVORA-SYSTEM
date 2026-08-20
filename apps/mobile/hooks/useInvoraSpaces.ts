@@ -22,7 +22,7 @@ export function useInvoraSpaces() {
   const [spaceBusy, setSpaceBusy] = useState<InvoraSpaceId | null>(null);
 
   const spaces = useMemo((): InvoraSpaceState[] => {
-    return INVORA_SPACES.map((space) => ({
+    return INVORA_SPACES.filter((space) => !space.comingSoon).map((space) => ({
       ...space,
       activated: isSpaceActivated(space.id, availableRoles, primaryRole),
     }));

@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { InteractionManager } from 'react-native';
 import { consumePendingAuthChannel } from '@/lib/auth-channel';
 import { fetchProfile } from '@/services/profile.service';
 import { getSession } from '@/services/auth.service';
@@ -25,6 +26,12 @@ type AuthContextValue = {
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+function deferNonCritical(work: () => void) {
+  InteractionManager.runAfterInteractions(() => {
+    work();
+  });
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
@@ -48,35 +55,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
-    void upsertDeviceSession(null);
+    deferNonCritical(() => {
+      void upsertDeviceSession(null).catch(() => undefined);
+    });
 
     void getSession()
       .then((s) => {
         if (!mounted) return;
         setSession(s);
         setUser(s?.user ?? null);
+        setLoading(false);
         if (s?.user) {
-          void loadProfile(s.user.id);
-          void upsertDeviceSession(s.user.id);
+          // Profil + bootstrap après première peinture (UI immédiate)
+          deferNonCritical(() => {
+            void loadProfile(s.user!.id);
+            void upsertDeviceSession(s.user!.id);
+            void bootstrapAuthenticatedSession(s.user!, 'email');
+          });
         }
       })
-      .finally(() => {
-        if (mounted) setLoading(false);
+      .catch(async () => {
+        // Refresh token AsyncStorage obsolète (reset MDP, session révoquée).
+        try {
+          await supabase.auth.signOut({ scope: 'local' });
+        } catch {
+          /* ignore */
+        }
+        if (!mounted) return;
+        setSession(null);
+        setUser(null);
+        setProfile(null);
+        setLoading(false);
       });
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'TOKEN_REFRESHED' && !s) {
+        void supabase.auth.signOut({ scope: 'local' });
+      }
       setSession(s);
       setUser(s?.user ?? null);
       setLoading(false);
       if (s?.user) {
-        void loadProfile(s.user.id);
-        if (event === 'SIGNED_IN') {
-          const channel = consumePendingAuthChannel();
-          void bootstrapAuthenticatedSession(s.user, channel);
-        }
+        deferNonCritical(() => {
+          void loadProfile(s.user!.id);
+          if (event === 'SIGNED_IN') {
+            const channel = consumePendingAuthChannel();
+            void bootstrapAuthenticatedSession(s.user!, channel);
+          }
+        });
       } else {
         setProfile(null);
-        void upsertDeviceSession(null);
+        deferNonCritical(() => {
+          void upsertDeviceSession(null);
+        });
       }
     });
 
@@ -94,7 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth() {
+export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used within AuthProvider');
   return ctx;

@@ -1,7 +1,10 @@
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GlassPanel } from '@/components/ux/GlassPanel';
 import { StatBadge } from '@/components/ux/StatBadge';
-import { colors, fonts } from '@/constants/theme';
+import { colors, fonts,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 import { formatFcfa } from '@/lib/invora-credits';
 import { usePaytechCreditAdminDashboard } from '@/hooks/useInvoraCredits';
 
@@ -14,6 +17,7 @@ function MetricCard({
   value: string | number;
   accent?: boolean;
 }) {
+  useTheme();
   return (
     <View style={styles.metricCard}>
       <Text style={[styles.metricValue, accent && styles.metricValueAccent]}>{value}</Text>
@@ -23,6 +27,7 @@ function MetricCard({
 }
 
 export function AdminPaytechCreditsDashboard() {
+  useTheme();
   const { data, isLoading, refetch, isRefetching } = usePaytechCreditAdminDashboard();
 
   return (
@@ -73,7 +78,7 @@ export function AdminPaytechCreditsDashboard() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   body: { padding: 16, gap: 16, paddingBottom: 32 },
   intro: {
     fontFamily: fonts.sans,
@@ -129,4 +134,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.mutedForeground,
   },
-});
+}));

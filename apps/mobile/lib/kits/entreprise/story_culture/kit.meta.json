@@ -1,0 +1,12 @@
+{
+  "categorySlug": "entreprise",
+  "name": "story_culture",
+  "label": "Story Culture",
+  "primarySupportKind": "story",
+  "palette": { "primary": "#0E0E0E", "accent": "#FF5A1F", "text": "#FFFFFF", "surface": "#1A1A1A", "ink": "#FF5A1F" },
+  "mood": ["modern", "festive", "credible"],
+  "tags": ["story", "culture", "team"],
+  "brief": "Story plein bleed avec bandeaux haut/bas typographiques.",
+  "templateId": "story-overlay-bars",
+  "photoComposition": "story-overlay"
+}

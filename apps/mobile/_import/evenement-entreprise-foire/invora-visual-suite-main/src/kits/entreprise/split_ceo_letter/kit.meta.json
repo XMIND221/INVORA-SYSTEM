@@ -1,0 +1,12 @@
+{
+  "categorySlug": "entreprise",
+  "name": "split_ceo_letter",
+  "label": "Lettre du Dirigeant",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#FAF7F2", "accent": "#7A5C3E", "text": "#1F1A14", "surface": "#FAF7F2", "ink": "#3C2A1A" },
+  "mood": ["elegant", "intimate", "editorial"],
+  "tags": ["ceo", "letter", "magazine"],
+  "brief": "Magazine split: portrait gauche, lettre éditoriale droite.",
+  "templateId": "magazine-split-letter",
+  "photoComposition": "magazine-split"
+}

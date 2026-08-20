@@ -1,4 +1,5 @@
 import { PARTICIPANT_ROLES } from '@/lib/access-types';
+import { readEventCoverUrl } from '@/lib/event-row-fields';
 import { supabase } from '@/lib/supabase';
 import { fetchEventMetricsRaw, fetchVendreHubSummary } from '@/services/experience-hub.service';
 import type {
@@ -95,7 +96,7 @@ export async function fetchHubInvitations(eventId: string): Promise<HubInvitatio
   const roleMap = new Map<string, InvitationRoleBreakdown>();
 
   for (const inv of rows) {
-    const code = inv.access_type_code ?? 'standard';
+    const code = String(inv.access_type_code ?? 'standard').toLowerCase();
     if (!roleMap.has(code)) {
       roleMap.set(code, { code, label: labelForCode(code), total: 0, sent: 0, used: 0, pending: 0 });
     }
@@ -260,9 +261,15 @@ export async function fetchHubParticipants(eventId: string): Promise<HubParticip
   }
 
   for (const t of typesRes.data ?? []) {
-    const code = String((t as { code: string }).code);
-    const meta = configured.get(code) ?? { label: labelForCode(code), group: 'guest' as const, qty: 0 };
-    meta.qty = Number((t as { max_guests: number | null }).max_guests ?? meta.qty);
+    const row = t as { code: string; label: string; max_guests: number | null; description?: string };
+    const code = String(row.code);
+    const meta = configured.get(code) ?? {
+      label: row.label || labelForCode(code),
+      group: row.description === 'team' ? ('team' as const) : ('guest' as const),
+      qty: 0,
+    };
+    meta.qty = Number(row.max_guests ?? meta.qty);
+    if (row.label) meta.label = row.label;
     configured.set(code, meta);
   }
 
@@ -272,6 +279,7 @@ export async function fetchHubParticipants(eventId: string): Promise<HubParticip
       const code = String(item.code).toLowerCase();
       const meta = configured.get(code) ?? { label: item.label || labelForCode(code), group, qty: 0 };
       meta.qty = Math.max(meta.qty, Number(item.quantity ?? 0));
+      if (item.label) meta.label = item.label;
       configured.set(code, meta);
     }
   }
@@ -312,16 +320,30 @@ export async function fetchHubParticipants(eventId: string): Promise<HubParticip
     }
   }
 
-  const rows = PARTICIPANT_ROLES.map((role) => ({
-    code: role.code,
-    label: role.label,
-    group: role.group,
-    configured: configured.get(role.code)?.qty ?? 0,
-    issued: issued.get(role.code) ?? 0,
-    distributed: distributed.get(role.code) ?? 0,
-    active: active.get(role.code) ?? 0,
-    scanned: scanned.get(role.code) ?? 0,
-  })).filter((r) => r.configured > 0 || r.issued > 0);
+  const rows = [
+    ...PARTICIPANT_ROLES.map((role) => ({
+      code: role.code,
+      label: configured.get(role.code)?.label ?? role.label,
+      group: role.group,
+      configured: configured.get(role.code)?.qty ?? 0,
+      issued: issued.get(role.code) ?? 0,
+      distributed: distributed.get(role.code) ?? 0,
+      active: active.get(role.code) ?? 0,
+      scanned: scanned.get(role.code) ?? 0,
+    })),
+    ...[...configured.entries()]
+      .filter(([code, meta]) => !PARTICIPANT_ROLES.some((r) => r.code === code) && (meta.qty > 0 || (issued.get(code) ?? 0) > 0))
+      .map(([code, meta]) => ({
+        code,
+        label: meta.label,
+        group: meta.group,
+        configured: meta.qty,
+        issued: issued.get(code) ?? 0,
+        distributed: distributed.get(code) ?? 0,
+        active: active.get(code) ?? 0,
+        scanned: scanned.get(code) ?? 0,
+      })),
+  ].filter((r) => r.configured > 0 || r.issued > 0);
 
   return {
     totalConfigured: rows.reduce((s, r) => s + r.configured, 0),
@@ -439,7 +461,7 @@ export async function fetchHubEventSettings(eventId: string): Promise<HubEventSe
   const { data, error } = await supabase
     .from('events')
     .select(
-      'id, title, description, status, universe, starts_at, location, location_address, cover_url, creative_category, selected_variant_name, creative_status, capacity, creative_kit_ready',
+      'id, title, description, status, universe, visibility, starts_at, location, location_address, cover_url, creative_category, selected_variant_name, creative_status, capacity, creative_kit_ready',
     )
     .eq('id', eventId)
     .maybeSingle();
@@ -454,12 +476,15 @@ export async function fetchHubEventSettings(eventId: string): Promise<HubEventSe
     title: String(row.title ?? ''),
     status: String(row.status ?? 'draft'),
     universe: String(row.universe ?? 'inviter'),
+    visibility: (['private', 'public', 'unlisted'].includes(String(row.visibility))
+      ? String(row.visibility)
+      : 'private') as HubEventSettings['visibility'],
     dateLabel: formatDateLabel(startsAt),
     startsAt,
     description: row.description != null ? String(row.description) : null,
     location: String(row.location ?? '—'),
     locationAddress: row.location_address != null ? String(row.location_address) : null,
-    coverUrl: row.cover_url != null ? String(row.cover_url) : null,
+    coverUrl: readEventCoverUrl(row),
     creativeCategory: row.creative_category != null ? String(row.creative_category) : null,
     selectedVariant: row.selected_variant_name != null ? String(row.selected_variant_name) : null,
     creativeStatus: row.creative_status != null ? String(row.creative_status) : null,

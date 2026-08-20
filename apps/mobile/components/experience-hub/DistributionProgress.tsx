@@ -1,5 +1,8 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   label: string;
@@ -9,6 +12,7 @@ type Props = {
 };
 
 export function DistributionProgress({ label, current, total, accent = colors.foreground }: Props) {
+  useTheme();
   const safeTotal = Math.max(total, 1);
   const pct = Math.min(100, Math.round((current / safeTotal) * 100));
   const hasActivity = current > 0;
@@ -34,7 +38,7 @@ export function DistributionProgress({ label, current, total, accent = colors.fo
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -65,4 +69,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.mutedForeground,
   },
-});
+}));

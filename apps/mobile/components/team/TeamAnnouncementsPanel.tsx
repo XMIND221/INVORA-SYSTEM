@@ -3,7 +3,10 @@ import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { createTeamAnnouncement } from '@/services/event-team.service';
 import type { TeamAnnouncement } from '@/types/event-team';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
@@ -12,6 +15,7 @@ type Props = {
 };
 
 export function TeamAnnouncementsPanel({ eventId, announcements, onCreated }: Props) {
+  useTheme();
   const [title, setTitle] = useState('');
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
@@ -67,7 +71,7 @@ export function TeamAnnouncementsPanel({ eventId, announcements, onCreated }: Pr
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginTop: spacing.lg },
   title: {
     fontFamily: fonts.sansSemiBold,
@@ -99,4 +103,4 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   bodyInput: { minHeight: 80, textAlignVertical: 'top' },
-});
+}));

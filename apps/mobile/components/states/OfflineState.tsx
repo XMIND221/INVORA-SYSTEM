@@ -1,13 +1,15 @@
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
 
 export function OfflineState({ onRetry }: { onRetry?: () => void }) {
   return (
     <View style={styles.wrap} accessibilityRole="alert">
       <View style={styles.iconWrap}>
-        <Ionicons name="cloud-offline-outline" size={28} color={colors.warning} />
+        <InvoraIcon name="cloud-offline" size={28} color={colors.warning} />
       </View>
       <Text style={styles.title}>Hors ligne</Text>
       <Text style={styles.msg}>
@@ -22,7 +24,7 @@ export function OfflineState({ onRetry }: { onRetry?: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     alignItems: 'center',
     paddingVertical: spacing.xl,
@@ -66,4 +68,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.foreground,
   },
-});
+}));

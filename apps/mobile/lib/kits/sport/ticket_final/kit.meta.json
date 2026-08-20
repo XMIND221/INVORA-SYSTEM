@@ -1,0 +1,12 @@
+{
+  "categorySlug": "sport",
+  "name": "ticket_final",
+  "label": "Sceau Finale",
+  "primarySupportKind": "billet",
+  "palette": { "primary": "#0A0A0A", "accent": "#D4AF37", "text": "#FFFFFF", "surface": "#141414", "ink": "#000000" },
+  "mood": ["elegant", "modern"],
+  "tags": ["finale", "premium", "or"],
+  "brief": "Billet finale éditorial avec spine or vertical, photo bandeau et talon carré or premium.",
+  "templateId": "editorial-cover-finale-gold",
+  "photoComposition": "editorial-cover"
+}

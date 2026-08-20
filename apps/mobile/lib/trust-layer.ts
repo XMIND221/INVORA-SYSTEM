@@ -1,5 +1,6 @@
 import type { ActivityFeedItem } from '@/types/experience-hub';
 import type { InviterHubSummary, ScannerHubSummary } from '@/types/experience-hub';
+import type { EventActivityEntry } from '@/lib/event-management-mode';
 
 export type TrustSignal = {
   id: string;
@@ -23,14 +24,34 @@ function formatRelative(iso: string): string {
 
 type HubTrustInput = {
   activity: ActivityFeedItem[];
+  governanceActivity?: EventActivityEntry[];
   scanner?: ScannerHubSummary | null;
   inviter?: InviterHubSummary | null;
   lastUpdatedAt?: string | null;
   lastDistributionAt?: string | null;
 };
 
+function governanceIcon(key?: string): TrustSignal['icon'] {
+  if (!key) return 'refresh';
+  if (key.startsWith('scanner')) return 'scan';
+  if (key.startsWith('guests') || key.includes('invit')) return 'mail';
+  if (key.startsWith('sales') || key.includes('ticket')) return 'ticket';
+  if (key.startsWith('collaborator')) return 'people';
+  return 'refresh';
+}
+
 export function buildTrustSignals(input: HubTrustInput): TrustSignal[] {
   const signals: TrustSignal[] = [];
+
+  for (const entry of input.governanceActivity ?? []) {
+    signals.push({
+      id: `gov-${entry.id}`,
+      icon: governanceIcon(entry.actionKey),
+      label: entry.userName,
+      detail: entry.action,
+      at: entry.at,
+    });
+  }
 
   if (input.scanner?.lastScanAt) {
     signals.push({

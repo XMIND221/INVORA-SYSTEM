@@ -1,3 +1,4 @@
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import type { AppRole } from '@/lib/role-capabilities';
 
 /** Espaces visibles — le scanner n'est pas un espace (permission temporaire). */
@@ -7,39 +8,42 @@ export type InvoraSpaceDef = {
   id: InvoraSpaceId;
   title: string;
   description: string;
-  icon: 'ticket-outline' | 'calendar-outline' | 'people-outline';
+  icon: InvoraIconName;
   openRoute: string;
   activateRoute: string;
   backendRole: AppRole;
+  /** Grille commissions non figée — ne pas activer l'espace. */
+  comingSoon?: boolean;
 };
 
 export const INVORA_SPACES: InvoraSpaceDef[] = [
   {
     id: 'participant',
-    title: 'Participant',
-    description: 'Billets, invitations et accès.',
-    icon: 'ticket-outline',
-    openRoute: '/(tabs)/wallet',
-    activateRoute: '/(tabs)/wallet',
+    title: 'Visiteur',
+    description: 'Découvrir, acheter des billets, conserver vos Pass INVORA.',
+    icon: 'ticket',
+    openRoute: '/(tabs)/accueil',
+    activateRoute: '/(tabs)/accueil',
     backendRole: 'participant',
   },
   {
     id: 'organisateur',
     title: 'Organisateur',
-    description: 'Créez et gérez vos expériences.',
-    icon: 'calendar-outline',
-    openRoute: '/(tabs)/evenements',
-    activateRoute: '/(tabs)/evenements/create/universe',
+    description: 'Événements privés (invitations) — la vitrine publique est l’espace établissement.',
+    icon: 'calendar',
+    openRoute: '/(tabs)/accueil',
+    activateRoute: '/(tabs)/evenements/create/category',
     backendRole: 'organisateur',
   },
   {
     id: 'partenaire',
     title: 'Programme Partenaire',
-    description: 'Commissions sur INVITER et VENDRE — activation sur demande.',
-    icon: 'people-outline',
+    description: 'Bientôt — grilles de commission encore en attente.',
+    icon: 'people',
     openRoute: '/(tabs)/finance/partenaire',
     activateRoute: '/public/partner',
     backendRole: 'partenaire',
+    comingSoon: true,
   },
 ];
 

@@ -15,7 +15,10 @@ import {
   validateAccessScanTemp,
 } from '@/services/scanner-temp-session.service';
 import type { ScannerValidationDisplay } from '@invora-types/scanner';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   session: ScannerTempSession;
@@ -24,6 +27,7 @@ type Props = {
 
 /** Scanner staff temporaire — logique validateAccessScanTemp inchangée. */
 export function PublicScannerField({ session, onEnd }: Props) {
+  useTheme();
   const [permission, requestPermission] = useCameraPermissions();
   const [result, setResult] = useState<ScannerValidationDisplay | null>(null);
   const [flashState, setFlashState] = useState<ScanFlashState>('idle');
@@ -173,7 +177,7 @@ export function PublicScannerField({ session, onEnd }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginTop: spacing.md, gap: spacing.sm },
   center: {
     alignItems: 'center',
@@ -250,4 +254,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     letterSpacing: 1.2,
   },
-});
+}));

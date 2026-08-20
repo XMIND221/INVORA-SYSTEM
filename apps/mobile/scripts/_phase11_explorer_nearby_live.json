@@ -1,0 +1,35 @@
+{
+  "cases": [
+    [
+      "live_nearest_ok",
+      true,
+      "n=1"
+    ],
+    [
+      "live_no_private",
+      true,
+      null
+    ],
+    [
+      "live_distance_or_none",
+      true,
+      null
+    ],
+    [
+      "live_sorted_nearest",
+      true,
+      "skip-partial"
+    ],
+    [
+      "live_radius_1",
+      true,
+      null
+    ],
+    [
+      "live_default_not_nearby",
+      true,
+      null
+    ]
+  ],
+  "failed": []
+}

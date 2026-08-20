@@ -1,18 +1,22 @@
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { colors, fonts, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function SuccessState({ title, message }: { title: string; message?: string }) {
+  useTheme();
   return (
     <View style={styles.wrap}>
-      <Ionicons name="checkmark-circle" size={40} color={colors.success} />
+      <InvoraIcon name="checkmark-circle" size={40} color={colors.success} variant="filled" />
       <Text style={styles.title}>{title}</Text>
       {message ? <Text style={styles.msg}>{message}</Text> : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { alignItems: 'center', paddingVertical: spacing.xl, gap: spacing.sm },
   title: {
     fontFamily: fonts.sansSemiBold,
@@ -26,4 +30,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     textAlign: 'center',
   },
-});
+}));

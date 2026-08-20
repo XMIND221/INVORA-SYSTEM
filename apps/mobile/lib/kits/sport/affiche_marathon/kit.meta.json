@@ -1,0 +1,12 @@
+{
+  "categorySlug": "sport",
+  "name": "affiche_marathon",
+  "label": "Foulée d'Aube",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#0E7C66", "accent": "#FFC93C", "text": "#FFFFFF", "surface": "#052924", "ink": "#000000" },
+  "mood": ["modern", "festive"],
+  "tags": ["marathon", "course", "arc"],
+  "brief": "Affiche marathon en arche photographique, gros chrono départ ambre et grille km.",
+  "templateId": "arch-marathon-clock",
+  "photoComposition": "arch"
+}

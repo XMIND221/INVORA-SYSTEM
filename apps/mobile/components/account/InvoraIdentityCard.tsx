@@ -1,23 +1,23 @@
 import * as Clipboard from 'expo-clipboard';
-import { useRouter } from 'expo-router';
-import { Alert, Image, Share, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Share, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
 import type { UniversalProfile } from '@/types/ecosystem-identity';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   profile: UniversalProfile;
-  onTogglePublic?: () => void;
-  togglingPublic?: boolean;
 };
 
-export function InvoraIdentityCard({ profile, onTogglePublic, togglingPublic }: Props) {
-  const router = useRouter();
+export function InvoraIdentityCard({ profile }: Props) {
+  useTheme();
   const displayName = profile.publicName ?? profile.fullName ?? 'Membre INVORA';
   const avatar = profile.publicAvatar ?? profile.avatarUrl;
-  const shareMessage = `${displayName} · ${profile.invoraId}\n${profile.qrPayload}`;
+  const shareMessage = `${displayName} · ${profile.invoraId}`;
 
   async function copyId() {
     await Clipboard.setStringAsync(profile.invoraId);
@@ -25,15 +25,7 @@ export function InvoraIdentityCard({ profile, onTogglePublic, togglingPublic }: 
   }
 
   async function shareProfile() {
-    await Share.share({ message: shareMessage, title: 'Mon profil INVORA' });
-  }
-
-  function openPublicProfile() {
-    if (!profile.isPublic) {
-      Alert.alert('Profil privé', 'Activez le profil public pour partager votre lien.');
-      return;
-    }
-    router.push(`/public/profile/${profile.slug}` as never);
+    await Share.share({ message: shareMessage, title: 'Mon identité INVORA' });
   }
 
   return (
@@ -64,31 +56,16 @@ export function InvoraIdentityCard({ profile, onTogglePublic, togglingPublic }: 
           color={colors.background}
         />
       </View>
-      <Text style={styles.qrHint}>QR identité · scan pour ouvrir le profil public</Text>
+      <Text style={styles.qrHint}>QR identité · votre INVORA ID</Text>
 
       <View style={styles.actions}>
         <CtaButton label="Partager" onPress={() => void shareProfile()} />
-        <CtaButton
-          label={profile.isPublic ? 'Profil public actif' : 'Activer profil public'}
-          variant="secondary"
-          onPress={onTogglePublic}
-          disabled={togglingPublic}
-          style={{ marginTop: spacing.xs }}
-        />
-        {profile.isPublic ? (
-          <CtaButton
-            label="Voir profil public"
-            variant="secondary"
-            onPress={openPublicProfile}
-            style={{ marginTop: spacing.xs }}
-          />
-        ) : null}
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   card: {
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -147,4 +124,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   actions: { alignSelf: 'stretch', marginTop: spacing.md },
-});
+}));

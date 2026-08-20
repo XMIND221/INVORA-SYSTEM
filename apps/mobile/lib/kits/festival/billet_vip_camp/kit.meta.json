@@ -1,0 +1,12 @@
+{
+  "categorySlug": "festival",
+  "name": "billet_vip_camp",
+  "label": "Billet VIP Camp",
+  "primarySupportKind": "billet",
+  "palette": { "primary": "#0B0B0B", "accent": "#D4AF37", "text": "#FFFFFF", "surface": "#0B0B0B", "ink": "#FFFFFF" },
+  "mood": ["festive", "modern", "elegant"],
+  "tags": ["billet", "vip", "or"],
+  "brief": "Billet premium VIP camping : medallion circulaire or, cadre filet doré, hiérarchie luxe.",
+  "templateId": "billet-vip-camp",
+  "photoComposition": "pass-medallion"
+}

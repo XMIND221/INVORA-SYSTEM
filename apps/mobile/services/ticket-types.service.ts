@@ -2,6 +2,8 @@ import { supabase } from '@/lib/supabase';
 import { parseBenefits, TICKET_TYPE_PRESETS, type TicketBenefit } from '@/lib/ticket-type-presets';
 import { fetchVendrePricingQuote } from '@/services/finance.service';
 
+export type ProductKind = 'billet' | 'pass';
+
 export type TicketTypeRecord = {
   id: string;
   eventId: string;
@@ -20,6 +22,11 @@ export type TicketTypeRecord = {
   saleEndsAt: string | null;
   benefits: TicketBenefit[];
   sortOrder: number;
+  productKind: ProductKind;
+  validFrom: string | null;
+  validUntil: string | null;
+  entriesAllowed: number | null;
+  conditions: string | null;
 };
 
 export type TicketTypeStats = {
@@ -31,7 +38,7 @@ export type TicketTypeStats = {
 export type TicketTypeDetail = TicketTypeRecord & TicketTypeStats;
 
 const TICKET_TYPE_COLUMNS =
-  'id, event_id, code, name, description, price_cents, commission_fcfa, organizer_net_fcfa, quantity, sold_count, is_active, ticketing_status, sale_starts_at, sale_ends_at, benefits, sort_order';
+  'id, event_id, code, name, description, price_cents, commission_fcfa, organizer_net_fcfa, quantity, sold_count, is_active, ticketing_status, sale_starts_at, sale_ends_at, benefits, sort_order, product_kind, valid_from, valid_until, entries_allowed, conditions';
 
 function mapRow(raw: Record<string, unknown>): TicketTypeRecord {
   const stock = raw.quantity != null ? Number(raw.quantity) : null;
@@ -54,6 +61,11 @@ function mapRow(raw: Record<string, unknown>): TicketTypeRecord {
     saleEndsAt: raw.sale_ends_at != null ? String(raw.sale_ends_at) : null,
     benefits: parseBenefits(raw.benefits),
     sortOrder: Number(raw.sort_order ?? 0),
+    productKind: raw.product_kind === 'pass' ? 'pass' : 'billet',
+    validFrom: raw.valid_from != null ? String(raw.valid_from) : null,
+    validUntil: raw.valid_until != null ? String(raw.valid_until) : null,
+    entriesAllowed: raw.entries_allowed != null ? Number(raw.entries_allowed) : null,
+    conditions: raw.conditions != null ? String(raw.conditions) : null,
   };
 }
 
@@ -142,13 +154,20 @@ export async function createTicketType(input: {
   name: string;
   description?: string;
   priceFcfa: number;
-  quantity: number;
+  quantity: number | null;
   benefits?: TicketBenefit[];
   saleStartsAt?: string | null;
   saleEndsAt?: string | null;
   sortOrder?: number;
+  isActive?: boolean;
+  productKind?: ProductKind;
+  validFrom?: string | null;
+  validUntil?: string | null;
+  entriesAllowed?: number | null;
+  conditions?: string | null;
 }): Promise<TicketTypeRecord> {
-  const pricing = await fetchVendrePricingQuote(input.priceFcfa, input.quantity);
+  const pricing = await fetchVendrePricingQuote(input.priceFcfa, input.quantity ?? 1);
+  const isActive = input.isActive ?? true;
 
   const { data, error } = await supabase
     .from('ticket_types')
@@ -161,13 +180,17 @@ export async function createTicketType(input: {
       quantity: input.quantity,
       commission_fcfa: pricing.commissionFcfa,
       organizer_net_fcfa: pricing.organizerNetFcfa,
-      sold_count: 0,
-      is_active: true,
-      ticketing_status: 'draft',
+      is_active: isActive,
+      ticketing_status: isActive ? 'published' : 'draft',
       sale_starts_at: input.saleStartsAt ?? null,
       sale_ends_at: input.saleEndsAt ?? null,
       benefits: input.benefits ?? [],
       sort_order: input.sortOrder ?? 0,
+      product_kind: input.productKind ?? 'billet',
+      valid_from: input.validFrom ?? null,
+      valid_until: input.validUntil ?? null,
+      entries_allowed: input.entriesAllowed ?? null,
+      conditions: input.conditions ?? null,
     })
     .select(TICKET_TYPE_COLUMNS)
     .single();
@@ -183,11 +206,16 @@ export async function updateTicketType(
     name?: string;
     description?: string;
     priceFcfa?: number;
-    quantity?: number;
+    quantity?: number | null;
     benefits?: TicketBenefit[];
     saleStartsAt?: string | null;
     saleEndsAt?: string | null;
     sortOrder?: number;
+    productKind?: ProductKind;
+    validFrom?: string | null;
+    validUntil?: string | null;
+    entriesAllowed?: number | null;
+    conditions?: string | null;
   },
 ): Promise<TicketTypeRecord> {
   const existing = await getTicketType(eventId, typeId);
@@ -207,11 +235,16 @@ export async function updateTicketType(
   if (patch.name != null) payload.name = patch.name;
   if (patch.description != null) payload.description = patch.description;
   if (patch.priceFcfa != null) payload.price_cents = patch.priceFcfa;
-  if (patch.quantity != null) payload.quantity = patch.quantity;
+  if (patch.quantity !== undefined) payload.quantity = patch.quantity;
   if (patch.benefits != null) payload.benefits = patch.benefits;
   if (patch.saleStartsAt !== undefined) payload.sale_starts_at = patch.saleStartsAt;
   if (patch.saleEndsAt !== undefined) payload.sale_ends_at = patch.saleEndsAt;
   if (patch.sortOrder != null) payload.sort_order = patch.sortOrder;
+  if (patch.productKind != null) payload.product_kind = patch.productKind;
+  if (patch.validFrom !== undefined) payload.valid_from = patch.validFrom;
+  if (patch.validUntil !== undefined) payload.valid_until = patch.validUntil;
+  if (patch.entriesAllowed !== undefined) payload.entries_allowed = patch.entriesAllowed;
+  if (patch.conditions !== undefined) payload.conditions = patch.conditions;
 
   const { data, error } = await supabase
     .from('ticket_types')
@@ -241,6 +274,12 @@ export async function duplicateTicketType(
     saleStartsAt: source.saleStartsAt,
     saleEndsAt: source.saleEndsAt,
     sortOrder: source.sortOrder + 1,
+    isActive: false,
+    productKind: source.productKind,
+    validFrom: source.validFrom,
+    validUntil: source.validUntil,
+    entriesAllowed: source.entriesAllowed,
+    conditions: source.conditions,
   });
 }
 
@@ -252,6 +291,36 @@ export async function setTicketTypeActive(
   const { data, error } = await supabase
     .from('ticket_types')
     .update({ is_active: isActive, updated_at: new Date().toISOString() })
+    .eq('event_id', eventId)
+    .eq('id', typeId)
+    .select(TICKET_TYPE_COLUMNS)
+    .single();
+
+  if (error) throw error;
+  return mapRow(data as Record<string, unknown>);
+}
+
+/** Publication réelle d'une offre — is_active est le seul champ vérifié par
+ * list_public_ticket_types (visiteur) et create_ticket_checkout (achat) ;
+ * ticketing_status est tenu cohérent pour l'affichage mais n'est lu par aucun
+ * des deux. Dépublier ramène l'offre en brouillon, jamais un statut fictif. */
+export async function publishTicketType(eventId: string, typeId: string): Promise<TicketTypeRecord> {
+  const { data, error } = await supabase
+    .from('ticket_types')
+    .update({ is_active: true, ticketing_status: 'published', updated_at: new Date().toISOString() })
+    .eq('event_id', eventId)
+    .eq('id', typeId)
+    .select(TICKET_TYPE_COLUMNS)
+    .single();
+
+  if (error) throw error;
+  return mapRow(data as Record<string, unknown>);
+}
+
+export async function unpublishTicketType(eventId: string, typeId: string): Promise<TicketTypeRecord> {
+  const { data, error } = await supabase
+    .from('ticket_types')
+    .update({ is_active: false, ticketing_status: 'draft', updated_at: new Date().toISOString() })
     .eq('event_id', eventId)
     .eq('id', typeId)
     .select(TICKET_TYPE_COLUMNS)

@@ -1,4 +1,5 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -24,7 +25,10 @@ import {
   setTicketTypeActive,
   updateTicketType,
 } from '@/services/ticket-types.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
@@ -41,6 +45,7 @@ export function TicketTypeDetailSections({
   onDeleted,
   onDuplicated,
 }: Props) {
+  useTheme();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -169,7 +174,7 @@ export function TicketTypeDetailSections({
             <Text style={[styles.badgeText, { color: visual.accent }]}>{visual.label}</Text>
           </View>
           <Pressable onPress={openActionsMenu} hitSlop={8}>
-            <Ionicons name="ellipsis-horizontal-circle" size={26} color={colors.mutedForeground} />
+            <InvoraIcon name="ellipsis-horizontal-circle" size={26} color={colors.mutedForeground} />
           </Pressable>
         </View>
         <Text style={styles.heroName}>{type.name}</Text>
@@ -259,9 +264,9 @@ export function TicketTypeDetailSections({
         onToggle={() => toggleSection('qr')}
         accent={visual.accent}
       >
-        <QrInfoRow icon="qr-code-outline" label="QR unique par acheteur à l'achat" />
-        <QrInfoRow icon="scan-outline" label="Validation scanner à l'entrée" />
-        <QrInfoRow icon="shield-checkmark-outline" label="Contrôle fraude & paiement" />
+        <QrInfoRow icon="qr-code" label="QR unique par acheteur à l'achat" />
+        <QrInfoRow icon="scan" label="Validation scanner à l'entrée" />
+        <QrInfoRow icon="shield" label="Contrôle fraude & paiement" />
       </TicketAccordionSection>
 
       <TicketAccordionSection
@@ -290,6 +295,7 @@ export function TicketTypeDetailSections({
 }
 
 function InfoRow({ label, value }: { label: string; value: string }) {
+  useTheme();
   return (
     <View style={styles.infoRow}>
       <Text style={styles.infoLabel}>{label}</Text>
@@ -298,16 +304,17 @@ function InfoRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function QrInfoRow({ icon, label }: { icon: keyof typeof Ionicons.glyphMap; label: string }) {
+function QrInfoRow({ icon, label }: { icon: InvoraIconName; label: string }) {
+  useTheme();
   return (
     <View style={styles.qrRow}>
-      <Ionicons name={icon} size={18} color="#22C55E" />
+      <InvoraIcon name={icon} size={18} color="#22C55E" />
       <Text style={styles.qrLabel}>{label}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   hero: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -341,4 +348,4 @@ const styles = StyleSheet.create({
   qrRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   qrLabel: { fontFamily: fonts.sans, fontSize: 14, color: colors.foreground },
   statsRow: { flexDirection: 'row', gap: spacing.sm },
-});
+}));

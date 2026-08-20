@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { EventMissionProgress } from '@/components/event-hub/EventMissionProgress';
@@ -15,7 +15,9 @@ import {
 } from '@/lib/mother-card-list-summary';
 import { resolveUnifiedEventStatus } from '@/lib/event-status-unified';
 import type { OrganizerEventListItem } from '@/services/events.service';
-import { colors, fonts, gradients, radius, spacing } from '@/constants/theme';
+import { colors, fonts, gradients, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
 
 function fmtDate(iso: string | null): string {
   if (!iso) return '—';
@@ -73,11 +75,11 @@ export function EventOsMotherCardItem({
         <View style={styles.body}>
           <View style={styles.metaRow}>
             <View style={styles.metaItem}>
-              <Ionicons name="calendar-outline" size={14} color={colors.mutedForeground} />
+              <InvoraIcon name="calendar" size={14} color={colors.mutedForeground} />
               <Text style={styles.metaTxt}>{fmtDate(event.startsAt)}</Text>
             </View>
             <View style={styles.metaItem}>
-              <Ionicons name="location-outline" size={14} color={colors.mutedForeground} />
+              <InvoraIcon name="location" size={14} color={colors.mutedForeground} />
               <Text style={styles.metaTxt} numberOfLines={1}>
                 {city}
               </Text>
@@ -96,7 +98,7 @@ export function EventOsMotherCardItem({
 
           <View style={styles.ctaRow}>
             <Text style={styles.ctaTxt}>{mission.ctaLabel}</Text>
-            <Ionicons name="arrow-forward" size={16} color={accent} />
+            <InvoraIcon name="arrow-forward" size={16} color={accent} />
           </View>
         </View>
       </View>
@@ -104,7 +106,7 @@ export function EventOsMotherCardItem({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   shell: { marginBottom: spacing.md },
   card: {
     borderRadius: radius.xl,
@@ -189,4 +191,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.foreground,
   },
-});
+}));

@@ -1,0 +1,12 @@
+{
+  "categorySlug": "spectacle",
+  "name": "invitation_premiere",
+  "label": "Invitation Première",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#1A0707", "accent": "#C9A24A", "text": "#1A0707", "surface": "#F4ECD8", "ink": "#1A0707" },
+  "mood": ["elegant", "intimate", "cultural"],
+  "tags": ["invitation", "arche", "serif"],
+  "brief": "Arche photo couronnée d'un médaillon, serif gravé, filets dorés pour les coordonnées.",
+  "templateId": "invitation-premiere",
+  "photoComposition": "arch"
+}

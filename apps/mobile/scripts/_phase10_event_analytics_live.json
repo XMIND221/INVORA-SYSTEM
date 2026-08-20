@@ -1,0 +1,15 @@
+{
+  "cases": [
+    [
+      "anon_blocked",
+      true,
+      "permission denied for function get_event_analytics"
+    ],
+    [
+      "anon_no_leak",
+      true,
+      "ok"
+    ]
+  ],
+  "failed": []
+}

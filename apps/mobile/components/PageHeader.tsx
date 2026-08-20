@@ -1,7 +1,12 @@
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, spacing, typography } from '@/constants/theme';
+import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
+import { colors, fonts, spacing, typography,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
+/** Header page — langage Accueil (eyebrow + titre serif). */
 export function PageHeader({
   eyebrow,
   title,
@@ -13,10 +18,11 @@ export function PageHeader({
   description?: string;
   action?: ReactNode;
 }) {
+  useTheme();
   return (
     <View style={styles.wrap}>
       <View style={styles.main}>
-        <Text style={styles.eyebrow}>{eyebrow}</Text>
+        <SectionEyebrow style={styles.eyebrow}>{eyebrow}</SectionEyebrow>
         {typeof title === 'string' ? <Text style={styles.title}>{title}</Text> : title}
         {description ? <Text style={styles.description}>{description}</Text> : null}
       </View>
@@ -25,7 +31,7 @@ export function PageHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -34,14 +40,18 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   main: { flex: 1, minWidth: 0 },
-  eyebrow: { ...typography.eyebrow, marginBottom: spacing.sm },
-  title: { ...typography.pageTitle },
+  eyebrow: { marginBottom: 2 },
+  title: {
+    ...typography.sectionTitle,
+    fontSize: 26,
+    lineHeight: 30,
+  },
   description: {
     marginTop: spacing.sm,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 18,
     color: colors.mutedForeground,
     fontFamily: fonts.sans,
     maxWidth: 280,
   },
-});
+}));

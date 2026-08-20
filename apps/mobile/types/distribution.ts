@@ -5,6 +5,7 @@ export type DistributionCardStatus =
   | 'sent'
   | 'opened'
   | 'claimed'
+  | 'downloaded'
   | 'scanned'
   | 'active';
 
@@ -12,9 +13,11 @@ export type DistributionCard = {
   id: string;
   kind: DistributionCardKind;
   displayName: string;
+  firstName?: string | null;
   phone: string | null;
   email: string | null;
   accessLabel: string;
+  accessTypeCode: string;
   accessCode: string;
   shareLink: string;
   status: DistributionCardStatus;

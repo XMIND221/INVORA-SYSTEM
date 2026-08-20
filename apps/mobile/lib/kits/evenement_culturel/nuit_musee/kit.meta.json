@@ -1,0 +1,12 @@
+{
+  "categorySlug": "evenement_culturel",
+  "name": "nuit_musee",
+  "label": "Parcours Lumière",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#1A1830", "accent": "#D7BE7A", "text": "#F5F1E6", "surface": "#0B0A18", "ink": "#FFFFFF" },
+  "mood": ["elegant", "intimate", "modern"],
+  "tags": ["musée", "nuit", "parcours"],
+  "brief": "Invitation magazine-spine : colonne verticale sombre et photo nocturne à droite, médaillon estampillé.",
+  "templateId": "magazine-spine-vertical",
+  "photoComposition": "magazine-spine"
+}

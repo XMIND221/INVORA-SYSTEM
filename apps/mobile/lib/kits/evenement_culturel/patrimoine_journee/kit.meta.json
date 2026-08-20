@@ -1,0 +1,12 @@
+{
+  "categorySlug": "evenement_culturel",
+  "name": "patrimoine_journee",
+  "label": "Veilleur de Pierre",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#7B3F1D", "accent": "#C8A357", "text": "#1B120A", "surface": "#F4ECDC", "ink": "#0E0A06" },
+  "mood": ["elegant", "cultural", "intimate"],
+  "tags": ["patrimoine", "monument", "mémoire"],
+  "brief": "Affiche cinéma-top, photo monumentale dominante et bandeau crème serif pour célébrer la Journée du patrimoine.",
+  "templateId": "cinema-top-serif-band",
+  "photoComposition": "cinema-top"
+}

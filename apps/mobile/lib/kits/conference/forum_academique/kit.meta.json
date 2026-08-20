@@ -1,0 +1,12 @@
+{
+  "categorySlug": "conference",
+  "name": "forum_academique",
+  "label": "Forum Académique",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#3A2E1F", "accent": "#A6792E", "text": "#1B1208", "surface": "#F7F1E3", "ink": "#1B1208" },
+  "mood": ["elegant", "cultural"],
+  "tags": ["serif", "blason", "arche"],
+  "brief": "Invitation académique, serif, blason discret, photo arche centrale.",
+  "templateId": "conf-forum-academique-arch",
+  "photoComposition": "arch"
+}

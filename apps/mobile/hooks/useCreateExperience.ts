@@ -1,35 +1,42 @@
 import { useCallback, useState } from 'react';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useAuth } from '@/contexts/AuthContext';
+import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
 import { useExperienceCreate } from '@/contexts/ExperienceCreateContext';
-import { useRole } from '@/contexts/RoleContext';
-import { useInvoraSpaces } from '@/hooks/useInvoraSpaces';
 import { markCreateFlowStarted } from '@/lib/create-timing';
 import { hapticLight } from '@/lib/haptics';
+import { defaultCreateUniverse, INVORA_V1_CREATE_ROUTE } from '@/lib/invora-v1';
+import { savePostAuthParams } from '@/lib/post-auth-route';
 import { ACCESS_DENIED_MESSAGE } from '@/lib/user-error';
 
-const CREATE_ROUTE = '/(tabs)/evenements/create/universe' as const;
+const CREATE_ROUTE = INVORA_V1_CREATE_ROUTE as '/(tabs)/evenements/create/category' | '/(tabs)/evenements/create/intent';
 
 /**
- * Parcours « Créer une expérience » — activation organisateur incluse.
- * Prépare l'espace backend puis navigue ; feedback utilisateur en cas d'échec.
+ * Parcours « Créer une expérience » — bascule Espace Organisateur incluse.
  */
 export function useCreateExperience() {
   const router = useRouter();
-  const { prepareSpace } = useRole();
-  const { resetDraft, setExpressMode } = useExperienceCreate();
-  const { hasOrganizerSpace } = useInvoraSpaces();
+  const { session } = useAuth();
+  const { setExperience } = useInvoraExperience();
+  const { resetDraft, setExpressMode, updateDraft } = useExperienceCreate();
   const [creating, setCreating] = useState(false);
 
   const goToCreate = useCallback(async () => {
     if (creating) return;
     hapticLight();
+
+    if (!session) {
+      await savePostAuthParams({ intent: 'create' });
+      router.push('/auth/enter');
+      return;
+    }
+
     setCreating(true);
     try {
-      if (hasOrganizerSpace) {
-        await prepareSpace('organisateur');
-      }
+      await setExperience('organisateur', { navigate: false });
       resetDraft();
+      updateDraft({ universe: defaultCreateUniverse() });
       setExpressMode(true);
       await markCreateFlowStarted();
       router.push(CREATE_ROUTE);
@@ -38,7 +45,7 @@ export function useCreateExperience() {
     } finally {
       setCreating(false);
     }
-  }, [creating, hasOrganizerSpace, prepareSpace, resetDraft, router, setExpressMode]);
+  }, [creating, resetDraft, router, session, setExperience, setExpressMode, updateDraft]);
 
   return { goToCreate, creating };
 }

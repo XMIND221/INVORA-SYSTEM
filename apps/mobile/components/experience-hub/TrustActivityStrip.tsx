@@ -1,15 +1,19 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatTrustTime, type TrustSignal } from '@/lib/trust-layer';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
-const ICONS: Record<TrustSignal['icon'], keyof typeof Ionicons.glyphMap> = {
-  scan: 'scan-outline',
-  mail: 'mail-open-outline',
-  people: 'people-outline',
-  refresh: 'refresh-outline',
-  share: 'share-social-outline',
-  ticket: 'ticket-outline',
+const ICONS: Record<TrustSignal['icon'], InvoraIconName> = {
+  scan: 'scan',
+  mail: 'mail-open',
+  people: 'people',
+  refresh: 'refresh',
+  share: 'share-social',
+  ticket: 'ticket',
 };
 
 type Props = {
@@ -17,6 +21,7 @@ type Props = {
 };
 
 export function TrustActivityStrip({ signals }: Props) {
+  useTheme();
   if (signals.length === 0) return null;
 
   return (
@@ -29,7 +34,7 @@ export function TrustActivityStrip({ signals }: Props) {
       >
         {signals.map((signal, i) => (
           <View key={signal.id} style={[styles.card, i > 0 && { marginLeft: spacing.sm }]}>
-            <Ionicons name={ICONS[signal.icon]} size={16} color={colors.foreground} />
+            <InvoraIcon name={ICONS[signal.icon]} size={16} color={colors.foreground} />
             <Text style={styles.label}>{signal.label}</Text>
             <Text style={styles.detail} numberOfLines={1}>
               {signal.detail}
@@ -44,7 +49,7 @@ export function TrustActivityStrip({ signals }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginBottom: spacing.md },
   title: {
     fontSize: 10,
@@ -67,4 +72,4 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.sansMedium, fontSize: 11, color: colors.foreground },
   detail: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
   time: { fontFamily: fonts.sans, fontSize: 10, color: colors.mutedForeground, marginTop: 2 },
-});
+}));

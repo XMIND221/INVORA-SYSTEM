@@ -27,6 +27,9 @@ export type UniversalPassRpcValidation = {
   passKind?: string;
   reference?: string;
   validationMs?: number;
+  entryCount?: number | null;
+  maxEntries?: number | null;
+  partySize?: number | null;
 };
 
 function mapDisplayToResult(display: ScannerDisplayStatus): ScannerValidationDisplay['result'] {
@@ -74,6 +77,9 @@ export function mapUniversalPassValidation(row: UniversalPassRpcValidation): Sca
     passKind: (row.passKind as ScannerValidationDisplay['passKind']) ?? 'universal',
     reference: row.reference,
     validationMs: row.validationMs,
+    entryCount: typeof row.entryCount === 'number' ? row.entryCount : null,
+    maxEntries: typeof row.maxEntries === 'number' ? row.maxEntries : null,
+    partySize: typeof row.partySize === 'number' ? row.partySize : null,
   };
 
   if (!display.result) {

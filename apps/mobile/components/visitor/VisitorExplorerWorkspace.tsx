@@ -1,36 +1,76 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { useFocusEffect } from '@react-navigation/native';
-import { Animated, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Animated,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { EmptyState } from '@/components/states/EmptyState';
+import { ErrorState } from '@/components/states/ErrorState';
+import { LoadingState } from '@/components/states/LoadingState';
+import { ExplorerFiltersSheet } from '@/components/visitor/ExplorerFiltersSheet';
+import {
+  ExplorerNearbySection,
+  NearbyRadiusChips,
+} from '@/components/visitor/ExplorerNearbySection';
+import { ExplorerSortSheet } from '@/components/visitor/ExplorerSortSheet';
 import { ExplorerVenueCard } from '@/components/visitor/ExplorerVenueCard';
 import { PressableClean } from '@/components/PressableClean';
+import { InvoraBrandMark } from '@/components/ux/InvoraBrandMark';
 import { SearchField } from '@/components/ux/SearchField';
 import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
+import { useExplorerSearch } from '@/hooks/useExplorerSearch';
 import { useVisitorLocation } from '@/hooks/useVisitorLocation';
 import {
-  EXPLORER_PREVIEW_VENUES,
-  filterExplorerPreviewVenues,
-  isExplorerPreviewVenueId,
-} from '@/lib/explorer-preview-venues';
+  advancedUiToSearchFilters,
+  buildExplorerActiveChips,
+  createDefaultAdvancedUiFilters,
+  isAdvancedUiConstrained,
+  removeExplorerChip,
+  sortVenuesByRelevance,
+  toggleQuickAvailable,
+  toggleQuickFree,
+  toggleQuickNearby,
+  toggleQuickToday,
+  toggleQuickWeekend,
+  type ExplorerAdvancedUiFilters,
+  type ExplorerUiSort,
+} from '@/lib/explorer-advanced-filters';
+import { isExplorerPreviewVenueId } from '@/lib/explorer-preview-venues';
 import {
-  distanceLabelBetween,
-  sortByDistanceAsc,
-} from '@/lib/geo-distance';
+  formatExplorerResultCount,
+  isRealExplorerVenue,
+  resolveExplorerDisplayVenues,
+} from '@/lib/explorer-ui';
 import {
-  listPublishedVenues,
+  buildNearbyRailFilters,
+  classifyNearbyGps,
+  formatVenueDistanceLabel,
+  isNearbyGpsReady,
+  isNearbyMainMode,
+  nearbyEmptyDescription,
+  nearbyEmptyTitle,
+  nearbyGpsPrompt,
+  nextNearbyRadius,
+  shouldClientResortNearest,
+  shouldShowNearbyRail,
+} from '@/lib/explorer-nearby';
+import { sortByDistanceAsc } from '@/lib/geo-distance';
+import { openDirectionsTo } from '@/lib/open-directions';
+import {
   publishedVenuePoint,
   type PublishedVenue,
 } from '@/services/venue-discovery.service';
-import {
-  ESTABLISHMENT_TYPES,
-  ESTABLISHMENT_TYPE_LABEL,
-  type EstablishmentType,
-} from '@/types/professional-application';
-import { colors, fonts, gradients, radius, shadows, spacing } from '@/constants/theme';
-
-type SortMode = 'recent' | 'nearest';
+import { colors, fonts, gradients, radius, shadows, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 function openVenue(router: ReturnType<typeof useRouter>, venue: PublishedVenue) {
   if (isExplorerPreviewVenueId(venue.id)) return;
@@ -41,6 +81,7 @@ function openVenue(router: ReturnType<typeof useRouter>, venue: PublishedVenue) 
 }
 
 function BrandHeroFallback() {
+  useTheme();
   return (
     <View style={styles.heroFallbackShadow}>
       <View style={styles.heroFallback}>
@@ -57,7 +98,7 @@ function BrandHeroFallback() {
           pointerEvents="none"
         />
         <View style={styles.heroFallbackContent}>
-          <Text style={styles.brandEyebrow}>INVORA</Text>
+          <InvoraBrandMark variant="lockup" height={36} luminous style={styles.brandMark} />
           <Text style={styles.brandTitle}>Explorer</Text>
           <Text style={styles.brandSub}>Lieux et expériences à vivre.</Text>
         </View>
@@ -66,94 +107,91 @@ function BrandHeroFallback() {
   );
 }
 
-function padVenuesWithPreview(
-  live: PublishedVenue[],
-  search: string | undefined,
-  categoryId: EstablishmentType | 'all',
-): { venues: PublishedVenue[]; mixedPreview: boolean } {
-  const preview = filterExplorerPreviewVenues({
-    search,
-    establishmentType: categoryId,
-  });
-  if (live.length === 0) {
-    return { venues: preview, mixedPreview: preview.length > 0 };
-  }
-  if (live.length >= 5) {
-    return { venues: live, mixedPreview: false };
-  }
-  const taken = new Set(live.map((v) => v.title.trim().toLowerCase()));
-  const extras = preview.filter((p) => !taken.has(p.title.trim().toLowerCase()));
-  return {
-    venues: [...live, ...extras].slice(0, 8),
-    mixedPreview: extras.length > 0,
-  };
+function Chip({
+  label,
+  active,
+  onPress,
+  dismissible,
+}: {
+  label: string;
+  active?: boolean;
+  onPress: () => void;
+  dismissible?: boolean;
+}) {
+  return (
+    <PressableClean
+      style={[styles.chip, active && styles.chipActive]}
+      onPress={onPress}
+      pressedOpacity={0.9}
+      accessibilityRole="button"
+      accessibilityState={{ selected: !!active }}
+      accessibilityLabel={dismissible ? `Retirer le filtre ${label}` : label}
+    >
+      <Text style={[styles.chipTxt, active && styles.chipTxtActive]}>
+        {dismissible ? `${label} ×` : label}
+      </Text>
+    </PressableClean>
+  );
 }
 
 export function VisitorExplorerWorkspace() {
+  useTheme();
   const router = useRouter();
   const visitorLoc = useVisitorLocation({ autoRequest: true });
   const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [categoryId, setCategoryId] = useState<EstablishmentType | 'all'>('all');
-  const [sortMode, setSortMode] = useState<SortMode>('recent');
-  const [venues, setVenues] = useState<PublishedVenue[]>(EXPLORER_PREVIEW_VENUES);
-  const [usingPreview, setUsingPreview] = useState(true);
+  const [uiFilters, setUiFilters] = useState<ExplorerAdvancedUiFilters>(
+    createDefaultAdvancedUiFilters,
+  );
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
+
+  const searchFilters = useMemo(
+    () => advancedUiToSearchFilters(uiFilters, query, visitorLoc.coords ?? null),
+    [uiFilters, query, visitorLoc.coords],
+  );
+
+  const {
+    venues: liveVenues,
+    isLoading,
+    isFetching,
+    isFetchingNextPage,
+    isRefetching,
+    isEmpty,
+    error,
+    hasNextPage,
+    loadMore,
+    refresh,
+    reset,
+  } = useExplorerSearch(searchFilters, {
+    attachSessionGps: false,
+  });
+
+  const gpsKind = classifyNearbyGps(visitorLoc);
+  const gpsReady = isNearbyGpsReady(gpsKind);
+  const nearbyMain = isNearbyMainMode(uiFilters);
+  const showNearbyRail = shouldShowNearbyRail(gpsKind, uiFilters, query);
+
+  const nearbyRailFilters = useMemo(
+    () => buildNearbyRailFilters(uiFilters.radiusKm, visitorLoc.coords ?? null),
+    [uiFilters.radiusKm, visitorLoc.coords],
+  );
+
+  const nearbyQuery = useExplorerSearch(nearbyRailFilters, {
+    attachSessionGps: false,
+    enabled: showNearbyRail,
+  });
+
+  const previewGate = useMemo(
+    () => ({ search: query, ui: uiFilters }),
+    [query, uiFilters],
+  );
+
+  const { venues, usingPreview } = useMemo(
+    () => resolveExplorerDisplayVenues(liveVenues, previewGate),
+    [liveVenues, previewGate],
+  );
 
   const enterAnim = useRef(new Animated.Value(1)).current;
-
-  useEffect(() => {
-    const t = setTimeout(() => setDebouncedQuery(query.trim()), 300);
-    return () => clearTimeout(t);
-  }, [query]);
-
-  useEffect(() => {
-    if (visitorLoc.isReady && sortMode === 'recent') {
-      // Ne force pas le tri — l’utilisateur choisit « Plus proche ».
-    }
-  }, [visitorLoc.isReady, sortMode]);
-
-  const applyPreviewFilter = useCallback(() => {
-    setUsingPreview(true);
-    setVenues(
-      filterExplorerPreviewVenues({
-        search: debouncedQuery || undefined,
-        establishmentType: categoryId,
-      }),
-    );
-  }, [debouncedQuery, categoryId]);
-
-  const load = useCallback(async () => {
-    applyPreviewFilter();
-
-    try {
-      const rows = await Promise.race([
-        listPublishedVenues({
-          search: debouncedQuery || undefined,
-          establishmentType: categoryId !== 'all' ? categoryId : undefined,
-          limit: 30,
-        }),
-        new Promise<PublishedVenue[]>((resolve) => {
-          setTimeout(() => resolve([]), 2500);
-        }),
-      ]);
-
-      const padded = padVenuesWithPreview(
-        rows,
-        debouncedQuery || undefined,
-        categoryId,
-      );
-      setVenues(padded.venues);
-      setUsingPreview(padded.mixedPreview || rows.length === 0);
-    } catch {
-      applyPreviewFilter();
-    }
-  }, [debouncedQuery, categoryId, applyPreviewFilter]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load]),
-  );
 
   useEffect(() => {
     enterAnim.setValue(0);
@@ -166,26 +204,32 @@ export function VisitorExplorerWorkspace() {
   }, [venues, enterAnim]);
 
   const displayVenues = useMemo(() => {
-    if (sortMode === 'nearest' && visitorLoc.coords) {
-      return sortByDistanceAsc(venues, publishedVenuePoint, visitorLoc.coords);
+    let list = venues;
+    if (uiFilters.sort === 'relevance' && query.trim()) {
+      list = sortVenuesByRelevance(list, query);
+    } else if (
+      shouldClientResortNearest({
+        sort: uiFilters.sort,
+        hasOrigin: !!visitorLoc.coords,
+        venues: list,
+      })
+    ) {
+      list = sortByDistanceAsc(list, publishedVenuePoint, visitorLoc.coords!);
     }
-    return venues;
-  }, [venues, sortMode, visitorLoc.coords]);
+    return list;
+  }, [venues, uiFilters.sort, query, visitorLoc.coords]);
 
-  const nearbyVenues = useMemo(() => {
-    if (!visitorLoc.coords) return [];
-    return sortByDistanceAsc(
-      venues.filter((v) => publishedVenuePoint(v) && !isExplorerPreviewVenueId(v.id)),
-      publishedVenuePoint,
-      visitorLoc.coords,
-    ).slice(0, 5);
-  }, [venues, visitorLoc.coords]);
+  const nearbyRailVenues = useMemo(
+    () => nearbyQuery.venues.filter((v) => isRealExplorerVenue(v)),
+    [nearbyQuery.venues],
+  );
 
   function labelFor(venue: PublishedVenue): string | null {
-    if (!visitorLoc.coords) return null;
-    const p = publishedVenuePoint(venue);
-    if (!p) return null;
-    return distanceLabelBetween(visitorLoc.coords, p);
+    return formatVenueDistanceLabel({
+      distanceKm: venue.distanceKm,
+      origin: visitorLoc.coords ?? null,
+      venuePoint: publishedVenuePoint(venue),
+    });
   }
 
   const featured = displayVenues[0] ?? null;
@@ -193,8 +237,40 @@ export function VisitorExplorerWorkspace() {
     () => (displayVenues.length > 1 ? displayVenues.slice(1) : []),
     [displayVenues],
   );
-  const hasFilter = debouncedQuery.length > 0 || categoryId !== 'all';
+
+  const constrained = isAdvancedUiConstrained(uiFilters, query);
+  const activeChips = useMemo(() => buildExplorerActiveChips(uiFilters), [uiFilters]);
   const resultCount = displayVenues.length;
+  const showInitialLoading = isLoading && liveVenues.length === 0 && !usingPreview;
+  const showError = !!error && liveVenues.length === 0 && !usingPreview;
+  const showEmpty =
+    !showInitialLoading &&
+    !showError &&
+    !usingPreview &&
+    (isEmpty || (constrained && liveVenues.length === 0 && !isFetching));
+
+  const handleReset = useCallback(() => {
+    reset();
+    setQuery('');
+    setUiFilters(createDefaultAdvancedUiFilters());
+  }, [reset]);
+
+  const requestGps = useCallback(() => {
+    void visitorLoc.request();
+  }, [visitorLoc]);
+
+  const onScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (usingPreview || !hasNextPage || isFetchingNextPage) return;
+      const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent;
+      const distanceFromBottom =
+        contentSize.height - (layoutMeasurement.height + contentOffset.y);
+      if (distanceFromBottom < 280) {
+        loadMore();
+      }
+    },
+    [usingPreview, hasNextPage, isFetchingNextPage, loadMore],
+  );
 
   const enterStyle = {
     opacity: enterAnim,
@@ -204,17 +280,48 @@ export function VisitorExplorerWorkspace() {
   };
 
   let resultsContent: React.ReactNode;
-  if (displayVenues.length === 0) {
+  if (showInitialLoading) {
+    resultsContent = <LoadingState message="Chargement des établissements…" skeleton count={2} />;
+  } else if (showError) {
+    resultsContent = (
+      <ErrorState
+        message="Impossible de charger les établissements. Vérifiez votre connexion."
+        onRetry={() => void refresh()}
+      />
+    );
+  } else if (showEmpty) {
+    const nextR = nearbyMain ? nextNearbyRadius(uiFilters.radiusKm) : null;
     resultsContent = (
       <EmptyState
-        icon="search"
-        title="Aucun résultat"
-        description="Aucun établissement ne correspond à cette recherche."
-        actionLabel="Réinitialiser"
-        onAction={() => {
-          setQuery('');
-          setCategoryId('all');
-        }}
+        icon={nearbyMain ? 'location' : 'search'}
+        title={
+          nearbyMain
+            ? nearbyEmptyTitle()
+            : constrained
+              ? 'Aucun établissement trouvé'
+              : 'Aucun lieu publié'
+        }
+        description={
+          nearbyMain
+            ? nearbyEmptyDescription(uiFilters.radiusKm)
+            : constrained
+              ? 'Essayez de modifier votre recherche ou vos filtres.'
+              : 'Un établissement approuvé apparaît ici.'
+        }
+        actionLabel={
+          nextR
+            ? `Essayer ${nextR} km`
+            : constrained
+              ? 'Réinitialiser les filtres'
+              : undefined
+        }
+        onAction={
+          nextR
+            ? () => setUiFilters((u) => ({ ...u, radiusKm: nextR }))
+            : constrained
+              ? handleReset
+              : undefined
+        }
       />
     );
   } else {
@@ -228,166 +335,223 @@ export function VisitorExplorerWorkspace() {
             onPress={() => openVenue(router, venue)}
           />
         ))}
+        {isFetchingNextPage ? (
+          <View style={styles.loadMoreRow} accessibilityRole="progressbar">
+            <ActivityIndicator color={colors.gold} />
+            <Text style={styles.loadMoreTxt}>Chargement…</Text>
+          </View>
+        ) : null}
       </Animated.View>
     );
   }
 
+  const countLabel = formatExplorerResultCount(resultCount);
+  const countSuffix = [
+    usingPreview ? 'aperçu' : null,
+    isRefetching && !usingPreview ? 'actualisation' : null,
+    nearbyMain && gpsReady ? 'proximité' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
-    <ScrollView
-      style={styles.scroll}
-      showsVerticalScrollIndicator={false}
-      contentContainerStyle={styles.body}
-      keyboardShouldPersistTaps="handled"
-    >
-      {featured ? (
-        <ExplorerVenueCard
-          venue={featured}
-          variant="hero"
-          distanceLabel={labelFor(featured)}
-          onPress={() => openVenue(router, featured)}
-        />
-      ) : (
-        <BrandHeroFallback />
-      )}
-
-      <View style={styles.controls}>
-        <SearchField
-          value={query}
-          onChangeText={setQuery}
-          placeholder="Musée, parc, exposition…"
-          autoCorrect={false}
-        />
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chips}
-        >
-          <Chip label="Tous" active={categoryId === 'all'} onPress={() => setCategoryId('all')} />
-          {ESTABLISHMENT_TYPES.map((type) => (
-            <Chip
-              key={type}
-              label={ESTABLISHMENT_TYPE_LABEL[type]}
-              active={categoryId === type}
-              onPress={() => setCategoryId(type)}
-            />
-          ))}
-        </ScrollView>
-
-        <View style={styles.sortRow}>
-          <Chip
-            label="Récents"
-            active={sortMode === 'recent'}
-            onPress={() => setSortMode('recent')}
+    <>
+      <ScrollView
+        style={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.body}
+        keyboardShouldPersistTaps="handled"
+        onScroll={onScroll}
+        scrollEventThrottle={16}
+      >
+        {featured ? (
+          <ExplorerVenueCard
+            venue={featured}
+            variant="hero"
+            distanceLabel={labelFor(featured)}
+            onPress={() => openVenue(router, featured)}
           />
-          <Chip
-            label="Plus proche"
-            active={sortMode === 'nearest'}
-            onPress={() => {
-              if (!visitorLoc.isReady) {
-                void visitorLoc.request().then((s) => {
-                  if (s.status === 'granted') setSortMode('nearest');
-                });
-                return;
-              }
-              setSortMode('nearest');
-            }}
+        ) : (
+          <BrandHeroFallback />
+        )}
+
+        <View style={styles.controls}>
+          <SearchField
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Musée, parc, exposition…"
+            autoCorrect={false}
+            accessibilityLabel="Rechercher un établissement"
           />
-        </View>
 
-        {!visitorLoc.isReady &&
-        visitorLoc.status !== 'granted' &&
-        visitorLoc.status !== 'requesting' ? (
-          <PressableClean
-            style={styles.locPrompt}
-            onPress={() => void visitorLoc.request()}
-            pressedOpacity={0.9}
-            accessibilityRole="button"
-            accessibilityLabel="Autoriser la localisation"
-            accessibilityHint="Pour voir les établissements près de vous"
-          >
-            <Text style={styles.locPromptTxt}>
-              {visitorLoc.status === 'denied'
-                ? 'Autoriser la localisation pour voir ce qui est près de vous'
-                : 'Activer la localisation'}
-            </Text>
-          </PressableClean>
-        ) : visitorLoc.status === 'requesting' ? (
-          <Text style={styles.locPromptTxt}>Localisation…</Text>
-        ) : null}
-
-        <View style={styles.contextRow}>
-          <SectionEyebrow mono>
-            {resultCount === 0
-              ? 'Aucun lieu'
-              : `${String(resultCount).padStart(2, '0')} lieu${resultCount > 1 ? 'x' : ''}${
-                  usingPreview ? ' · aperçu' : ''
-                }${sortMode === 'nearest' && visitorLoc.isReady ? ' · proximité' : ''}`}
-          </SectionEyebrow>
-          {hasFilter ? (
+          <View style={styles.actionRow}>
             <PressableClean
-              onPress={() => {
-                setQuery('');
-                setCategoryId('all');
-              }}
-              pressedOpacity={0.7}
+              style={styles.actionBtn}
+              onPress={() => setFiltersOpen(true)}
+              pressedOpacity={0.9}
+              accessibilityRole="button"
+              accessibilityLabel="Ouvrir les filtres avancés"
             >
-              <Text style={styles.clearFilters}>Effacer</Text>
+              <Text style={styles.actionBtnTxt}>Filtres</Text>
+            </PressableClean>
+            <PressableClean
+              style={styles.actionBtn}
+              onPress={() => setSortOpen(true)}
+              pressedOpacity={0.9}
+              accessibilityRole="button"
+              accessibilityLabel="Ouvrir le tri"
+            >
+              <Text style={styles.actionBtnTxt}>Trier</Text>
+            </PressableClean>
+            {constrained ? (
+              <PressableClean
+                style={styles.actionBtnGhost}
+                onPress={handleReset}
+                pressedOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel="Réinitialiser la recherche et les filtres"
+              >
+                <Text style={styles.clearFilters}>Réinitialiser</Text>
+              </PressableClean>
+            ) : null}
+          </View>
+
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chips}
+          >
+            <Chip
+              label="Aujourd'hui"
+              active={uiFilters.datePreset === 'today'}
+              onPress={() => setUiFilters((u) => toggleQuickToday(u))}
+            />
+            <Chip
+              label="Ce week-end"
+              active={uiFilters.datePreset === 'weekend'}
+              onPress={() => setUiFilters((u) => toggleQuickWeekend(u))}
+            />
+            <Chip
+              label="Gratuit"
+              active={uiFilters.pricePreset === 'free'}
+              onPress={() => setUiFilters((u) => toggleQuickFree(u))}
+            />
+            <Chip
+              label="Disponible"
+              active={uiFilters.availableOnly}
+              onPress={() => setUiFilters((u) => toggleQuickAvailable(u))}
+            />
+            <Chip
+              label="À proximité"
+              active={uiFilters.locationPreset === 'nearby'}
+              onPress={() => {
+                setUiFilters((u) => {
+                  const next = toggleQuickNearby(u);
+                  if (next.locationPreset === 'nearby') {
+                    next.sort = 'nearest';
+                    if (!gpsReady) void visitorLoc.request();
+                  } else if (u.sort === 'nearest') {
+                    next.sort = 'relevance';
+                  }
+                  return next;
+                });
+              }}
+            />
+          </ScrollView>
+
+          {activeChips.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chips}
+            >
+              {activeChips.map((chip) => (
+                <Chip
+                  key={chip.id}
+                  label={chip.label}
+                  active
+                  dismissible
+                  onPress={() => setUiFilters((u) => removeExplorerChip(u, chip.id))}
+                />
+              ))}
+            </ScrollView>
+          ) : null}
+
+          {!gpsReady ? (
+            <PressableClean
+              style={styles.locPrompt}
+              onPress={() => void visitorLoc.request()}
+              pressedOpacity={0.9}
+              accessibilityRole="button"
+              accessibilityLabel={nearbyGpsPrompt(gpsKind).actionLabel ?? 'Activer la localisation'}
+              accessibilityHint="Explorer reste utilisable sans position"
+            >
+              <Text style={styles.locPromptTxt}>{nearbyGpsPrompt(gpsKind).title}</Text>
             </PressableClean>
           ) : null}
+
+          {nearbyMain && !gpsReady ? (
+            <Text style={styles.locSoftHint}>
+              Localisation nécessaire pour le filtre de proximité. Explorer reste utilisable sans GPS.
+            </Text>
+          ) : null}
+
+          {nearbyMain && gpsReady ? (
+            <NearbyRadiusChips
+              radiusKm={uiFilters.radiusKm}
+              onRadiusChange={(km) => setUiFilters((u) => ({ ...u, radiusKm: km }))}
+            />
+          ) : null}
+
+          <View style={styles.contextRow}>
+            <SectionEyebrow mono>
+              {countSuffix ? `${countLabel} · ${countSuffix}` : countLabel}
+            </SectionEyebrow>
+          </View>
         </View>
-      </View>
 
-      {nearbyVenues.length > 0 ? (
-        <View style={styles.nearbyBlock}>
-          <SectionEyebrow mono style={styles.nearbyEyebrow}>
-            Près de vous
-          </SectionEyebrow>
-          {nearbyVenues.map((venue) => {
-            const dist = labelFor(venue);
-            return (
-              <PressableClean
-                key={`near-${venue.id}`}
-                style={styles.nearbyRow}
-                onPress={() => openVenue(router, venue)}
-                pressedOpacity={0.92}
-                accessibilityRole="button"
-                accessibilityLabel={`${venue.title}${dist ? `, ${dist}` : ''}`}
-              >
-                <View style={styles.nearbyCopy}>
-                  <Text style={styles.nearbyTitle} numberOfLines={1}>
-                    {venue.title}
-                  </Text>
-                  {venue.city ? (
-                    <Text style={styles.nearbyCity} numberOfLines={1}>
-                      {venue.city}
-                    </Text>
-                  ) : null}
-                </View>
-                {dist ? <Text style={styles.nearbyDist}>{dist}</Text> : null}
-              </PressableClean>
-            );
-          })}
-        </View>
-      ) : null}
+        {showNearbyRail ? (
+          <ExplorerNearbySection
+            venues={nearbyRailVenues}
+            loading={nearbyQuery.isLoading}
+            error={!!nearbyQuery.error}
+            radiusKm={uiFilters.radiusKm}
+            onRadiusChange={(km) => setUiFilters((u) => ({ ...u, radiusKm: km }))}
+            onIncreaseRadius={() => {
+              const next = nextNearbyRadius(uiFilters.radiusKm);
+              if (next) setUiFilters((u) => ({ ...u, radiusKm: next }));
+            }}
+            onResetFilters={handleReset}
+            onOpenVenue={(venue) => openVenue(router, venue)}
+            onDirections={(venue) => {
+              const p = publishedVenuePoint(venue);
+              if (p) void openDirectionsTo(p, venue.title);
+            }}
+            onRetry={() => void nearbyQuery.refresh()}
+            distanceLabel={labelFor}
+          />
+        ) : null}
 
-      {resultsContent}
-    </ScrollView>
-  );
-}
+        {resultsContent}
+      </ScrollView>
 
-function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
-  return (
-    <PressableClean
-      style={[styles.chip, active && styles.chipActive]}
-      onPress={onPress}
-      pressedOpacity={0.9}
-      accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      accessibilityLabel={label}
-    >
-      <Text style={[styles.chipTxt, active && styles.chipTxtActive]}>{label}</Text>
-    </PressableClean>
+      <ExplorerFiltersSheet
+        visible={filtersOpen}
+        value={uiFilters}
+        onClose={() => setFiltersOpen(false)}
+        onApply={setUiFilters}
+        gpsReady={visitorLoc.isReady}
+        onRequestGps={requestGps}
+      />
+      <ExplorerSortSheet
+        visible={sortOpen}
+        value={uiFilters.sort}
+        onClose={() => setSortOpen(false)}
+        onApply={(sort: ExplorerUiSort) => setUiFilters((u) => ({ ...u, sort }))}
+        gpsReady={visitorLoc.isReady}
+        onRequestGps={requestGps}
+      />
+    </>
   );
 }
 
@@ -398,7 +562,7 @@ const archRadius = {
   borderBottomRightRadius: radius.arch.bottomRight,
 } as const;
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   scroll: { flex: 1 },
   body: {
     paddingHorizontal: spacing.screenGutter,
@@ -407,15 +571,37 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   controls: { gap: spacing.sm },
-  chips: { gap: spacing.sm, paddingVertical: 2 },
-  sortRow: { flexDirection: 'row', gap: spacing.sm },
-  chip: {
+  actionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
+  actionBtn: {
+    minHeight: 44,
     paddingHorizontal: spacing.md,
-    paddingVertical: 8,
+    paddingVertical: 10,
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    justifyContent: 'center',
+  },
+  actionBtnGhost: {
+    minHeight: 44,
+    paddingHorizontal: spacing.sm,
+    justifyContent: 'center',
+  },
+  actionBtnTxt: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    color: colors.goldSoft,
+  },
+  chips: { gap: spacing.sm, paddingVertical: 2, alignItems: 'center' },
+  chip: {
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 10,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    justifyContent: 'center',
   },
   chipActive: {
     borderColor: colors.gold,
@@ -434,12 +620,20 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
+    minHeight: 44,
+    justifyContent: 'center',
   },
   locPromptTxt: {
     fontFamily: fonts.sansMedium,
     fontSize: 13,
     color: colors.textSecondary,
     textAlign: 'center',
+  },
+  locSoftHint: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.textMuted,
   },
   contextRow: {
     flexDirection: 'row',
@@ -451,36 +645,19 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.goldSoft,
   },
-  nearbyBlock: { gap: spacing.xs },
-  nearbyEyebrow: { marginBottom: spacing.xs },
-  nearbyRow: {
+  results: { gap: spacing.md },
+  loadMoreRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: spacing.sm,
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    paddingVertical: spacing.md,
   },
-  nearbyCopy: { flex: 1, minWidth: 0, gap: 2 },
-  nearbyTitle: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 15,
-    color: colors.textPrimary,
-  },
-  nearbyCity: {
+  loadMoreTxt: {
     fontFamily: fonts.sans,
-    fontSize: 12,
+    fontSize: 13,
     color: colors.textMuted,
   },
-  nearbyDist: {
-    fontFamily: fonts.monoMedium,
-    fontSize: 12,
-    color: colors.goldSoft,
-  },
-  results: { gap: spacing.md },
   heroFallbackShadow: { ...archRadius, ...shadows.e2 },
   heroFallback: {
     height: 220,
@@ -494,12 +671,9 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     gap: 4,
   },
-  brandEyebrow: {
-    fontFamily: fonts.monoSemiBold,
-    fontSize: 10,
-    letterSpacing: 2.2,
-    textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.72)',
+  brandMark: {
+    alignSelf: 'flex-start',
+    marginBottom: 4,
   },
   brandTitle: {
     fontFamily: fonts.displaySemiBold,
@@ -512,4 +686,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: 'rgba(242,239,234,0.78)',
   },
-});
+}));

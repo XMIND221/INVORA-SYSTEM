@@ -12,7 +12,10 @@ import {
   staticMapImageUrl,
 } from '@/lib/open-directions';
 import { feedback } from '@/lib/feedback';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   title: string;
@@ -21,6 +24,8 @@ type Props = {
   locationLat?: number | null;
   locationLng?: number | null;
   visitorCoords?: GeoPoint | null;
+  /** Sous l’identité — carte compacte, CTA secondaire. */
+  compact?: boolean;
 };
 
 /**
@@ -34,7 +39,9 @@ export function VenueLocationSection({
   locationLat,
   locationLng,
   visitorCoords,
+  compact = false,
 }: Props) {
+  useTheme();
   const point =
     locationLat != null && locationLng != null
       ? { lat: locationLat, lng: locationLng }
@@ -66,49 +73,64 @@ export function VenueLocationSection({
 
   return (
     <SurfaceCard elevated hairline style={styles.wrap}>
-      <SectionEyebrow mono>Localisation</SectionEyebrow>
+      {compact ? null : <SectionEyebrow mono>Localisation</SectionEyebrow>}
 
       {hasCoords && point ? (
-        <View style={styles.mapFrame}>
-          <Image
-            source={{ uri: staticMapImageUrl(point) }}
-            style={styles.map}
-            accessibilityLabel={`Carte de ${title}`}
-          />
-        </View>
+        <PressableClean
+          onPress={() => void onDirections()}
+          pressedOpacity={0.96}
+          accessibilityRole="button"
+          accessibilityLabel={`Carte de ${title}. S’y rendre`}
+        >
+          <View style={[styles.mapFrame, compact && styles.mapFrameCompact]}>
+            <Image
+              source={{ uri: staticMapImageUrl(point) }}
+              style={[styles.map, compact && styles.mapCompact]}
+              accessibilityLabel={`Carte de ${title}`}
+            />
+          </View>
+        </PressableClean>
       ) : null}
 
-      <View style={styles.copy}>
-        <View style={styles.addrRow}>
-          <InvoraIcon name="location" size={16} color={colors.goldSoft} />
-          <View style={styles.addrText}>
-            <Text style={styles.title} numberOfLines={2}>
-              {title}
-            </Text>
-            {placeLine ? (
-              <Text style={styles.address} numberOfLines={3}>
-                {placeLine}
+      {compact ? null : (
+        <View style={styles.copy}>
+          <View style={styles.addrRow}>
+            <InvoraIcon name="location" size={16} color={colors.goldSoft} />
+            <View style={styles.addrText}>
+              <Text style={styles.title} numberOfLines={2}>
+                {title}
               </Text>
-            ) : null}
+              {placeLine ? (
+                <Text style={styles.address} numberOfLines={3}>
+                  {placeLine}
+                </Text>
+              ) : null}
+            </View>
           </View>
-        </View>
 
-        {distanceLabel ? (
-          <Text
-            style={styles.distance}
-            accessibilityLabel={`Distance ${distanceLabel} de vous`}
-          >
-            {distanceLabel} de vous
-          </Text>
-        ) : null}
-      </View>
+          {distanceLabel ? (
+            <Text
+              style={styles.distance}
+              accessibilityLabel={`Distance ${distanceLabel} de vous`}
+            >
+              {distanceLabel} de vous
+            </Text>
+          ) : null}
+        </View>
+      )}
 
       <CtaButton
         label="S’y rendre"
-        variant="braise"
+        variant={compact ? 'glass' : 'braise'}
         onPress={() => void onDirections()}
         style={styles.cta}
-        icon={<InvoraIcon name="compass" size={18} color={colors.background} />}
+        icon={
+          <InvoraIcon
+            name="compass"
+            size={18}
+            color={compact ? colors.goldSoft : colors.background}
+          />
+        }
       />
 
       {!hasCoords && placeLine ? (
@@ -125,7 +147,7 @@ export function VenueLocationSection({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.sm },
   mapFrame: {
     borderRadius: radius.lg,
@@ -133,10 +155,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  mapFrameCompact: {
+    borderRadius: radius.md,
+  },
   map: {
     width: '100%',
     height: 160,
     backgroundColor: colors.surfaceElevated,
+  },
+  mapCompact: {
+    height: 112,
   },
   copy: { gap: spacing.xs },
   addrRow: {
@@ -172,4 +200,4 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     textAlign: 'center',
   },
-});
+}));

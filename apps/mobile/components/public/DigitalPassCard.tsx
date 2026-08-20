@@ -1,11 +1,18 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
-import type { DigitalPass, DigitalPassType } from '@/types/digital-pass';
+import { OfficialAccessPass } from '@/components/access-identity/OfficialAccessPass';
+import {
+  accessPassLiveFromDigitalPass,
+  accessPassTypeFromLabel,
+} from '@/lib/access-identity/from-pass';
 import { formatPassStatus } from '@/lib/digital-pass-display';
-import type { StyleKit } from '@/lib/style-kits/types';
-import { StyleKitOrnamentLayer } from '@/components/creative/ornaments/StyleKitOrnaments';
-import { colors, fonts, radius, shadows, spacing } from '@/constants/theme';
+import { toScannableQr } from '@/lib/qr-payload';
+import type { DigitalPass, DigitalPassType } from '@/types/digital-pass';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const PASS_LABELS: Record<DigitalPassType, string> = {
   INVITATION: 'Invitation',
@@ -40,21 +47,31 @@ type Props = {
   pass: DigitalPass;
   variant?: 'compact' | 'full';
   showQr?: boolean;
-  styleKit?: StyleKit;
 };
 
-export function DigitalPassCard({ pass, variant = 'full', showQr = true, styleKit }: Props) {
-  const accent = styleKit?.palette.accent ?? STATUS_COLORS[pass.status] ?? colors.mutedForeground;
+/**
+ * Carte d'accès digitale — rendu officiel Access Identity Studio
+ * (cover dynamique = couverture événement, QR + données live).
+ */
+export function DigitalPassCard({ pass, variant = 'full', showQr = true }: Props) {
+  useTheme();
+  const accent = STATUS_COLORS[pass.status] ?? colors.mutedForeground;
   const statusLabel = formatPassStatus(pass.status);
   const typeLabel = PASS_LABELS[pass.passType] ?? pass.passType;
-  const qrValue = pass.qrPayload || pass.reference || pass.publicToken;
+  const qrValue =
+    toScannableQr(pass.qrPayload || pass.reference || pass.publicToken) ||
+    pass.reference ||
+    pass.publicToken;
+
+  const passType = useMemo(
+    () => accessPassTypeFromLabel(pass.accessTypeLabel || pass.passType),
+    [pass.accessTypeLabel, pass.passType],
+  );
+  const live = useMemo(() => accessPassLiveFromDigitalPass(pass), [pass]);
 
   if (variant === 'compact') {
     return (
-      <View style={[styles.compactCard, shadows.card]}>
-        {pass.event.coverUrl ? (
-          <Image source={{ uri: pass.event.coverUrl }} style={styles.compactCover} resizeMode="cover" />
-        ) : null}
+      <View style={[styles.compactCard]}>
         <View style={styles.compactTop}>
           <View style={styles.compactLeft}>
             <Text style={styles.compactEyebrow}>{typeLabel}</Text>
@@ -80,142 +97,27 @@ export function DigitalPassCard({ pass, variant = 'full', showQr = true, styleKi
     );
   }
 
-  const cardGradient = styleKit
-    ? [styleKit.palette.primary, `${styleKit.palette.primary}DD`, '#09090b']
-    : ['#1c1c1e', '#111114', '#09090b'];
-
   return (
     <View style={styles.fullWrap}>
-      <LinearGradient colors={cardGradient as [string, string, ...string[]]} style={styles.fullCard}>
-        {pass.event.coverUrl ? (
-          <Image source={{ uri: pass.event.coverUrl }} style={styles.cover} resizeMode="cover" />
-        ) : (
-          <View style={styles.coverPlaceholder} />
-        )}
-        <View style={styles.fullOverlay}>
-          {styleKit ? <StyleKitOrnamentLayer kit={styleKit} width={360} height={640} /> : null}
-          <View style={styles.fullHeader}>
-            <Text style={styles.brand}>INVORA PASS</Text>
-            <View style={[styles.badge, { borderColor: accent }]}>
-              <Text style={[styles.badgeText, { color: accent }]}>{typeLabel}</Text>
-            </View>
-          </View>
-          <Text style={styles.serifTitle} numberOfLines={2}>
-            {pass.event.title}
-          </Text>
-          <Text style={styles.meta}>{formatDate(pass.event.startsAt)}</Text>
-          {pass.event.location ? <Text style={styles.meta}>{pass.event.location}</Text> : null}
-          <Text style={styles.organizer}>Organisateur · {pass.event.organizerName}</Text>
-          <View style={styles.infoRow}>
-            <View>
-              <Text style={styles.infoLabel}>Titulaire</Text>
-              <Text style={styles.infoValue}>{pass.holderName}</Text>
-            </View>
-            <View>
-              <Text style={styles.infoLabel}>Accès</Text>
-              <Text style={styles.infoValue}>{pass.accessTypeLabel}</Text>
-            </View>
-          </View>
-          {showQr ? (
-            <View style={styles.qrWrap}>
-              <QRCode value={qrValue} size={196} backgroundColor="#fff" color="#080808" />
-            </View>
-          ) : null}
-          <Text style={styles.ref}>{pass.reference}</Text>
-          <Text style={styles.sig}>SIG · {pass.signature.slice(0, 12)}…</Text>
-        </View>
-      </LinearGradient>
+      <OfficialAccessPass type={passType} live={live} size="lg" />
+      <Text style={styles.ref}>{pass.reference}</Text>
+      <Text style={styles.sig}>SIG · {pass.signature.slice(0, 12)}…</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  fullWrap: { width: '100%' },
-  fullCard: {
-    borderRadius: radius.xl,
-    overflow: 'hidden',
-    minHeight: 420,
-  },
-  cover: { ...StyleSheet.absoluteFillObject, opacity: 0.35 },
-  coverPlaceholder: { ...StyleSheet.absoluteFillObject, backgroundColor: '#1a1a1a' },
-  fullOverlay: { padding: spacing.lg, paddingTop: spacing.xl },
-  fullHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  brand: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 10,
-    letterSpacing: 2,
-    color: 'rgba(255,255,255,0.7)',
-  },
-  badge: {
-    borderWidth: 1,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-  },
-  badgeText: { fontFamily: fonts.sansSemiBold, fontSize: 11 },
-  serifTitle: {
-    marginTop: spacing.md,
-    fontFamily: fonts.serif,
-    fontSize: 26,
-    lineHeight: 32,
-    color: '#fff',
-  },
-  meta: {
-    marginTop: 6,
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.75)',
-  },
-  organizer: {
-    marginTop: 4,
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.55)',
-  },
-  infoRow: {
-    marginTop: spacing.md,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  infoLabel: {
-    fontFamily: fonts.sans,
-    fontSize: 10,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.45)',
-  },
-  infoValue: {
-    marginTop: 2,
+const styles = createThemedStyles(() => ({
+  fullWrap: { width: '100%', alignItems: 'center', gap: spacing.sm },
+  ref: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 14,
-    color: '#fff',
-  },
-  qrWrap: {
-    marginTop: spacing.lg,
-    alignSelf: 'center',
-    padding: spacing.md,
-    backgroundColor: '#fff',
-    borderRadius: radius.md,
-  },
-  ref: {
-    marginTop: spacing.md,
-    textAlign: 'center',
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 15,
     letterSpacing: 1.2,
-    color: '#fff',
+    color: colors.foreground,
   },
   sig: {
-    marginTop: 4,
-    textAlign: 'center',
     fontFamily: fonts.sans,
     fontSize: 10,
-    color: 'rgba(255,255,255,0.35)',
+    color: colors.mutedForeground,
   },
   compactCard: {
     backgroundColor: colors.card,
@@ -224,7 +126,6 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     overflow: 'hidden',
   },
-  compactCover: { width: '100%', height: 72 },
   compactTop: {
     flexDirection: 'row',
     padding: spacing.md,
@@ -270,4 +171,4 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: colors.mutedForeground,
   },
-});
+}));

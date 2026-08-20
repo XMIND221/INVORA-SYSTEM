@@ -1,16 +1,19 @@
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
 
 export function EmptyState({
-  icon = 'albums-outline',
+  icon = 'albums',
   title,
   description,
   actionLabel,
   onAction,
 }: {
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: InvoraIconName;
   title: string;
   description?: string;
   actionLabel?: string;
@@ -18,9 +21,14 @@ export function EmptyState({
 }) {
   return (
     <View style={styles.wrap} accessibilityRole="text">
-      <View style={styles.iconWrap}>
-        <Ionicons name={icon} size={28} color={colors.mutedForeground} />
+      <View style={styles.archMark} accessibilityElementsHidden>
+        <View style={styles.archInner} />
       </View>
+      {icon ? (
+        <View style={styles.iconWrap}>
+          <InvoraIcon name={icon} size={28} color={colors.textSecondary} variant="duotone" />
+        </View>
+      ) : null}
       <Text style={styles.title}>{title}</Text>
       {description ? <Text style={styles.desc}>{description}</Text> : null}
       {actionLabel && onAction ? (
@@ -32,54 +40,69 @@ export function EmptyState({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     alignItems: 'center',
     justifyContent: 'center',
     minHeight: 200,
     paddingVertical: spacing.xl,
     paddingHorizontal: spacing.md,
+    maxWidth: 280,
+    alignSelf: 'center',
+    width: '100%',
   },
-  iconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: radius.pill,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+  archMark: {
+    width: 40,
+    height: 40,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    borderTopLeftRadius: radius.arch.topLeft,
+    borderTopRightRadius: radius.arch.topRight,
+    borderBottomLeftRadius: radius.arch.bottomLeft,
+    borderBottomRightRadius: radius.arch.bottomRight,
+    marginBottom: spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: spacing.md,
+  },
+  archInner: {
+    width: 12,
+    height: 12,
+    borderRadius: 2,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  iconWrap: {
+    marginBottom: spacing.sm,
   },
   title: {
-    fontSize: 17,
+    fontSize: 18,
+    lineHeight: 23,
     fontFamily: fonts.sansSemiBold,
-    color: colors.foreground,
+    color: colors.textPrimary,
     textAlign: 'center',
   },
   desc: {
     marginTop: spacing.sm,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 19,
     fontFamily: fonts.sans,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
     textAlign: 'center',
-    maxWidth: 280,
   },
   btn: {
     marginTop: spacing.lg,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm + 2,
-    borderRadius: radius.pill,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    borderRadius: radius.packageMd,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
+    borderColor: colors.borderStrong,
+    backgroundColor: 'transparent',
     minHeight: 44,
     justifyContent: 'center',
   },
   btnText: {
-    fontFamily: fonts.sansMedium,
+    fontFamily: fonts.sansSemiBold,
     fontSize: 13,
-    color: colors.foreground,
+    color: colors.textPrimary,
   },
-});
+}));

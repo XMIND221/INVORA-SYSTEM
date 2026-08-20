@@ -1,52 +1,27 @@
-import { useLocalSearchParams, Redirect, useRouter } from 'expo-router';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AddTicketTypePanel } from '@/components/ticket-hub/AddTicketTypePanel';
-import { HubScreenLayout } from '@/components/experience-hub/HubScreenLayout';
-import { getOrganizerEventById } from '@/services/events.service';
-import { useAuth } from '@/contexts/AuthContext';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { MobileShell } from '@/components/invora/MobileShell';
+import { ScreenHeader } from '@/components/invora/ScreenHeader';
+import { OfferCreateForm } from '@/components/professional/OfferCreateForm';
 
-export default function CreateTicketTypeScreen() {
+export default function EvenementBilletsCreateScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
   const eventId = String(id ?? '');
 
-  const eventQuery = useQuery({
-    queryKey: ['organizer-event', user?.id, eventId],
-    queryFn: () => getOrganizerEventById(user!.id, eventId),
-    enabled: !!user?.id && !!eventId,
-  });
-
-  const event = eventQuery.data;
-  if (event && event.universe === 'inviter') {
-    return <Redirect href={`/(tabs)/evenements/${eventId}/invitations`} />;
-  }
-
-  function onCreated(typeId: string) {
-    void queryClient.invalidateQueries({ queryKey: ['hub-billets', eventId] });
-    router.replace(`/(tabs)/evenements/${eventId}/billets/${typeId}` as never);
-  }
-
-  function onCancel() {
-    router.back();
-  }
-
   return (
-    <HubScreenLayout
-      eventId={eventId}
-      activeId="billets"
-      universe="vendre"
-      title="Nouveau billet"
-      subtitle="Créer un type"
-      eventTitle={event?.title ?? '…'}
-      coverUrl={event?.coverUrl}
-      isLoading={eventQuery.isLoading}
-      isError={eventQuery.isError}
-      error={eventQuery.error}
-      onRetry={() => void eventQuery.refetch()}
+    <MobileShell
+      header={
+        <ScreenHeader
+          back={`/(tabs)/evenements/${eventId}/billets` as Href}
+          eyebrow="Billets"
+          title="Créer un billet ou un pass"
+        />
+      }
     >
-      <AddTicketTypePanel eventId={eventId} onCreated={onCreated} onCancel={onCancel} />
-    </HubScreenLayout>
+      <OfferCreateForm
+        eventId={eventId}
+        onDone={() => router.replace(`/(tabs)/evenements/${eventId}/billets` as Href)}
+      />
+    </MobileShell>
   );
 }

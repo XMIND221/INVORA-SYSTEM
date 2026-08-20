@@ -1,0 +1,12 @@
+{
+  "categorySlug": "seminaire",
+  "name": "cercle_mentor",
+  "label": "Cercle du Mentor",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#1A1310", "accent": "#C9A35E", "text": "#F3EBDC", "surface": "#221915", "ink": "#0F0A08" },
+  "mood": ["elegant", "intimate"],
+  "tags": ["mentor", "médaillon", "fermé"],
+  "brief": "Pass digital cercle fermé, médaillon photo circulaire, accès initiés.",
+  "templateId": "sem-cercle-mentor-medallion",
+  "photoComposition": "circle"
+}

@@ -3,7 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import type { InvoraIconName } from '@/lib/invora-icon-registry';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export type CommandDoor = {
   id: string;
@@ -21,11 +24,12 @@ type Props = {
 };
 
 export function MotherCardCommandMenu({ eventId, doors, accent = colors.accent }: Props) {
+  useTheme();
   const router = useRouter();
 
   function open(route: string) {
     if (route === 'scanner') {
-      router.push('/(tabs)/scanner' as never);
+      router.push(`/(tabs)/evenements/${eventId}/scanner` as never);
       return;
     }
     router.push(`/(tabs)/evenements/${eventId}/${route}` as never);
@@ -59,7 +63,7 @@ export function MotherCardCommandMenu({ eventId, doors, accent = colors.accent }
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -96,4 +100,4 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.foreground },
   stat: { fontFamily: fonts.sansMedium, fontSize: 11, color: colors.mutedForeground },
   hint: { fontFamily: fonts.sans, fontSize: 11, lineHeight: 15, color: colors.mutedForeground },
-});
+}));

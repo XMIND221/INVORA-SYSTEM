@@ -17,7 +17,10 @@ import {
   createTicketType,
   formatTicketTypeError,
 } from '@/services/ticket-types.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
@@ -26,6 +29,7 @@ type Props = {
 };
 
 export function AddTicketTypePanel({ eventId, onCreated, onCancel }: Props) {
+  useTheme();
   const [preset, setPreset] = useState<TicketTypePreset>(TICKET_TYPE_PRESETS[0]!);
   const [name, setName] = useState(preset.name);
   const [priceText, setPriceText] = useState(String(preset.defaultPriceFcfa));
@@ -136,11 +140,13 @@ export function AddTicketTypePanel({ eventId, onCreated, onCancel }: Props) {
           title="Devis billetterie"
           rows={[
             { label: 'Prix unitaire', value: formatFcfa(quote.priceFcfa) },
-            { label: 'Commission INVORA', value: formatFcfa(quote.commissionFcfa) },
-            { label: 'Net organisateur / billet', value: formatFcfa(quote.organizerNetFcfa), highlight: true },
-            { label: 'Potentiel total', value: formatFcfa(quote.organizerNetFcfa * quantity) },
+            { label: 'Frais visiteur (+10 %)', value: formatFcfa(quote.visitorFeeFcfa ?? 0) },
+            { label: 'Commission établissement (4 %)', value: formatFcfa(quote.venueCommissionFcfa ?? 0) },
+            { label: 'Net établissement / billet', value: formatFcfa(quote.venueNetFcfa ?? quote.organizerNetFcfa), highlight: true },
+            { label: 'Commission INVORA (brut)', value: formatFcfa(quote.invoraGrossFcfa ?? quote.commissionPerTicketFcfa) },
+            { label: 'Potentiel net total', value: formatFcfa((quote.venueNetFcfa ?? 0) * quantity) },
           ]}
-          hint="0 FCFA autorisé · commission calculée automatiquement."
+          hint="Grille officielle · Pack pro 30 000 F/mois · +10 % visiteur · 4 % établissement · INVORA net = brut − PayTech (après paiement, mode test)."
         />
       ) : null}
 
@@ -160,7 +166,7 @@ export function AddTicketTypePanel({ eventId, onCreated, onCancel }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   scroll: { flex: 1 },
   content: { paddingBottom: spacing.xl },
   eyebrow: {
@@ -209,4 +215,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: colors.foreground,
   },
-});
+}));

@@ -3,39 +3,54 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Share, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
+import { TerrainRolePicker } from '@/components/scanner/TerrainRolePicker';
+import { terrainScannerRole } from '@/lib/scanner-terrain-roles';
+import { formatScannerError } from '@/lib/format-scanner-error';
 import {
   createScannerShare,
   listScannerShares,
   revokeScannerShare,
 } from '@/services/event-scanner-share.service';
-import { SCAN_LEVEL_OPTIONS, type ScannerShareCode } from '@/types/event-scanner';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import type { ScannerShareCode, TerrainScannerRole } from '@/types/event-scanner';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
   onRefresh?: () => void;
+  guided?: boolean;
 };
 
-export function ScannerSharePanel({ eventId, onRefresh }: Props) {
+export function ScannerSharePanel({ eventId, onRefresh, guided = true }: Props) {
+  useTheme();
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [shares, setShares] = useState<ScannerShareCode[]>([]);
   const [latest, setLatest] = useState<ScannerShareCode | null>(null);
-  const [levelIndex, setLevelIndex] = useState(0);
+  const [terrainRole, setTerrainRole] = useState<TerrainScannerRole>('accueil');
 
   const load = useCallback(async () => {
-    const rows = await listScannerShares(eventId);
-    setShares(rows);
-    const active = rows.find((r) => r.isActive);
-    if (active) setLatest(active);
+    try {
+      setLoadError(null);
+      const rows = await listScannerShares(eventId);
+      setShares(rows);
+      const active = rows.find((r) => r.isActive);
+      if (active) setLatest(active);
+    } catch (e) {
+      setLoadError(formatScannerError(e));
+      setShares([]);
+    }
   }, [eventId]);
 
   async function onCreate() {
     setBusy(true);
     try {
-      const level = SCAN_LEVEL_OPTIONS[levelIndex]?.level ?? 'standard';
       const share = await createScannerShare({
         eventId,
-        scanLevel: level,
+        terrainRole,
         expiresHours: 24,
         maxSessions: 50,
       });
@@ -43,7 +58,7 @@ export function ScannerSharePanel({ eventId, onRefresh }: Props) {
       await load();
       onRefresh?.();
     } catch (e) {
-      Alert.alert('Partage scanner', e instanceof Error ? e.message : 'Erreur');
+      Alert.alert('Code scanner', formatScannerError(e));
     } finally {
       setBusy(false);
     }
@@ -51,13 +66,14 @@ export function ScannerSharePanel({ eventId, onRefresh }: Props) {
 
   async function onCopy(code: string) {
     await Clipboard.setStringAsync(code);
-    Alert.alert('Copié', 'Code scanner copié.');
+    Alert.alert('Copié', 'Code scanner copié — l\'équipe récupère ses permissions à la connexion.');
   }
 
   async function onShareLink(share: ScannerShareCode) {
+    const role = terrainScannerRole(share.terrainRole);
     await Share.share({
-      message: `Accès scanner INVORA\nCode : ${share.code}\n${share.shareLink}`,
-      title: 'Accès scanner',
+      message: `Accès scanner INVORA · ${role.label}\nCode : ${share.code}\n${share.shareLink}\n\nConnectez-vous avec ce code — permissions ${role.label} appliquées automatiquement.`,
+      title: `Scanner · ${role.label}`,
     });
   }
 
@@ -82,36 +98,39 @@ export function ScannerSharePanel({ eventId, onRefresh }: Props) {
     void load();
   }, [load]);
 
+  const role = terrainScannerRole(terrainRole);
+
   return (
     <View style={styles.wrap}>
-      <Text style={styles.title}>Partager accès scanner</Text>
-      <Text style={styles.sub}>
-        Code · QR · Lien — votre équipe scanne en moins de 30 secondes, sans compte.
-      </Text>
-
-      <View style={styles.levelRow}>
-        {SCAN_LEVEL_OPTIONS.map((opt, i) => (
-          <Text
-            key={opt.level}
-            style={[styles.levelChip, i === levelIndex && styles.levelChipActive]}
-            onPress={() => setLevelIndex(i)}
-          >
-            {opt.label}
+      {!guided ? (
+        <>
+          <SectionEyebrow>Codes scanner</SectionEyebrow>
+          <Text style={styles.title}>Rôles terrain</Text>
+          <Text style={styles.sub}>
+            Chaque code embarque les permissions du rôle — connexion sans compte organisateur.
           </Text>
-        ))}
-      </View>
+        </>
+      ) : null}
+
+      {loadError ? <Text style={styles.loadError}>{loadError}</Text> : null}
+
+      <TerrainRolePicker selectedRole={terrainRole} onSelect={setTerrainRole} />
 
       <CtaButton
-        label={busy ? 'Génération…' : 'Générer un code scanner'}
+        label={busy ? 'Génération…' : `Générer code · ${role.label}`}
         onPress={() => void onCreate()}
         disabled={busy}
       />
 
-      {latest ? (
+      {latest?.code ? (
         <View style={styles.codeCard}>
+          <SectionEyebrow>{terrainScannerRole(latest.terrainRole).label}</SectionEyebrow>
           <Text style={styles.code}>{latest.code}</Text>
           <Text style={styles.meta}>
-            {latest.label} · expire {new Date(latest.expiresAt).toLocaleString('fr-FR')}
+            Point d'entrée · {terrainScannerRole(latest.terrainRole).defaultGate} · expire{' '}
+            {latest.expiresAt
+              ? new Date(latest.expiresAt).toLocaleString('fr-FR')
+              : '24 h'}
           </Text>
           <View style={styles.qr}>
             <QRCode value={latest.shareLink || latest.code} size={140} />
@@ -124,14 +143,16 @@ export function ScannerSharePanel({ eventId, onRefresh }: Props) {
       ) : null}
 
       {shares.length > 0 ? (
-        <>
-          <Text style={styles.section}>Codes actifs</Text>
-          {shares.slice(0, 5).map((s) => (
+        <View style={styles.activeBlock}>
+          <SectionEyebrow>Codes actifs par rôle</SectionEyebrow>
+          {shares.slice(0, 8).map((s) => (
             <View key={s.id} style={styles.shareRow}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.shareCode}>{s.code}</Text>
+                <Text style={styles.shareCode}>
+                  {terrainScannerRole(s.terrainRole).label} · {s.code}
+                </Text>
                 <Text style={styles.shareMeta}>
-                  {s.sessionCount}/{s.maxSessions} sessions · {s.isActive ? 'actif' : 'inactif'}
+                  {s.sessionCount}/{s.maxSessions} connexions · {s.isActive ? 'actif' : 'inactif'}
                 </Text>
               </View>
               {s.isActive ? (
@@ -141,32 +162,17 @@ export function ScannerSharePanel({ eventId, onRefresh }: Props) {
               ) : null}
             </View>
           ))}
-        </>
+        </View>
       ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.sm },
   title: { fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.foreground },
   sub: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground, lineHeight: 18 },
-  levelRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginVertical: spacing.sm },
-  levelChip: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    fontFamily: fonts.sans,
-    fontSize: 11,
-    color: colors.mutedForeground,
-  },
-  levelChipActive: {
-    borderColor: colors.foreground,
-    color: colors.foreground,
-    fontFamily: fonts.sansMedium,
-  },
+  loadError: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.destructive, lineHeight: 18 },
   codeCard: {
     marginTop: spacing.md,
     padding: spacing.lg,
@@ -175,6 +181,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
+    gap: spacing.xs,
   },
   code: {
     fontFamily: fonts.sansSemiBold,
@@ -182,17 +189,10 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     color: colors.foreground,
   },
-  meta: { marginTop: spacing.xs, fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
+  meta: { marginTop: spacing.xs, fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, textAlign: 'center' },
   qr: { marginTop: spacing.md, padding: spacing.md, backgroundColor: '#fff', borderRadius: radius.md },
   row: { marginTop: spacing.md, width: '100%', gap: spacing.xs },
-  section: {
-    marginTop: spacing.lg,
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    color: colors.mutedForeground,
-  },
+  activeBlock: { marginTop: spacing.lg, gap: spacing.xs },
   shareRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -203,4 +203,4 @@ const styles = StyleSheet.create({
   shareCode: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.foreground },
   shareMeta: { fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
   revoke: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.destructive },
-});
+}));

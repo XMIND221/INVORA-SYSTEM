@@ -14,7 +14,7 @@ import { SurfaceCard } from '@/components/ux/SurfaceCard';
 import { TextField } from '@/components/ux/TextField';
 import { useAuth } from '@/contexts/AuthContext';
 import { feedback } from '@/lib/feedback';
-import { uploadEventCover, useCoverDisplayUri } from '@/services/cover-upload.service';
+import { uploadEventCover, uploadEventMedia, useCoverDisplayUri } from '@/services/cover-upload.service';
 import { professionalApplicationService } from '@/services/professional-application.service';
 import {
   getMyVenue,
@@ -25,8 +25,12 @@ import {
   updateVenueProfile,
 } from '@/services/professional-venue.service';
 import type { OrganizerEventListItem } from '@/services/events.service';
-import type { VenueChecklist } from '@/types/professional-venue';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { MAX_VENUE_GALLERY, mergeVenueGalleryUrls } from '@/lib/organizer-dashboard';
+import type { VenueChecklist, VenueProfile } from '@/types/professional-venue';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const CHECKLIST_ITEMS: { key: keyof VenueChecklist; label: string }[] = [
   { key: 'title', label: 'Nom de l’établissement' },
@@ -56,6 +60,7 @@ async function pickCoverPhoto(source: 'camera' | 'library') {
 }
 
 export function VenueWorkspace() {
+  useTheme();
   const router = useRouter();
   const { user } = useAuth();
   const [venue, setVenue] = useState<OrganizerEventListItem | null | undefined>(undefined);
@@ -73,6 +78,12 @@ export function VenueWorkspace() {
   const [instagram, setInstagram] = useState('');
   const [facebook, setFacebook] = useState('');
   const [openingHours, setOpeningHours] = useState('');
+  const [about, setAbout] = useState('');
+  const [history, setHistory] = useState('');
+  const [accessibility, setAccessibility] = useState('');
+  const [parking, setParking] = useState('');
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
+  const [pendingGallery, setPendingGallery] = useState<string[]>([]);
   const [locationLat, setLocationLat] = useState<number | null>(null);
   const [locationLng, setLocationLng] = useState<number | null>(null);
   const [locating, setLocating] = useState(false);
@@ -105,12 +116,18 @@ export function VenueWorkspace() {
         setLocationLat(v.locationLat ?? null);
         setLocationLng(v.locationLng ?? null);
         setCoverUri(null);
-        const profile = v.venueProfile ?? {};
+        const profile = (v.venueProfile ?? {}) as VenueProfile;
         setContactPhone(profile.contactPhone ?? '');
         setContactEmail(profile.contactEmail ?? '');
         setWebsite(profile.website ?? '');
         setOpeningHours(profile.openingHours ?? '');
-        const social = (profile.socialLinks as unknown as Record<string, string> | undefined) ?? {};
+        setAbout(profile.about ?? '');
+        setHistory(profile.history ?? '');
+        setAccessibility(profile.accessibility ?? '');
+        setParking(profile.parking ?? '');
+        setGalleryUrls(Array.isArray(profile.galleryUrls) ? profile.galleryUrls : []);
+        setPendingGallery([]);
+        const social = profile.socialLinks ?? {};
         setInstagram(social.instagram ?? '');
         setFacebook(social.facebook ?? '');
       }
@@ -159,6 +176,16 @@ export function VenueWorkspace() {
     setCoverUri(result.assets[0].uri);
   }
 
+  async function addGalleryPhoto(source: 'camera' | 'library') {
+    if (galleryUrls.length + pendingGallery.length >= MAX_VENUE_GALLERY) {
+      feedback.error(`La galerie est limitée à ${MAX_VENUE_GALLERY} photos.`);
+      return;
+    }
+    const result = await pickCoverPhoto(source);
+    if (!result || result.canceled || !result.assets?.[0]) return;
+    setPendingGallery((prev) => [...prev, result.assets[0]!.uri]);
+  }
+
   async function handleSave() {
     if (!venue || !user?.id) return;
     setSaveError(null);
@@ -178,6 +205,11 @@ export function VenueWorkspace() {
         locationLng,
       });
 
+      const uploadedGallery: string[] = [];
+      for (const local of pendingGallery) {
+        uploadedGallery.push(await uploadEventMedia(user.id, local, 'gallery'));
+      }
+
       await updateVenueProfile(venue.id, {
         contactPhone: contactPhone.trim() || undefined,
         contactEmail: contactEmail.trim() || undefined,
@@ -190,6 +222,11 @@ export function VenueWorkspace() {
               }
             : undefined,
         openingHours: openingHours.trim() || undefined,
+        about: about.trim() || undefined,
+        history: history.trim() || undefined,
+        accessibility: accessibility.trim() || undefined,
+        parking: parking.trim() || undefined,
+        galleryUrls: mergeVenueGalleryUrls(galleryUrls, uploadedGallery),
       });
 
       feedback.success('Profil établissement enregistré.');
@@ -384,6 +421,97 @@ export function VenueWorkspace() {
         />
       </SurfaceCard>
 
+      <SectionHeader
+        eyebrow="Vitrine"
+        title="Profil public"
+        titleVariant="braise"
+        monoEyebrow
+        style={styles.sectionHead}
+      />
+      <SurfaceCard elevated style={styles.section}>
+        <TextField
+          label="À propos (optionnel)"
+          value={about}
+          onChangeText={setAbout}
+          multiline
+          style={styles.multiline}
+        />
+        <TextField
+          label="Histoire du lieu (optionnel)"
+          value={history}
+          onChangeText={setHistory}
+          multiline
+          style={styles.multiline}
+        />
+        <TextField
+          label="Accessibilité (optionnel)"
+          value={accessibility}
+          onChangeText={setAccessibility}
+          multiline
+          style={styles.multiline}
+        />
+        <TextField
+          label="Parking (optionnel)"
+          value={parking}
+          onChangeText={setParking}
+        />
+        <Text style={styles.geoLabel}>
+          Galerie publique — photos réelles uniquement ({galleryUrls.length + pendingGallery.length}/{MAX_VENUE_GALLERY}).
+        </Text>
+        <View style={styles.rowInputs}>
+          <PressableClean
+            style={styles.coverBtn}
+            onPress={() => void addGalleryPhoto('camera')}
+            pressedOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Photographier pour la galerie"
+          >
+            <InvoraIcon name="camera" size={16} color={colors.textPrimary} />
+            <Text style={styles.coverBtnTxt}>Photographier</Text>
+          </PressableClean>
+          <PressableClean
+            style={styles.coverBtn}
+            onPress={() => void addGalleryPhoto('library')}
+            pressedOpacity={0.85}
+            accessibilityRole="button"
+            accessibilityLabel="Ajouter une photo à la galerie"
+          >
+            <InvoraIcon name="images" size={16} color={colors.textPrimary} />
+            <Text style={styles.coverBtnTxt}>Depuis la galerie</Text>
+          </PressableClean>
+        </View>
+        {galleryUrls.length + pendingGallery.length > 0 ? (
+          <View style={styles.galleryRow}>
+            {galleryUrls.map((uri) => (
+              <View key={uri} style={styles.galleryItem}>
+                <Image source={{ uri }} style={styles.galleryThumb} />
+                <PressableClean
+                  style={styles.galleryRemove}
+                  onPress={() => setGalleryUrls((prev) => prev.filter((u) => u !== uri))}
+                  accessibilityRole="button"
+                  accessibilityLabel="Retirer cette photo"
+                >
+                  <InvoraIcon name="close" size={14} color={colors.textPrimary} />
+                </PressableClean>
+              </View>
+            ))}
+            {pendingGallery.map((uri) => (
+              <View key={uri} style={styles.galleryItem}>
+                <Image source={{ uri }} style={styles.galleryThumb} />
+                <PressableClean
+                  style={styles.galleryRemove}
+                  onPress={() => setPendingGallery((prev) => prev.filter((u) => u !== uri))}
+                  accessibilityRole="button"
+                  accessibilityLabel="Retirer cette photo"
+                >
+                  <InvoraIcon name="close" size={14} color={colors.textPrimary} />
+                </PressableClean>
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </SurfaceCard>
+
       {saveError ? <Text style={styles.error}>{saveError}</Text> : null}
       <CtaButton
         label={saving ? 'Enregistrement…' : 'Enregistrer les modifications'}
@@ -452,7 +580,7 @@ export function VenueWorkspace() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   body: {
     paddingHorizontal: spacing.screenGutter,
     paddingTop: spacing.md,
@@ -481,6 +609,27 @@ const styles = StyleSheet.create({
     height: 160,
     borderRadius: radius.lg,
     backgroundColor: colors.surfaceElevated,
+  },
+  galleryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  galleryItem: { width: 88, height: 72 },
+  galleryThumb: {
+    width: 88,
+    height: 72,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceElevated,
+  },
+  galleryRemove: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    minWidth: 28,
+    minHeight: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   sectionHead: { marginTop: spacing.sm },
   section: { gap: spacing.md },
@@ -522,4 +671,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.textPrimary,
   },
-});
+}));

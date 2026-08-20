@@ -1,19 +1,16 @@
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import { CREATIVE_CATEGORIES } from '@/lib/creative-categories';
 import { EVENT_SUBCATEGORIES } from '@/lib/event-subcategories';
+import { OFFICIAL_INVORA_CARD, officialCardAdaptHint } from '@/lib/invora-supports';
 import type { MotherCardUniverse } from '@/lib/mother-card';
-import type { SupportKind } from '@/lib/support-formats';
 import type { StyleMood } from '@/lib/style-kits/types';
 
 export type StyleBrief = {
   headline: string;
   subheadline: string;
-  previewSupports: SupportKind[];
+  tagline: string;
   accentMoods: StyleMood[];
 };
-
-const INVITER_SUPPORTS: SupportKind[] = ['affiche', 'invitation', 'digital'];
-const VENDRE_SUPPORTS: SupportKind[] = ['affiche', 'billet', 'story'];
 
 const DEFAULT_MOODS: StyleMood[] = ['modern', 'elegant', 'festive'];
 
@@ -44,16 +41,11 @@ const CATEGORY_MOODS: Partial<Record<CreativeCategorySlug, StyleMood[]>> = {
   evenement_culturel: ['cultural', 'festive', 'modern'],
 };
 
-const SPECIAL_BRIEFS: Partial<Record<CreativeCategorySlug, Omit<StyleBrief, 'previewSupports'>>> = {
+const SPECIAL_BRIEFS: Partial<Record<CreativeCategorySlug, Omit<StyleBrief, 'tagline'>>> = {
   ceremonie_religieuse: {
-    headline: 'Identité pour votre cérémonie',
-    subheadline: 'Rite, communauté et sacré.',
+    headline: OFFICIAL_INVORA_CARD.title,
+    subheadline: 'Signature visuelle unique pour votre cérémonie.',
     accentMoods: ['cultural', 'elegant', 'intimate'],
-  },
-  foire: {
-    headline: 'Identité pour votre foire',
-    subheadline: 'Fête communautaire · stands et convivialité.',
-    accentMoods: ['festive', 'cultural', 'modern'],
   },
 };
 
@@ -70,7 +62,7 @@ function subcategoryDescription(slug: CreativeCategorySlug, universe?: MotherCar
   const match = universe
     ? EVENT_SUBCATEGORIES.find((s) => s.slug === slug && s.universe === universe)
     : EVENT_SUBCATEGORIES.find((s) => s.slug === slug);
-  return match?.description ?? 'Identité visuelle sur mesure pour votre événement.';
+  return match?.description ?? officialCardAdaptHint();
 }
 
 export function styleBriefForCategory(
@@ -78,22 +70,22 @@ export function styleBriefForCategory(
   universe?: MotherCardUniverse,
 ): StyleBrief {
   const special = SPECIAL_BRIEFS[slug];
-  const previewSupports = universe === 'vendre' ? VENDRE_SUPPORTS : INVITER_SUPPORTS;
   const label = subcategoryLabel(slug, universe);
   const description = subcategoryDescription(slug, universe);
 
   if (special) {
-    return { ...special, previewSupports };
+    return { ...special, tagline: description };
   }
 
   return {
-    headline: `Identité pour ${label}`,
-    subheadline: description,
-    previewSupports,
+    headline: OFFICIAL_INVORA_CARD.title,
+    subheadline: `Identité visuelle · ${label}`,
+    tagline: description,
     accentMoods: CATEGORY_MOODS[slug] ?? DEFAULT_MOODS,
   };
 }
 
-export function previewSupportsForUniverse(universe?: MotherCardUniverse): SupportKind[] {
-  return universe === 'vendre' ? VENDRE_SUPPORTS : INVITER_SUPPORTS;
+/** @deprecated — une seule carte officielle, plus de liste de supports */
+export function previewSupportsForUniverse(_universe?: MotherCardUniverse): string[] {
+  return [OFFICIAL_INVORA_CARD.title];
 }

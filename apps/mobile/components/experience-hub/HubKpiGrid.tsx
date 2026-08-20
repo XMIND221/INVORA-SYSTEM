@@ -2,7 +2,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { formatFcfa } from '@/lib/format-fcfa';
 import type { MotherCardUniverse } from '@/lib/mother-card';
 import type { ExperienceHubKpis } from '@/types/experience-hub';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Item = { key: keyof ExperienceHubKpis; label: string; money?: boolean };
 
@@ -27,6 +30,7 @@ export function HubKpiGrid({
   kpis: ExperienceHubKpis;
   universe?: MotherCardUniverse;
 }) {
+  useTheme();
   const items = universe === 'vendre' ? VENDRE_ITEMS : INVITER_ITEMS;
 
   return (
@@ -47,7 +51,7 @@ export function HubKpiGrid({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   cell: {
     width: '47%',
@@ -72,4 +76,4 @@ const styles = StyleSheet.create({
     marginTop: 4,
     textAlign: 'center',
   },
-});
+}));

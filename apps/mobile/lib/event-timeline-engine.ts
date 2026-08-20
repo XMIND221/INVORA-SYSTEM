@@ -1,14 +1,15 @@
 import type { ActivityFeedItem } from '@/types/experience-hub';
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import type { TimelineEntry } from '@/types/event-os';
 
-const KIND_ICON: Record<ActivityFeedItem['kind'], string> = {
-  creation: 'sparkles-outline',
-  publication: 'rocket-outline',
-  invitation: 'mail-outline',
-  sale: 'ticket-outline',
-  scan: 'qr-code-outline',
-  withdrawal: 'wallet-outline',
-  finance: 'cash-outline',
+const KIND_ICON: Record<ActivityFeedItem['kind'], InvoraIconName> = {
+  creation: 'sparkles',
+  publication: 'sparkles',
+  invitation: 'mail',
+  sale: 'ticket',
+  scan: 'qr-code',
+  withdrawal: 'wallet',
+  finance: 'cash',
 };
 
 function relativeLabel(iso: string): string {
@@ -25,7 +26,7 @@ function relativeLabel(iso: string): string {
 export function normalizeEventTimeline(items: ActivityFeedItem[]): TimelineEntry[] {
   return items.map((item) => ({
     ...item,
-    icon: KIND_ICON[item.kind] ?? 'ellipse-outline',
+    icon: KIND_ICON[item.kind] ?? 'ellipse',
     relativeLabel: relativeLabel(item.at),
   }));
 }

@@ -4,7 +4,10 @@ import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { normalizePassReference } from '@/lib/qr-payload';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   placeholder: string;
@@ -14,6 +17,7 @@ type Props = {
 };
 
 export function PublicCodeLookup({ placeholder, busy, onSubmit, showScanner = true }: Props) {
+  useTheme();
   const [code, setCode] = useState('');
   const [scanning, setScanning] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
@@ -70,7 +74,7 @@ export function PublicCodeLookup({ placeholder, busy, onSubmit, showScanner = tr
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.sm },
   input: {
     backgroundColor: colors.card,
@@ -101,4 +105,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   closeScanText: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.foreground },
-});
+}));

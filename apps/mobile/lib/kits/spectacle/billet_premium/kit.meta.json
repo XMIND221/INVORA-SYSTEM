@@ -1,0 +1,12 @@
+{
+  "categorySlug": "spectacle",
+  "name": "billet_premium",
+  "label": "Billet Premium",
+  "primarySupportKind": "billet",
+  "palette": { "primary": "#1A0707", "accent": "#C9A24A", "text": "#F4ECD8", "surface": "#1A0707", "ink": "#F4ECD8" },
+  "mood": ["elegant", "intimate"],
+  "tags": ["billet", "premium", "loge"],
+  "brief": "Billet à filet doré contour, photo en arche gauche, hiérarchie loge/fauteuil sérigraphiée.",
+  "templateId": "billet-premium",
+  "photoComposition": "arch"
+}

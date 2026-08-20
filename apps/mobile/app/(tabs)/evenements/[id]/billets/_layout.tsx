@@ -1,7 +1,9 @@
 import { Stack } from 'expo-router';
 import { colors } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export default function BilletsLayout() {
+  useTheme();
   return (
     <Stack
       screenOptions={{

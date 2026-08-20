@@ -1,9 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
+import { CachedCoverImage } from '@/components/media/CachedCoverImage';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { resolveEventAction } from '@/lib/event-hub-action';
 import type { OrganizerEventListItem } from '@/services/events.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
 
 export function ExperienceRowCard({
   event,
@@ -18,10 +21,16 @@ export function ExperienceRowCard({
   return (
     <PressableClean style={styles.row} onPress={onPress} pressedOpacity={0.92}>
       {event.coverUrl ? (
-        <Image source={{ uri: event.coverUrl }} style={styles.thumb} />
+        <CachedCoverImage
+          uri={event.coverUrl}
+          style={styles.thumb}
+          absoluteFill={false}
+          recyclingKey={event.id}
+          priority="low"
+        />
       ) : (
         <View style={[styles.thumb, styles.thumbFallback]}>
-          <Ionicons name={isInviter ? 'mail-outline' : 'ticket-outline'} size={20} color={colors.mutedForeground} />
+          <InvoraIcon name={isInviter ? 'mail' : 'ticket'} size={20} color={colors.mutedForeground} />
         </View>
       )}
       <View style={styles.body}>
@@ -36,12 +45,12 @@ export function ExperienceRowCard({
           {nextAction}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
+      <InvoraIcon name="chevron-forward" size={18} color={colors.mutedForeground} />
     </PressableClean>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -87,4 +96,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.success,
   },
-});
+}));

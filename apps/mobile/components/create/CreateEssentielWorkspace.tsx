@@ -17,9 +17,14 @@ import {
   suggestEventTitle,
 } from '@/lib/create-essentiel-smart';
 import { CURATED_VENUES } from '@/lib/location-venues';
+import { motherSubtitlePlaceholder } from '@/lib/mother-cards/copy-templates';
+import { officialMotherCardByLabel } from '@/lib/mother-cards';
 import { useAuth } from '@/contexts/AuthContext';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const LOCATION_SUGGESTIONS = CURATED_VENUES.filter((v) => v.countryCode === 'SN').slice(0, 4);
 
@@ -71,6 +76,7 @@ function SmartField({
 }
 
 export function CreateEssentielWorkspace({ draft, onChange, onFieldFocus }: Props) {
+  useTheme();
   const { profile, user } = useAuth();
   const identity = categoryIdentityConfig(draft.categorySlug);
 
@@ -79,10 +85,18 @@ export function CreateEssentielWorkspace({ draft, onChange, onFieldFocus }: Prop
   const [celebrantName2, setCelebrantName2] = useState(draft.celebrantName2 || '');
   const [organizer, setOrganizer] = useState(draft.organizer || '');
   const [title, setTitle] = useState(draft.title || '');
+  const [subtitle, setSubtitle] = useState(draft.subtitle || '');
+  const [dressCode, setDressCode] = useState(draft.dressCode || '');
+  const [guestNotes, setGuestNotes] = useState(draft.guestNotes || '');
   const [date, setDate] = useState(draft.date?.trim() || defaultEventDateIso());
   const [time, setTime] = useState(draft.time?.trim() || defaultEventTime());
   const [location, setLocation] = useState(draft.location || '');
 
+  const packMeta = useMemo(
+    () => (draft.categoryLabel ? officialMotherCardByLabel(draft.categoryLabel) : undefined),
+    [draft.categoryLabel],
+  );
+  const subtitlePlaceholder = motherSubtitlePlaceholder(packMeta);
   const titleRef = useRef<TextInputType>(null);
   const locationRef = useRef<TextInputType>(null);
   const name2Ref = useRef<TextInputType>(null);
@@ -115,12 +129,27 @@ export function CreateEssentielWorkspace({ draft, onChange, onFieldFocus }: Prop
       celebrantName2,
       organizer,
       title,
+      subtitle,
+      dressCode,
+      guestNotes,
       date,
       time,
       location,
       locationAddress: location,
     }),
-    [draft, celebrantName1, celebrantName2, organizer, title, date, time, location],
+    [
+      draft,
+      celebrantName1,
+      celebrantName2,
+      organizer,
+      title,
+      subtitle,
+      dressCode,
+      guestNotes,
+      date,
+      time,
+      location,
+    ],
   );
 
   useEffect(() => {
@@ -142,6 +171,9 @@ export function CreateEssentielWorkspace({ draft, onChange, onFieldFocus }: Prop
       celebrantName2,
       organizer,
       title,
+      subtitle,
+      dressCode,
+      guestNotes,
       date,
       time,
       location,
@@ -219,6 +251,19 @@ export function CreateEssentielWorkspace({ draft, onChange, onFieldFocus }: Prop
           }}
         />
 
+        <SmartField
+          label="Sous-titre Mother Card"
+          hint="Phrase d’ambiance sur la carte — propre à votre événement"
+          value={subtitle}
+          placeholder={subtitlePlaceholder}
+          onChangeText={(v) => {
+            setSubtitle(v);
+            syncDraft({ subtitle: v });
+          }}
+          onFocus={() => onFieldFocus?.('subtitle')}
+          returnKeyType="next"
+        />
+
         <CreateEssentielDateTimeFields
           date={date}
           time={time}
@@ -242,7 +287,7 @@ export function CreateEssentielWorkspace({ draft, onChange, onFieldFocus }: Prop
           }}
           inputRef={locationRef}
           onFocus={() => onFieldFocus?.('location')}
-          returnKeyType="done"
+          returnKeyType="next"
           onSubmitEditing={() => Keyboard.dismiss()}
         />
 
@@ -269,12 +314,39 @@ export function CreateEssentielWorkspace({ draft, onChange, onFieldFocus }: Prop
             </PressableClean>
           ))}
         </View>
+
+        <SmartField
+          label="Dress code"
+          hint="Affiché sur les pages du pass (pas sur la Mother Card)"
+          value={dressCode}
+          placeholder="Ex. Tenue élégante · Couleurs claires"
+          onChangeText={(v) => {
+            setDressCode(v);
+            syncDraft({ dressCode: v });
+          }}
+          onFocus={() => onFieldFocus?.('dressCode')}
+          returnKeyType="next"
+        />
+
+        <SmartField
+          label="Notes invités"
+          hint="Réception, infos pratiques — pages du pass"
+          value={guestNotes}
+          placeholder="Ex. Cocktail à 19h · Parking disponible"
+          onChangeText={(v) => {
+            setGuestNotes(v);
+            syncDraft({ guestNotes: v });
+          }}
+          onFocus={() => onFieldFocus?.('guestNotes')}
+          returnKeyType="done"
+          onSubmitEditing={() => Keyboard.dismiss()}
+        />
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.md, paddingBottom: spacing.lg },
   stepTitle: {
     fontFamily: fonts.displaySemiBold,
@@ -349,4 +421,4 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
   },
   locationChipTxtActive: { color: colors.accentText },
-});
+}));

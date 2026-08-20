@@ -4,11 +4,15 @@ import { FadeInView } from '@/components/public/landing/FadeInView';
 
 import { LANDING_CAPABILITIES } from '@/lib/public-landing';
 
-import { colors, fonts, spacing } from '@/constants/theme';
+import { colors, fonts, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 
 
 export function LandingStats() {
+  useTheme();
 
   return (
 
@@ -62,7 +66,7 @@ export function LandingStats() {
 
 
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
 
   wrap: {
 
@@ -174,6 +178,6 @@ const styles = StyleSheet.create({
 
   },
 
-});
+}));
 
 

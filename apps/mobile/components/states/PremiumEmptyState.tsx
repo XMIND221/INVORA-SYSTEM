@@ -1,9 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import type { EmptyStatePreset } from '@/lib/empty-state-presets';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = EmptyStatePreset & {
   onAction?: () => void;
@@ -20,6 +23,7 @@ export function PremiumEmptyState({
   onAction,
   loading,
 }: Props) {
+  useTheme();
   return (
     <View style={styles.wrap}>
       <LinearGradient
@@ -27,7 +31,7 @@ export function PremiumEmptyState({
         style={styles.illustration}
       >
         <View style={styles.iconRing}>
-          <Ionicons name={icon} size={32} color={colors.foreground} />
+          <InvoraIcon name={icon} size={32} color={colors.foreground} />
         </View>
       </LinearGradient>
       <Text style={styles.title}>{title}</Text>
@@ -40,7 +44,7 @@ export function PremiumEmptyState({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     alignItems: 'center',
     paddingVertical: spacing.lg,
@@ -88,4 +92,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     textAlign: 'center',
   },
-});
+}));

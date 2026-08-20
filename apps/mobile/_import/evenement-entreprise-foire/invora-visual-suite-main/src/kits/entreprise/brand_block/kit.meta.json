@@ -1,0 +1,12 @@
+{
+  "categorySlug": "entreprise",
+  "name": "brand_block",
+  "label": "Brand Block",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#2563EB", "accent": "#FCD34D", "text": "#FFFFFF", "surface": "#FFFFFF", "ink": "#0A0A0A" },
+  "mood": ["modern", "festive", "credible"],
+  "tags": ["brand", "block", "digital"],
+  "brief": "Color block primary 60% gauche + photo rectangle droite.",
+  "templateId": "brand-color-block",
+  "photoComposition": "magazine-split"
+}

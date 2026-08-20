@@ -12,7 +12,10 @@ import {
   recordPartnerShareClick,
   type PartnerCampaign,
 } from '@/services/partner.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   partnerCode: string;
@@ -22,6 +25,7 @@ type Props = {
 };
 
 export function PartnerSharePanel({ partnerCode, campaigns = [], clicks = 0, conversions = 0 }: Props) {
+  useTheme();
   const [selectedEventId, setSelectedEventId] = useState(campaigns[0]?.eventId ?? '');
   const activeCampaign = campaigns.find((c) => c.eventId === selectedEventId) ?? campaigns[0];
   const shareLink = activeCampaign?.sharePath
@@ -97,7 +101,7 @@ export function PartnerSharePanel({ partnerCode, campaigns = [], clicks = 0, con
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -143,4 +147,4 @@ const styles = StyleSheet.create({
   qrWrap: { alignItems: 'center', marginVertical: spacing.md },
   qrHint: { marginTop: spacing.xs, fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
   actions: { gap: spacing.sm },
-});
+}));

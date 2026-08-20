@@ -32,8 +32,8 @@ export function buildMissionCardContent(
   const total = s.total;
   const pct = progressPct(current, total);
 
-  const progressLabel = isInviter ? 'Invitations envoyées' : 'Billets vendus';
-  const unit = isInviter ? 'invitations' : 'billets';
+  const progressLabel = isInviter ? 'Mother Cards distribuées' : 'Billets vendus';
+  const unit = isInviter ? 'accès' : 'billets';
   const progressLine =
     total > 0 ? `${current} / ${total} ${unit}` : `${current} ${unit}`;
 
@@ -41,7 +41,7 @@ export function buildMissionCardContent(
   if (total > 0 && current < total) {
     const remaining = total - current;
     nextStepHint = isInviter
-      ? `Il reste ${remaining} invitation${remaining > 1 ? 's' : ''} à envoyer.`
+      ? `Il reste ${remaining} invités à qui envoyer la Mother Card.`
       : `Il reste ${remaining} billet${remaining > 1 ? 's' : ''} à vendre.`;
   } else if (total === 0 && isInviter) {
     nextStepHint = 'Configurez vos accès pour commencer.';
@@ -49,7 +49,7 @@ export function buildMissionCardContent(
     nextStepHint = 'Créez vos billets et fixez vos prix.';
   } else if (current >= total && total > 0) {
     nextStepHint = isInviter
-      ? 'Toutes vos invitations sont partie — préparez le Jour J.'
+      ? 'Tous vos accès sont distribués — préparez le Jour J.'
       : 'Objectif de vente atteint — suivez les entrées le jour J.';
   }
 
@@ -70,9 +70,18 @@ export function buildSmartHubMission(
   event: OrganizerEventListItem,
 ): MissionCardContent {
   const base = buildMissionCardContent(event);
+  const needsDistribution = base.progressTotal > 0 && base.progressCurrent < base.progressTotal;
+  const isInviter = event.universe === 'inviter';
+  const nextStepTitle =
+    needsDistribution && smart.phase !== 'post_event'
+      ? isInviter
+        ? 'Distribution'
+        : 'Publier & vendre via la Mother Card'
+      : smart.currentStep.title;
+
   return {
     ...base,
-    nextStepTitle: smart.currentStep.title,
+    nextStepTitle,
     nextStepHint: hintForSmartStep(smart, event, base),
     ctaLabel: smart.primaryAction.label,
     progressPct: smart.stepProgressPct,
@@ -104,8 +113,8 @@ function hintForSmartStep(
   }
   if (smart.currentStep.id === 'publish' || smart.currentStep.id === 'share') {
     return isInviter
-      ? 'Partagez le lien privé à vos invités.'
-      : 'Partagez votre page billetterie publique.';
+      ? 'Envoyez la Mother Card, le lien sécurisé et le code secret — jamais les cartes d\'accès.'
+      : 'Publiez la Mother Card avec QR Achat et lien billetterie.';
   }
   return smart.currentStep.subtitle.split('—')[0]?.trim() || smart.currentStep.subtitle;
 }

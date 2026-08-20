@@ -1,15 +1,19 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   label: string;
   summary?: string;
   expanded: boolean;
   onPress: () => void;
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: InvoraIconName;
   accent?: string;
 };
 
@@ -19,9 +23,10 @@ export function HubToggleAction({
   summary,
   expanded,
   onPress,
-  icon = 'options-outline',
+  icon = 'options',
   accent = colors.gold,
 }: Props) {
+  useTheme();
   return (
     <PressableClean
       style={[
@@ -35,7 +40,7 @@ export function HubToggleAction({
       pressedOpacity={0.9}
     >
       <View style={[styles.iconWrap, expanded && { borderColor: `${accent}66` }]}>
-        <Ionicons name={icon} size={18} color={expanded ? accent : colors.foreground} />
+        <InvoraIcon name={icon} size={18} color={expanded ? accent : colors.foreground} />
       </View>
       <View style={styles.textWrap}>
         <Text style={[styles.label, expanded && { color: colors.foreground }]}>
@@ -43,8 +48,8 @@ export function HubToggleAction({
         </Text>
         {summary ? <Text style={styles.summary}>{summary}</Text> : null}
       </View>
-      <Ionicons
-        name={expanded ? 'chevron-up' : 'chevron-down'}
+      <InvoraIcon
+        name={expanded ? 'chevron-back' : 'chevron-forward'}
         size={18}
         color={expanded ? accent : colors.mutedForeground}
       />
@@ -52,7 +57,7 @@ export function HubToggleAction({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   shell: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -87,4 +92,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     marginTop: 2,
   },
-});
+}));

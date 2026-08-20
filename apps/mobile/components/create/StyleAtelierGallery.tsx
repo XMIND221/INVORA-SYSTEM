@@ -1,20 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { StudioLiveCanvas } from '@/components/create/studio/StudioLiveCanvas';
+import { StudioControlDeck } from '@/components/create/studio/StudioControlDeck';
 import { InvoraKitRail } from '@/components/create/studio/InvoraKitRail';
-import { fontPairLabel } from '@/components/create/studio/SignatureLayoutThumb';
-import { layoutLabelForKit } from '@/lib/style-kit-composition';
 import type { BrandingPlan } from '@/lib/branding-resolver';
-import { lineLabelForKit, resolveBrandingPlan } from '@/lib/branding-resolver';
+import { resolveBrandingPlan } from '@/lib/branding-resolver';
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import type { VariantPreset } from '@/lib/creative-variants';
-import { defaultSubStyleForVariant } from '@/lib/design-identity-engine';
 import { hapticLight } from '@/lib/haptics';
 import { hasSignatureCanvas } from '@/lib/signature-canvas';
+import type { StudioTune } from '@/lib/studio/studio-tune';
 import type { StyleKit } from '@/lib/style-kits/types';
-import type { SupportKind } from '@/lib/support-formats';
 import type { ExperienceCreateDraft, ExperienceUniverse } from '@/types/experience-create';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { colors, fonts, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type PreviewProps = {
   title: string;
@@ -45,27 +46,11 @@ type Props = {
   selectedSubStyleId: string;
   onSelectKit: (kit: StyleKit) => void;
   preview: PreviewProps;
+  studioTune: StudioTune;
+  onStudioTuneChange: (patch: Partial<StudioTune>) => void;
+  mode?: 'studio' | 'full';
+  onBackToKits?: () => void;
 };
-
-const SUPPORT_LABELS: Record<SupportKind, string> = {
-  affiche: 'Affiche',
-  invitation: 'Invitation',
-  billet: 'Billet',
-  badge: 'Badge',
-  digital: 'Pass',
-  qr: 'QR',
-  post: 'Post',
-  story: 'Story',
-  whatsapp: 'WhatsApp',
-  banniere: 'Bannière',
-  facebook: 'Facebook',
-  linkedin: 'LinkedIn',
-  mediakit: 'Media kit',
-};
-
-function kitPreviewKind(kit: StyleKit): SupportKind {
-  return kit.primarySupportKind ?? 'affiche';
-}
 
 export function StyleAtelierGallery({
   categorySlug,
@@ -78,7 +63,12 @@ export function StyleAtelierGallery({
   selectedSubStyleId,
   onSelectKit,
   preview,
+  studioTune,
+  onStudioTuneChange,
+  mode = 'full',
+  onBackToKits,
 }: Props) {
+  useTheme();
   const { width } = useWindowDimensions();
   const isWide = Platform.OS === 'web' && width >= 900;
 
@@ -106,23 +96,12 @@ export function StyleAtelierGallery({
     plan?.allKits.find((k) => k.index === active?.index) ??
     plan?.recommendedKit;
 
-  const [previewKind, setPreviewKind] = useState<SupportKind>(
-    activeKit ? kitPreviewKind(activeKit) : 'affiche',
-  );
-
-  useEffect(() => {
-    if (activeKit) {
-      setPreviewKind(kitPreviewKind(activeKit));
-    }
-  }, [activeKit?.id, categorySlug]);
-
   const displayKits = plan?.allKits ?? [];
   const eventTitle = preview.title || categoryLabel || 'Votre événement';
   const isRecommended = activeKit?.id === plan?.recommendedKit.id;
 
   const selectKit = (kit: StyleKit) => {
     hapticLight();
-    setPreviewKind(kitPreviewKind(kit));
     onSelectKit(kit);
   };
 
@@ -140,28 +119,44 @@ export function StyleAtelierGallery({
   const canvasProps = {
     kit: activeKit,
     variant: active,
-    subStyleId: selectedSubStyleId || defaultSubStyleForVariant(active).id,
-    previewKind,
-    supportLabels: SUPPORT_LABELS,
+    previewKind: 'official',
     isRecommended,
-    formatLabel: lineLabelForKit(activeKit),
-    fontPair: fontPairLabel(activeKit),
-    layoutLabel: layoutLabelForKit(activeKit),
+    formatLabel: 'Mother Card',
     onPrev: () => stepKit(-1),
     onNext: () => stepKit(1),
     title: eventTitle,
-    ...preview,
+    subtitle: preview.subtitle,
+    dateLabel: preview.dateLabel,
+    location: preview.location,
+    locationAddress: preview.locationAddress,
+    coverUri: preview.coverUri,
+    organizer: preview.organizer,
   };
 
-  const rail = (
+  const showStudioControls = activeKit && hasSignatureCanvas(activeKit);
+
+  const controlDeck = showStudioControls ? (
+    <StudioControlDeck
+      tune={studioTune}
+      categorySlug={categorySlug}
+      universe={universe}
+      onChange={onStudioTuneChange}
+      onBackToKits={mode === 'studio' ? onBackToKits : undefined}
+    />
+  ) : null;
+
+  const rail = mode === 'full' ? (
     <InvoraKitRail kits={displayKits} activeKitId={activeKit.id} onSelectKit={selectKit} />
+  ) : (
+    <Text style={styles.consoleHint}>Glissez l&apos;aperçu · swipe ← → pour changer de kit</Text>
   );
 
   if (isWide) {
     return (
       <View style={styles.wideSplit}>
         <View style={styles.consoleWide}>
-          <Text style={styles.consoleHint}>{displayKits.length} identités · design + format</Text>
+          <Text style={styles.consoleHint}>{displayKits.length} ambiances · Mother Card Signature</Text>
+          {controlDeck}
           {rail}
         </View>
         <View style={styles.stageWide}>
@@ -177,18 +172,21 @@ export function StyleAtelierGallery({
         <StudioLiveCanvas {...canvasProps} />
       </View>
       <View style={styles.console}>
-        <Text style={styles.consoleHint}>
-          {displayKits.some((k) => hasSignatureCanvas(k))
-            ? 'Signature Canvas · choisissez votre identité'
-            : `${displayKits.length} identités · choisissez la vôtre`}
-        </Text>
+        {controlDeck}
+        {mode === 'full' ? (
+          <Text style={styles.consoleHint}>
+            {displayKits.some((k) => hasSignatureCanvas(k))
+              ? 'Mother Card Signature · une identité par sous-catégorie'
+              : `${displayKits.length} ambiances · Mother Card Signature`}
+          </Text>
+        ) : null}
         {rail}
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   viewport: {
     flex: 1,
     minHeight: 0,
@@ -201,7 +199,8 @@ const styles = StyleSheet.create({
   console: {
     flexShrink: 0,
     paddingTop: 2,
-    maxHeight: 100,
+    gap: spacing.xs,
+    maxHeight: 220,
   },
   consoleHint: {
     fontFamily: fonts.sansMedium,
@@ -214,4 +213,4 @@ const styles = StyleSheet.create({
   wideSplit: { flexDirection: 'row', gap: spacing.md, flex: 1 },
   consoleWide: { flex: 0.85, gap: spacing.sm },
   stageWide: { flex: 1.15, minHeight: 420 },
-});
+}));

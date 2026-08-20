@@ -1,6 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { WalletTimelineEntry } from '@/services/wallet-activity.service';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { colors, fonts, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const KIND_LABELS: Record<string, string> = {
   received: 'Pass reçu',
@@ -13,6 +16,7 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 export function SmartWalletTimeline({ entries }: { entries: WalletTimelineEntry[] }) {
+  useTheme();
   if (entries.length === 0) return null;
 
   return (
@@ -32,7 +36,7 @@ export function SmartWalletTimeline({ entries }: { entries: WalletTimelineEntry[
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },
   dot: {
@@ -45,4 +49,4 @@ const styles = StyleSheet.create({
   body: { flex: 1, paddingBottom: spacing.sm, borderBottomWidth: 1, borderBottomColor: colors.border },
   label: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.foreground },
   at: { marginTop: 2, fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
-});
+}));

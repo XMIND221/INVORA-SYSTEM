@@ -136,3 +136,13 @@ export function lineLabelForKit(kit: StyleKit): string {
   }
   return '';
 }
+
+/** Numéro catalogue 01–10, stable par sous-catégorie */
+export function formatKitIndex(index: number): string {
+  return String(Math.max(1, index)).padStart(2, '0');
+}
+
+export function numberedKitLabel(kit: StyleKit, name?: string): string {
+  const label = name ?? kit.label;
+  return `${formatKitIndex(kit.index)} · ${label}`;
+}

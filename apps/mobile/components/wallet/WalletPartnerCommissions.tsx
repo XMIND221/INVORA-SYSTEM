@@ -5,10 +5,14 @@ import { PressableClean } from '@/components/PressableClean';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePartnerFinanceDashboard } from '@/hooks/usePartnerFinance';
 import { formatFcfa } from '@/lib/format-fcfa';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 /** Mes commissions — partenaire */
 export function WalletPartnerCommissions() {
+  useTheme();
   const router = useRouter();
   const { user } = useAuth();
   const dashboard = usePartnerFinanceDashboard(user?.id);
@@ -42,7 +46,7 @@ export function WalletPartnerCommissions() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginBottom: spacing.md },
   section: {
     fontSize: 10,
@@ -62,4 +66,4 @@ const styles = StyleSheet.create({
   },
   amount: { fontFamily: fonts.serif, fontSize: 28, color: colors.foreground },
   meta: { marginTop: 4, fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
-});
+}));

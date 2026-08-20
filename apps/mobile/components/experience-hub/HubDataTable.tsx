@@ -1,6 +1,9 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { HubTableRow } from '@/types/hub-operations';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   title?: string;
@@ -15,6 +18,7 @@ export function HubDataTable({
   rows,
   emptyLabel = 'Aucune donnée pour le moment',
 }: Props) {
+  useTheme();
   return (
     <View style={styles.wrap}>
       {title ? <Text style={styles.title}>{title}</Text> : null}
@@ -44,7 +48,7 @@ export function HubDataTable({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginBottom: spacing.md },
   title: {
     fontFamily: fonts.sansSemiBold,
@@ -81,4 +85,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     textAlign: 'center',
   },
-});
+}));

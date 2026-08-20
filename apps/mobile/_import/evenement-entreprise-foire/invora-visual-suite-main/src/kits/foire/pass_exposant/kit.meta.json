@@ -1,0 +1,12 @@
+{
+  "categorySlug": "foire",
+  "name": "pass_exposant",
+  "label": "Pass Exposant",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#0B6E4F", "accent": "#F4D35E", "text": "#FFFFFF", "surface": "#FFF9E5", "ink": "#0B3D2E" },
+  "mood": ["festive", "credible", "modern"],
+  "tags": ["pass", "exposant", "badge"],
+  "brief": "Diptyque digital: moitié photo, moitié info + badge.",
+  "templateId": "diptych-pass",
+  "photoComposition": "diptych"
+}

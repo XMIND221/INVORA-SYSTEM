@@ -1,5 +1,8 @@
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
-import { colors, fonts, typeScale } from '@/constants/theme';
+import { colors, fonts, typeScale,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 /**
  * Verdicts scanner — palette dédiée, indépendante de Braise/Lagune.
@@ -66,6 +69,7 @@ export function ScannerVerdict({
   layout = 'fullscreen',
   style,
 }: Props) {
+  useTheme();
   const t = KIND_STYLE[kind];
   const compact = layout === 'banner';
 
@@ -96,7 +100,7 @@ export function ScannerVerdict({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   base: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -147,4 +151,4 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     textAlign: 'left',
   },
-});
+}));

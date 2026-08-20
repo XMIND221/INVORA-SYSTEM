@@ -16,7 +16,10 @@ import {
   refreshScannerTempSession,
   type ScannerTempSession,
 } from '@/services/scanner-temp-session.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Step = 'loading' | 'code' | 'pending' | 'mission' | 'scan';
 
@@ -33,6 +36,7 @@ function stepForSession(session: ScannerTempSession | null): Step {
 }
 
 export function StaffScannerWorkspace({ initialCode, title = 'Scanner' }: Props) {
+  useTheme();
   const params = useLocalSearchParams<{ code?: string }>();
   const [step, setStep] = useState<Step>('loading');
   const [session, setSession] = useState<ScannerTempSession | null>(null);
@@ -210,7 +214,7 @@ export function StaffScannerWorkspace({ initialCode, title = 'Scanner' }: Props)
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     gap: spacing.md,
     paddingHorizontal: spacing.screenGutter,
@@ -241,4 +245,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.xs,
   },
-});
+}));

@@ -19,6 +19,8 @@ export function formatUserError(error: unknown, context: ErrorContext = 'generic
         return 'Impossible de charger les données financières. Réessayez.';
       case 'partner':
         return 'Impossible de charger les partenaires. Réessayez.';
+      case 'events':
+        return 'Publication indisponible — migrations Supabase cloud requises. Sur le PC : npm run supabase:migrate:all';
       default:
         return 'Impossible de charger les données. Réessayez.';
     }
@@ -50,6 +52,22 @@ export function formatUserError(error: unknown, context: ErrorContext = 'generic
 
   if (msg.includes('no_scanner_event')) {
     return 'Aucune expérience scannable pour ce compte.';
+  }
+
+  if (msg.includes('scanner_code_invalid')) {
+    return 'Code scanner invalide.';
+  }
+  if (msg.includes('scanner_code_expired')) {
+    return 'Code scanner expiré.';
+  }
+  if (msg.includes('scanner_code_exhausted')) {
+    return 'Code scanner épuisé.';
+  }
+  if (msg.includes('scanner_code_tampered')) {
+    return 'Code scanner refusé — demandez un nouveau code.';
+  }
+  if (msg.includes('scanner_session_invalid')) {
+    return 'Session scanner expirée.';
   }
 
   if (msg.includes('unauthorized')) {

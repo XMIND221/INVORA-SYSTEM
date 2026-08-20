@@ -1,5 +1,14 @@
 import { supabase } from '@/lib/supabase';
+import type { HubModuleId } from '@/lib/invora-role-taxonomy';
 import type { AppRole } from '@/lib/role-capabilities';
+
+export type EventCollaboratorGrant = {
+  eventId: string;
+  roleId: string;
+  status: string;
+  eventTitle?: string;
+  hubModules: HubModuleId[];
+};
 
 export type UserPermissionsPayload = {
   userId: string;
@@ -8,6 +17,7 @@ export type UserPermissionsPayload = {
   availableRoles: AppRole[];
   permissions: string[];
   eventRoles: { eventId: string; role: string; eventTitle?: string }[];
+  eventCollaborators: EventCollaboratorGrant[];
 };
 
 export type NavigationTab = {
@@ -54,6 +64,18 @@ export async function fetchUserPermissions(userId: string): Promise<UserPermissi
       }))
     : [];
 
+  const eventCollaborators = Array.isArray(row.eventCollaborators)
+    ? (row.eventCollaborators as Record<string, unknown>[]).map((ec) => ({
+        eventId: String(ec.eventId ?? ''),
+        roleId: String(ec.roleId ?? ''),
+        status: String(ec.status ?? ''),
+        eventTitle: ec.eventTitle != null ? String(ec.eventTitle) : undefined,
+        hubModules: Array.isArray(ec.hubModules)
+          ? (ec.hubModules as unknown[]).map(String) as HubModuleId[]
+          : [],
+      }))
+    : [];
+
   return {
     userId: String(row.userId ?? userId),
     primaryRole: readRole(row.primaryRole ?? row.primary_role),
@@ -61,6 +83,7 @@ export async function fetchUserPermissions(userId: string): Promise<UserPermissi
     availableRoles: available.length > 0 ? available : [readRole(row.primaryRole)],
     permissions,
     eventRoles,
+    eventCollaborators,
   };
 }
 
@@ -106,6 +129,7 @@ export async function switchActiveRole(role: AppRole): Promise<UserPermissionsPa
     availableRoles: available,
     permissions: Array.isArray(row.permissions) ? (row.permissions as unknown[]).map(String) : [],
     eventRoles: [],
+    eventCollaborators: [],
   };
 }
 

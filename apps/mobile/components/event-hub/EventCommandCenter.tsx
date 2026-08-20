@@ -1,12 +1,18 @@
+/**
+ * @deprecated Hub live = MotherCardHubWorkspace. Ne pas réintégrer sans revue produit.
+ */
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { DistributionProgress } from '@/components/experience-hub/DistributionProgress';
 import type { EventBlockage } from '@/lib/event-hub-os';
 import type { UnifiedEventStatus } from '@/lib/event-status-unified';
 import { lifecycleStatusColor } from '@/lib/event-status-engine';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   unified: UnifiedEventStatus;
@@ -25,6 +31,7 @@ export function EventCommandCenter({
   accent = '#D4AF37',
   distribution,
 }: Props) {
+  useTheme();
   const phaseColor = lifecycleStatusColor(unified.phase);
 
   return (
@@ -55,7 +62,7 @@ export function EventCommandCenter({
 
       {blockage ? (
         <View style={styles.blockage}>
-          <Ionicons name="alert-circle-outline" size={16} color="#EF4444" />
+          <InvoraIcon name="alert-circle" size={16} color="#EF4444" />
           <Text style={styles.blockageTxt}>{blockage.message}</Text>
         </View>
       ) : null}
@@ -74,7 +81,7 @@ export function EventCommandCenter({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   shell: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -124,4 +131,4 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(239,68,68,0.08)',
   },
   blockageTxt: { flex: 1, fontFamily: fonts.sans, fontSize: 12, color: '#EF4444', lineHeight: 18 },
-});
+}));

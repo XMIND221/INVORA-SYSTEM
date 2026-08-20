@@ -1,10 +1,16 @@
+/**
+ * @deprecated Hub live = MotherCardHubWorkspace. Ne pas réintégrer sans revue produit.
+ */
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import type { EventHubPhase } from '@/lib/event-hub-os';
 import { hubGroupsForUniverse, type MotherCardUniverse } from '@/lib/mother-card';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const MODE_TITLES: Record<EventHubPhase, string> = {
   draft: 'Configuration',
@@ -30,6 +36,7 @@ export function HubModePanel({
   scannerDenied = 0,
   scannerValidated = 0,
 }: Props) {
+  useTheme();
   const router = useRouter();
   const groups = hubGroupsForUniverse(universe);
   const items = groups.flatMap((g) => g.items).filter((i) => modeRoutes.includes(i.route));
@@ -56,16 +63,16 @@ export function HubModePanel({
             style={styles.chip}
             onPress={() => router.push(`/(tabs)/evenements/${eventId}/${item.route}` as never)}
           >
-            <Ionicons name="arrow-forward-circle-outline" size={16} color={colors.foreground} />
+            <InvoraIcon name="arrow-forward-circle" size={16} color={colors.foreground} />
             <Text style={styles.chipLabel}>{item.label}</Text>
           </PressableClean>
         ))}
         {phase === 'event_day' ? (
           <PressableClean
             style={styles.chip}
-            onPress={() => router.push('/(tabs)/scanner' as never)}
+            onPress={() => router.push(`/(tabs)/evenements/${eventId}/scanner` as never)}
           >
-            <Ionicons name="scan-outline" size={16} color={colors.foreground} />
+            <InvoraIcon name="scan" size={16} color={colors.foreground} />
             <Text style={styles.chipLabel}>Scanner live</Text>
           </PressableClean>
         ) : null}
@@ -74,7 +81,7 @@ export function HubModePanel({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -107,4 +114,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   chipLabel: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.foreground },
-});
+}));

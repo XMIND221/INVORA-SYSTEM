@@ -4,14 +4,20 @@ import type { HubSectionDef, HubSectionId } from '@/lib/event-os-hub-sections';
 import { EVENT_OS_HUB_SECTIONS } from '@/lib/event-os-hub-sections';
 import type { MotherCardUniverse } from '@/lib/mother-card';
 import {
-  isSubcategoryInUniverse,
-  subcategoriesForUniverse,
-  subcategorySlugsForUniverse,
-} from '@/lib/event-subcategories';
+  catalogEntriesForUniverse,
+  catalogSectionsForUniverse,
+  isCatalogSlugForUniverse,
+  subcategoryFamiliesForUniverse,
+} from '@/lib/event-subcategory-families';
+import { INVITER_DISTRIBUTION_ROUTE } from '@/lib/mes-acces-routes';
 
-/** Slugs autorisés par univers — dérivés des sous-catégories */
-export const INVITER_CATEGORY_SLUGS: CreativeCategorySlug[] = subcategorySlugsForUniverse('inviter');
-export const VENDRE_CATEGORY_SLUGS: CreativeCategorySlug[] = subcategorySlugsForUniverse('vendre');
+/** Slugs autorisés — create INVITER = familles V1 */
+export const INVITER_CATEGORY_SLUGS: CreativeCategorySlug[] = [
+  ...new Set(catalogEntriesForUniverse('inviter').map((s) => s.slug)),
+];
+export const VENDRE_CATEGORY_SLUGS: CreativeCategorySlug[] = [
+  ...new Set(catalogEntriesForUniverse('vendre').map((s) => s.slug)),
+];
 
 export type OperatingStepDef = {
   id: string;
@@ -21,151 +27,148 @@ export type OperatingStepDef = {
   actionLabel: string;
 };
 
-/** INVITER — distribuer des invitations, pas vendre */
+/** INVITER — enregistrer, puis distribuer accès invités & badges équipe */
 export const INVITER_OPERATING_STEPS: OperatingStepDef[] = [
   {
     id: 'access_types',
-    title: 'Créer les types d\'accès',
-    subtitle: 'Famille, VIP, Standard, Presse, Staff, Sécurité…',
-    route: 'invitations',
-    actionLabel: 'Créer les accès',
-  },
-  {
-    id: 'quantities',
-    title: 'Choisir les quantités',
-    subtitle: 'Ex. 50 VIP · 200 Standard · 20 Presse',
-    route: 'invitations',
-    actionLabel: 'Définir les quantités',
+    title: 'Configurer les accès',
+    subtitle: 'Invité · VIP · Presse · Staff · Famille',
+    route: 'mes-acces',
+    actionLabel: 'Configurer les accès',
   },
   {
     id: 'guests',
     title: 'Ajouter les invités',
-    subtitle: 'Manuel, CSV, contacts — vous choisissez qui entre',
-    route: 'invites',
-    actionLabel: 'Ajouter des invités',
+    subtitle: 'Nom · prénom · téléphone · WhatsApp · email',
+    route: 'mes-acces',
+    actionLabel: 'Enregistrer les invités',
   },
   {
-    id: 'assign',
-    title: 'Assignation automatique',
-    subtitle: 'INVORA propose VIP, Standard… selon les quotas',
-    route: 'invitations',
-    actionLabel: 'Assigner les accès',
-  },
-  {
-    id: 'distribute',
+    id: 'communicate',
     title: 'Distribution',
-    subtitle: 'WhatsApp, SMS, email, lien privé, QR privé',
-    route: 'pass-digitaux',
-    actionLabel: 'Distribuer',
+    subtitle: 'Invités enregistrés · accès · badges équipe · Mother Card',
+    route: INVITER_DISTRIBUTION_ROUTE,
+    actionLabel: 'Distribution',
   },
   {
-    id: 'track',
-    title: 'Suivi',
-    subtitle: 'Envoyés, ouverts, confirmés, refusés, scannés',
+    id: 'claim',
+    title: 'Réclamations',
+    subtitle: 'Les invités ouvrent le lien · code secret · passe nominatif généré',
     route: 'statistiques',
-    actionLabel: 'Voir le bilan',
+    actionLabel: 'Suivre les réclamations',
   },
   {
     id: 'event_day',
     title: 'Jour J',
-    subtitle: 'Scanner, entrées live, présents, absents',
-    route: 'scanner-share',
-    actionLabel: 'Commencer le scan',
+    subtitle: 'Scanner · entrées · présents',
+    route: 'jour-j',
+    actionLabel: 'Ouvrir le Jour J',
   },
   {
     id: 'close',
     title: 'Clôture',
-    subtitle: 'Statistiques, export, rapport final',
+    subtitle: 'Statistiques · export · bilan',
     route: 'statistiques',
     actionLabel: 'Voir le bilan',
   },
 ];
 
-/** VENDRE — le public achète via le lien public */
+/** VENDRE — billetterie publique via Mother Card */
 export const VENDRE_OPERATING_STEPS: OperatingStepDef[] = [
   {
     id: 'ticket_types',
-    title: 'Créer les billets',
-    subtitle: 'Early Bird, Standard, VIP, VVIP…',
-    route: 'billets',
-    actionLabel: 'Créer les billets',
+    title: 'Configurer les billets',
+    subtitle: 'Standard · VIP · VVIP · Backstage · Loge · Presse · Staff',
+    route: 'mes-acces',
+    actionLabel: 'Configurer les billets',
   },
   {
     id: 'prices',
     title: 'Définir les prix',
-    subtitle: 'Ex. 5 000 · 10 000 · 25 000 · 50 000 FCFA',
-    route: 'billets',
+    subtitle: 'Prix et stock par type de billet',
+    route: 'mes-acces',
     actionLabel: 'Fixer les prix',
   },
   {
-    id: 'stock',
-    title: 'Définir les quantités',
-    subtitle: 'Ex. 100 VIP · 500 Standard',
-    route: 'billets',
-    actionLabel: 'Définir le stock',
-  },
-  {
     id: 'publish',
-    title: 'Publication',
-    subtitle: 'Page publique invora.app/e/votre-evenement',
-    route: 'parametres',
-    actionLabel: 'Publier la billetterie',
+    title: 'Publier la Mother Card',
+    subtitle: 'QR Achat · lien billetterie · promotion publique',
+    route: 'studio',
+    actionLabel: 'Ouvrir Communication',
   },
   {
-    id: 'share',
-    title: 'Partage',
-    subtitle: 'WhatsApp, réseaux, email, QR public',
-    route: 'pass-digitaux',
-    actionLabel: 'Partager le lien',
+    id: 'sales',
+    title: 'Activer les ventes',
+    subtitle: 'Le public achète · billet numérique généré automatiquement',
+    route: 'mes-acces',
+    actionLabel: 'Suivre les ventes',
   },
   {
-    id: 'purchase',
-    title: 'Achat',
-    subtitle: 'L\'acheteur paie et reçoit son QR — sans installer INVORA',
-    route: 'statistiques',
-    actionLabel: 'Suivre les achats',
+    id: 'revenue',
+    title: 'Revenus',
+    subtitle: 'Encaissements · billet vendus · reste à vendre',
+    route: 'wallet',
+    actionLabel: 'Voir les revenus',
   },
   {
     id: 'event_day',
     title: 'Jour J',
-    subtitle: 'Scanner, entrées live, capacité restante',
-    route: 'scanner-share',
-    actionLabel: 'Commencer le scan',
+    subtitle: 'Scanner · contrôle des billets',
+    route: 'jour-j',
+    actionLabel: 'Ouvrir le Jour J',
   },
   {
     id: 'close',
     title: 'Clôture',
-    subtitle: 'Rapport financier, export, statistiques',
+    subtitle: 'Rapport financier · statistiques',
     route: 'statistiques',
     actionLabel: 'Voir le bilan',
   },
 ];
 
-const INVITER_HIDDEN_SECTIONS: HubSectionId[] = ['tickets', 'revenue', 'badges', 'partners', 'participants'];
-const VENDRE_HIDDEN_SECTIONS: HubSectionId[] = ['invitations', 'badges', 'participants'];
-
-const INVITER_SECTION_ORDER: HubSectionId[] = [
-  'overview',
+const INVITER_HIDDEN_SECTIONS: HubSectionId[] = [
+  'tickets',
+  'revenue',
+  'sales',
+  'badges',
+  'partners',
+  'participants',
   'invitations',
   'invites',
   'pass',
+  'supports',
+];
+
+const VENDRE_HIDDEN_SECTIONS: HubSectionId[] = [
+  'invitations',
+  'badges',
+  'participants',
+  'invites',
+  'pass',
+  'tickets',
+  'sales',
+  'partners',
+  'supports',
+];
+
+const INVITER_SECTION_ORDER: HubSectionId[] = [
+  'overview',
+  'mes-acces',
+  'communication',
+  'team',
   'scanner',
   'stats',
-  'team',
-  'supports',
   'settings',
 ];
 
 const VENDRE_SECTION_ORDER: HubSectionId[] = [
   'overview',
-  'tickets',
-  'pass',
+  'mes-acces',
+  'revenue',
+  'communication',
   'team',
   'scanner',
-  'revenue',
   'stats',
-  'supports',
-  'partners',
   'settings',
 ];
 
@@ -174,14 +177,22 @@ export function operatingStepsForUniverse(universe: MotherCardUniverse): Operati
 }
 
 export function categoriesForUniverse(universe: MotherCardUniverse) {
-  return subcategoriesForUniverse(universe);
+  return catalogEntriesForUniverse(universe);
+}
+
+export function categorySectionsForUniverse(universe: MotherCardUniverse) {
+  return catalogSectionsForUniverse(universe);
+}
+
+export function categoryFamiliesForUniverse(universe: MotherCardUniverse) {
+  return subcategoryFamiliesForUniverse(universe);
 }
 
 export function isCategoryAllowedForUniverse(
   slug: CreativeCategorySlug,
   universe: MotherCardUniverse,
 ): boolean {
-  return isSubcategoryInUniverse(slug, universe);
+  return isCatalogSlugForUniverse(slug, universe);
 }
 
 export function hubSectionsForUniverse(universe: MotherCardUniverse): HubSectionDef[] {
@@ -200,8 +211,27 @@ const HUB_ACTION_LABEL_OVERRIDES: Partial<
     inviter: 'Modifier l\'événement',
     vendre: 'Infos & publication',
   },
-  invitations: {
-    inviter: 'Invitations',
+  'mes-acces': {
+    inviter: 'Mes accès',
+    vendre: 'Mes accès',
+  },
+  sales: {
+    vendre: 'Revenus',
+  },
+  revenue: {
+    vendre: 'Revenus',
+  },
+  supports: {
+    inviter: 'Aperçu supports',
+    vendre: 'Aperçu supports',
+  },
+  communication: {
+    inviter: 'Distribution',
+    vendre: 'Communication',
+  },
+  scanner: {
+    inviter: 'Jour J',
+    vendre: 'Jour J',
   },
   invites: {
     inviter: 'Invités',
@@ -212,9 +242,6 @@ const HUB_ACTION_LABEL_OVERRIDES: Partial<
   },
   participants: {
     inviter: 'Invités',
-  },
-  revenue: {
-    vendre: 'Revenus',
   },
   tickets: {
     vendre: 'Billets',
@@ -227,30 +254,22 @@ const HUB_ACTION_LABEL_OVERRIDES: Partial<
     inviter: 'Statistiques',
     vendre: 'Statistiques',
   },
-  scanner: {
-    inviter: 'Scanner',
-    vendre: 'Scanner',
-  },
-  supports: {
-    inviter: 'Supports',
-    vendre: 'Supports',
-  },
   partners: {
     inviter: 'Partenaires',
     vendre: 'Partenaires',
   },
 };
 
-const EVENT_DAY_GRID_PRIORITY: HubSectionId[] = ['scanner', 'invites'];
+const EVENT_DAY_GRID_PRIORITY: HubSectionId[] = ['scanner', 'mes-acces'];
 
 const GESTION_SECTION_IDS: Record<MotherCardUniverse, HubSectionId[]> = {
-  inviter: ['invitations', 'invites', 'pass', 'scanner', 'stats'],
-  vendre: ['tickets', 'pass', 'team', 'scanner', 'revenue', 'stats'],
+  inviter: ['mes-acces', 'communication', 'team', 'scanner', 'stats', 'settings'],
+  vendre: ['mes-acces', 'revenue', 'communication', 'team', 'scanner', 'stats', 'settings'],
 };
 
 const OUTILS_SECTION_IDS: Record<MotherCardUniverse, HubSectionId[]> = {
-  inviter: ['team', 'supports', 'settings'],
-  vendre: ['supports', 'partners', 'settings'],
+  inviter: [],
+  vendre: [],
 };
 
 export type HubGridSection = {
@@ -271,8 +290,8 @@ export function hubGridSectionsForUniverse(
     .map((id) => byId.get(id))
     .filter((s): s is HubSectionDef => !!s);
   return [
-    { title: universe === 'inviter' ? 'Gestion' : 'Gestion événement', items: gestion },
-    { title: 'Outils', items: outils },
+    { title: 'Hub', items: gestion },
+    ...(outils.length > 0 ? [{ title: 'Outils', items: outils }] : []),
   ].filter((section) => section.items.length > 0);
 }
 
@@ -302,6 +321,7 @@ export function hubModuleRouteForUniverse(
   route: string,
   universe: MotherCardUniverse,
 ): string | null {
+  if (route === 'mes-acces') return 'mes-acces';
   if (universe === 'inviter' && (route === 'billets' || route === 'wallet' || route === 'partenaires')) return null;
   if (universe === 'vendre' && route === 'invitations') return null;
   return route;
@@ -311,12 +331,18 @@ export function canonicalHubRedirect(
   route: string,
   universe: MotherCardUniverse,
 ): string | null {
-  if (universe === 'inviter' && route === 'billets') return 'invitations';
-  if (universe === 'vendre' && route === 'invitations') return 'billets';
-  if (universe === 'inviter' && route === 'wallet') return 'invites';
-  if (universe === 'inviter' && route === 'partenaires') return null;
-  if (universe === 'inviter' && route === 'participants') return 'statistiques';
-  if (universe === 'vendre' && route === 'participants') return 'statistiques';
+  if (universe === 'inviter') {
+    if (route === 'invitations' || route === 'pass-digitaux' || route === 'studio') {
+      return INVITER_DISTRIBUTION_ROUTE;
+    }
+    if (route === 'billets' || route === 'wallet') return 'mes-acces';
+  } else {
+    /** VENDRE : billetterie = /billets (pas le hub Accès INVITER). */
+    if (route === 'mes-acces' || route === 'invitations' || route === 'pass-digitaux') {
+      return 'billets';
+    }
+  }
+  if (route === 'participants') return universe === 'vendre' ? 'billets' : 'mes-acces';
   return null;
 }
 

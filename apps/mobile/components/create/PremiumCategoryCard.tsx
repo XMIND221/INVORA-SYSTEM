@@ -2,7 +2,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import type { CategoryExperience } from '@/lib/category-experience';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   category: CategoryExperience;
@@ -12,6 +15,7 @@ type Props = {
 
 /** Ligne pleine largeur — titres lisibles, sans coupure */
 export function PremiumCategoryCard({ category, selected, onPress }: Props) {
+  useTheme();
   return (
     <PressableClean
       style={[styles.card, selected && styles.selected]}
@@ -36,7 +40,7 @@ export function PremiumCategoryCard({ category, selected, onPress }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -82,4 +86,4 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     backgroundColor: colors.foreground,
   },
-});
+}));

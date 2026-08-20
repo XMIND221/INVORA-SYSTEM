@@ -32,6 +32,8 @@ function mapMember(row: Record<string, unknown>): TeamMemberRow {
     activatedAt: row.activatedAt != null ? String(row.activatedAt) : null,
     permissions: Array.isArray(row.permissions) ? row.permissions.map(String) : [],
     badgeReference: row.badgeReference != null ? String(row.badgeReference) : null,
+    inviteLink: row.inviteLink != null ? String(row.inviteLink) : null,
+    inviteCode: row.inviteCode != null ? String(row.inviteCode) : null,
     nextShift: next
       ? {
           startsAt: String(next.startsAt ?? ''),

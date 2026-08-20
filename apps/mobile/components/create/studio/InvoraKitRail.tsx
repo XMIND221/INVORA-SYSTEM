@@ -1,11 +1,16 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
+import { KitIndexBadge } from '@/components/create/KitIndexBadge';
 import { SignatureLayoutThumb } from '@/components/create/studio/SignatureLayoutThumb';
 import { artDirectionForKit, hasSignatureCanvas } from '@/lib/signature-canvas';
+import { numberedKitLabel } from '@/lib/branding-resolver';
 import { layoutLabelForKit } from '@/lib/style-kit-composition';
 import type { StyleKit } from '@/lib/style-kits/types';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius } from '@/constants/theme';
+import { colors, fonts, radius,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   kits: StyleKit[];
@@ -15,6 +20,7 @@ type Props = {
 
 /** Sélecteur INVORA — N kits complets (design + format), sans familles ni lignes */
 export function InvoraKitRail({ kits, activeKitId, onSelectKit }: Props) {
+  useTheme();
   return (
     <ScrollView
       horizontal
@@ -39,18 +45,18 @@ export function InvoraKitRail({ kits, activeKitId, onSelectKit }: Props) {
               onSelectKit(kit);
             }}
           >
-            {signature && direction ? (
-              <View style={[styles.sigThumb, { backgroundColor: direction.palette.ink }]}>
-                <View style={[styles.sigAccent, { backgroundColor: direction.palette.primary }]} />
-                <Text style={[styles.sigIndex, { color: direction.palette.primary }]}>
-                  {String(direction.kitIndex).padStart(2, '0')}
-                </Text>
-              </View>
-            ) : (
-              <SignatureLayoutThumb kit={kit} size={52} />
-            )}
+            <View style={styles.thumbWrap}>
+              <KitIndexBadge index={kit.index} variant="light" style={styles.railBadge} />
+              {signature && direction ? (
+                <View style={[styles.sigThumb, { backgroundColor: direction.palette.ink }]}>
+                  <View style={[styles.sigAccent, { backgroundColor: direction.palette.primary }]} />
+                </View>
+              ) : (
+                <SignatureLayoutThumb kit={kit} size={52} />
+              )}
+            </View>
             <Text style={[styles.cardTitle, active && styles.cardTitleActive]} numberOfLines={2}>
-              {direction?.label ?? kit.label}
+              {numberedKitLabel(kit, direction?.label)}
             </Text>
             <Text style={styles.cardLayout} numberOfLines={1}>
               {direction ? direction.tags.join(' · ') : layoutLabelForKit(kit)}
@@ -62,7 +68,7 @@ export function InvoraKitRail({ kits, activeKitId, onSelectKit }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   cardRow: { gap: 10, paddingVertical: 2 },
   card: {
     width: 92,
@@ -76,6 +82,19 @@ const styles = StyleSheet.create({
   cardActive: {
     borderWidth: 2,
     backgroundColor: colors.card,
+  },
+  thumbWrap: {
+    width: 52,
+    height: 52,
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  railBadge: {
+    top: 2,
+    left: 2,
+    minWidth: 22,
+    paddingHorizontal: 4,
   },
   cardTitle: {
     marginTop: 6,
@@ -96,7 +115,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   sigAccent: { position: 'absolute', top: 0, left: 0, right: 0, height: 4 },
-  sigIndex: { fontFamily: fonts.serif, fontSize: 18 },
   cardLayout: {
     marginTop: 2,
     fontFamily: fonts.sansSemiBold,
@@ -106,4 +124,4 @@ const styles = StyleSheet.create({
     maxWidth: 84,
     textAlign: 'center',
   },
-});
+}));

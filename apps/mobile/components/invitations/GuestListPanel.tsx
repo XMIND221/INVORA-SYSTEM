@@ -1,22 +1,33 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { PremiumEmptyState } from '@/components/states/PremiumEmptyState';
 import { accessVisualForCode } from '@/lib/inviter-access-visuals';
 import { EMPTY_PRESETS } from '@/lib/empty-state-presets';
 import type { EventGuestListItem } from '@/services/inviter-guest.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Filter = 'all' | string;
 
 type Props = {
   guests: EventGuestListItem[];
   onAddGuest?: () => void;
+  lockedFilter?: string;
+  /** Liste sans titre ni recherche — sous le formulaire. */
+  quiet?: boolean;
 };
 
-export function GuestListPanel({ guests, onAddGuest }: Props) {
+export function GuestListPanel({ guests, onAddGuest, lockedFilter, quiet }: Props) {
+  useTheme();
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
+  const [filter, setFilter] = useState<Filter>(lockedFilter ?? 'all');
+
+  useEffect(() => {
+    if (lockedFilter) setFilter(lockedFilter);
+  }, [lockedFilter]);
 
   const typeFilters = useMemo(() => {
     const codes = new Map<string, string>();
@@ -40,28 +51,35 @@ export function GuestListPanel({ guests, onAddGuest }: Props) {
     });
   }, [guests, search, filter]);
 
+  const showSearch = !quiet && guests.length >= 8;
+  const showFilters = !quiet && !lockedFilter && typeFilters.length > 1;
+
   return (
     <View style={styles.wrap}>
-      <Text style={styles.title}>Liste des invités</Text>
-      <TextInput
-        style={styles.search}
-        placeholder="Rechercher nom, téléphone, email…"
-        placeholderTextColor={colors.mutedForeground}
-        value={search}
-        onChangeText={setSearch}
-      />
+      {!quiet ? <Text style={styles.title}>Liste des invités</Text> : null}
+      {showSearch ? (
+        <TextInput
+          style={styles.search}
+          placeholder="Rechercher nom, téléphone…"
+          placeholderTextColor={colors.mutedForeground}
+          value={search}
+          onChangeText={setSearch}
+        />
+      ) : null}
 
-      <View style={styles.filters}>
-        <FilterChip label="Tous" active={filter === 'all'} onPress={() => setFilter('all')} />
-        {typeFilters.map((t) => (
-          <FilterChip
-            key={t.code}
-            label={t.label}
-            active={filter === t.code}
-            onPress={() => setFilter(t.code)}
-          />
-        ))}
-      </View>
+      {showFilters ? (
+        <View style={styles.filters}>
+          <FilterChip label="Tous" active={filter === 'all'} onPress={() => setFilter('all')} />
+          {typeFilters.map((t) => (
+            <FilterChip
+              key={t.code}
+              label={t.label}
+              active={filter === t.code}
+              onPress={() => setFilter(t.code)}
+            />
+          ))}
+        </View>
+      ) : null}
 
       {guests.length === 0 ? (
         <PremiumEmptyState {...EMPTY_PRESETS.invitations} onAction={onAddGuest} />
@@ -115,7 +133,7 @@ function FilterChip({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginBottom: spacing.md, gap: spacing.sm },
   title: { fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.foreground },
   search: {
@@ -137,9 +155,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.card,
   },
-  chipActive: { borderColor: '#D4AF37', backgroundColor: '#D4AF3711' },
+  chipActive: { borderColor: colors.gold, backgroundColor: `${colors.gold}11` },
   chipText: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.mutedForeground },
-  chipTextActive: { color: '#D4AF37' },
+  chipTextActive: { color: colors.gold },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -159,4 +177,4 @@ const styles = StyleSheet.create({
   badgeText: { fontFamily: fonts.sansSemiBold, fontSize: 10, letterSpacing: 0.4, textTransform: 'uppercase' },
   status: { fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
   empty: { fontFamily: fonts.sans, fontSize: 14, color: colors.mutedForeground, lineHeight: 20 },
-});
+}));

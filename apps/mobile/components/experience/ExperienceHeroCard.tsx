@@ -1,12 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { FadeInView } from '@/components/public/landing/FadeInView';
 import { FLOW_MOTION } from '@/design/motion-system';
 import { formatEventStatus, formatUniverseLabel } from '@/lib/format-event-status';
 import type { OrganizerEventListItem } from '@/services/events.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
 
 /** Carte Mother Card — élément principal de l'accueil (sans KPIs à zéro) */
 export function ExperienceHeroCard({
@@ -35,7 +37,7 @@ export function ExperienceHeroCard({
             <Image source={{ uri: event.coverUrl }} style={styles.cover} />
           ) : (
             <LinearGradient colors={['#1A1028', '#0C0A09']} style={styles.cover}>
-              <Ionicons name="sparkles" size={32} color={accent} />
+              <InvoraIcon name="sparkles" size={32} color={accent} variant="filled" />
             </LinearGradient>
           )}
           <LinearGradient colors={['transparent', 'rgba(0,0,0,0.92)']} style={styles.overlay} />
@@ -66,7 +68,7 @@ export function ExperienceHeroCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   shell: { marginBottom: spacing.md },
   card: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.card },
   cover: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
@@ -103,4 +105,4 @@ const styles = StyleSheet.create({
   },
   title: { marginTop: 4, fontFamily: fonts.serif, fontSize: 24, color: '#FFF' },
   meta: { marginTop: 4, fontFamily: fonts.sans, fontSize: 11, color: 'rgba(255,255,255,0.85)' },
-});
+}));

@@ -11,6 +11,12 @@ export type VenueProfile = {
   website?: string;
   socialLinks?: Record<string, string>;
   openingHours?: string;
+  /** Clés JSONB vitrine — lecture publique Phase 8, écriture organisateur Phase 9. */
+  galleryUrls?: string[];
+  about?: string;
+  history?: string;
+  accessibility?: string;
+  parking?: string;
 };
 
 /** Résultat exact de get_professional_venue_checklist. */

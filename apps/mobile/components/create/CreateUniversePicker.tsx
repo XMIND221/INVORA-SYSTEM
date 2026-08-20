@@ -3,7 +3,9 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import type { ExperienceUniverse } from '@/types/experience-create';
-import { colors, fonts, gradients, radius, spacing } from '@/constants/theme';
+import { colors, fonts, gradients, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
 
 const OPTIONS: {
   id: ExperienceUniverse;
@@ -75,7 +77,7 @@ export function CreateUniversePicker({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.md },
   card: {
     borderRadius: radius.xl,
@@ -130,4 +132,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

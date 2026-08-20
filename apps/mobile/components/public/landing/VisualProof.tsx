@@ -1,12 +1,16 @@
-import { Ionicons } from '@expo/vector-icons';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { LinearGradient } from 'expo-linear-gradient';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { FadeInView } from '@/components/public/landing/FadeInView';
 import { ACCENT_GOLD } from '@/lib/public-landing';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 function QrPlaceholder() {
+  useTheme();
   const cells = 7;
   const size = 5;
   const gap = 1;
@@ -36,6 +40,7 @@ function QrPlaceholder() {
 }
 
 function InvitationMockup() {
+  useTheme();
   return (
     <View style={styles.mockup}>
       <LinearGradient colors={['#1a1a1a', '#0d0d0d']} style={styles.mockGradient}>
@@ -50,6 +55,7 @@ function InvitationMockup() {
 }
 
 function TicketMockup() {
+  useTheme();
   return (
     <View style={[styles.mockup, styles.ticketShape]}>
       <LinearGradient colors={['#141414', '#080808']} style={styles.mockGradient}>
@@ -65,20 +71,22 @@ function TicketMockup() {
 }
 
 function WalletMockup() {
+  useTheme();
   return (
     <View style={styles.walletStack}>
       <View style={[styles.walletCard, styles.walletBack]} />
       <View style={[styles.walletCard, styles.walletMid]} />
       <View style={[styles.walletCard, styles.walletFront]}>
-        <Ionicons name="wallet-outline" size={28} color={colors.foreground} />
+        <InvoraIcon name="wallet" size={28} color={colors.foreground} />
         <Text style={styles.walletLabel}>INVORA Wallet</Text>
-        <Text style={styles.walletSub}>3 accès actifs</Text>
+        <Text style={styles.walletSub}>Vos passes INVORA</Text>
       </View>
     </View>
   );
 }
 
 function ScannerMockup() {
+  useTheme();
   return (
     <View style={styles.scannerMock}>
       <View style={styles.scannerFrame}>
@@ -86,7 +94,7 @@ function ScannerMockup() {
         <View style={[styles.scanCorner, styles.scanTR]} />
         <View style={[styles.scanCorner, styles.scanBL]} />
         <View style={[styles.scanCorner, styles.scanBR]} />
-        <Ionicons name="checkmark-circle" size={36} color={colors.success} />
+        <InvoraIcon name="checkmark-circle" size={36} color={colors.success} />
       </View>
       <Text style={styles.scannerLabel}>Entrée validée</Text>
     </View>
@@ -101,6 +109,7 @@ const PROOFS = [
 ];
 
 export function VisualProof() {
+  useTheme();
   return (
     <View style={styles.wrap}>
       <FadeInView>
@@ -127,7 +136,7 @@ export function VisualProof() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     paddingTop: spacing.xl * 2,
     paddingBottom: spacing.xl,
@@ -284,4 +293,4 @@ const styles = StyleSheet.create({
   scanBL: { bottom: 0, left: 0, borderBottomWidth: 2, borderLeftWidth: 2 },
   scanBR: { bottom: 0, right: 0, borderBottomWidth: 2, borderRightWidth: 2 },
   scannerLabel: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.mutedForeground },
-});
+}));

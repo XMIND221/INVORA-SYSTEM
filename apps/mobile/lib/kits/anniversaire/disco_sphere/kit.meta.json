@@ -1,0 +1,12 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "disco_sphere",
+  "label": "Sphère Disco",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#C0C8D6", "accent": "#9A6BFF", "text": "#0E0A1A", "surface": "#15102A", "ink": "#05030E" },
+  "mood": ["festive", "modern"],
+  "tags": ["disco", "miroir", "nuit"],
+  "brief": "Affiche miroir sphérique avec photo en cercle et facettes argent.",
+  "templateId": "disco-sphere-circle",
+  "photoComposition": "circle"
+}

@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -8,9 +8,13 @@ import { PressableClean } from '@/components/PressableClean';
 import { IMMEDIATE_ACCESS } from '@/lib/public-landing';
 import { trackPublicAction } from '@/services/public-analytics.service';
 import type { PublicActionId } from '@/lib/public-entry';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function ImmediateAccess() {
+  useTheme();
   const router = useRouter();
 
   function onPress(id: PublicActionId, href: string) {
@@ -41,13 +45,13 @@ export function ImmediateAccess() {
               pressedOpacity={0.92}
             >
               <View style={styles.iconWrap}>
-                <Ionicons name={item.icon} size={22} color={colors.foreground} />
+                <InvoraIcon name={item.icon} size={22} color={colors.foreground} />
               </View>
               <View style={styles.cardText}>
                 <Text style={styles.cardTitle}>{item.title}</Text>
                 <Text style={styles.cardSub}>{item.subtitle}</Text>
               </View>
-              <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} />
+              <InvoraIcon name="chevron-forward" size={16} color={colors.mutedForeground} />
             </PressableClean>
           );
 
@@ -68,7 +72,7 @@ export function ImmediateAccess() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.xl * 2,
@@ -137,4 +141,4 @@ const styles = StyleSheet.create({
   cardText: { flex: 1, minWidth: 0 },
   cardTitle: { fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.foreground },
   cardSub: { marginTop: 2, fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
-});
+}));

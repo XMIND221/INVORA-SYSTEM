@@ -12,8 +12,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableClean } from '@/components/PressableClean';
+import { InvoraBrandMark } from '@/components/ux/InvoraBrandMark';
 import { HERO_SLIDES } from '@/lib/public-landing';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const SLIDE_MS = 7000;
 const FADE_MS = 1600;
@@ -24,6 +28,7 @@ type Props = {
 };
 
 export function CinematicHero({ onCommencer, onExistingAccess }: Props) {
+  useTheme();
   const { height, width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const heroHeight = height * 0.94;
@@ -88,7 +93,7 @@ export function CinematicHero({ onCommencer, onExistingAccess }: Props) {
         <Text style={styles.eyebrow}>
           {slide.label} · {slide.country}
         </Text>
-        <Text style={styles.brand}>INVORA</Text>
+        <InvoraBrandMark variant="lockup" height={56} luminous style={styles.brandMark} />
         <Text style={styles.tagline}>
           Créez.{'\n'}Invitez.{'\n'}Vendez.{'\n'}Contrôlez.
         </Text>
@@ -117,7 +122,7 @@ export function CinematicHero({ onCommencer, onExistingAccess }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { position: 'relative', overflow: 'hidden', backgroundColor: colors.background },
   imageLayer: { ...StyleSheet.absoluteFillObject },
   image: { width: '100%', height: '100%' },
@@ -134,11 +139,8 @@ const styles = StyleSheet.create({
     color: 'rgba(245,245,245,0.72)',
     marginBottom: spacing.md,
   },
-  brand: {
-    fontFamily: fonts.serif,
-    fontSize: 52,
-    letterSpacing: 4,
-    color: colors.foreground,
+  brandMark: {
+    alignSelf: 'flex-start',
     marginBottom: spacing.md,
   },
   tagline: {
@@ -193,4 +195,4 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.foreground,
   },
-});
+}));

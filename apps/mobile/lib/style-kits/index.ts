@@ -10,6 +10,10 @@ import { personalizationCacheKey } from '@/lib/style-kits/category-template';
 
 const kitCache = new Map<string, StyleKit[]>();
 
+export function clearStyleKitCache(): void {
+  kitCache.clear();
+}
+
 const INVORA_SLUGS = new Set(invoraCatalogSlugs());
 
 export function styleKitsForCategory(

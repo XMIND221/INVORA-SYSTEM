@@ -1,3 +1,6 @@
+/**
+ * @deprecated Remplacé par PreparerWorkspace + DistributionCenter. Ne pas réintégrer sans revue produit.
+ */
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -8,11 +11,15 @@ import { InviterAccessHero } from '@/components/invitations/InviterAccessHero';
 import { InviterStarterPack } from '@/components/invitations/InviterStarterPack';
 import { GuestCapacityPanel } from '@/components/invitations/GuestCapacityPanel';
 import { HubToggleAction } from '@/components/ux/HubToggleAction';
-import { inviterGuestRoleTemplates, loadParticipantRolesFromEvent, participantTotals } from '@/lib/access-types';
+import { activeGuestRoles, loadParticipantRolesFromEvent, participantTotals } from '@/lib/access-types';
 import { buildInviterMission } from '@/lib/inviter-module-intelligence';
+import { mesAccesHref } from '@/lib/mes-acces-routes';
 import { listGuestAccessTypes } from '@/services/inviter-guest.service';
 import type { HubInvitationsData } from '@/types/hub-operations';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const ACCENT = '#D4AF37';
 
@@ -25,6 +32,7 @@ type Props = {
 
 /** Hub Invitations — configurer types & quantités uniquement. */
 export function InviterSmartHub({ eventId, data, guestsAdded, onRefresh }: Props) {
+  useTheme();
   const router = useRouter();
   const [showEditor, setShowEditor] = useState(false);
 
@@ -65,15 +73,12 @@ export function InviterSmartHub({ eventId, data, guestsAdded, onRefresh }: Props
   const accessRows = useMemo(() => {
     const fromQuery = accessTypesQuery.data ?? [];
     if (fromQuery.length > 0) return fromQuery;
-    return inviterGuestRoleTemplates().map((t) => {
-      const saved = roles.find((r) => r.code === t.code);
-      return {
-        code: t.code,
-        label: t.label,
-        configured: saved?.quantity ?? 0,
-        issued: 0,
-      };
-    });
+    return activeGuestRoles(roles).map((r) => ({
+      code: r.code,
+      label: r.label,
+      configured: r.quantity,
+      issued: 0,
+    }));
   }, [accessTypesQuery.data, roles]);
 
   const phase = mission.phase;
@@ -85,10 +90,10 @@ export function InviterSmartHub({ eventId, data, guestsAdded, onRefresh }: Props
         setShowEditor(true);
         break;
       case 'add_guests':
-        router.push(`/(tabs)/evenements/${eventId}/invites` as never);
+        router.push(mesAccesHref(eventId, { tab: 'guests' }) as never);
         break;
       case 'distribute':
-        router.push(`/(tabs)/evenements/${eventId}/pass-digitaux` as never);
+        router.push(mesAccesHref(eventId, { tab: 'distribute' }) as never);
         break;
       case 'track':
         router.push(`/(tabs)/evenements/${eventId}/statistiques` as never);
@@ -98,9 +103,9 @@ export function InviterSmartHub({ eventId, data, guestsAdded, onRefresh }: Props
 
   function secondaryLink() {
     if (phase === 'add_guests') {
-      router.push(`/(tabs)/evenements/${eventId}/invites` as never);
+      router.push(mesAccesHref(eventId, { tab: 'guests' }) as never);
     } else if (phase === 'distribute' || (phase === 'track' && sent === 0)) {
-      router.push(`/(tabs)/evenements/${eventId}/pass-digitaux` as never);
+      router.push(mesAccesHref(eventId, { tab: 'distribute' }) as never);
     } else if (phase === 'track') {
       router.push(`/(tabs)/evenements/${eventId}/statistiques` as never);
     }
@@ -137,7 +142,7 @@ export function InviterSmartHub({ eventId, data, guestsAdded, onRefresh }: Props
           summary={mission.capacitySummary}
           expanded={showEditor}
           onPress={() => setShowEditor((v) => !v)}
-          icon="grid-outline"
+          icon="grid"
           accent={ACCENT}
         />
       ) : null}
@@ -147,7 +152,7 @@ export function InviterSmartHub({ eventId, data, guestsAdded, onRefresh }: Props
       ) : null}
 
       <View style={styles.typesPreview}>
-        <Text style={styles.typesTitle}>Types actifs</Text>
+        <Text style={styles.typesTitle}>Vos types configurés</Text>
         {accessRows
           .filter((r) => r.configured > 0)
           .map((row) => (
@@ -164,7 +169,7 @@ export function InviterSmartHub({ eventId, data, guestsAdded, onRefresh }: Props
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   typesPreview: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -183,4 +188,4 @@ const styles = StyleSheet.create({
   },
   typeLine: { fontFamily: fonts.sans, fontSize: 14, color: colors.foreground },
   typeEmpty: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground },
-});
+}));

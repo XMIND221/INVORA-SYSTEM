@@ -1,0 +1,12 @@
+{
+  "categorySlug": "evenement_culturel",
+  "name": "story_danse",
+  "label": "Étoffe en Mouvement",
+  "primarySupportKind": "story",
+  "palette": { "primary": "#B72C2C", "accent": "#F5C24E", "text": "#FFFFFF", "surface": "#1A0A08", "ink": "#0A0303" },
+  "mood": ["festive", "cultural", "modern"],
+  "tags": ["danse", "costume", "scène"],
+  "brief": "Story full-bleed avec titre diagonal monumental et voile cinéma, énergie chorégraphique.",
+  "templateId": "story-overlay-diagonal",
+  "photoComposition": "story-overlay"
+}

@@ -1,12 +1,15 @@
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import * as Clipboard from 'expo-clipboard';
-import { Ionicons } from '@expo/vector-icons';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { SmartDistributionPanel } from '@/components/event-os/SmartDistributionPanel';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { env } from '@/lib/env';
 import { hapticLight } from '@/lib/haptics';
 import { buildDistributionPlan, distributionShareMessage } from '@/lib/smart-distribution-engine';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
@@ -18,6 +21,7 @@ const ACCENT = '#3B82F6';
 
 /** Distribution publique VENDRE — lien billetterie, QR, réseaux (sans app requise). */
 export function PublicDistributionCenter({ eventId, eventTitle, slug }: Props) {
+  useTheme();
   const publicUrl = `${env.appUrl}/e/${slug ?? eventId}`;
   const channels = buildDistributionPlan({
     eventId,
@@ -67,7 +71,7 @@ export function PublicDistributionCenter({ eventId, eventTitle, slug }: Props) {
 
       <View style={styles.preview}>
         <View style={styles.previewHead}>
-          <Ionicons name="chatbubble-outline" size={16} color={colors.mutedForeground} />
+          <InvoraIcon name="chatbubble" size={16} color={colors.mutedForeground} />
           <Text style={styles.previewTitle}>Aperçu message</Text>
         </View>
         <Text style={styles.previewBody}>{shareMessage}</Text>
@@ -76,7 +80,7 @@ export function PublicDistributionCenter({ eventId, eventTitle, slug }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   mission: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -152,4 +156,4 @@ const styles = StyleSheet.create({
     lineHeight: 19,
     color: colors.foreground,
   },
-});
+}));

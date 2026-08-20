@@ -1,0 +1,26 @@
+{
+  "categorySlug": "bapteme",
+  "name": "grace_kente",
+  "label": "Grâce Kente",
+  "primarySupportKind": "invitation",
+  "palette": {
+    "primary": "#C7892D",
+    "accent": "#5A7A4F",
+    "text": "#2A1A08",
+    "surface": "#FBF1DD",
+    "ink": "#1F1208"
+  },
+  "mood": [
+    "cultural",
+    "festive",
+    "afro-luxe"
+  ],
+  "tags": [
+    "kente",
+    "famille",
+    "cultural"
+  ],
+  "brief": "Bandes kente horizontales encadrant photo rectangle.",
+  "templateId": "kente-rect-frame",
+  "photoComposition": "diptych"
+}

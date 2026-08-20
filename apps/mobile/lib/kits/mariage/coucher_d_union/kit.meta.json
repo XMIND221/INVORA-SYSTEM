@@ -1,0 +1,26 @@
+{
+  "categorySlug": "mariage",
+  "name": "coucher_d_union",
+  "label": "Coucher d'Union",
+  "primarySupportKind": "digital",
+  "palette": {
+    "primary": "#C25450",
+    "accent": "#F5D67C",
+    "text": "#2A0F0D",
+    "surface": "#FBEDD9",
+    "ink": "#1A0808"
+  },
+  "mood": [
+    "intimate",
+    "warm",
+    "modern"
+  ],
+  "tags": [
+    "pass",
+    "médaillon",
+    "digital"
+  ],
+  "brief": "Pass digital horizontal avec médaillon photo circulaire et carte d'invitation.",
+  "templateId": "digital-pass-medallion",
+  "photoComposition": "pass-medallion"
+}

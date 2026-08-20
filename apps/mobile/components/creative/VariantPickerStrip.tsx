@@ -8,7 +8,10 @@ import { STYLE_KIT_COUNT, styleKitsForCategory } from '@/lib/style-kits';
 import type { StyleKit } from '@/lib/style-kits/types';
 import type { CreativeVariant } from '@/types/creative';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const PALETTE_FALLBACK = ['#0C0A09', '#1E3A5F', '#14532D', '#4C1D95', '#7F1D1D'];
 
@@ -30,6 +33,7 @@ function swatchColors(variant: CreativeVariant, index: number): [string, string,
 }
 
 function SwatchPreview({ variant, index }: { variant: CreativeVariant; index: number }) {
+  useTheme();
   const [primary, accent, text] = swatchColors(variant, index);
   const tag = variant.label.slice(0, 4).toUpperCase();
 
@@ -145,6 +149,7 @@ export function VariantPickerStrip({
   loading,
   onSelect,
 }: Props) {
+  useTheme();
   const kits = categorySlug ? styleKitsForCategory(categorySlug) : [];
   const showAllKits = kits.length >= STYLE_KIT_COUNT;
 
@@ -218,7 +223,7 @@ export function VariantPickerStrip({
 
 const TILE_W = 108;
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: {
     gap: spacing.sm,
     paddingBottom: spacing.xs,
@@ -321,4 +326,4 @@ const styles = StyleSheet.create({
   },
   dotPrimary: { width: 8, height: 8, borderRadius: 4 },
   dotAccent: { width: 8, height: 8, borderRadius: 4 },
-});
+}));

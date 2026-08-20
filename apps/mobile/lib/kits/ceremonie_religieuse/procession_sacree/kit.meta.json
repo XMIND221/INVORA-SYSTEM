@@ -1,0 +1,12 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "procession_sacree",
+  "label": "Procession Sacrée",
+  "primarySupportKind": "story",
+  "palette": { "primary": "#143F2C", "accent": "#E8C46C", "text": "#F6EFD8", "surface": "#08110B", "ink": "#000000" },
+  "mood": ["cultural", "elegant"],
+  "tags": ["procession", "vertical", "story"],
+  "brief": "Bandeau vertical full-height, photo plein cadre voilée d'un dégradé profond.",
+  "templateId": "procession-vertical-fullbleed",
+  "photoComposition": "full-bleed"
+}

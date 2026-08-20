@@ -6,6 +6,7 @@ import {
   VENDRE_OPERATING_STEPS,
   type OperatingStepDef,
 } from '@/lib/mode-operating-system';
+import { INVITER_DISTRIBUTION_ROUTE } from '@/lib/mes-acces-routes';
 import type {
   InviterHubSummary,
   ScannerHubSummary,
@@ -47,52 +48,38 @@ type Input = {
   teamStaff?: number;
 };
 
+function inviterRegistrationComplete(input: Input): boolean {
+  const { event, inviter } = input;
+  const registered = inviter?.created ?? 0;
+  const quota = inviter?.totalAccess ?? event.metrics.accessesMax ?? 0;
+  if (registered === 0) return false;
+  if (quota <= 0) return true;
+  return registered >= quota;
+}
+
 function stepStatesInviter(input: Input): boolean[] {
   const { event, inviter, scanner } = input;
-  const accessConfigured = event.metrics.accessesMax > 0 || event.metrics.accesses > 0;
-  const quantitiesSet = (inviter?.totalAccess ?? event.metrics.accessesMax) > 0;
-  const guestsAdded = (inviter?.created ?? 0) > 0 || (inviter?.sent ?? event.analytics.invitationsSent) > 0;
-  const assigned = guestsAdded && accessConfigured;
+  const accessConfigured = event.metrics.accessesMax > 0 || (inviter?.totalAccess ?? 0) > 0;
+  const guestsAdded = inviterRegistrationComplete(input);
   const distributed = (inviter?.sent ?? event.analytics.invitationsSent) > 0;
-  const tracked =
-    distributed &&
-    ((inviter?.used ?? event.analytics.invitationsUsed) > 0 || event.metrics.scans > 0);
+  const claimed = (inviter?.claimed ?? event.analytics.invitationsAccepted) > 0;
   const scanActive = (scanner?.scansToday ?? 0) > 0 || event.metrics.scans > 0;
   const closed = ['ended', 'archived', 'cancelled'].includes(event.status);
 
-  return [
-    accessConfigured,
-    quantitiesSet,
-    guestsAdded,
-    assigned,
-    distributed,
-    tracked,
-    scanActive,
-    closed,
-  ];
+  return [accessConfigured, guestsAdded, distributed, claimed, scanActive, closed];
 }
 
 function stepStatesVendre(input: Input): boolean[] {
   const { event, vendre, scanner } = input;
-  const typesReady = (vendre?.ticketTypesCount ?? 0) > 0 || event.metrics.ticketsMax > 0;
+  const typesReady = (vendre?.ticketTypesCount ?? 0) > 0;
   const pricesReady = typesReady && event.metrics.ticketsMax > 0;
-  const stockReady = event.metrics.ticketsMax > 0;
   const published = ['published', 'live', 'ended'].includes(event.status);
-  const shared = published;
   const purchases = (vendre?.ticketsSold ?? event.analytics.ticketsSold) > 0;
+  const revenue = (vendre?.grossRevenueFcfa ?? 0) > 0;
   const scanActive = (scanner?.scansToday ?? 0) > 0 || event.metrics.scans > 0;
   const closed = ['ended', 'archived', 'cancelled'].includes(event.status);
 
-  return [
-    typesReady,
-    pricesReady,
-    stockReady,
-    published,
-    shared,
-    purchases,
-    scanActive,
-    closed,
-  ];
+  return [typesReady, pricesReady, published, purchases, revenue, scanActive, closed];
 }
 
 function buildSteps(
@@ -119,6 +106,55 @@ function buildSteps(
   }));
 }
 
+function distributionPending(input: Input, universe: MotherCardUniverse): boolean {
+  const { event, inviter, vendre } = input;
+  if (universe === 'inviter') {
+    const sent = inviter?.sent ?? event.analytics.invitationsSent;
+    if (sent > 0) return false;
+    return inviterRegistrationComplete(input);
+  }
+  const total = event.metrics.ticketsMax || 0;
+  const sold = vendre?.ticketsSold ?? event.analytics.ticketsSold;
+  return total > 0 && sold < total;
+}
+
+function resolvePrimaryAction(
+  input: Input,
+  universe: MotherCardUniverse,
+  phase: EventHubPhase,
+  currentStep: OperatingStepState,
+): SmartHubPrimaryAction {
+  if (distributionPending(input, universe)) {
+    return {
+      label: universe === 'inviter' ? 'Distribution' : 'Activer les ventes',
+      route: universe === 'inviter' ? INVITER_DISTRIBUTION_ROUTE : 'mes-acces',
+      kind: 'hub_module',
+    };
+  }
+
+  if (phase === 'event_day') {
+    return {
+      label: 'Ouvrir le scanner',
+      route: 'scanner',
+      kind: 'tab_scanner',
+    };
+  }
+
+  if (phase === 'post_event') {
+    return {
+      label: 'Voir le bilan',
+      route: 'statistiques',
+      kind: 'hub_module',
+    };
+  }
+
+  return {
+    label: currentStep.actionLabel,
+    route: currentStep.route,
+    kind: 'hub_module',
+  };
+}
+
 export function computeSmartHubState(input: Input): SmartHubState {
   const universe: MotherCardUniverse = input.event.universe === 'vendre' ? 'vendre' : 'inviter';
   const phase = detectEventHubPhase(input.event, input.startsAt);
@@ -130,43 +166,26 @@ export function computeSmartHubState(input: Input): SmartHubState {
   const stepProgressPct =
     steps.length > 0 ? Math.round((doneCount / steps.length) * 100) : 0;
 
-  const primaryAction: SmartHubPrimaryAction =
-    phase === 'event_day'
-      ? {
-          label: 'Commencer le scan',
-          route: 'scanner',
-          kind: 'tab_scanner',
-        }
-      : {
-          label: currentStep.actionLabel,
-          route: currentStep.route,
-          kind: 'hub_module',
-        };
+  const primaryAction: SmartHubPrimaryAction = resolvePrimaryAction(input, universe, phase, currentStep);
 
   const contextualRoutes =
     universe === 'inviter'
       ? phase === 'event_day'
-        ? ['scanner-share', 'statistiques']
-        : currentStep.id === 'track'
-          ? ['statistiques', 'invites']
-          : currentStep.id === 'distribute' ||
-              currentStep.id === 'assign' ||
-              currentStep.id === 'guests'
-            ? ['invites', 'pass-digitaux']
-            : [currentStep.route]
+        ? ['jour-j', 'statistiques']
+        : currentStep.id === 'claim'
+          ? ['statistiques', 'mes-acces']
+          : ['mes-acces']
       : phase === 'event_day'
-        ? ['scanner-share', 'statistiques', 'equipe']
+        ? ['jour-j', 'statistiques', 'equipe']
         : currentStep.id === 'purchase'
-          ? ['statistiques', 'wallet', 'billets']
-          : currentStep.id === 'share'
-            ? ['pass-digitaux', 'studio']
-            : currentStep.id === 'publish'
-              ? ['parametres', 'pass-digitaux']
-              : currentStep.id === 'ticket_types' ||
-                  currentStep.id === 'prices' ||
-                  currentStep.id === 'stock'
-                ? ['billets', 'parametres']
-                : [currentStep.route, 'equipe', 'pass-digitaux'];
+          ? ['statistiques', 'wallet', 'mes-acces']
+          : currentStep.id === 'share' || currentStep.id === 'publish'
+            ? ['mes-acces', 'parametres']
+            : currentStep.id === 'ticket_types' ||
+                currentStep.id === 'prices' ||
+                currentStep.id === 'stock'
+              ? ['mes-acces', 'parametres']
+              : ['mes-acces', 'equipe'];
 
   const statusLabel =
     phase === 'event_day'

@@ -2,7 +2,10 @@ import DateTimePicker, { type DateTimePickerEvent } from '@react-native-communit
 import { useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatTicketDateShort } from '@/lib/ticket-type-visuals';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   saleStartsAt: string | null;
@@ -11,6 +14,9 @@ type Props = {
   onChangeEnds: (value: string | null) => void;
   readOnly?: boolean;
   embedded?: boolean;
+  title?: string;
+  startLabel?: string;
+  endLabel?: string;
 };
 
 type PickerTarget = 'start' | 'end' | null;
@@ -34,7 +40,11 @@ export function TicketSalePeriodEditor({
   onChangeEnds,
   readOnly,
   embedded,
+  title = 'Période de vente',
+  startLabel = 'Début',
+  endLabel = 'Fin',
 }: Props) {
+  useTheme();
   const [picker, setPicker] = useState<PickerTarget>(null);
   const [tempDate, setTempDate] = useState(new Date());
 
@@ -70,17 +80,17 @@ export function TicketSalePeriodEditor({
 
   return (
     <View style={wrapStyle}>
-      {!embedded ? <Text style={styles.title}>Période de vente</Text> : null}
+      {!embedded ? <Text style={styles.title}>{title}</Text> : null}
       <View style={styles.row}>
         <DateField
-          label="Début"
+          label={startLabel}
           value={formatTicketDateShort(saleStartsAt) || '—'}
           readOnly={readOnly}
           onPress={() => openPicker('start')}
           onClear={() => clearDate('start')}
         />
         <DateField
-          label="Fin"
+          label={endLabel}
           value={formatTicketDateShort(saleEndsAt) || '—'}
           readOnly={readOnly}
           onPress={() => openPicker('end')}
@@ -152,7 +162,7 @@ function DateField({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -201,4 +211,4 @@ const styles = StyleSheet.create({
   },
   modalBtn: { fontFamily: fonts.sansMedium, fontSize: 16, color: colors.mutedForeground, padding: spacing.sm },
   modalBtnPrimary: { color: '#3B82F6' },
-});
+}));

@@ -7,7 +7,10 @@ import { CtaButton } from '@/components/ux/CtaButton';
 import type { MesAccesRow } from '@/lib/mes-acces-hub';
 import { formatFcfa } from '@/lib/format-fcfa';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const GOLD = colors.accent;
 
@@ -20,6 +23,7 @@ type Props = {
 };
 
 export function MesAccesHub({ eventId, universe, rows, onSelectCode, selectedCode }: Props) {
+  useTheme();
   const router = useRouter();
   const isVendre = universe === 'vendre';
 
@@ -122,7 +126,7 @@ export function MesAccesHub({ eventId, universe, rows, onSelectCode, selectedCod
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.sm },
   card: {
     backgroundColor: colors.card,
@@ -151,4 +155,4 @@ const styles = StyleSheet.create({
   },
   emptyTitle: { fontFamily: fonts.sansSemiBold, fontSize: 18, color: colors.foreground },
   emptyHint: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 19, color: colors.mutedForeground, textAlign: 'center' },
-});
+}));

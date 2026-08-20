@@ -1,0 +1,12 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "sanctuaire_lumiere",
+  "label": "Sanctuaire de Lumière",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#0E5C4A", "accent": "#D4A24A", "text": "#0B1A14", "surface": "#F5EFE0", "ink": "#03130D" },
+  "mood": ["cultural", "elegant"],
+  "tags": ["vitrail", "lumiere", "mihrab"],
+  "brief": "Mihrab stylisé, rayons de vitrail dorés rayonnant depuis la photo en arche.",
+  "templateId": "sanctuaire-mihrab-rays",
+  "photoComposition": "arch"
+}

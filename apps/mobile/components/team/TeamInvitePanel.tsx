@@ -1,52 +1,157 @@
 import * as Clipboard from 'expo-clipboard';
-import { useState } from 'react';
-import { Alert, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, Linking, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
+import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
+import type { CreativeCategorySlug } from '@/lib/creative-categories';
+import { hapticLight } from '@/lib/haptics';
+import {
+  teamIntroForCategory,
+  teamMissionOptionsForCategory,
+  teamMissionSectionLabel,
+} from '@/lib/team-presets';
 import { inviteTeamMember } from '@/services/event-team.service';
-import { TEAM_MISSION_OPTIONS, type TeamInviteResult } from '@/types/event-team';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { formatTeamInviteError } from '@/lib/format-team-invite-error';
+import { normalizePhone } from '@/lib/inviter-engine';
+import type { TeamInviteResult } from '@/types/event-team';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
+  categorySlug?: CreativeCategorySlug | string;
+  defaultMission?: string;
   onInvited?: () => void;
+  registerOnly?: boolean;
+  compact?: boolean;
+  embedded?: boolean;
+  hideTitle?: boolean;
+  hideRoleChips?: boolean;
+  /** V1 — 3 rôles essentiels seulement */
+  simple?: boolean;
 };
 
-export function TeamInvitePanel({ eventId, onInvited }: Props) {
+export function TeamInvitePanel({
+  eventId,
+  categorySlug,
+  defaultMission,
+  onInvited,
+  registerOnly,
+  compact,
+  embedded,
+  hideTitle,
+  hideRoleChips,
+  simple,
+}: Props) {
+  useTheme();
   const [busy, setBusy] = useState(false);
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [missionIndex, setMissionIndex] = useState(0);
   const [latest, setLatest] = useState<TeamInviteResult | null>(null);
 
+  const missionOptions = useMemo(() => {
+    const all = teamMissionOptionsForCategory(categorySlug);
+    if (!simple) return all;
+    const preferred = ['scanner', 'coordination', 'accueil'] as const;
+    const picked = preferred
+      .map((m) => all.find((o) => o.mission === m))
+      .filter(Boolean) as typeof all;
+    return picked.length > 0 ? picked : all.slice(0, 3);
+  }, [categorySlug, simple]);
+
+  const roleSectionLabel = teamMissionSectionLabel(categorySlug);
+  const intro = teamIntroForCategory(categorySlug);
+  const mission = missionOptions[missionIndex] ?? missionOptions[0];
+  const useGuestLayout = Boolean(compact || registerOnly);
+
+  useEffect(() => {
+    setMissionIndex(0);
+  }, [categorySlug, missionOptions.length]);
+
+  useEffect(() => {
+    if (!defaultMission) return;
+    const idx = missionOptions.findIndex((o) => o.mission === defaultMission);
+    if (idx >= 0) setMissionIndex(idx);
+  }, [defaultMission, missionOptions]);
+
+  function displayName(): string {
+    if (useGuestLayout) {
+      return [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
+    }
+    return name.trim();
+  }
+
   async function onInvite() {
-    if (!name.trim() && !phone.trim() && !email.trim()) {
-      Alert.alert('Invitation', 'Indiquez au moins un nom, téléphone ou email.');
+    const fullName = displayName();
+    if (!fullName && !phone.trim() && !email.trim()) {
+      Alert.alert('Membre équipe', 'Indiquez au moins un nom, téléphone ou email.');
       return;
     }
     setBusy(true);
     try {
-      const mission = TEAM_MISSION_OPTIONS[missionIndex]?.mission ?? 'accueil';
+      const selectedMission = mission?.mission ?? 'coordination';
       const result = await inviteTeamMember({
         eventId,
-        mission,
-        displayName: name.trim() || undefined,
-        phone: phone.trim() || undefined,
+        mission: selectedMission,
+        displayName: fullName || undefined,
+        phone: phone.trim() ? normalizePhone(phone) : undefined,
         email: email.trim() || undefined,
       });
       setLatest(result);
+      setFirstName('');
+      setLastName('');
+      setName('');
+      setPhone('');
+      setEmail('');
       onInvited?.();
-    } catch (e) {
-      Alert.alert('Invitation équipe', e instanceof Error ? e.message : 'Erreur');
+      const memberName = fullName || 'Membre';
+      if (registerOnly) {
+        Alert.alert('Membre enregistré', `${memberName} · ${result.missionLabel}`);
+      }
+    } catch (error) {
+      Alert.alert('Équipe', formatTeamInviteError(error));
     } finally {
       setBusy(false);
     }
   }
 
-  async function onCopy(text: string) {
-    await Clipboard.setStringAsync(text);
-    Alert.alert('Copié', 'Code copié dans le presse-papiers.');
+  async function onCopyLink(result: TeamInviteResult) {
+    await Clipboard.setStringAsync(result.inviteLink);
+    Alert.alert('Copié', 'Lien personnel copié.');
+  }
+
+  function inviteMessage(result: TeamInviteResult, guestName: string): string {
+    return `Rejoignez l'équipe sur INVORA\n${guestName || 'Staff'} · ${result.missionLabel}\nCode : ${result.inviteCode}\n${result.inviteLink}`;
+  }
+
+  async function shareWhatsApp(result: TeamInviteResult) {
+    const url = `whatsapp://send?text=${encodeURIComponent(inviteMessage(result, displayName()))}`;
+    const can = await Linking.canOpenURL(url);
+    if (!can) {
+      await Share.share({ message: inviteMessage(result, displayName()) });
+      return;
+    }
+    await Linking.openURL(url);
+  }
+
+  async function shareSms(result: TeamInviteResult) {
+    const body = encodeURIComponent(inviteMessage(result, displayName()));
+    const dest = phone.trim().replace(/\s/g, '');
+    await Linking.openURL(dest ? `sms:${dest}?body=${body}` : `sms:?body=${body}`);
+  }
+
+  async function shareEmail(result: TeamInviteResult) {
+    const subject = encodeURIComponent('Accès équipe INVORA');
+    const body = encodeURIComponent(inviteMessage(result, displayName()));
+    const dest = email.trim();
+    await Linking.openURL(`mailto:${dest}?subject=${subject}&body=${body}`);
   }
 
   async function onShare(result: TeamInviteResult) {
@@ -56,18 +161,72 @@ export function TeamInvitePanel({ eventId, onInvited }: Props) {
     });
   }
 
-  const mission = TEAM_MISSION_OPTIONS[missionIndex];
-
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.title}>Inviter un membre</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Nom"
-        placeholderTextColor={colors.textMuted}
-        value={name}
-        onChangeText={setName}
-      />
+    <View style={[styles.wrap, embedded && styles.wrapEmbedded, compact && styles.wrapCompact]}>
+      {!hideTitle && useGuestLayout ? (
+        <Text style={styles.title}>
+          {registerOnly ? 'Enregistrer un membre' : 'Ajouter un membre'}
+        </Text>
+      ) : null}
+
+      {!compact ? <Text style={styles.intro}>{intro}</Text> : null}
+
+      {!hideRoleChips ? (
+        missionOptions.length > 0 ? (
+          <View style={styles.roleRow}>
+            {missionOptions.map((option, index) => {
+              const active = index === missionIndex;
+              return (
+                <Pressable
+                  key={option.mission}
+                  style={[styles.roleChip, active && styles.roleChipActive]}
+                  onPress={() => {
+                    hapticLight();
+                    setMissionIndex(index);
+                  }}
+                >
+                  <Text style={[styles.roleLabel, active && styles.roleLabelActive]}>
+                    {option.label}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : (
+          <Text style={styles.hint}>Aucun rôle disponible pour cette catégorie.</Text>
+        )
+      ) : null}
+
+      {useGuestLayout ? (
+        <View style={styles.nameRow}>
+          <TextInput
+            style={[styles.input, styles.nameHalf]}
+            placeholder="Prénom"
+            placeholderTextColor={colors.textMuted}
+            value={firstName}
+            onChangeText={setFirstName}
+          />
+          <TextInput
+            style={[styles.input, styles.nameHalf]}
+            placeholder="Nom"
+            placeholderTextColor={colors.textMuted}
+            value={lastName}
+            onChangeText={setLastName}
+          />
+        </View>
+      ) : (
+        <>
+          {!compact ? <Text style={styles.fieldLabel}>Identité</Text> : null}
+          <TextInput
+            style={styles.input}
+            placeholder="Nom complet"
+            placeholderTextColor={colors.textMuted}
+            value={name}
+            onChangeText={setName}
+          />
+        </>
+      )}
+
       <TextInput
         style={styles.input}
         placeholder="Téléphone"
@@ -78,7 +237,7 @@ export function TeamInvitePanel({ eventId, onInvited }: Props) {
       />
       <TextInput
         style={styles.input}
-        placeholder="Email"
+        placeholder="Email (optionnel)"
         placeholderTextColor={colors.textMuted}
         value={email}
         onChangeText={setEmail}
@@ -86,94 +245,210 @@ export function TeamInvitePanel({ eventId, onInvited }: Props) {
         autoCapitalize="none"
       />
 
-      <Text style={styles.missionLabel}>Mission : {mission?.label ?? 'Accueil'}</Text>
-      <View style={styles.missionRow}>
-        <CtaButton
-          label="◀"
-          variant="secondary"
-          onPress={() => setMissionIndex((i) => (i <= 0 ? TEAM_MISSION_OPTIONS.length - 1 : i - 1))}
-          style={styles.missionBtn}
-        />
-        <CtaButton
-          label="▶"
-          variant="secondary"
-          onPress={() => setMissionIndex((i) => (i + 1) % TEAM_MISSION_OPTIONS.length)}
-          style={styles.missionBtn}
-        />
-      </View>
+      {!useGuestLayout ? (
+        <>
+          <Text style={styles.fieldLabel}>{simple ? 'Rôle' : roleSectionLabel}</Text>
+          <View style={styles.missionGrid}>
+            {missionOptions.map((option, index) => {
+              const active = index === missionIndex;
+              return (
+                <PressableClean
+                  key={option.mission}
+                  style={[styles.missionChip, active && styles.missionChipActive]}
+                  onPress={() => {
+                    hapticLight();
+                    setMissionIndex(index);
+                  }}
+                  pressedOpacity={0.92}
+                >
+                  <Text style={[styles.missionChipTxt, active && styles.missionChipTxtActive]}>
+                    {option.label}
+                  </Text>
+                </PressableClean>
+              );
+            })}
+          </View>
+          {!simple ? <Text style={styles.missionHint}>{mission?.hint ?? ''}</Text> : null}
+        </>
+      ) : null}
 
-      <CtaButton label={busy ? 'Envoi…' : 'Inviter'} onPress={() => void onInvite()} disabled={busy} />
+      <CtaButton
+        label={busy ? 'Enregistrement…' : registerOnly ? 'Enregistrer' : 'Envoyer l\'invitation'}
+        variant={registerOnly ? 'pro' : 'primary'}
+        onPress={() => void onInvite()}
+        disabled={busy || missionOptions.length === 0}
+      />
 
-      {latest ? (
+      {latest && !registerOnly && !useGuestLayout ? (
         <View style={styles.result}>
-          <Text style={styles.resultTitle}>{latest.missionLabel}</Text>
+          <Text style={styles.resultTitle}>Badge · {latest.missionLabel}</Text>
           <Text style={styles.code}>{latest.inviteCode}</Text>
           <View style={styles.qr}>
             <QRCode value={latest.inviteLink} size={140} />
           </View>
-          <View style={styles.actions}>
-            <CtaButton label="Copier code" variant="secondary" onPress={() => void onCopy(latest.inviteCode)} />
-            <CtaButton label="Partager lien" variant="secondary" onPress={() => void onShare(latest)} />
+          <View style={styles.shareRow}>
+            <ShareChip label="WhatsApp" onPress={() => void shareWhatsApp(latest)} />
+            <ShareChip label="SMS" onPress={() => void shareSms(latest)} />
+            <ShareChip label="Email" onPress={() => void shareEmail(latest)} />
+            <ShareChip label="Copier lien" onPress={() => void onCopyLink(latest)} />
           </View>
+          <CtaButton label="Partager (autre app)" variant="secondary" onPress={() => void onShare(latest)} />
         </View>
       ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { marginTop: spacing.md },
+function ShareChip({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <PressableClean style={styles.shareChip} onPress={onPress} pressedOpacity={0.9}>
+      <Text style={styles.shareChipTxt}>{label}</Text>
+    </PressableClean>
+  );
+}
+
+const styles = createThemedStyles(() => ({
+  wrap: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+    gap: spacing.sm,
+  },
+  wrapEmbedded: {
+    backgroundColor: 'transparent',
+    borderWidth: 0,
+    borderRadius: 0,
+    padding: 0,
+    marginBottom: 0,
+  },
+  wrapCompact: { gap: spacing.xs },
   title: {
     fontFamily: fonts.sansSemiBold,
-    fontSize: 13,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    color: colors.mutedForeground,
-    marginBottom: spacing.sm,
+    fontSize: 14,
+    color: colors.textPrimary,
   },
+  intro: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.textSecondary,
+  },
+  fieldLabel: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 12,
+    color: colors.textPrimary,
+    marginTop: spacing.xs,
+  },
+  roleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  roleChip: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
+  },
+  roleChipActive: {
+    borderColor: colors.accentSecondary,
+    backgroundColor: colors.accent2Subtle,
+  },
+  roleLabel: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  roleLabelActive: {
+    color: colors.accent2Text,
+  },
+  hint: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  nameRow: { flexDirection: 'row', gap: spacing.xs },
+  nameHalf: { flex: 1 },
   input: {
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
     fontFamily: fonts.sans,
-    color: colors.text,
-    marginBottom: spacing.sm,
-  },
-  missionLabel: {
-    fontFamily: fonts.sansMedium,
     fontSize: 14,
-    color: colors.text,
-    marginBottom: spacing.xs,
+    color: colors.textPrimary,
+    backgroundColor: colors.surfaceElevated,
   },
-  missionRow: {
+  row: { flexDirection: 'row', gap: spacing.sm },
+  half: { flex: 1 },
+  missionGrid: {
     flexDirection: 'row',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
+    flexWrap: 'wrap',
+    gap: spacing.xs,
   },
-  missionBtn: { flex: 1 },
+  missionChip: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 8,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
+  },
+  missionChipActive: {
+    borderColor: `${colors.accentSecondary}88`,
+    backgroundColor: colors.accent2Subtle,
+  },
+  missionChipTxt: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.textSecondary },
+  missionChipTxtActive: { color: colors.accent2Text },
+  missionHint: { fontFamily: fonts.sans, fontSize: 11, color: colors.textSecondary },
   result: {
-    marginTop: spacing.lg,
+    marginTop: spacing.sm,
     padding: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceElevated,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     alignItems: 'center',
+    gap: spacing.xs,
   },
   resultTitle: {
     fontFamily: fonts.sansSemiBold,
-    fontSize: 16,
-    color: colors.text,
+    fontSize: 15,
+    color: colors.textPrimary,
+    textAlign: 'center',
   },
   code: {
-    marginTop: spacing.xs,
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 22,
+    fontFamily: fonts.monoSemiBold,
+    fontSize: 24,
     letterSpacing: 2,
-    color: colors.primary,
+    color: colors.accentSecondary,
   },
-  qr: { marginTop: spacing.md, padding: spacing.sm, backgroundColor: colors.foreground, borderRadius: radius.sm },
-  actions: { marginTop: spacing.md, width: '100%', gap: spacing.xs },
-});
+  qr: {
+    marginTop: spacing.sm,
+    padding: spacing.sm,
+    backgroundColor: colors.surfaceInverse,
+    borderRadius: radius.sm,
+  },
+  shareRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginTop: spacing.sm,
+    justifyContent: 'center',
+  },
+  shareChip: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceElevated,
+  },
+  shareChipTxt: { fontFamily: fonts.sansMedium, fontSize: 11, color: colors.textPrimary },
+}));

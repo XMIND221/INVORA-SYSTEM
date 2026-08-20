@@ -1,11 +1,15 @@
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import * as Clipboard from 'expo-clipboard';
-import { Ionicons } from '@expo/vector-icons';
 import { Alert, Image, Linking, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { PressableClean } from '@/components/PressableClean';
 import { FadeInView } from '@/components/public/landing/FadeInView';
 import { googleMapsUrl } from '@/lib/location-cities';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   label: string;
@@ -20,6 +24,7 @@ function staticMapUrl(lat: number, lng: number): string {
 }
 
 export function LocationPremiumPreview({ label, address, lat, lng, mapsUrl }: Props) {
+  useTheme();
   if (lat == null || lng == null) return null;
 
   const maps = mapsUrl || googleMapsUrl(lat, lng, label);
@@ -31,14 +36,14 @@ export function LocationPremiumPreview({ label, address, lat, lng, mapsUrl }: Pr
       <Image source={{ uri: staticMapUrl(lat, lng) }} style={styles.map} />
       <View style={styles.panel}>
         <View style={styles.row}>
-          <Ionicons name="location" size={16} color={colors.foreground} />
+          <InvoraIcon name="location" size={16} color={colors.foreground} />
           <Text style={styles.label} numberOfLines={2}>{display}</Text>
         </View>
 
         <View style={styles.actions}>
-          <Action icon="navigate-outline" label="Maps" onPress={() => void Linking.openURL(maps)} />
+          <Action icon="compass" label="Maps" onPress={() => void Linking.openURL(maps)} />
           <Action
-            icon="copy-outline"
+            icon="copy-link"
             label="Copier"
             onPress={() =>
               void Clipboard.setStringAsync(display).then(() => Alert.alert('Copié', 'Adresse copiée'))
@@ -63,19 +68,19 @@ function Action({
   label,
   onPress,
 }: {
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: InvoraIconName;
   label: string;
   onPress: () => void;
 }) {
   return (
     <PressableClean style={styles.action} onPress={onPress}>
-      <Ionicons name={icon} size={16} color={colors.foreground} />
+      <InvoraIcon name={icon} size={16} color={colors.foreground} />
       <Text style={styles.actionTxt}>{label}</Text>
     </PressableClean>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     borderRadius: radius.lg,
     overflow: 'hidden',
@@ -106,4 +111,4 @@ const styles = StyleSheet.create({
   qrCopy: { flex: 1 },
   qrTitle: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.foreground },
   qrSub: { marginTop: 2, fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
-});
+}));

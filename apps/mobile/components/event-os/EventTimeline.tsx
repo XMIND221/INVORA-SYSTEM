@@ -1,9 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { StyleSheet, Text, View } from 'react-native';
 import type { TimelineEntry } from '@/types/event-os';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function EventTimeline({ entries }: { entries: TimelineEntry[] }) {
+  useTheme();
   if (entries.length === 0) return null;
 
   return (
@@ -13,7 +18,7 @@ export function EventTimeline({ entries }: { entries: TimelineEntry[] }) {
         <View key={entry.id} style={styles.row}>
           <View style={styles.rail}>
             <View style={styles.dot}>
-              <Ionicons name={entry.icon as keyof typeof Ionicons.glyphMap} size={12} color={colors.foreground} />
+              <InvoraIcon name={entry.icon} size={12} color={colors.foreground} />
             </View>
             {i < entries.length - 1 ? <View style={styles.line} /> : null}
           </View>
@@ -28,7 +33,7 @@ export function EventTimeline({ entries }: { entries: TimelineEntry[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -46,4 +51,4 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.foreground },
   detail: { marginTop: 2, fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
   time: { marginTop: 2, fontFamily: fonts.sans, fontSize: 10, color: colors.mutedForeground },
-});
+}));

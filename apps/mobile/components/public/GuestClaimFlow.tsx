@@ -1,10 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { OfficialInvoraCard } from '@/components/official-card/OfficialInvoraCard';
 import { GuestPassExperience } from '@/components/public/GuestPassExperience';
 import { ProductErrorScreen } from '@/components/errors/ProductErrorScreen';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { FadeInView } from '@/components/ux/FadeInView';
+import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { inviterAccessLabel } from '@/lib/invora-supports';
 import { productErrorFromClaimReason, type ProductErrorCode } from '@/lib/error-states';
 import { invoraCardPropsFromLive } from '@/lib/invora-card/build-props-from-live';
@@ -23,7 +34,10 @@ import {
   type PublicClaimPreview,
 } from '@/services/public-claim.service';
 import type { DigitalPass } from '@/types/digital-pass';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Step = 'welcome' | 'secret' | 'whatsapp' | 'pass';
 
@@ -44,16 +58,22 @@ function claimCardDimensions(screenWidth: number) {
 
 type Props = {
   eventRef: string;
+  /** Prérempli depuis `?code=` du lien WhatsApp. */
+  initialSecret?: string | null;
 };
 
-export function GuestClaimFlow({ eventRef }: Props) {
+export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
+  useTheme();
   const { width: screenWidth } = useWindowDimensions();
   const cardSize = useMemo(() => claimCardDimensions(screenWidth), [screenWidth]);
+  const keyboardVisible = useKeyboardVisible();
   const [step, setStep] = useState<Step>('secret');
   const [preview, setPreview] = useState<PublicClaimPreview | null>(null);
   const [previewLoading, setPreviewLoading] = useState(true);
   const [previewError, setPreviewError] = useState<'not_found' | 'service_unavailable' | 'network' | null>(null);
-  const [secretCode, setSecretCode] = useState('');
+  const [secretCode, setSecretCode] = useState(() =>
+    (initialSecret ?? '').trim().replace(/[^A-Za-z0-9]/g, '').toUpperCase(),
+  );
   const [whatsapp, setWhatsapp] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,6 +81,11 @@ export function GuestClaimFlow({ eventRef }: Props) {
   const [firstName, setFirstName] = useState<string | null>(null);
   const [accessLabel, setAccessLabel] = useState<string | null>(null);
   const [pass, setPass] = useState<DigitalPass | null>(null);
+
+  useEffect(() => {
+    const next = (initialSecret ?? '').trim().replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+    if (next) setSecretCode((prev) => prev || next);
+  }, [initialSecret]);
 
   const eventKey = preview?.id ?? eventRef;
 
@@ -168,9 +193,17 @@ export function GuestClaimFlow({ eventRef }: Props) {
           'rate_limited',
           'service_unavailable',
           'insufficient_credits',
+          'already_claimed',
+          'already_claimed_other_device',
+          'missing_device_id',
         ];
         if (claimResult.reason && knownReasons.includes(claimResult.reason)) {
-          if (claimResult.reason === 'phone_not_found' || claimResult.reason === 'invalid_secret') {
+          if (
+            claimResult.reason === 'phone_not_found' ||
+            claimResult.reason === 'invalid_secret' ||
+            claimResult.reason === 'already_claimed' ||
+            claimResult.reason === 'already_claimed_other_device'
+          ) {
             setErrorCode(productErrorFromClaimReason(claimResult.reason));
           } else {
             setError(guestClaimErrorMessage(claimResult.reason));
@@ -225,9 +258,9 @@ export function GuestClaimFlow({ eventRef }: Props) {
 
   if (step === 'pass' && pass) {
     return (
-      <ScrollView contentContainerStyle={styles.passWrap} showsVerticalScrollIndicator={false}>
-        <GuestPassExperience pass={pass} redirectPath="/public/passes" />
-      </ScrollView>
+      <View style={styles.passFull}>
+        <GuestPassExperience pass={pass} redirectPath="/(tabs)/wallet" />
+      </View>
     );
   }
 
@@ -248,17 +281,33 @@ export function GuestClaimFlow({ eventRef }: Props) {
           setStep('whatsapp');
           setWhatsapp('');
         }}
-        secondaryLabel={errorCode === 'phone_not_found' ? 'Réessayer' : 'Changer de numéro'}
+        secondaryLabel={
+          errorCode === 'phone_not_found'
+            ? 'Réessayer'
+            : errorCode === 'duplicate_claim'
+              ? ''
+              : 'Changer de numéro'
+        }
       />
     );
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.wrap} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView
+      style={{ flex: 1 }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+    <ScrollView
+      contentContainerStyle={styles.wrap}
+      showsVerticalScrollIndicator={false}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      automaticallyAdjustKeyboardInsets
+    >
       <FadeInView>
         {step === 'secret' ? (
           <View style={styles.section}>
-            {cardProps ? (
+            {cardProps && !keyboardVisible ? (
               <View style={[styles.cardFrame, { width: cardSize.width, height: cardSize.height }]}>
                 <OfficialInvoraCard {...cardProps} width={cardSize.width} height={cardSize.height} />
               </View>
@@ -335,15 +384,17 @@ export function GuestClaimFlow({ eventRef }: Props) {
         </Text>
       </FadeInView>
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     padding: spacing.lg,
     paddingBottom: spacing.xl * 2,
     gap: spacing.lg,
   },
+  passFull: { flex: 1 },
   passWrap: {
     padding: spacing.lg,
     paddingBottom: spacing.xl * 2,
@@ -444,4 +495,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: spacing.sm,
   },
-});
+}));

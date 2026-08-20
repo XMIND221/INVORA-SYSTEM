@@ -3,13 +3,35 @@ import type { AppRole } from '@/lib/role-capabilities';
 import { ROLE_PERMISSION_KEYS } from '@/lib/invora-spaces';
 import { hasEffectivePermission, resolveEffectivePermissions } from '@/lib/effective-permissions';
 
-/** Navigation canonique — Mother Card first */
-export const CANONICAL_TABS: NavigationTab[] = [
+/** Navigation organisateur — centre de contrôle INVITER V1. */
+export const ORGANIZER_TABS: NavigationTab[] = [
   { id: 'accueil', label: 'Accueil', icon: 'home', order: 1 },
-  { id: 'evenements', label: 'Mother Cards', icon: 'ticket', order: 2 },
-  { id: 'wallet', label: 'Accès', icon: 'wallet', order: 3 },
-  { id: 'compte', label: 'Compte', icon: 'person', order: 4 },
+  { id: 'evenements', label: 'Événements', icon: 'ticket', order: 2 },
+  { id: 'invitations', label: 'Invitations', icon: 'mail', order: 3 },
+  { id: 'statistiques', label: 'Statistiques', icon: 'stats', order: 4 },
+  { id: 'compte', label: 'Profil', icon: 'person', order: 5 },
 ];
+
+/** Navigation visiteur — discovery + Pass. */
+export const VISITOR_TABS: NavigationTab[] = [
+  { id: 'accueil', label: 'Accueil', icon: 'home', order: 1 },
+  { id: 'explorer', label: 'Explorer', icon: 'compass', order: 2 },
+  { id: 'wallet', label: 'Mes Pass', icon: 'wallet', order: 3 },
+  { id: 'compte', label: 'Profil', icon: 'person', order: 4 },
+];
+
+/** Source unique des onglets — espace UX, pas le rôle backend. */
+export function navigationForExperience(
+  experience: 'visiteur' | 'organisateur',
+): NavigationPayload {
+  if (experience === 'visiteur') {
+    return { defaultTab: 'accueil', tabs: VISITOR_TABS };
+  }
+  return { defaultTab: 'accueil', tabs: ORGANIZER_TABS };
+}
+
+/** @deprecated Utiliser ORGANIZER_TABS — conservé pour compatibilité imports. */
+export const CANONICAL_TABS: NavigationTab[] = ORGANIZER_TABS;
 
 export type ResolvedNavigationPayload = NavigationPayload;
 
@@ -17,11 +39,7 @@ export type ResolvedNavigationPayload = NavigationPayload;
 export const FALLBACK_NAV: Record<AppRole, NavigationPayload> = {
   participant: {
     defaultTab: 'accueil',
-    tabs: [
-      { id: 'accueil', label: 'Accueil', icon: 'home', order: 1 },
-      { id: 'wallet', label: 'Accès', icon: 'wallet', order: 2 },
-      { id: 'compte', label: 'Compte', icon: 'person', order: 3 },
-    ],
+    tabs: VISITOR_TABS,
   },
   organisateur: {
     defaultTab: 'accueil',
@@ -64,6 +82,8 @@ export const ROUTE_PERMISSIONS: Record<string, RoutePermission> = {
   wallet: 'wallet.view',
   'wallet/history': 'wallet.view',
   evenements: 'events.view',
+  invitations: 'events.view',
+  statistiques: 'events.view',
   'evenements/create': 'events.create',
   scanner: 'scanner.use',
   finance: 'finance.view',
@@ -98,7 +118,7 @@ export function canAccessRoute(
     return allow('finance.view') || allow('finance.partner');
   }
   if (routeKey.startsWith('evenements/create')) {
-    return allow('events.create') || allow('home.participant');
+    return allow('events.create');
   }
   if (routeKey.startsWith('evenements')) {
     return (
@@ -109,11 +129,17 @@ export function canAccessRoute(
       allow('scanner.use')
     );
   }
+  if (routeKey.startsWith('invitations') || routeKey.startsWith('statistiques')) {
+    return allow('events.view') || allow('events.manage') || allow('home.organizer');
+  }
   if (routeKey.startsWith('scanner')) {
     return allow('scanner.use');
   }
   if (routeKey.startsWith('wallet')) {
     return allow('wallet.view');
+  }
+  if (routeKey.startsWith('explorer')) {
+    return allow('wallet.view') || allow('home.participant') || allow('profile.view');
   }
   if (routeKey.startsWith('partenaires')) {
     return allow('partners.manage');
@@ -142,7 +168,10 @@ export function getTabLabel(tabId: string, tabs: NavigationTab[], fallback: stri
   return tabs.find((t) => t.id === tabId)?.label ?? fallback;
 }
 
-/** Union des onglets — Mother Cards si rôle organisateur ou permission events.* */
+/**
+ * Fallback rôle (permissions / defaultHome).
+ * La barre d'onglets lit `navigationForExperience`, pas cette fonction.
+ */
 export function mergeNavigationForRoles(
   availableRoles: AppRole[],
   backendPermissions: string[] = [],

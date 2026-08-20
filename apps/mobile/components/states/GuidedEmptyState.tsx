@@ -1,10 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { CtaButton } from '@/components/ux/CtaButton';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
-  icon?: keyof typeof Ionicons.glyphMap;
+  icon?: InvoraIconName;
   title: string;
   description: string;
   actionLabel?: string;
@@ -15,7 +19,7 @@ type Props = {
 
 /** État vide guidé — oriente vers la prochaine action Mother Card */
 export function GuidedEmptyState({
-  icon = 'sparkles-outline',
+  icon = 'sparkles',
   title,
   description,
   actionLabel,
@@ -23,10 +27,11 @@ export function GuidedEmptyState({
   secondaryLabel,
   onSecondary,
 }: Props) {
+  useTheme();
   return (
     <View style={styles.wrap}>
       <View style={styles.iconWrap}>
-        <Ionicons name={icon} size={28} color={colors.mutedForeground} />
+        <InvoraIcon name={icon} size={28} color={colors.mutedForeground} />
       </View>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.description}>{description}</Text>
@@ -40,7 +45,7 @@ export function GuidedEmptyState({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     alignItems: 'center',
     paddingVertical: spacing.xl,
@@ -74,4 +79,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     maxWidth: 280,
   },
-});
+}));

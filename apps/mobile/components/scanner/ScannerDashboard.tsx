@@ -1,8 +1,12 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { ScannerLiveStatsExtended } from '@/services/scanner.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 function Cell({ label, value }: { label: string; value: string }) {
+  useTheme();
   return (
     <View
       style={styles.cell}
@@ -24,6 +28,7 @@ export function ScannerDashboard({
   lastSyncAt?: string | null;
   pendingOffline?: number;
 }) {
+  useTheme();
   const lastScan = stats.lastScanAt
     ? new Date(stats.lastScanAt).toLocaleTimeString('fr-FR', {
         hour: '2-digit',
@@ -52,7 +57,7 @@ export function ScannerDashboard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginBottom: spacing.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   cell: {
@@ -84,4 +89,4 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans,
     textAlign: 'center',
   },
-});
+}));

@@ -1,11 +1,14 @@
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import * as ImagePicker from 'expo-image-picker';
-import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { Alert, Image, StyleSheet, Text, TextInput, View } from 'react-native';
 import { HubModuleShell } from '@/components/experience-hub/HubModuleShell';
 import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 import type { EventStatus } from '@invora-types/event';
 import { formatEventStatus, formatUniverseLabel } from '@/lib/format-event-status';
 import { isoToDateTimeParts, toStartsAtIso } from '@/lib/experience-validation';
@@ -21,6 +24,7 @@ type Props = {
 };
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  useTheme();
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -30,6 +34,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 function ReadOnlyRow({ label, value }: { label: string; value: string }) {
+  useTheme();
   return (
     <View style={styles.row}>
       <Text style={styles.rowLabel}>{label}</Text>
@@ -56,6 +61,7 @@ async function pickCoverImage(source: 'camera' | 'library') {
 }
 
 export function EventSettingsEditor({ eventId, settings, organizerId, onSaved }: Props) {
+  useTheme();
   const [title, setTitle] = useState(settings.title);
   const [description, setDescription] = useState(settings.description ?? '');
   const [date, setDate] = useState('');
@@ -127,17 +133,17 @@ export function EventSettingsEditor({ eventId, settings, organizerId, onSaved }:
           <Image source={{ uri: previewUri }} style={styles.cover} resizeMode="cover" />
         ) : (
           <View style={styles.coverPlaceholder}>
-            <Ionicons name="image-outline" size={36} color={colors.mutedForeground} />
+            <InvoraIcon name="image" size={36} color={colors.mutedForeground} />
             <Text style={styles.coverPlaceholderTxt}>Aucune affiche</Text>
           </View>
         )}
         <View style={styles.coverActions}>
           <PressableClean style={styles.coverBtn} onPress={() => void onPickCover('library')}>
-            <Ionicons name="images-outline" size={18} color={colors.foreground} />
+            <InvoraIcon name="images" size={18} color={colors.foreground} />
             <Text style={styles.coverBtnTxt}>Galerie</Text>
           </PressableClean>
           <PressableClean style={styles.coverBtn} onPress={() => void onPickCover('camera')}>
-            <Ionicons name="camera-outline" size={18} color={colors.foreground} />
+            <InvoraIcon name="camera" size={18} color={colors.foreground} />
             <Text style={styles.coverBtnTxt}>Photo</Text>
           </PressableClean>
         </View>
@@ -201,7 +207,7 @@ export function EventSettingsEditor({ eventId, settings, organizerId, onSaved }:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   cover: {
     width: '100%',
     height: 180,
@@ -280,4 +286,4 @@ const styles = StyleSheet.create({
     maxWidth: '58%',
     textAlign: 'right',
   },
-});
+}));

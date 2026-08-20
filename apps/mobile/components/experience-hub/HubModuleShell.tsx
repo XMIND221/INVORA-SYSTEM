@@ -52,7 +52,7 @@ export function HubModuleShell({
           <PremiumEmptyState {...emptyPreset} onAction={onEmptyAction} />
         ) : (
           <PremiumEmptyState
-            icon="analytics-outline"
+            icon="bar-chart"
             title={emptyTitle ?? 'Aucune donnée'}
             description="Les statistiques apparaîtront dès la première activité."
             actionLabel="Actualiser"

@@ -17,7 +17,10 @@ import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
 import { useCreateFlowRoute } from '@/hooks/useCreateFlowRoute';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { activeCreateFlowSteps, createFlowStepCount } from '@/lib/create-flow-steps';
-import { colors, gradients, spacing } from '@/constants/theme';
+import { colors, gradients, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 /** Chrome create — accent Braise sur le progress, jamais sur les Mother Cards. */
 
@@ -28,7 +31,7 @@ const STEPS_LEGACY = [
   'Gestion',
   'Événement',
   'Accès',
-  'Publier',
+  'Aperçu',
 ] as const;
 const TAB_BAR_RESERVE = 96;
 
@@ -47,6 +50,7 @@ function ShellHeader({
   close: Href;
   compact?: boolean;
 }) {
+  useTheme();
   const steps = activeCreateFlowSteps();
 
   return (
@@ -253,7 +257,7 @@ export function CreateStudioShell({
 
 const PAD = spacing.screenGutter;
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   safe: { flex: 1, backgroundColor: colors.bgBase },
   root: { flex: 1, backgroundColor: colors.bgBase },
   foreground: { flex: 1, zIndex: 1 },
@@ -322,4 +326,4 @@ const styles = StyleSheet.create({
   footerInline: {
     position: 'relative',
   },
-});
+}));

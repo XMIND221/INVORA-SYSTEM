@@ -1,9 +1,11 @@
 import Constants from 'expo-constants';
 import { getDeviceId } from '@/lib/device-id';
 import { deleteSecureItem, getSecureItem, setSecureItem } from '@/lib/secure-storage';
+import { parseTerrainRoleFromLabel, permissionsForTerrainRole } from '@/lib/scanner-terrain-roles';
 import { mapUniversalPassValidation } from '@/lib/universal-pass';
+import { isUnrealScanReference } from '@/lib/qr-payload';
 import { supabase } from '@/lib/supabase';
-import type { ScannerAccessLevel } from '@/types/event-scanner';
+import type { ScannerAccessLevel, ScannerSessionApprovalStatus, TerrainScannerRole } from '@/types/event-scanner';
 import type { ScannerGateCode, ScannerValidationDisplay } from '@invora-types/scanner';
 
 const SESSION_TOKEN_KEY = 'invora_scanner_temp_token';
@@ -16,10 +18,14 @@ export type ScannerTempSession = {
   eventTitle: string;
   gateCode: ScannerGateCode;
   gateLabel?: string;
+  terrainRole: TerrainScannerRole;
   scanLevel: ScannerAccessLevel;
+  permissions: string[];
   allowedGates: ScannerGateCode[];
   expiresAt: string;
   shareCode?: string;
+  roleLabel?: string;
+  approvalStatus: ScannerSessionApprovalStatus;
   stats?: {
     scansToday: number;
     denied: number;
@@ -36,7 +42,17 @@ function mapGates(raw: unknown): ScannerGateCode[] {
   return raw.map((g) => String(g) as ScannerGateCode);
 }
 
+function mapApprovalStatus(raw: unknown): ScannerSessionApprovalStatus {
+  const value = String(raw ?? 'approved');
+  if (value === 'pending' || value === 'rejected') return value;
+  return 'approved';
+}
+
 function mapSession(row: Record<string, unknown>, sessionToken?: string): ScannerTempSession {
+  const scanLevel = (row.scanLevel as ScannerAccessLevel) ?? 'standard';
+  const shareCode = row.shareCode != null ? String(row.shareCode) : undefined;
+  const roleLabel = row.roleLabel != null ? String(row.roleLabel) : undefined;
+  const terrainRole = parseTerrainRoleFromLabel(String(row.roleLabel ?? row.label ?? ''), scanLevel);
   return {
     sessionId: String(row.sessionId ?? ''),
     sessionToken: sessionToken ?? String(row.sessionToken ?? ''),
@@ -44,10 +60,14 @@ function mapSession(row: Record<string, unknown>, sessionToken?: string): Scanne
     eventTitle: String(row.eventTitle ?? 'Événement'),
     gateCode: (row.gateCode as ScannerGateCode) ?? 'main',
     gateLabel: row.gateLabel != null ? String(row.gateLabel) : undefined,
-    scanLevel: (row.scanLevel as ScannerAccessLevel) ?? 'standard',
+    terrainRole,
+    scanLevel,
+    permissions: permissionsForTerrainRole(terrainRole),
     allowedGates: mapGates(row.allowedGates),
     expiresAt: String(row.expiresAt ?? ''),
-    shareCode: row.shareCode != null ? String(row.shareCode) : undefined,
+    shareCode,
+    roleLabel,
+    approvalStatus: mapApprovalStatus(row.approvalStatus),
     stats: row.stats
       ? {
           scansToday: Number((row.stats as Record<string, unknown>).scansToday ?? 0),
@@ -75,9 +95,22 @@ export async function activateScannerTempSession(code: string): Promise<ScannerT
   });
 
   if (error) throw error;
-  const row = (data ?? {}) as Record<string, unknown>;
+  let session = mapSession((data ?? {}) as Record<string, unknown>);
 
-  const session = mapSession(row);
+  try {
+    const { listScannerShares } = await import('@/services/event-scanner-share.service');
+    const shares = await listScannerShares(session.eventId);
+    const share = shares.find((s) => s.code.toUpperCase() === code.trim().toUpperCase());
+    if (share) {
+      session = {
+        ...session,
+        terrainRole: share.terrainRole,
+        permissions: permissionsForTerrainRole(share.terrainRole),
+      };
+    }
+  } catch {
+    /* garde le rôle dérivé du scanLevel */
+  }
 
   await setSecureItem(SESSION_TOKEN_KEY, session.sessionToken);
   await setSecureItem(SESSION_META_KEY, JSON.stringify(session));
@@ -135,13 +168,31 @@ export async function validateAccessScanTemp(input: {
   const stored = await getStoredScannerTempSession();
   if (!stored) throw new Error('scanner_session_invalid');
 
+  const passReference = input.passReference.trim();
+  if (isUnrealScanReference(passReference)) {
+    return {
+      scanId: '',
+      auditId: '',
+      result: 'invalid',
+      status: 'denied',
+      displayStatus: 'UNKNOWN',
+      denialReason: 'invalid_qr',
+      denialMessage: 'QR de simulation — ce n’est pas un vrai pass.',
+      firstName: '',
+      lastName: '',
+      accessTypeLabel: 'Refusé',
+      eventTitle: stored.eventTitle,
+      gateCode: input.gateCode ?? stored.gateCode,
+    };
+  }
+
   const deviceId = await getDeviceId();
   const { data, error } = await (
     supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
   )('validate_access_scan_anon', {
     p_session_token: stored.sessionToken,
     p_device_id: deviceId,
-    p_pass_reference: input.passReference.trim(),
+    p_pass_reference: passReference,
     p_gate_code: input.gateCode ?? stored.gateCode,
   });
 

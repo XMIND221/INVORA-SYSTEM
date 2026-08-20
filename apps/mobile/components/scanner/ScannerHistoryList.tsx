@@ -3,11 +3,15 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { formatHistoryStatus } from '@/lib/scanner-display';
 import type { ScannerHistoryEntry } from '@invora-types/scanner';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { colors, fonts, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type HistoryFilter = 'all' | 'validated' | 'denied';
 
 export function ScannerHistoryList({ entries }: { entries: ScannerHistoryEntry[] }) {
+  useTheme();
   const [filter, setFilter] = useState<HistoryFilter>('all');
 
   const filtered = entries.filter((e) => {
@@ -83,7 +87,7 @@ export function ScannerHistoryList({ entries }: { entries: ScannerHistoryEntry[]
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   filters: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
   chip: {
     minHeight: 40,
@@ -119,4 +123,4 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     marginTop: 2,
   },
-});
+}));

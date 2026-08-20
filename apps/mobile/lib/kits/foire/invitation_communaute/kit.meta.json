@@ -1,0 +1,12 @@
+{
+  "categorySlug": "foire",
+  "name": "invitation_communaute",
+  "label": "Médaillon Communauté",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#FFF1E0", "accent": "#B5651D", "text": "#3A1F0A", "surface": "#FFF1E0", "ink": "#3A1F0A" },
+  "mood": ["intimate", "cultural", "festive"],
+  "tags": ["invitation", "ovale", "communauté"],
+  "brief": "Photo ovale centrée, ornements typo autour, date below.",
+  "templateId": "oval-medallion",
+  "photoComposition": "oval"
+}

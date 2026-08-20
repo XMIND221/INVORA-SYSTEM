@@ -1,38 +1,25 @@
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { memo } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { memo, useMemo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
-import QRCode from 'react-native-qrcode-svg';
+import { OfficialAccessPass } from '@/components/access-identity/OfficialAccessPass';
 import { EventCountdown } from '@/components/wallet/EventCountdown';
 import { WalletStatusBadge } from '@/components/wallet/WalletStatusBadge';
 import {
-  PASS_THEMES,
-  getSmartWalletStatus,
-  inferPassVisualType,
-} from '@/lib/wallet-premium';
+  accessPassLiveFromWallet,
+  accessPassTypeFromLabel,
+} from '@/lib/access-identity/from-pass';
+import { getSmartWalletStatus, inferPassVisualType, PASS_THEMES } from '@/lib/wallet-premium';
 import type { StyleKit } from '@/lib/style-kits/types';
-import { StyleKitOrnamentLayer } from '@/components/creative/ornaments/StyleKitOrnaments';
 import type { WalletAccess } from '@/types/wallet';
-import { fonts, radius, shadows, spacing } from '@/constants/theme';
-
-function formatDate(iso?: string) {
-  if (!iso) return '—';
-  return new Date(iso).toLocaleDateString('fr-FR', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
+import { fonts, radius, spacing } from '@/constants/theme';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 
 export const SmartWalletCard = memo(function SmartWalletCard({
   access,
   onPress,
   variant = 'compact',
   featured = false,
-  styleKit,
+  styleKit: _styleKit,
 }: {
   access: WalletAccess;
   onPress?: () => void;
@@ -40,91 +27,46 @@ export const SmartWalletCard = memo(function SmartWalletCard({
   featured?: boolean;
   styleKit?: StyleKit;
 }) {
-  const passType = inferPassVisualType(access);
-  const baseTheme = PASS_THEMES[passType];
-  const theme = styleKit
-    ? {
-        ...baseTheme,
-        gradient: [styleKit.palette.primary, `${styleKit.palette.primary}CC`, '#0A0A0A'] as [string, string, string],
-        accent: styleKit.palette.accent,
-      }
-    : baseTheme;
+  const passType = accessPassTypeFromLabel(access.accessTypeLabel || access.accessType || '');
+  const visualHint = inferPassVisualType(access);
+  const theme = PASS_THEMES[visualHint];
   const smartStatus = getSmartWalletStatus(access);
-  const qrValue = access.qrCode || access.accessCode || access.accessId;
+  const live = useMemo(() => accessPassLiveFromWallet(access), [access]);
 
   if (variant === 'full' || variant === 'hero') {
-    const card = (
+    return (
       <View style={[styles.fullWrap, featured && styles.heroWrap]}>
-        <LinearGradient colors={theme.gradient} style={styles.fullCard}>
-          {styleKit ? <StyleKitOrnamentLayer kit={styleKit} width={360} height={520} /> : null}
-          {access.eventCoverUrl ? (
-            <Image source={{ uri: access.eventCoverUrl }} style={styles.cover} resizeMode="cover" />
-          ) : null}
-          <View style={styles.fullOverlay}>
-            <View style={styles.fullHeader}>
-              <View style={styles.typeRow}>
-                <Ionicons
-                  name={theme.icon as keyof typeof Ionicons.glyphMap}
-                  size={14}
-                  color={theme.accent}
-                />
-                <Text style={[styles.typeBadge, { color: theme.accent }]}>{theme.badge}</Text>
-              </View>
-              <WalletStatusBadge status={smartStatus} />
+        <OfficialAccessPass
+          type={passType}
+          live={live}
+          size={variant === 'hero' ? 'lg' : 'md'}
+        />
+        <View style={styles.fullMeta}>
+          <View style={styles.fullHeader}>
+            <View style={styles.typeRow}>
+              <InvoraIcon name={theme.icon} size={14} color={theme.accent} />
+              <Text style={[styles.typeBadge, { color: theme.accent }]}>{theme.badge}</Text>
             </View>
-            <Text style={styles.serifTitle} numberOfLines={2}>
-              {access.eventTitle}
-            </Text>
-            <Text style={styles.meta}>{formatDate(access.eventDate)}</Text>
-            {access.eventLocation ? <Text style={styles.meta}>{access.eventLocation}</Text> : null}
-            <EventCountdown eventDate={access.eventDate} />
-            <View style={styles.qrWrap}>
-              <QRCode value={qrValue} size={variant === 'hero' ? 180 : 210} backgroundColor="#fff" color="#080808" />
-            </View>
-            <Text style={styles.code}>{access.accessCode}</Text>
-            <Text style={styles.holder}>{access.holderName}</Text>
-            {access.organizerName ? (
-              <Text style={styles.organizer}>Organisateur · {access.organizerName}</Text>
-            ) : null}
+            <WalletStatusBadge status={smartStatus} />
           </View>
-        </LinearGradient>
+          <EventCountdown eventDate={access.eventDate} />
+          <Text style={styles.code}>{access.accessCode}</Text>
+          {access.organizerName ? (
+            <Text style={styles.organizer}>Organisateur · {access.organizerName}</Text>
+          ) : null}
+        </View>
       </View>
     );
-    return card;
   }
 
   const content = (
-    <LinearGradient colors={theme.gradient} style={[styles.compactCard, shadows.card]}>
-      {access.eventCoverUrl ? (
-        <Image source={{ uri: access.eventCoverUrl }} style={styles.compactCover} resizeMode="cover" />
-      ) : null}
-      <View style={styles.compactBody}>
-        <View style={styles.compactTop}>
-          <View style={styles.compactLeft}>
-            <View style={styles.typeRow}>
-              <Ionicons
-                name={theme.icon as keyof typeof Ionicons.glyphMap}
-                size={12}
-                color={theme.accent}
-              />
-              <Text style={[styles.compactEyebrow, { color: theme.accent }]}>{theme.badge}</Text>
-            </View>
-            <Text style={styles.compactTitle} numberOfLines={1}>
-              {access.eventTitle}
-            </Text>
-            <Text style={styles.compactMeta}>{formatDate(access.eventDate)}</Text>
-            <EventCountdown eventDate={access.eventDate} />
-          </View>
-          <View style={styles.miniQr}>
-            <QRCode value={qrValue} size={54} backgroundColor="#fff" color="#080808" />
-          </View>
-        </View>
-        <View style={styles.compactFooter}>
-          <WalletStatusBadge status={smartStatus} />
-          <Text style={styles.accessCode}>{access.accessCode}</Text>
-        </View>
+    <View style={styles.compactShell}>
+      <OfficialAccessPass type={passType} live={live} size="sm" />
+      <View style={styles.compactFooter}>
+        <WalletStatusBadge status={smartStatus} />
+        <Text style={styles.accessCode}>{access.accessCode}</Text>
       </View>
-    </LinearGradient>
+    </View>
   );
 
   if (onPress) {
@@ -140,115 +82,63 @@ export const SmartWalletCard = memo(function SmartWalletCard({
 
 const styles = StyleSheet.create({
   pressable: { marginBottom: spacing.sm },
-  compactCard: {
+  compactShell: {
     borderRadius: radius.lg,
     overflow: 'hidden',
     marginBottom: spacing.sm,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
-  },
-  compactCover: { width: '100%', height: 80, opacity: 0.85 },
-  compactBody: { padding: spacing.md },
-  compactTop: { flexDirection: 'row', gap: spacing.md },
-  compactLeft: { flex: 1, minWidth: 0, gap: 4 },
-  typeRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  compactEyebrow: {
-    fontSize: 10,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-    fontFamily: fonts.sansMedium,
-  },
-  compactTitle: {
-    fontSize: 17,
-    fontFamily: fonts.sansSemiBold,
-    color: '#fff',
-  },
-  compactMeta: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.65)',
-    fontFamily: fonts.sans,
-  },
-  miniQr: {
-    padding: 4,
-    backgroundColor: '#fff',
-    borderRadius: 8,
-    alignSelf: 'flex-start',
+    backgroundColor: '#0A0A0A',
+    alignItems: 'center',
+    paddingTop: spacing.sm,
   },
   compactFooter: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: spacing.sm,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.1)',
+    width: '100%',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
   },
   accessCode: {
+    fontFamily: fonts.sansMedium,
     fontSize: 11,
-    color: 'rgba(255,255,255,0.5)',
-    fontFamily: fonts.sans,
+    letterSpacing: 1,
+    color: 'rgba(255,255,255,0.55)',
   },
-  fullWrap: { marginVertical: spacing.sm },
-  heroWrap: { marginBottom: spacing.md },
-  fullCard: {
-    borderRadius: radius.xl,
-    overflow: 'hidden',
-    minHeight: 380,
+  fullWrap: {
+    alignItems: 'center',
+    gap: spacing.md,
   },
-  cover: { ...StyleSheet.absoluteFillObject, opacity: 0.35 },
-  fullOverlay: { padding: spacing.lg, paddingTop: spacing.xl },
+  heroWrap: {
+    paddingVertical: spacing.sm,
+  },
+  fullMeta: {
+    width: '100%',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.sm,
+  },
   fullHeader: {
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
   },
+  typeRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   typeBadge: {
     fontFamily: fonts.sansMedium,
     fontSize: 11,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
-  serifTitle: {
-    marginTop: spacing.md,
-    fontFamily: fonts.serif,
-    fontSize: 28,
-    lineHeight: 34,
-    color: '#fff',
-  },
-  meta: {
-    marginTop: 4,
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.72)',
-  },
-  qrWrap: {
-    marginTop: spacing.lg,
-    alignSelf: 'center',
-    padding: spacing.md,
-    backgroundColor: '#fff',
-    borderRadius: radius.md,
-  },
   code: {
-    marginTop: spacing.md,
-    textAlign: 'center',
     fontFamily: fonts.sansSemiBold,
-    fontSize: 14,
-    letterSpacing: 1.2,
-    color: '#fff',
-  },
-  holder: {
-    textAlign: 'center',
-    marginTop: spacing.xs,
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.55)',
-    fontFamily: fonts.sans,
+    fontSize: 13,
+    letterSpacing: 1.4,
+    color: 'rgba(255,255,255,0.75)',
   },
   organizer: {
-    textAlign: 'center',
-    marginTop: 4,
-    fontSize: 11,
-    color: 'rgba(255,255,255,0.4)',
     fontFamily: fonts.sans,
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.5)',
   },
 });

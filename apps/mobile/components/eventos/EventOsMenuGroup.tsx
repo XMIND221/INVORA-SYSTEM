@@ -1,12 +1,16 @@
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { IconWell } from '@/components/ux/IconWell';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { PressableClean } from '@/components/PressableClean';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
-
-type IonIcon = keyof typeof Ionicons.glyphMap;
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function EventOsMenuGroup({ children }: { children: ReactNode }) {
+  useTheme();
   return <View style={styles.group}>{children}</View>;
 }
 
@@ -17,27 +21,26 @@ export function EventOsMenuRow({
   onPress,
   destructive,
 }: {
-  icon: IonIcon;
+  icon: InvoraIconName;
   label: string;
   hint?: string;
   onPress: () => void;
   destructive?: boolean;
 }) {
+  const tone = destructive ? colors.destructive : colors.gold;
   return (
     <PressableClean style={styles.row} onPress={onPress}>
-      <Ionicons
-        name={icon}
-        size={16}
-        color={destructive ? colors.destructive : colors.mutedForeground}
-      />
+      <IconWell size={32} accent={tone}>
+        <InvoraIcon name={icon} size={16} color={tone} variant="filled" />
+      </IconWell>
       <Text style={[styles.label, destructive && styles.destructive]}>{label}</Text>
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}
-      <Ionicons name="chevron-forward" size={14} color={colors.mutedForeground} />
+      <InvoraIcon name="chevron-forward" size={14} color={colors.mutedForeground} />
     </PressableClean>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   group: {
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -67,4 +70,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
   },
   destructive: { color: colors.destructive },
-});
+}));

@@ -1,11 +1,15 @@
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function WalletOfflineBanner({ synced }: { synced: boolean }) {
+  useTheme();
   return (
     <View style={styles.banner}>
-      <Ionicons name="cloud-offline-outline" size={18} color={colors.warning} />
+      <InvoraIcon name="cloud-offline" size={18} color={colors.warning} />
       <Text style={styles.text}>
         {synced
           ? 'Disponible hors connexion — données synchronisées'
@@ -15,7 +19,7 @@ export function WalletOfflineBanner({ synced }: { synced: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   banner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -33,4 +37,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.mutedForeground,
   },
-});
+}));

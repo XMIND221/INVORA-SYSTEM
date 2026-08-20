@@ -5,7 +5,10 @@ import { layoutLabelForKit } from '@/lib/style-kit-composition';
 import { lineById, type CreativeLineId } from '@/lib/signature-studio/lines';
 import type { StyleKit } from '@/lib/style-kits/types';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius } from '@/constants/theme';
+import { colors, fonts, radius,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   lines: CreativeLineId[];
@@ -25,6 +28,7 @@ export function StudioVarietyRail({
   onSelectLine,
   onSelectKit,
 }: Props) {
+  useTheme();
   return (
     <View style={styles.root}>
       <View style={styles.lineRow}>
@@ -88,7 +92,7 @@ export function StudioVarietyRail({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   root: { gap: 8 },
   lineRow: { flexDirection: 'row', gap: 6 },
   linePill: {
@@ -143,4 +147,4 @@ const styles = StyleSheet.create({
     maxWidth: 80,
     textAlign: 'center',
   },
-});
+}));

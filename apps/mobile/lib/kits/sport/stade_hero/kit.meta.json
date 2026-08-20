@@ -1,0 +1,12 @@
+{
+  "categorySlug": "sport",
+  "name": "stade_hero",
+  "label": "Onde de Tribune",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#0B6E3F", "accent": "#FFCB05", "text": "#FFFFFF", "surface": "#04200F", "ink": "#000000" },
+  "mood": ["modern", "festive"],
+  "tags": ["stade", "match", "bold"],
+  "brief": "Affiche stade full-bleed, slash diagonal couleur primaire et titre italique massif sans-serif.",
+  "templateId": "fullbleed-diagonal-slash",
+  "photoComposition": "full-bleed"
+}

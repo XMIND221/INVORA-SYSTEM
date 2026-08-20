@@ -9,7 +9,12 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageHeader } from '@/components/PageHeader';
-import { colors, spacing } from '@/constants/theme';
+import { AccueilAmbient } from '@/components/ux/AccueilAmbient';
+import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
+import { colors, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 /** Hauteur BottomNav (inner) + marge — aligné BottomNav.tsx */
 const TAB_BAR_HEIGHT = 80;
@@ -35,7 +40,11 @@ export function Screen({
   style?: ViewStyle;
 }) {
   const insets = useSafeAreaInsets();
-  const bottomPad = TAB_BAR_HEIGHT + insets.bottom + spacing.md;
+  useTheme();
+  const keyboardVisible = useKeyboardVisible(keyboard);
+  const bottomPad = keyboardVisible
+    ? spacing.lg
+    : TAB_BAR_HEIGHT + insets.bottom + spacing.md;
 
   const header = title ? (
     <PageHeader
@@ -60,6 +69,9 @@ export function Screen({
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
       bounces
+      automaticallyAdjustKeyboardInsets={keyboard}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardDismissMode="on-drag"
     >
       {body}
     </ScrollView>
@@ -70,8 +82,8 @@ export function Screen({
   const wrapped = keyboard ? (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
+      behavior="padding"
+      keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
     >
       {content}
     </KeyboardAvoidingView>
@@ -81,14 +93,16 @@ export function Screen({
 
   return (
     <SafeAreaView style={[styles.safe, style]} edges={['top', 'left', 'right']}>
-      {wrapped}
+      <AccueilAmbient />
+      <View style={styles.foreground}>{wrapped}</View>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   safe: { flex: 1, backgroundColor: colors.background },
   flex: { flex: 1 },
+  foreground: { flex: 1, zIndex: 1 },
   scrollView: { flex: 1 },
   scrollContent: {
     flexGrow: 1,
@@ -99,7 +113,7 @@ const styles = StyleSheet.create({
     minHeight: 0,
     padding: spacing.md,
   },
-});
+}));
 
 /** Shell Event OS — layout tabs sans PageHeader legacy */
 export function EventOsScreen({
@@ -116,7 +130,11 @@ export function EventOsScreen({
   noPad?: boolean;
 }) {
   const insets = useSafeAreaInsets();
-  const bottomPad = TAB_BAR_HEIGHT + insets.bottom + spacing.md;
+  useTheme();
+  const keyboardVisible = useKeyboardVisible(keyboard);
+  const bottomPad = keyboardVisible
+    ? spacing.lg
+    : TAB_BAR_HEIGHT + insets.bottom + spacing.md;
   const pad = noPad ? 0 : spacing.lg;
 
   const body = scroll ? (
@@ -125,6 +143,9 @@ export function EventOsScreen({
       contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomPad, paddingHorizontal: pad, paddingTop: spacing.sm }]}
       keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
+      automaticallyAdjustKeyboardInsets={keyboard}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardDismissMode="on-drag"
     >
       {children}
     </ScrollView>
@@ -137,7 +158,8 @@ export function EventOsScreen({
   const content = keyboard ? (
     <KeyboardAvoidingView
       style={styles.flex}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
+      keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
     >
       {body}
     </KeyboardAvoidingView>

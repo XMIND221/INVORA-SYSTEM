@@ -14,7 +14,10 @@ import { PressableClean } from '@/components/PressableClean';
 import { InvoraIon } from '@/components/invora/IconSymbol';
 import { accessTypeTheme } from '@/lib/access-type-theme';
 import type { CreateAccessItem } from '@/lib/create-access-flow';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export const ACCESS_CUSTOM_SUGGESTIONS = [
   "Table d'honneur",
@@ -39,6 +42,7 @@ export function CreateAccessAddSheet({
   onAddCatalog,
   onAddCustom,
 }: Props) {
+  useTheme();
   const insets = useSafeAreaInsets();
   const [title, setTitle] = useState('');
   const [pickedCatalogIndex, setPickedCatalogIndex] = useState<number | null>(null);
@@ -161,7 +165,7 @@ export function CreateAccessAddSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -261,4 +265,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.background,
   },
-});
+}));

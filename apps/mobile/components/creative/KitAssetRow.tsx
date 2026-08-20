@@ -1,8 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import type { CreativeAsset } from '@/types/creative';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   asset: CreativeAsset;
@@ -11,8 +14,9 @@ type Props = {
 };
 
 export function KitAssetRow({ asset, onDownload, downloading }: Props) {
+  useTheme();
   const icon =
-    asset.format === 'pdf' ? ('document-outline' as const) : ('image-outline' as const);
+    asset.format === 'pdf' ? ('document' as const) : ('image' as const);
   const size =
     asset.widthPx && asset.heightPx ? `${asset.widthPx}×${asset.heightPx}` : asset.format.toUpperCase();
 
@@ -24,7 +28,7 @@ export function KitAssetRow({ asset, onDownload, downloading }: Props) {
       pressedOpacity={0.9}
     >
       <View style={styles.iconWrap}>
-        <Ionicons name={icon} size={18} color={colors.foreground} />
+        <InvoraIcon name={icon} size={18} color={colors.foreground} />
       </View>
       <View style={styles.body}>
         <Text style={styles.label}>{asset.label}</Text>
@@ -32,12 +36,12 @@ export function KitAssetRow({ asset, onDownload, downloading }: Props) {
           {size} · {asset.format.toUpperCase()} HD
         </Text>
       </View>
-      <Ionicons name="download-outline" size={18} color={colors.mutedForeground} />
+      <InvoraIcon name="download" size={18} color={colors.mutedForeground} />
     </PressableClean>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -61,4 +65,4 @@ const styles = StyleSheet.create({
   body: { flex: 1 },
   label: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.foreground },
   meta: { marginTop: 2, fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
-});
+}));

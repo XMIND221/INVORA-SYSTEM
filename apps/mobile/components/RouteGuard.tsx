@@ -4,7 +4,10 @@ import { View, StyleSheet } from 'react-native';
 import { useRole, useRouteAccess } from '@/contexts/RoleContext';
 import { LoadingState } from '@/components/states/LoadingState';
 import { logSecurityEvent } from '@/services/permissions.service';
-import { colors } from '@/constants/theme';
+import { colors,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   children: ReactNode;
@@ -13,6 +16,7 @@ type Props = {
 };
 
 export function RouteGuard({ children, routeKey }: Props) {
+  useTheme();
   const segments = useSegments();
   const router = useRouter();
   const { routeKey: resolved, redirectTo, loading } = useRouteAccess(segments);
@@ -41,6 +45,6 @@ export function RouteGuard({ children, routeKey }: Props) {
   return <>{children}</>;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   loader: { flex: 1, backgroundColor: colors.background },
-});
+}));

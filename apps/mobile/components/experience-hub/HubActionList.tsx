@@ -1,9 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { PremiumEmptyState } from '@/components/states/PremiumEmptyState';
 import type { EmptyStatePreset } from '@/lib/empty-state-presets';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export type HubActionItem = {
   id: string;
@@ -31,6 +34,7 @@ export function HubActionList({
   emptyActionLabel,
   onEmptyAction,
 }: Props) {
+  useTheme();
   return (
     <View style={styles.wrap}>
       {title ? <Text style={styles.title}>{title}</Text> : null}
@@ -67,7 +71,7 @@ export function HubActionList({
                   </View>
                 ) : null}
                 {item.onPress ? (
-                  <Ionicons name="chevron-forward" size={16} color={colors.mutedForeground} style={styles.chevron} />
+                  <InvoraIcon name="chevron-forward" size={16} color={colors.mutedForeground} style={styles.chevron} />
                 ) : null}
               </>
             );
@@ -91,7 +95,7 @@ export function HubActionList({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginBottom: spacing.md },
   title: {
     fontFamily: fonts.sansSemiBold,
@@ -134,4 +138,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   emptyBtnTxt: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.background },
-});
+}));

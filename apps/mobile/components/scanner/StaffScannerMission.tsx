@@ -4,7 +4,10 @@ import { SurfaceCard } from '@/components/ux/SurfaceCard';
 import { BraiseText } from '@/components/ux/BraiseText';
 import { terrainScannerRole } from '@/lib/scanner-terrain-roles';
 import type { ScannerTempSession } from '@/services/scanner-temp-session.service';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { colors, fonts, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   session: ScannerTempSession;
@@ -13,6 +16,7 @@ type Props = {
 };
 
 export function StaffScannerMission({ session, onScan, onDisconnect }: Props) {
+  useTheme();
   const role = terrainScannerRole(session.terrainRole);
   const stats = session.stats;
   const roleLabel = session.roleLabel ?? role.label;
@@ -48,7 +52,7 @@ export function StaffScannerMission({ session, onScan, onDisconnect }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     alignItems: 'center',
     gap: spacing.xs,
@@ -68,4 +72,4 @@ const styles = StyleSheet.create({
     color: colors.textSecondary,
     textAlign: 'center',
   },
-});
+}));

@@ -1,0 +1,12 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "esprit_kente",
+  "label": "Esprit Zellige",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#0F4C5C", "accent": "#E2B33B", "text": "#0A1A1F", "surface": "#F4ECDA", "ink": "#03161C" },
+  "mood": ["cultural", "festive"],
+  "tags": ["zellige", "mosaic", "sacre"],
+  "brief": "Mosaïque zellige géométrique tout autour, photo cadre central étoilé.",
+  "templateId": "zellige-mosaic-star",
+  "photoComposition": "zellige"
+}

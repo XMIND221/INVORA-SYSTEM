@@ -1,0 +1,26 @@
+{
+  "categorySlug": "bapteme",
+  "name": "pass_famille",
+  "label": "Pass Famille",
+  "primarySupportKind": "digital",
+  "palette": {
+    "primary": "#A8784A",
+    "accent": "#5A7A4F",
+    "text": "#2A1A08",
+    "surface": "#FBF1DD",
+    "ink": "#1F1208"
+  },
+  "mood": [
+    "intimate",
+    "famille",
+    "modern"
+  ],
+  "tags": [
+    "pass",
+    "médaillon",
+    "bandeau"
+  ],
+  "brief": "Pass digital médaillon + bandeau dateLabel · location.",
+  "templateId": "family-pass-medallion",
+  "photoComposition": "pass-medallion"
+}

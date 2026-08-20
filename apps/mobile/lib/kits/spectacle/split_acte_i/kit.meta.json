@@ -1,0 +1,12 @@
+{
+  "categorySlug": "spectacle",
+  "name": "split_acte_i",
+  "label": "Split Acte I",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#1A0707", "accent": "#C9A24A", "text": "#F4ECD8", "surface": "#0E0707", "ink": "#F4ECD8" },
+  "mood": ["elegant", "intimate", "cultural"],
+  "tags": ["diptyque", "invitation", "scène"],
+  "brief": "Diptyque 50/50 : photo pleine page gauche avec citation, texte serif droit sur fond bordeaux profond.",
+  "templateId": "split-acte-i",
+  "photoComposition": "diptych"
+}

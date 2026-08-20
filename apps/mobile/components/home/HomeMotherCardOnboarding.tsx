@@ -2,7 +2,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 import { FadeInView } from '@/components/public/landing/FadeInView';
 import { CtaButton } from '@/components/ux/CtaButton';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   greeting: string;
@@ -11,6 +14,7 @@ type Props = {
 };
 
 export function HomeMotherCardOnboarding({ greeting, onCreate, creating }: Props) {
+  useTheme();
   return (
     <View style={styles.wrap}>
       <FadeInView>
@@ -41,7 +45,7 @@ export function HomeMotherCardOnboarding({ greeting, onCreate, creating }: Props
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { paddingTop: spacing.xs, flex: 1, justifyContent: 'center' },
   greeting: {
     fontFamily: fonts.sans,
@@ -80,4 +84,4 @@ const styles = StyleSheet.create({
   },
   cardTitle: { fontFamily: fonts.serif, fontSize: 26, color: '#FFF', lineHeight: 32 },
   cardMeta: { marginTop: spacing.xs, fontFamily: fonts.sans, fontSize: 12, color: 'rgba(255,255,255,0.65)' },
-});
+}));

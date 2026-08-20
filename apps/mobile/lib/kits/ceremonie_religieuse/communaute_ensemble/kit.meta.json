@@ -1,0 +1,12 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "communaute_ensemble",
+  "label": "Communauté — Pass Programme",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#0D3B30", "accent": "#D4A24A", "text": "#F4ECD8", "surface": "#06150F", "ink": "#000000" },
+  "mood": ["cultural", "modern"],
+  "tags": ["boarding", "program", "pass"],
+  "brief": "Pass digital format boarding-pass, photo cachet et programme rythmé en colonnes.",
+  "templateId": "communaute-boarding-pass",
+  "photoComposition": "boarding-pass"
+}

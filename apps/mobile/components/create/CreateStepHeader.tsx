@@ -5,7 +5,10 @@ import { formatUniverseLabel } from '@/lib/format-event-status';
 import { accentBarHeightForVariant, previewLayoutForVariant, titleFontForVariant } from '@/lib/variant-preview-style';
 import { variantDna } from '@/lib/variant-dna';
 import type { CreateStepKey } from '@/lib/create-steps';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   stepKey: CreateStepKey;
@@ -17,6 +20,7 @@ type Props = {
 };
 
 export function CreateStepHeader({ stepKey, title, subtitle, showPreview = true, compact = false }: Props) {
+  useTheme();
   const { draft, expressMode } = useExperienceCreate();
   const step = createStepNumber(stepKey, expressMode);
   const total = createStepTotal(expressMode);
@@ -81,7 +85,7 @@ export function CreateStepHeader({ stepKey, title, subtitle, showPreview = true,
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginBottom: spacing.md },
   wrapCompact: { marginBottom: spacing.xs },
   preview: {
@@ -159,4 +163,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     lineHeight: 14,
   },
-});
+}));

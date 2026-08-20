@@ -1,0 +1,26 @@
+{
+  "categorySlug": "mariage",
+  "name": "voute_des_promesses",
+  "label": "Voûte des Promesses",
+  "primarySupportKind": "affiche",
+  "palette": {
+    "primary": "#B8893C",
+    "accent": "#E8D9B5",
+    "text": "#2A1F12",
+    "surface": "#FBF6EA",
+    "ink": "#1A1208"
+  },
+  "mood": [
+    "elegant",
+    "festive",
+    "cultural"
+  ],
+  "tags": [
+    "arche",
+    "or",
+    "voûte"
+  ],
+  "brief": "Arche dorée voûtée enchâssant la photo, double cadre or sacralisant l'union.",
+  "templateId": "voute-arch-double-frame",
+  "photoComposition": "arch"
+}

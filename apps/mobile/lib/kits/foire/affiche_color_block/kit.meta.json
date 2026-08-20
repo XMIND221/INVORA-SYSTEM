@@ -1,0 +1,12 @@
+{
+  "categorySlug": "foire",
+  "name": "affiche_color_block",
+  "label": "Bloc Couleur Joyeux",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#E63946", "accent": "#FFD166", "text": "#FFFFFF", "surface": "#1D3557", "ink": "#1D3557" },
+  "mood": ["festive", "modern", "cultural"],
+  "tags": ["color-block", "joyeux", "affiche"],
+  "brief": "70% color block primary haut avec typo géante, photo rectangle bas.",
+  "templateId": "color-block-top",
+  "photoComposition": "full-bleed"
+}

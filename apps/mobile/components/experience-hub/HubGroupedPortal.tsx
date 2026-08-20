@@ -3,7 +3,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { hubGroupsForUniverse, type HubGroup, type MotherCardUniverse } from '@/lib/mother-card';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function HubGroupedPortal({
   eventId,
@@ -16,6 +19,7 @@ export function HubGroupedPortal({
   stats?: Record<string, string>;
   groups?: HubGroup[];
 }) {
+  useTheme();
   const router = useRouter();
   const groups = groupsOverride ?? hubGroupsForUniverse(universe);
 
@@ -45,7 +49,7 @@ export function HubGroupedPortal({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.md },
   group: { gap: spacing.sm },
   groupLabel: {
@@ -71,4 +75,4 @@ const styles = StyleSheet.create({
   },
   cardLabel: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.foreground },
   cardValue: { marginTop: 2, fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.mutedForeground },
-});
+}));

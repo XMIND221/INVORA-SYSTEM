@@ -6,7 +6,10 @@ import {
   createStarterTicketPack,
   formatTicketTypeError,
 } from '@/services/ticket-types.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
@@ -17,6 +20,7 @@ type Props = {
 const PACK_CODES = ['standard', 'vip', 'vvip'] as const;
 
 export function TicketStarterPack({ eventId, existingCodes, onCreated }: Props) {
+  useTheme();
   const [busy, setBusy] = useState(false);
   const missing = PACK_CODES.filter((c) => !existingCodes.includes(c));
 
@@ -40,7 +44,7 @@ export function TicketStarterPack({ eventId, existingCodes, onCreated }: Props) 
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.title}>Pack de démarrage</Text>
+      <Text style={styles.title}>Modèles de billets</Text>
       <Text style={styles.hint}>
         Créez Standard, VIP et VVIP en une fois — prix et stock par défaut, modifiables ensuite.
       </Text>
@@ -68,7 +72,7 @@ export function TicketStarterPack({ eventId, existingCodes, onCreated }: Props) 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -83,4 +87,4 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   chip: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.pill },
   chipText: { fontFamily: fonts.sansSemiBold, fontSize: 11, letterSpacing: 0.5, textTransform: 'uppercase' },
-});
+}));

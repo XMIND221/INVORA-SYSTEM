@@ -1,6 +1,7 @@
 import type { OrganizerEventRecord } from '@invora-types/organizer-event';
 import type { HubGroup, HubGroupId, MotherCardUniverse } from '@/lib/mother-card';
 import { hubGroupsForUniverse } from '@/lib/mother-card';
+import { distributionRouteForUniverse } from '@/lib/mes-acces-routes';
 import {
   computeEventReadiness,
   type EventChecklistItem,
@@ -135,7 +136,7 @@ function resolveNextBestAction(
   }
 
   if (isInviter) {
-    return { label: 'Suivre les accès', route: 'invitations', kind: 'hub_module' };
+    return { label: 'Suivre les accès', route: 'mes-acces', kind: 'hub_module' };
   }
   return { label: 'Voir les ventes', route: 'statistiques', kind: 'hub_module' };
 }
@@ -205,7 +206,7 @@ export function buildEventTimeline(
       phase: 'before',
       label: isInviter ? 'Configurer accès' : 'Activer billets',
       status: stepStatus(accessDone, currentId === 'access'),
-      route: isInviter ? 'invitations' : 'billets',
+      route: 'mes-acces',
     },
     {
       id: 'team',
@@ -219,7 +220,7 @@ export function buildEventTimeline(
       phase: 'before',
       label: isInviter ? 'Distribuer' : 'Vendre',
       status: stepStatus(distDone, currentId === 'invite'),
-      route: isInviter ? 'pass-digitaux' : 'pass-digitaux',
+      route: 'mes-acces',
     },
     {
       id: 'scan',
@@ -256,27 +257,18 @@ export function buildEventTimeline(
 
 export function modeRoutesForPhase(phase: EventHubPhase, universe: MotherCardUniverse): string[] {
   const isInviter = universe === 'inviter';
+  const distributionRoute = distributionRouteForUniverse(universe);
   switch (phase) {
     case 'draft':
-      return ['parametres', 'studio'];
+      return ['parametres', distributionRoute];
     case 'preparation':
-      return [
-        isInviter ? 'invitations' : 'billets',
-        ...(isInviter ? ['invites'] : []),
-        'pass-digitaux',
-        'equipe',
-        'studio',
-        'scanner-share',
-        ...(isInviter ? [] : ['partenaires', 'wallet']),
-      ];
+      return ['mes-acces', 'equipe', distributionRoute, 'scanner-share', ...(isInviter ? [] : ['wallet'])];
     case 'event_day':
       return isInviter
-        ? ['scanner-share', 'invites', 'pass-digitaux', 'statistiques']
-        : ['scanner-share', 'pass-digitaux', 'billets', 'wallet', 'statistiques'];
+        ? ['scanner-share', 'mes-acces', 'statistiques']
+        : ['scanner-share', 'mes-acces', 'wallet', 'statistiques'];
     case 'post_event':
-      return isInviter
-        ? ['statistiques', 'invites']
-        : ['statistiques', 'wallet', 'partenaires'];
+      return isInviter ? ['statistiques', 'mes-acces'] : ['statistiques', 'wallet'];
     default:
       return [];
   }
@@ -298,25 +290,14 @@ export function visibleHubGroups(phase: EventHubPhase): HubGroupId[] {
 }
 
 const EVENT_DAY_ROUTES = new Set([
-  'invites',
-  'participants',
-  'pass-digitaux',
+  'mes-acces',
   'scanner-share',
   'equipe',
   'statistiques',
-  'billets',
   'wallet',
-  'invitations',
 ]);
 
-const POST_EVENT_ROUTES = new Set([
-  'wallet',
-  'statistiques',
-  'partenaires',
-  'participants',
-  'invites',
-  'billets',
-]);
+const POST_EVENT_ROUTES = new Set(['mes-acces', 'wallet', 'statistiques']);
 
 export function filterHubGroups(groups: HubGroup[], phase: EventHubPhase): HubGroup[] {
   const allowed = new Set(visibleHubGroups(phase));

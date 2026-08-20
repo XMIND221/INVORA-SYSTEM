@@ -1,6 +1,7 @@
 import { getDeviceId } from '@/lib/device-id';
 import { normalizePassReference } from '@/lib/qr-payload';
 import { supabase } from '@/lib/supabase';
+import { parseEventCreateMetadata } from '@/lib/event-create-metadata';
 import { getGuestPassByReference, saveGuestPass } from '@/services/guest-pass-cache.service';
 import type { DigitalPass, GuestAccessSummary } from '@/types/digital-pass';
 
@@ -17,6 +18,13 @@ function mapSummary(row: unknown): GuestAccessSummary | null {
 
 function mapPass(data: Record<string, unknown>): DigitalPass {
   const event = (data.event ?? {}) as Record<string, unknown>;
+  const description =
+    event.description != null
+      ? String(event.description)
+      : event.Description != null
+        ? String(event.Description)
+        : null;
+  const meta = parseEventCreateMetadata(description);
   return {
     passId: String(data.passId ?? ''),
     eventId: String(data.eventId ?? ''),
@@ -35,7 +43,21 @@ function mapPass(data: Record<string, unknown>): DigitalPass {
       endsAt: event.endsAt != null ? String(event.endsAt) : null,
       location: event.location != null ? String(event.location) : null,
       coverUrl: event.coverUrl != null ? String(event.coverUrl) : null,
-      organizerName: String(event.organizerName ?? 'Organisateur'),
+      organizerName: String(event.organizerName ?? meta.organizer ?? 'Organisateur'),
+      description,
+      categorySlug:
+        event.categorySlug != null
+          ? String(event.categorySlug)
+          : meta.categorySlug ?? null,
+      categoryLabel: meta.categoryLabel ?? null,
+      subtitle:
+        event.subtitle != null ? String(event.subtitle) : meta.subtitle ?? null,
+      dressCode:
+        event.dressCode != null ? String(event.dressCode) : meta.dressCode ?? null,
+      guestNotes:
+        event.guestNotes != null ? String(event.guestNotes) : meta.guestNotes ?? null,
+      celebrantName1: meta.celebrantName1 ?? null,
+      celebrantName2: meta.celebrantName2 ?? null,
     },
     guestSummary: mapSummary(data.guestSummary),
   };
@@ -58,7 +80,12 @@ export async function fetchDigitalPass(
     });
 
     if (error) throw error;
-    if (!data || typeof data !== 'object') return null;
+    if (!data || typeof data !== 'object') {
+      if (options?.offlineFallback !== false) {
+        return getGuestPassByReference(reference);
+      }
+      return null;
+    }
 
     const pass = mapPass(data as Record<string, unknown>);
     await saveGuestPass(pass);

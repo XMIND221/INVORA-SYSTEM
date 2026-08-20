@@ -1,0 +1,12 @@
+{
+  "categorySlug": "foire",
+  "name": "story_ambiance",
+  "label": "Story Ambiance",
+  "primarySupportKind": "story",
+  "palette": { "primary": "#1A0A03", "accent": "#FFB400", "text": "#FFFFFF", "surface": "#1A0A03", "ink": "#FFB400" },
+  "mood": ["festive", "cultural", "modern"],
+  "tags": ["story", "marché", "ambiance"],
+  "brief": "Story full bleed marché + dégradé bas pour titre.",
+  "templateId": "story-gradient",
+  "photoComposition": "story-overlay"
+}

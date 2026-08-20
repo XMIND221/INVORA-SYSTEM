@@ -1,4 +1,4 @@
-import type { Ionicons } from '@expo/vector-icons';
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import type { PublicActionId } from '@/lib/public-entry';
 
 /** Identité visuelle : Afrique moderne, premium, internationale — Unsplash (licence libre). */
@@ -113,18 +113,18 @@ export const UNIVERSE_CARDS: UniverseCard[] = [
 ];
 
 export const FLOW_STEPS = [
-  { id: 'create', label: 'Créer', icon: 'sparkles-outline' as const },
-  { id: 'invite', label: 'Inviter', icon: 'paper-plane-outline' as const },
-  { id: 'scan', label: 'Scanner', icon: 'scan-outline' as const },
-  { id: 'collect', label: 'Encaisser', icon: 'card-outline' as const },
-  { id: 'withdraw', label: 'Retirer', icon: 'wallet-outline' as const },
+  { id: 'create', label: 'Créer', icon: 'sparkles' as const },
+  { id: 'invite', label: 'Inviter', icon: 'paper-plane' as const },
+  { id: 'scan', label: 'Scanner', icon: 'scan' as const },
+  { id: 'collect', label: 'Encaisser', icon: 'card' as const },
+  { id: 'withdraw', label: 'Retirer', icon: 'wallet' as const },
 ] as const;
 
 export type ImmediateAccessItem = {
   id: PublicActionId;
   title: string;
   subtitle: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: InvoraIconName;
   href: string;
 };
 
@@ -133,36 +133,29 @@ export const IMMEDIATE_ACCESS: ImmediateAccessItem[] = [
     id: 'invitation',
     title: "J'ai une invitation",
     subtitle: 'Code ou QR reçu',
-    icon: 'mail-open-outline',
+    icon: 'mail-open',
     href: '/public/access',
   },
   {
     id: 'ticket',
     title: "J'ai un billet",
     subtitle: 'Référence ou QR billet',
-    icon: 'ticket-outline',
+    icon: 'ticket',
     href: '/public/ticket',
   },
   {
     id: 'passes',
     title: 'Mes accès enregistrés',
     subtitle: 'Passes sur cet appareil',
-    icon: 'wallet-outline',
+    icon: 'wallet',
     href: '/public/passes',
   },
   {
     id: 'scanner',
     title: 'Accès Scanner',
     subtitle: 'Contrôle sur le terrain',
-    icon: 'qr-code-outline',
+    icon: 'qr-code',
     href: '/public/scanner',
-  },
-  {
-    id: 'partner',
-    title: 'Programme Partenaire',
-    subtitle: 'Commissions & partages',
-    icon: 'diamond-outline',
-    href: '/public/partner',
   },
 ];
 

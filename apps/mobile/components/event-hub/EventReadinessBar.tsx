@@ -1,7 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { EventReadiness } from '@/lib/event-readiness';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   readiness: EventReadiness;
@@ -9,6 +12,7 @@ type Props = {
 };
 
 export function EventReadinessBar({ readiness, accent = '#D4AF37' }: Props) {
+  useTheme();
   return (
     <View style={styles.wrap}>
       <View style={styles.row}>
@@ -28,7 +32,7 @@ export function EventReadinessBar({ readiness, accent = '#D4AF37' }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -60,4 +64,4 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.mutedForeground,
   },
-});
+}));

@@ -37,8 +37,9 @@ export function buildPartnerInsights(
     }
   }
 
+  /** Solde disponible + en attente — pas de projection inventée. */
   const projectedRevenueFcfa = Math.round(
-    (dashboard?.availableFcfa ?? 0) * 1.15 + (dashboard?.pendingFcfa ?? 0),
+    (dashboard?.availableFcfa ?? 0) + (dashboard?.pendingFcfa ?? 0),
   );
 
   if (!bestCampaign) recommendations.push('Créez votre première campagne partenaire.');
@@ -48,7 +49,7 @@ export function buildPartnerInsights(
     recommendations.push('VENDRE performe — ciblez concerts et festivals.');
   }
   if ((dashboard?.availableFcfa ?? 0) > 50000) {
-    recommendations.push('Solde élevé — retrait recommandé.');
+    recommendations.push('Solde disponible élevé.');
   }
   if (recommendations.length === 0) {
     recommendations.push('Partagez vos liens sur Instagram et WhatsApp.');

@@ -1,8 +1,12 @@
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function HubStatPair({ label, value }: { label: string; value: string }) {
+  useTheme();
   return (
     <View style={styles.cell}>
       <Text style={styles.value}>{value}</Text>
@@ -12,10 +16,11 @@ export function HubStatPair({ label, value }: { label: string; value: string }) 
 }
 
 export function HubStatRow({ children }: { children: ReactNode }) {
+  useTheme();
   return <View style={styles.row}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   cell: {
     width: '47%',
@@ -36,4 +41,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     textAlign: 'center',
   },
-});
+}));

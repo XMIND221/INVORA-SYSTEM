@@ -1,8 +1,12 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { ScannerFieldAnalytics } from '@invora-types/scanner';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function ScannerFieldStats({ analytics }: { analytics: ScannerFieldAnalytics }) {
+  useTheme();
   const gates = Object.entries(analytics.scansByGate ?? {});
 
   return (
@@ -27,6 +31,7 @@ export function ScannerFieldStats({ analytics }: { analytics: ScannerFieldAnalyt
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
+  useTheme();
   return (
     <View style={styles.stat}>
       <Text style={styles.statValue}>{value}</Text>
@@ -35,7 +40,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     marginTop: spacing.md,
     backgroundColor: colors.card,
@@ -58,4 +63,4 @@ const styles = StyleSheet.create({
   statLabel: { fontSize: 10, color: colors.mutedForeground, fontFamily: fonts.sans, marginTop: 2 },
   gates: { marginTop: spacing.sm },
   gateLine: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, paddingVertical: 2 },
-});
+}));

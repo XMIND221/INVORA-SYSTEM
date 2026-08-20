@@ -1,3 +1,4 @@
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import type { InvoraAccess } from '@invora-types/access';
 import type { WalletAccess } from '@/types/wallet';
 
@@ -24,7 +25,7 @@ export type SmartWalletStatus = {
   key: SmartWalletStatusKey;
   label: string;
   color: string;
-  icon: string;
+  icon: InvoraIconName;
   pulse?: boolean;
 };
 
@@ -32,7 +33,7 @@ export type PassTheme = {
   gradient: [string, string, string];
   accent: string;
   badge: string;
-  icon: string;
+  icon: InvoraIconName;
 };
 
 export const PASS_THEMES: Record<WalletPassVisualType, PassTheme> = {
@@ -40,37 +41,37 @@ export const PASS_THEMES: Record<WalletPassVisualType, PassTheme> = {
     gradient: ['#1e3a5f', '#152238', '#0c1420'],
     accent: '#60a5fa',
     badge: 'Invitation',
-    icon: 'mail-outline',
+    icon: 'mail',
   },
   BILLET: {
     gradient: ['#3d1f5c', '#2a143f', '#160a22'],
     accent: '#c084fc',
     badge: 'Billet',
-    icon: 'ticket-outline',
+    icon: 'ticket',
   },
   VIP: {
     gradient: ['#4a3728', '#2d2118', '#1a120c'],
     accent: '#fbbf24',
     badge: 'VIP',
-    icon: 'diamond-outline',
+    icon: 'diamond',
   },
   STAFF: {
     gradient: ['#1f3d2e', '#142820', '#0a1810'],
     accent: '#34d399',
     badge: 'Staff',
-    icon: 'shield-checkmark-outline',
+    icon: 'shield',
   },
   MEDIA: {
     gradient: ['#3d1f2e', '#281420', '#180a14'],
     accent: '#f472b6',
     badge: 'Média',
-    icon: 'camera-outline',
+    icon: 'camera',
   },
   PARTENAIRE: {
     gradient: ['#1f2f4a', '#141f33', '#0a121f'],
     accent: '#38bdf8',
     badge: 'Partenaire',
-    icon: 'people-outline',
+    icon: 'people',
   },
 };
 
@@ -89,13 +90,13 @@ export function inferPassVisualType(access: InvoraAccess): WalletPassVisualType 
 export function getSmartWalletStatus(access: InvoraAccess): SmartWalletStatus {
   const status = access.status;
   if (status === 'cancelled') {
-    return { key: 'cancelled', label: 'Annulé', color: '#ef4444', icon: 'close-circle-outline' };
+    return { key: 'cancelled', label: 'Annulé', color: '#ef4444', icon: 'close-circle' };
   }
   if (status === 'expired') {
-    return { key: 'expired', label: 'Expiré', color: '#f59e0b', icon: 'time-outline' };
+    return { key: 'expired', label: 'Expiré', color: '#f59e0b', icon: 'time' };
   }
   if (status === 'used' || status === 'scanned') {
-    return { key: 'used', label: 'Utilisé', color: '#a3a3a3', icon: 'checkmark-circle-outline' };
+    return { key: 'used', label: 'Utilisé', color: '#a3a3a3', icon: 'checkmark-circle' };
   }
 
   const eventMs = access.eventDate ? Date.parse(access.eventDate) : NaN;
@@ -108,7 +109,7 @@ export function getSmartWalletStatus(access: InvoraAccess): SmartWalletStatus {
         key: 'soon',
         label: diff > 0 ? 'Dans 1 heure' : 'Entrée ouverte',
         color: '#22c55e',
-        icon: 'flash-outline',
+        icon: 'flash',
         pulse: true,
       };
     }
@@ -118,23 +119,23 @@ export function getSmartWalletStatus(access: InvoraAccess): SmartWalletStatus {
         key: 'today',
         label: hours <= 3 ? `Dans ${hours}h` : 'Aujourd\'hui',
         color: '#22c55e',
-        icon: 'today-outline',
+        icon: 'today',
         pulse: hours <= 3,
       };
     }
     if (access.walletTab === 'today') {
-      return { key: 'today', label: 'Aujourd\'hui', color: '#22c55e', icon: 'today-outline', pulse: true };
+      return { key: 'today', label: 'Aujourd\'hui', color: '#22c55e', icon: 'today', pulse: true };
     }
     if (access.walletTab === 'upcoming') {
-      return { key: 'upcoming', label: 'À venir', color: '#3b82f6', icon: 'calendar-outline' };
+      return { key: 'upcoming', label: 'À venir', color: '#3b82f6', icon: 'calendar' };
     }
   }
 
   if (status === 'opened') {
-    return { key: 'open', label: 'Ouvert', color: '#8b5cf6', icon: 'eye-outline' };
+    return { key: 'open', label: 'Ouvert', color: '#8b5cf6', icon: 'eye' };
   }
 
-  return { key: 'active', label: 'Actif', color: '#22c55e', icon: 'ellipse-outline' };
+  return { key: 'active', label: 'Actif', color: '#22c55e', icon: 'ellipse' };
 }
 
 export function getEventCountdown(eventDate?: string): string | null {

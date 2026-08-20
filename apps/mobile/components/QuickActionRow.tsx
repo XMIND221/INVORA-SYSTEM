@@ -1,19 +1,24 @@
-import { Ionicons } from '@expo/vector-icons';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Action = {
   key: string;
   label: string;
-  icon: keyof typeof Ionicons.glyphMap;
+  icon: InvoraIconName;
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
 };
 
 export function QuickActionRow({ actions }: { actions: Action[] }) {
+  useTheme();
   return (
     <View style={styles.row}>
       {actions.map((a) => {
@@ -33,7 +38,7 @@ export function QuickActionRow({ actions }: { actions: Action[] }) {
             {a.loading ? (
               <ActivityIndicator size="small" color={colors.foreground} />
             ) : (
-              <Ionicons name={a.icon} size={18} color={colors.foreground} />
+              <InvoraIcon name={a.icon} size={18} color={colors.foreground} />
             )}
             <Text style={styles.label} numberOfLines={1}>
               {a.loading ? '…' : a.label}
@@ -45,7 +50,7 @@ export function QuickActionRow({ actions }: { actions: Action[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -68,4 +73,4 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: colors.foreground,
   },
-});
+}));

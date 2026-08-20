@@ -3,7 +3,10 @@ import { PressableClean } from '@/components/PressableClean';
 import { fontPairLabel, SignatureLayoutThumb } from '@/components/create/studio/SignatureLayoutThumb';
 import type { StyleKit } from '@/lib/style-kits/types';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius } from '@/constants/theme';
+import { colors, fonts, radius,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   kits: StyleKit[];
@@ -13,6 +16,7 @@ type Props = {
 
 /** Spectre horizontal — layout + couleurs + typo */
 export function StudioSignatureStrip({ kits, activeKitId, onSelect }: Props) {
+  useTheme();
   return (
     <ScrollView
       horizontal
@@ -53,7 +57,7 @@ export function StudioSignatureStrip({ kits, activeKitId, onSelect }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: { gap: 8, paddingVertical: 2 },
   chip: {
     width: 64,
@@ -98,4 +102,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 1,
   },
-});
+}));

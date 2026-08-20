@@ -1,7 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { DashboardKpis } from '@/hooks/useDashboardKpis';
 import { formatFcfa } from '@/lib/format-fcfa';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Item = { key: keyof DashboardKpis; label: string; format?: 'money' };
 
@@ -14,6 +17,7 @@ const ITEMS: Item[] = [
 ];
 
 export function DashboardKpiGrid({ kpis, showRevenue = true }: { kpis: DashboardKpis; showRevenue?: boolean }) {
+  useTheme();
   const visible = showRevenue ? ITEMS : ITEMS.filter((i) => i.key !== 'revenueFcfa');
 
   return (
@@ -35,7 +39,7 @@ export function DashboardKpiGrid({ kpis, showRevenue = true }: { kpis: Dashboard
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -67,4 +71,4 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: colors.mutedForeground,
   },
-});
+}));

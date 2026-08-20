@@ -1,0 +1,12 @@
+{
+  "categorySlug": "entreprise",
+  "name": "expo_booth",
+  "label": "Stand Expo",
+  "primarySupportKind": "story",
+  "palette": { "primary": "#0F172A", "accent": "#22D3EE", "text": "#FFFFFF", "surface": "#FFFFFF", "ink": "#0F172A" },
+  "mood": ["modern", "tech", "festive"],
+  "tags": ["expo", "booth", "salon"],
+  "brief": "Story affiche stand: cadre postcard épais, photo produit centrée.",
+  "templateId": "postcard-frame",
+  "photoComposition": "postcard"
+}

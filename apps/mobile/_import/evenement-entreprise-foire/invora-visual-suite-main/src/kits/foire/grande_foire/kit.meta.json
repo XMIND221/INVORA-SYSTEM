@@ -1,0 +1,12 @@
+{
+  "categorySlug": "foire",
+  "name": "grande_foire",
+  "label": "Grande Halle",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#D62828", "accent": "#FFB703", "text": "#FFFFFF", "surface": "#FFF8E7", "ink": "#2A0F0F" },
+  "mood": ["festive", "cultural", "modern"],
+  "tags": ["foire", "foule", "grand-public"],
+  "brief": "Photo foule plein bleed haut + bloc couleur festif bas avec titre énorme.",
+  "templateId": "fair-bottom-block",
+  "photoComposition": "full-bleed"
+}

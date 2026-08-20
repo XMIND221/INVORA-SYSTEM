@@ -93,6 +93,7 @@ export async function getOrganizerEventsPage(
   const { data, error } = await supabase
     .from('events')
     .select(ORGANIZER_EVENTS_LIST_SELECT)
+    .eq('organizer_id', _userId)
     .order('created_at', { ascending: false })
     .range(from, to);
 
@@ -148,6 +149,10 @@ export async function getOrganizerEventById(
   if (!payload.event) return null;
 
   const event = payload.event as unknown as Record<string, unknown>;
+  // Payload public (vitrine) : pas d'organizer_id — ne jamais l'afficher comme « mon » hub.
+  if (event.organizer_id == null || String(event.organizer_id).length === 0) {
+    return null;
+  }
   return {
     ...mapEventToOrganizerView(payload.event as Event, payload.metrics ?? null),
     coverUrl: readEventCoverUrl(event),

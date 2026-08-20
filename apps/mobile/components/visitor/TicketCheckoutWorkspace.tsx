@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { Alert, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PaytechTestModeBanner } from '@/components/credits/PaytechTestModeBanner';
 import { EmptyState } from '@/components/states/EmptyState';
 import { LoadingState } from '@/components/states/LoadingState';
 import { PressableClean } from '@/components/PressableClean';
@@ -18,14 +19,23 @@ import { TextField } from '@/components/ux/TextField';
 import { useAuth } from '@/contexts/AuthContext';
 import { formatFcfa } from '@/lib/format-fcfa';
 import {
+  canIncrementCheckoutQuantity,
+  checkoutPurchaseCtaLabel,
+  clampCheckoutQuantity,
+} from '@/lib/ticket-quantity';
+import {
   getVendrePricingQuote,
   initiateTicketPurchase,
   type VendrePricingQuote,
 } from '@/services/ticket-checkout.service';
 import { listPublicTicketTypesForVenue, type PublicOffer } from '@/services/venue-discovery.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  useTheme();
   return (
     <View style={styles.field}>
       <SectionEyebrow mono style={styles.label}>
@@ -49,6 +59,7 @@ function availabilityBlock(offer: PublicOffer): string | null {
 }
 
 export function TicketCheckoutWorkspace() {
+  useTheme();
   const router = useRouter();
   const { user, profile } = useAuth();
   const { eventId, offerId, title } = useLocalSearchParams<{
@@ -86,9 +97,7 @@ export function TicketCheckoutWorkspace() {
 
   useEffect(() => {
     if (!offer) return;
-    if (offer.quantity != null) {
-      setQuantity((q) => Math.min(q, Math.max(offer.remaining ?? 0, 1)));
-    }
+    setQuantity((q) => clampCheckoutQuantity(q, offer.remaining));
   }, [offer]);
 
   useEffect(() => {
@@ -114,22 +123,36 @@ export function TicketCheckoutWorkspace() {
     buyerPhone.trim().length > 5 &&
     !!user;
 
+  const isFree = !!offer && offer.priceFcfa === 0;
+  const ctaLabel = useMemo(
+    () =>
+      checkoutPurchaseCtaLabel({
+        quantity,
+        free: isFree,
+        submitting,
+      }),
+    [quantity, isFree, submitting],
+  );
+
   async function handleContinue() {
     if (!offer || !canBuy) return;
+    const qty = clampCheckoutQuantity(quantity, offer.remaining);
+    if (qty !== quantity) setQuantity(qty);
     setSubmitError(null);
     setSubmitting(true);
     try {
       const session = await initiateTicketPurchase({
         eventId,
         ticketTypeId: offer.id,
-        quantity,
+        quantity: qty,
         buyerName: buyerName.trim(),
         buyerPhone: buyerPhone.trim(),
         buyerEmail: buyerEmail.trim() || undefined,
       });
 
+      const qtyParam = `qty=${encodeURIComponent(String(qty))}`;
       if (session.free) {
-        router.replace('/billets/achat/success?free=1' as never);
+        router.replace(`/billets/achat/success?free=1&${qtyParam}` as never);
         return;
       }
 
@@ -138,7 +161,9 @@ export function TicketCheckoutWorkspace() {
       if (!canOpen) throw new Error('Impossible d’ouvrir la page de paiement PayTech.');
       await Linking.openURL(session.checkoutUrl);
 
-      router.replace(`/billets/achat/success?attempt=${encodeURIComponent(session.paymentAttemptId ?? '')}` as never);
+      router.replace(
+        `/billets/achat/success?attempt=${encodeURIComponent(session.paymentAttemptId ?? '')}&${qtyParam}` as never,
+      );
     } catch (e) {
       const message = e instanceof Error ? e.message : 'Achat impossible.';
       setSubmitError(message);
@@ -167,6 +192,7 @@ export function TicketCheckoutWorkspace() {
   const subtotal = offer.priceFcfa * quantity;
   const fees = quote ? quote.visitorFeeFcfa * quantity : null;
   const total = quote?.clientTotalFcfa ?? subtotal;
+  const canInc = canIncrementCheckoutQuantity(quantity, offer.remaining);
 
   return (
     <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
@@ -179,6 +205,8 @@ export function TicketCheckoutWorkspace() {
           <FadingRule inset />
         </View>
       ) : null}
+
+      {offer.priceFcfa > 0 ? <PaytechTestModeBanner context="tickets" /> : null}
 
       <SurfaceCard elevated hairline style={styles.offerCard}>
         <Badge
@@ -206,27 +234,33 @@ export function TicketCheckoutWorkspace() {
           <Field label="Quantité">
             <View style={styles.qtyRow}>
               <PressableClean
-                style={styles.qtyBtn}
+                style={[styles.qtyBtn, quantity <= 1 && styles.qtyBtnDisabled]}
                 onPress={() => setQuantity((q) => Math.max(1, q - 1))}
                 pressedOpacity={0.85}
+                disabled={quantity <= 1}
                 accessibilityRole="button"
                 accessibilityLabel="Diminuer la quantité"
+                accessibilityState={{ disabled: quantity <= 1 }}
               >
                 <Text style={styles.qtyGlyph}>−</Text>
               </PressableClean>
-              <Text style={styles.qtyValue} accessibilityLabel={`Quantité ${quantity}`}>
+              <Text
+                style={styles.qtyValue}
+                accessibilityRole="text"
+                accessibilityLabel={`Quantité actuelle : ${quantity}`}
+              >
                 {quantity}
               </Text>
               <PressableClean
-                style={styles.qtyBtn}
+                style={[styles.qtyBtn, !canInc && styles.qtyBtnDisabled]}
                 onPress={() =>
-                  setQuantity((q) =>
-                    offer.quantity != null ? Math.min(offer.remaining ?? q, q + 1) : Math.min(20, q + 1),
-                  )
+                  setQuantity((q) => clampCheckoutQuantity(q + 1, offer.remaining))
                 }
                 pressedOpacity={0.85}
+                disabled={!canInc}
                 accessibilityRole="button"
                 accessibilityLabel="Augmenter la quantité"
+                accessibilityState={{ disabled: !canInc }}
               >
                 <Text style={styles.qtyGlyph}>+</Text>
               </PressableClean>
@@ -245,17 +279,40 @@ export function TicketCheckoutWorkspace() {
             />
             <EmberHairline />
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Sous-total</Text>
-              <Text style={styles.summaryValue}>{formatFcfa(subtotal)}</Text>
+              <Text style={styles.summaryLabel}>Prix unitaire</Text>
+              <Text style={styles.summaryValue}>
+                {offer.priceFcfa === 0 ? 'Gratuit' : formatFcfa(offer.priceFcfa)}
+              </Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Frais de service</Text>
-              <Text style={styles.summaryValue}>{fees != null ? formatFcfa(fees) : '…'}</Text>
+              <Text style={styles.summaryLabel}>Quantité</Text>
+              <Text style={styles.summaryValue}>{quantity}</Text>
             </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Sous-total</Text>
+              <Text style={styles.summaryValue}>
+                {offer.priceFcfa === 0 ? 'Gratuit' : formatFcfa(subtotal)}
+              </Text>
+            </View>
+            {!isFree ? (
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>Frais de service</Text>
+                <Text style={styles.summaryValue}>{fees != null ? formatFcfa(fees) : '…'}</Text>
+              </View>
+            ) : null}
             <View style={[styles.summaryRow, styles.summaryTotalRow]}>
-              <Text style={styles.summaryTotalLabel}>Total à payer</Text>
-              <Text style={styles.summaryTotalValue}>{formatFcfa(total)}</Text>
+              <Text style={styles.summaryTotalLabel}>
+                {isFree ? 'Total' : 'Total à payer'}
+              </Text>
+              <Text style={styles.summaryTotalValue}>
+                {isFree ? 'Gratuit' : formatFcfa(total)}
+              </Text>
             </View>
+            <Text style={styles.multiHint}>
+              {quantity > 1
+                ? `${quantity} billets individuels seront créés — chacun avec son propre accès Wallet / QR.`
+                : '1 billet individuel sera créé dans votre Wallet.'}
+            </Text>
           </SurfaceCard>
 
           <SectionHeader
@@ -289,7 +346,7 @@ export function TicketCheckoutWorkspace() {
           ) : null}
 
           <CtaButton
-            label={submitting ? 'Préparation…' : 'Continuer vers le paiement'}
+            label={ctaLabel}
             onPress={() => void handleContinue()}
             disabled={!canBuy || submitting}
             loading={submitting}
@@ -300,7 +357,7 @@ export function TicketCheckoutWorkspace() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   body: {
     paddingHorizontal: spacing.screenGutter,
     paddingTop: spacing.md,
@@ -339,6 +396,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  qtyBtnDisabled: { opacity: 0.4 },
   qtyGlyph: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 20,
@@ -370,6 +428,13 @@ const styles = StyleSheet.create({
   },
   summaryTotalLabel: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.textPrimary },
   summaryTotalValue: { fontFamily: fonts.monoSemiBold, fontSize: 16, color: colors.accent },
+  multiHint: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.textMuted,
+    marginTop: 4,
+  },
   authNote: { fontFamily: fonts.sans, fontSize: 13, color: colors.warning, lineHeight: 18 },
   error: { fontFamily: fonts.sans, fontSize: 13, color: colors.danger, lineHeight: 18 },
-});
+}));

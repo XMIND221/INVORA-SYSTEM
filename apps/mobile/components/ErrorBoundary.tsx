@@ -1,7 +1,10 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { captureException } from '@/lib/sentry';
 
 type Props = { children: ReactNode; onReset?: () => void };
 type State = { hasError: boolean };
@@ -13,8 +16,8 @@ export class ErrorBoundary extends Component<Props, State> {
     return { hasError: true };
   }
 
-  componentDidCatch(_error: Error, _info: ErrorInfo) {
-    // Point d'extension Sentry — ne pas exposer l'erreur à l'utilisateur
+  componentDidCatch(error: Error, _info: ErrorInfo) {
+    captureException(error);
   }
 
   private reset = () => {
@@ -38,7 +41,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     flex: 1,
     justifyContent: 'center',
@@ -62,4 +65,4 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   btnText: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.primaryForeground },
-});
+}));

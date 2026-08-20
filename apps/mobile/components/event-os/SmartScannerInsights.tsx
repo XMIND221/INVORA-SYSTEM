@@ -1,10 +1,14 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { SmartScannerInsight } from '@/types/event-os';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const TRAFFIC_LABEL = { low: 'Faible', normal: 'Normal', high: 'Élevé', peak: 'Pic' };
 
 export function SmartScannerInsights({ insight }: { insight: SmartScannerInsight }) {
+  useTheme();
   return (
     <View style={styles.wrap}>
       <Text style={styles.title}>Smart Scanner Center</Text>
@@ -24,6 +28,7 @@ export function SmartScannerInsights({ insight }: { insight: SmartScannerInsight
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
+  useTheme();
   return (
     <View style={styles.stat}>
       <Text style={styles.statLabel}>{label}</Text>
@@ -32,7 +37,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.md, marginTop: spacing.md },
   title: { fontSize: 10, letterSpacing: 1.6, textTransform: 'uppercase', color: colors.mutedForeground, fontFamily: fonts.sansMedium, marginBottom: spacing.sm },
   row: { flexDirection: 'row', gap: spacing.sm },
@@ -41,4 +46,4 @@ const styles = StyleSheet.create({
   statValue: { marginTop: 4, fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.foreground },
   alert: { marginTop: spacing.sm, fontFamily: fonts.sans, fontSize: 12, color: '#F59E0B' },
   anomaly: { marginTop: spacing.xs, fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
-});
+}));

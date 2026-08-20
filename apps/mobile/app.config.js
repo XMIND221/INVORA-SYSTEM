@@ -1,0 +1,44 @@
+const fs = require('fs');
+const path = require('path');
+
+const mobileDir = __dirname;
+
+function loadMobileEnv() {
+  const envPath = path.join(mobileDir, '.env');
+  const out = {};
+  if (!fs.existsSync(envPath)) return out;
+  for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq < 1) continue;
+    out[trimmed.slice(0, eq).trim()] = trimmed.slice(eq + 1).trim();
+  }
+  return out;
+}
+
+const mobileEnv = loadMobileEnv();
+
+/** @type {import('expo/config').ExpoConfig} */
+module.exports = ({ config }) => ({
+  ...config,
+  extra: {
+    ...config.extra,
+    EXPO_PUBLIC_SUPABASE_URL:
+      mobileEnv.EXPO_PUBLIC_SUPABASE_URL ?? process.env.EXPO_PUBLIC_SUPABASE_URL ?? '',
+    EXPO_PUBLIC_SUPABASE_ANON_KEY:
+      mobileEnv.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '',
+    // Empty outside explicit config — lib/env.ts may use localhost only in __DEV__.
+    EXPO_PUBLIC_APP_URL:
+      mobileEnv.EXPO_PUBLIC_APP_URL ?? process.env.EXPO_PUBLIC_APP_URL ?? '',
+    EXPO_PUBLIC_PUBLIC_CLAIM_URL:
+      mobileEnv.EXPO_PUBLIC_PUBLIC_CLAIM_URL ?? process.env.EXPO_PUBLIC_PUBLIC_CLAIM_URL ?? '',
+    // SECURITY FIX (Phase 1B, critique #9) : plus de fallback silencieux à
+    // 'test' ici — apps/mobile/lib/paytech-env.ts lève désormais une erreur
+    // explicite si la valeur n'est pas strictement 'test' ou 'prod'.
+    EXPO_PUBLIC_PAYTECH_ENV:
+      mobileEnv.EXPO_PUBLIC_PAYTECH_ENV ?? process.env.EXPO_PUBLIC_PAYTECH_ENV ?? '',
+    EXPO_PUBLIC_SENTRY_DSN:
+      mobileEnv.EXPO_PUBLIC_SENTRY_DSN ?? process.env.EXPO_PUBLIC_SENTRY_DSN ?? '',
+  },
+});

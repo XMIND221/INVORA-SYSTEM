@@ -2,7 +2,10 @@ import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   label: string;
@@ -14,6 +17,7 @@ type Props = {
 };
 
 export function MesAccesActionRow({ label, subtitle, icon, accent = colors.accent, onPress, active }: Props) {
+  useTheme();
   return (
     <PressableClean
       style={[styles.row, active && { borderColor: accent, backgroundColor: `${accent}10` }]}
@@ -32,7 +36,7 @@ export function MesAccesActionRow({ label, subtitle, icon, accent = colors.accen
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -55,4 +59,4 @@ const styles = StyleSheet.create({
   copy: { flex: 1, minWidth: 0, gap: 2 },
   label: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.foreground },
   sub: { fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
-});
+}));

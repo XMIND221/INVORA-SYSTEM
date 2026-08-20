@@ -1,8 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import type { InvoraSpaceState } from '@/hooks/useInvoraSpaces';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   space: InvoraSpaceState;
@@ -11,12 +14,13 @@ type Props = {
 };
 
 export function InvoraSpaceCard({ space, onPress, loading }: Props) {
+  useTheme();
   const actionLabel = space.activated ? 'Ouvrir' : 'Activer';
 
   return (
     <View style={styles.card}>
       <View style={[styles.iconWrap, space.activated && styles.iconWrapActive]}>
-        <Ionicons name={space.icon} size={22} color={colors.foreground} />
+        <InvoraIcon name={space.icon} size={22} color={colors.foreground} />
       </View>
       <View style={styles.body}>
         <View style={styles.titleRow}>
@@ -45,7 +49,7 @@ export function InvoraSpaceCard({ space, onPress, loading }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -90,4 +94,4 @@ const styles = StyleSheet.create({
   },
   btnBusy: { opacity: 0.7 },
   btnText: { fontFamily: fonts.sansSemiBold, fontSize: 12, color: colors.background },
-});
+}));

@@ -1,0 +1,12 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "veillee_priere",
+  "label": "Veillée de Prière",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#0A1830", "accent": "#E2B445", "text": "#F2EBD5", "surface": "#06101F", "ink": "#000000" },
+  "mood": ["intimate", "cultural"],
+  "tags": ["night", "lantern", "spine"],
+  "brief": "Fond nuit profonde, lanterne géométrique en spine éditorial, photo en cartouche.",
+  "templateId": "veillee-lantern-spine",
+  "photoComposition": "magazine-spine"
+}

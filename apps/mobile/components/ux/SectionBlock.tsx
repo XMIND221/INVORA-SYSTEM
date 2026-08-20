@@ -1,7 +1,12 @@
 import { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { StyleSheet, View } from 'react-native';
+import { SectionHeader } from '@/components/ux/SectionHeader';
+import { spacing } from '@/constants/theme';
 
+/**
+ * Bloc de section Accueil : header (eyebrow + titre optionnel via subtitle)
+ * + contenu. `title` = eyebrow ; `subtitle` = titre serif si fourni.
+ */
 export function SectionBlock({
   title,
   subtitle,
@@ -15,13 +20,12 @@ export function SectionBlock({
 }) {
   return (
     <View style={styles.wrap}>
-      <View style={styles.header}>
-        <View style={styles.headerText}>
-          <Text style={styles.title}>{title}</Text>
-          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-        </View>
-        {action}
-      </View>
+      <SectionHeader
+        eyebrow={title}
+        title={subtitle}
+        action={action}
+        style={styles.header}
+      />
       {children}
     </View>
   );
@@ -29,26 +33,5 @@ export function SectionBlock({
 
 const styles = StyleSheet.create({
   wrap: { marginBottom: spacing.lg },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  headerText: { flex: 1, minWidth: 0 },
-  title: {
-    fontSize: 10,
-    letterSpacing: 2,
-    textTransform: 'uppercase',
-    color: colors.mutedForeground,
-    fontFamily: fonts.sansMedium,
-  },
-  subtitle: {
-    marginTop: 4,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.foreground,
-    fontFamily: fonts.sans,
-  },
+  header: { marginBottom: spacing.sm },
 });

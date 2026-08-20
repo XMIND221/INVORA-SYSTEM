@@ -1,9 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Row = { label: string; value: string; highlight?: boolean };
 
 export function QuoteSummaryCard({ title, rows, hint }: { title: string; rows: Row[]; hint?: string }) {
+  useTheme();
   return (
     <View style={styles.card}>
       <Text style={styles.title}>{title}</Text>
@@ -18,7 +22,7 @@ export function QuoteSummaryCard({ title, rows, hint }: { title: string; rows: R
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   card: {
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -68,4 +72,4 @@ const styles = StyleSheet.create({
     lineHeight: 18,
     color: colors.foreground,
   },
-});
+}));

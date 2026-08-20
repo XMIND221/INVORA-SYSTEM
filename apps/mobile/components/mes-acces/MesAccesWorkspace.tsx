@@ -6,7 +6,10 @@ import { GuestCapacityPanel } from '@/components/invitations/GuestCapacityPanel'
 import { PressableClean } from '@/components/PressableClean';
 import type { MesAccesRow } from '@/lib/mes-acces-hub';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
@@ -16,6 +19,7 @@ type Props = {
 };
 
 export function MesAccesWorkspace({ eventId, rows, categorySlug, onRefresh }: Props) {
+  useTheme();
   const router = useRouter();
   const [showQuotas, setShowQuotas] = useState(false);
 
@@ -96,7 +100,7 @@ export function MesAccesWorkspace({ eventId, rows, categorySlug, onRefresh }: Pr
 
 const GOLD = colors.accent;
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.md },
   hint: {
     fontFamily: fonts.sans,
@@ -144,4 +148,4 @@ const styles = StyleSheet.create({
     backgroundColor: `${GOLD}22`,
   },
   emptyBtnTxt: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: GOLD },
-});
+}));

@@ -1,7 +1,10 @@
-import { Ionicons } from '@expo/vector-icons';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { StyleSheet, Text, View } from 'react-native';
 import type { EventTimelineStep } from '@/lib/event-hub-os';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const PHASE_LABELS = {
   before: 'Avant',
@@ -14,6 +17,7 @@ type Props = {
 };
 
 export function EventTimelineV2({ steps }: Props) {
+  useTheme();
   const phases: Array<'before' | 'during' | 'after'> = ['before', 'during', 'after'];
 
   return (
@@ -27,13 +31,13 @@ export function EventTimelineV2({ steps }: Props) {
             <Text style={styles.phaseLabel}>{PHASE_LABELS[phase]}</Text>
             {phaseSteps.map((step) => (
               <View key={step.id} style={styles.row}>
-                <Ionicons
+                <InvoraIcon
                   name={
                     step.status === 'done'
                       ? 'checkmark-circle'
                       : step.status === 'current'
-                        ? 'radio-button-on'
-                        : 'ellipse-outline'
+                        ? 'arrow-forward-circle'
+                        : 'ellipse'
                   }
                   size={16}
                   color={
@@ -62,7 +66,7 @@ export function EventTimelineV2({ steps }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -90,4 +94,4 @@ const styles = StyleSheet.create({
   stepLabel: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground },
   stepDone: { color: colors.mutedForeground, textDecorationLine: 'line-through' },
   stepCurrent: { fontFamily: fonts.sansSemiBold, color: colors.foreground },
-});
+}));

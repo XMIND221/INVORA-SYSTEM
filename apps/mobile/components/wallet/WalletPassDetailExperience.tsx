@@ -13,13 +13,17 @@ import {
   type WalletTimelineEntry,
 } from '@/services/wallet-activity.service';
 import type { WalletAccess } from '@/types/wallet';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { colors, fonts, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 type Props = {
   access: WalletAccess;
   serverTimeline?: WalletTimelineEntry[];
 };
 
 export function WalletPassDetailExperience({ access, serverTimeline }: Props) {
+  useTheme();
   const [timeline, setTimeline] = useState<WalletTimelineEntry[]>(serverTimeline ?? []);
   const smart = getSmartWalletStatus(access);
   const localHistory = buildWalletHistory([access]);
@@ -74,7 +78,7 @@ export function WalletPassDetailExperience({ access, serverTimeline }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   infoGlass: {
     marginTop: spacing.md,
     padding: spacing.lg,
@@ -112,4 +116,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     fontFamily: fonts.sansMedium,
   },
-});
+}));

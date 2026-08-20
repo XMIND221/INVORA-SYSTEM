@@ -1,16 +1,21 @@
-import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { FadeInView } from '@/components/public/landing/FadeInView';
+import { MotionEnter } from '@/components/ux/MotionEnter';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { PressableClean } from '@/components/PressableClean';
+import { FLOW_MOTION } from '@/design/motion-system';
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import { categorySlugFromLabel } from '@/lib/creative-categories';
 import { parseEventCountdown } from '@/lib/event-countdown';
 import { formatEventStatus, formatUniverseModeLabel, formatUniversePrinciple } from '@/lib/format-event-status';
 import { styleKitForCategory } from '@/lib/style-kits';
 import type { StyleKit } from '@/lib/style-kits/types';
+import { UNIVERSE_ACCENT } from '@/lib/universe-journey-copy';
 import type { OrganizerEventListItem } from '@/services/events.service';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, glowShadow, radius, spacing, typography,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   event: OrganizerEventListItem;
@@ -21,12 +26,13 @@ type Props = {
 };
 
 export function CinematicEventHero({ event, startsAt, onSettings, categorySlug, variantIndex = 1 }: Props) {
+  useTheme();
   const isInviter = event.universe === 'inviter';
   const slug =
     categorySlug ??
     categorySlugFromLabel(String((event as { creativeCategory?: string }).creativeCategory ?? 'entreprise'));
   const styleKit: StyleKit | undefined = styleKitForCategory(slug, variantIndex);
-  const accent = styleKit?.palette.accent ?? (isInviter ? '#D4AF37' : '#3B82F6');
+  const accent = styleKit?.palette.accent ?? UNIVERSE_ACCENT[event.universe === 'vendre' ? 'vendre' : 'inviter'];
   const heroGradient = styleKit
     ? [styleKit.palette.primary, `${styleKit.palette.primary}CC`, '#0C0A09']
     : ['#1A1028', '#0C0A09'];
@@ -34,8 +40,8 @@ export function CinematicEventHero({ event, startsAt, onSettings, categorySlug, 
   const city = event.location?.split(',')[0]?.trim() || event.location || '—';
 
   return (
-    <FadeInView>
-      <View style={styles.shell}>
+    <MotionEnter preset={FLOW_MOTION.hub}>
+      <View style={[styles.shell, glowShadow(accent)]}>
         {event.coverUrl ? (
           <Image source={{ uri: event.coverUrl }} style={styles.cover} resizeMode="cover" />
         ) : (
@@ -45,6 +51,7 @@ export function CinematicEventHero({ event, startsAt, onSettings, categorySlug, 
           colors={['rgba(0,0,0,0.15)', 'rgba(0,0,0,0.55)', 'rgba(0,0,0,0.95)']}
           style={styles.overlay}
         />
+        <View style={[styles.glowOrb, { backgroundColor: `${accent}33` }]} />
 
         <View style={styles.topRow}>
           <View style={[styles.badge, { borderColor: accent }]}>
@@ -54,7 +61,7 @@ export function CinematicEventHero({ event, startsAt, onSettings, categorySlug, 
           </View>
           {countdown && !countdown.isPast ? (
             <View style={styles.countdown}>
-              <Ionicons name="time-outline" size={12} color="#FFF" />
+              <InvoraIcon name="time" size={12} color="#FFF" variant="filled" />
               <Text style={styles.countdownTxt}>
                 {countdown.isLive ? countdown.label : `Dans ${countdown.label}`}
               </Text>
@@ -62,13 +69,13 @@ export function CinematicEventHero({ event, startsAt, onSettings, categorySlug, 
           ) : null}
           {onSettings ? (
             <PressableClean style={styles.settings} onPress={onSettings}>
-              <Ionicons name="settings-outline" size={20} color="rgba(255,255,255,0.8)" />
+              <InvoraIcon name="settings" size={20} color="rgba(255,255,255,0.85)" />
             </PressableClean>
           ) : null}
         </View>
 
         <View style={styles.bottom}>
-          <Text style={styles.eyebrow}>{formatUniversePrinciple(event.universe).toUpperCase()}</Text>
+          <Text style={styles.eyebrow}>{formatUniversePrinciple(event.universe)}</Text>
           <Text style={styles.title} numberOfLines={2}>
             {event.title}
           </Text>
@@ -77,11 +84,11 @@ export function CinematicEventHero({ event, startsAt, onSettings, categorySlug, 
           </Text>
         </View>
       </View>
-    </FadeInView>
+    </MotionEnter>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   shell: {
     height: 220,
     borderRadius: radius.xl,
@@ -93,6 +100,15 @@ const styles = StyleSheet.create({
   },
   cover: { ...StyleSheet.absoluteFillObject },
   overlay: { ...StyleSheet.absoluteFillObject },
+  glowOrb: {
+    position: 'absolute',
+    width: 160,
+    height: 160,
+    borderRadius: 80,
+    top: -40,
+    right: -30,
+    opacity: 0.6,
+  },
   topRow: {
     position: 'absolute',
     top: spacing.sm,
@@ -110,7 +126,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     backgroundColor: 'rgba(0,0,0,0.35)',
   },
-  badgeTxt: { fontFamily: fonts.sansMedium, fontSize: 10, letterSpacing: 0.6 },
+  badgeTxt: { fontFamily: fonts.sansMedium, fontSize: 10, letterSpacing: 0.4 },
   countdown: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -124,12 +140,15 @@ const styles = StyleSheet.create({
   settings: { marginLeft: 'auto', padding: spacing.xs },
   bottom: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: spacing.md, zIndex: 2 },
   eyebrow: {
-    fontSize: 9,
-    letterSpacing: 2,
+    ...typography.label,
     color: 'rgba(255,255,255,0.65)',
-    fontFamily: fonts.sansMedium,
     marginBottom: 4,
   },
-  title: { fontFamily: fonts.serif, fontSize: 28, color: '#FFF', lineHeight: 32 },
+  title: {
+    ...typography.sectionTitle,
+    fontSize: 28,
+    lineHeight: 32,
+    color: '#FFF',
+  },
   meta: { marginTop: 6, fontFamily: fonts.sans, fontSize: 12, color: 'rgba(255,255,255,0.72)' },
-});
+}));

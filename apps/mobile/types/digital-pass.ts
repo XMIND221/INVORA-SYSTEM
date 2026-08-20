@@ -17,6 +17,16 @@ export type DigitalPassEvent = {
   location: string | null;
   coverUrl: string | null;
   organizerName: string;
+  /** Description brute (tags metadata création). */
+  description?: string | null;
+  categorySlug?: string | null;
+  /** Label sous-catégorie (Mother Card pack). */
+  categoryLabel?: string | null;
+  subtitle?: string | null;
+  dressCode?: string | null;
+  guestNotes?: string | null;
+  celebrantName1?: string | null;
+  celebrantName2?: string | null;
 };
 
 export type GuestAccessSummary = {

@@ -58,7 +58,7 @@ export function computeEventReadiness(input: Input): EventReadiness {
       id: 'access',
       label: 'Configurer accès',
       done: accessConfigured,
-      route: isInviter ? 'invitations' : 'billets',
+      route: 'mes-acces',
     },
     {
       id: 'team',
@@ -70,7 +70,7 @@ export function computeEventReadiness(input: Input): EventReadiness {
       id: 'invite',
       label: isInviter ? 'Distribuer invitations' : 'Distribuer billets',
       done: isInviter ? invitationsDistributed : ticketsDistributed,
-      route: isInviter ? 'pass-digitaux' : 'billets',
+      route: 'mes-acces',
     },
     {
       id: 'scanner',

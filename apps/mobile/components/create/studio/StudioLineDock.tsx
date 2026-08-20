@@ -2,7 +2,10 @@ import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { linesForFamily, type CreativeFamilyId, type CreativeLineId } from '@/lib/signature-studio/lines';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius } from '@/constants/theme';
+import { colors, fonts, radius,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   familyId: CreativeFamilyId;
@@ -12,6 +15,7 @@ type Props = {
 
 /** 3 lignes sous une famille — rangée fixe */
 export function StudioLineDock({ familyId, selectedLineId, onSelect }: Props) {
+  useTheme();
   const lines = linesForFamily(familyId);
 
   return (
@@ -41,7 +45,7 @@ export function StudioLineDock({ familyId, selectedLineId, onSelect }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: { flexDirection: 'row', gap: 6, marginTop: 6 },
   pill: {
     flex: 1,
@@ -55,4 +59,4 @@ const styles = StyleSheet.create({
   pillActive: { borderWidth: 1.5 },
   txt: { fontFamily: fonts.sans, fontSize: 9, color: colors.mutedForeground },
   txtActive: { fontFamily: fonts.sansSemiBold, color: colors.foreground },
-});
+}));

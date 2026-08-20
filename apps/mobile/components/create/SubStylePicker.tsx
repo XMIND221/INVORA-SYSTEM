@@ -2,7 +2,10 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import type { SubStyle } from '@/lib/design-substyles';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   subStyles: SubStyle[];
@@ -12,6 +15,7 @@ type Props = {
 
 /** Affinage visuel — 5 nuances par style (ne remplace pas le choix des 10 Style Kits) */
 export function SubStylePicker({ subStyles, selectedId, onSelect }: Props) {
+  useTheme();
   const activeId = selectedId ?? subStyles[0]?.id;
 
   return (
@@ -41,7 +45,7 @@ export function SubStylePicker({ subStyles, selectedId, onSelect }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginTop: spacing.sm, marginBottom: spacing.md },
   label: {
     fontSize: 10,
@@ -65,4 +69,4 @@ const styles = StyleSheet.create({
   chipTitleActive: { color: colors.background },
   chipMeta: { marginTop: 2, fontFamily: fonts.sans, fontSize: 10, color: colors.mutedForeground },
   chipMetaActive: { color: colors.background, opacity: 0.85 },
-});
+}));

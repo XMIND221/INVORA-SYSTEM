@@ -1,0 +1,12 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "editorial_age",
+  "label": "Éditorial Âge",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#0A0A0A", "accent": "#D14B3D", "text": "#0A0A0A", "surface": "#EDE6D8", "ink": "#000000" },
+  "mood": ["modern", "elegant"],
+  "tags": ["magazine", "split", "press"],
+  "brief": "Couverture magazine split, photo plein côté gauche, sommaire texte droite.",
+  "templateId": "editorial-age-split",
+  "photoComposition": "magazine-split"
+}

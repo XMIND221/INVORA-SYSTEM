@@ -14,5 +14,4 @@ export {
   artDirectionForKit,
   hasSignatureCanvas,
   signatureTemplateIdForKit,
-  MARIAGE_DIRECTIONS,
 } from '@/lib/signature-canvas/registry';

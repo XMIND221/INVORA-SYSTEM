@@ -1,10 +1,14 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { StyleSheet, Text } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { colors, fonts, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function PublicBackLink({ label = 'Retour' }: { label?: string }) {
+  useTheme();
   const router = useRouter();
 
   return (
@@ -13,13 +17,13 @@ export function PublicBackLink({ label = 'Retour' }: { label?: string }) {
       onPress={() => (router.canGoBack() ? router.back() : router.replace('/public' as never))}
       pressedOpacity={0.8}
     >
-      <Ionicons name="chevron-back" size={18} color={colors.mutedForeground} />
+      <InvoraIcon name="chevron-back" size={18} color={colors.mutedForeground} />
       <Text style={styles.text}>{label}</Text>
     </PressableClean>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -27,4 +31,4 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   text: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.mutedForeground },
-});
+}));

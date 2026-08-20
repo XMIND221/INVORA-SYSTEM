@@ -1,8 +1,15 @@
 import type { OrganizerEventRecord } from '@invora-types/organizer-event';
+import { detectEventHubPhase } from '@/lib/event-hub-os';
+import type { InviterHubSummary } from '@/types/experience-hub';
 import type { HubNextAction } from '@/types/experience-hub';
 
-/** Moteur unique — prochaine action événement (hub + liste) */
-export function resolveEventAction(event: OrganizerEventRecord): HubNextAction {
+type EventLike = OrganizerEventRecord & { startsAt?: string | null };
+
+/** Moteur unique — prochaine action événement (hub + liste + accueil) */
+export function resolveEventAction(
+  event: EventLike,
+  inviter?: InviterHubSummary | null,
+): HubNextAction {
   const { status, universe, metrics, analytics } = event;
 
   if (status === 'draft') {
@@ -16,16 +23,29 @@ export function resolveEventAction(event: OrganizerEventRecord): HubNextAction {
   }
 
   if (universe === 'inviter') {
-    if (metrics.accesses === 0) {
-      return { label: 'Créer les accès', kind: 'create_access' };
+    const registered = inviter?.created ?? metrics.accesses;
+    const claimed = inviter?.claimed ?? analytics.invitationsAccepted;
+    const sent = inviter?.sent ?? analytics.invitationsSent;
+    const quota = inviter?.totalAccess ?? metrics.accessesMax;
+
+    if (quota === 0 && registered === 0) {
+      return { label: 'Configurer les accès', kind: 'configure_access' };
     }
-    if (analytics.invitationsSent < metrics.accessesMax) {
-      return { label: 'Envoyer les accès', kind: 'send_access' };
+    if (registered === 0 || (quota > 0 && registered < quota)) {
+      return { label: 'Enregistrer les invités', kind: 'register_guests' };
     }
-    if (analytics.scansDone < analytics.invitationsSent) {
-      return { label: 'Ouvrir le scanner', kind: 'open_scanner' };
+    if (sent === 0) {
+      return { label: 'Distribution', kind: 'send_access' };
     }
-    return { label: 'Suivre les accès', kind: 'manage_access' };
+    if (claimed === 0) {
+      return { label: 'Suivre les réclamations', kind: 'view_summary' };
+    }
+
+    const phase = detectEventHubPhase(event, event.startsAt);
+    if (phase === 'event_day' || analytics.scansDone < claimed) {
+      return { label: 'Ouvrir le Jour J', kind: 'open_scanner' };
+    }
+    return { label: 'Suivre l\'événement', kind: 'manage_access' };
   }
 
   if (metrics.tickets === 0) {

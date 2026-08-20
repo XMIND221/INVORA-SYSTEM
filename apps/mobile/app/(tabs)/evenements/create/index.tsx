@@ -1,6 +1,6 @@
 import { Redirect } from 'expo-router';
+import { INVORA_V1_CREATE_ROUTE } from '@/lib/invora-v1';
 
-/** Entrée wizard — étape 1 : modèle INVITER ou VENDRE */
-export default function CreateEntryScreen() {
-  return <Redirect href="/(tabs)/evenements/create/universe" />;
+export default function CreateIndexRedirect() {
+  return <Redirect href={INVORA_V1_CREATE_ROUTE} />;
 }

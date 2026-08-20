@@ -1,8 +1,12 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { EventHealthScore } from '@/types/event-os';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function EventHealthCard({ health }: { health: EventHealthScore }) {
+  useTheme();
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
@@ -25,7 +29,7 @@ export function EventHealthCard({ health }: { health: EventHealthScore }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderWidth: 1,
@@ -44,4 +48,4 @@ const styles = StyleSheet.create({
   barTrack: { height: 4, backgroundColor: colors.border, borderRadius: 2, marginTop: spacing.sm, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: 2 },
   rec: { marginTop: spacing.sm, fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, lineHeight: 18 },
-});
+}));

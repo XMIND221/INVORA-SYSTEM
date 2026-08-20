@@ -21,7 +21,8 @@ export async function fetchEventPartnerSummary(eventId: string): Promise<Partner
     campaignCode: r.reference ?? `REF-${i + 1}`,
     partnerCode: null,
     commissionFcfa: r.partnerCommissionFcfa ?? 0,
-    conversions: 1,
+    /** Pas de compteur conversions inventé — ledger = commission, pas clicks. */
+    conversions: 0,
     isActive: true,
   }));
 

@@ -1,0 +1,12 @@
+{
+  "categorySlug": "seminaire",
+  "name": "certification",
+  "label": "Sceau de Certification",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#0F2A23", "accent": "#D6B068", "text": "#F0E7D2", "surface": "#143329", "ink": "#091915" },
+  "mood": ["elegant", "modern"],
+  "tags": ["certification", "badge", "sceau"],
+  "brief": "Pass digital de certification, badge compétence + photo octogonale.",
+  "templateId": "sem-certification-octagon",
+  "photoComposition": "octagon"
+}

@@ -13,6 +13,13 @@ export type VendrePricingQuote = {
   priceFcfa: number;
   quantity: number;
   clientTotalFcfa: number;
+  visitorFeeFcfa?: number;
+  visitorTotalFcfa?: number;
+  venueCommissionFcfa?: number;
+  venueNetFcfa?: number;
+  invoraGrossFcfa?: number;
+  /** Provisoire (= brut) tant que PayTech n'a pas communiqué ses frais. */
+  invoraNetFcfa?: number;
   commissionFcfa: number;
   organizerNetFcfa: number;
   commissionPerTicketFcfa: number;

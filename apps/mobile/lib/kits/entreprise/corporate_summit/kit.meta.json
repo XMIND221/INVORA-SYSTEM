@@ -1,0 +1,12 @@
+{
+  "categorySlug": "entreprise",
+  "name": "corporate_summit",
+  "label": "Sommet Exécutif",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#0A2540", "accent": "#C9A24E", "text": "#FFFFFF", "surface": "#F4F1EA", "ink": "#0A2540" },
+  "mood": ["modern", "elegant", "international"],
+  "tags": ["corporate", "summit", "premium"],
+  "brief": "Affiche cinématographique sommet international, photo plénière dominante haut, bloc institutionnel bas.",
+  "templateId": "cinema-top-block-bottom",
+  "photoComposition": "cinema-top"
+}

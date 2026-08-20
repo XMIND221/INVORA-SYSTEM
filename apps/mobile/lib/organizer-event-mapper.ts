@@ -56,13 +56,14 @@ export function mapEventToOrganizerView(
   const ticketsSold = metrics?.tickets_sold ?? 0;
   const scans = metrics?.scans_total ?? metrics?.invitations_used ?? 0;
   const views = metrics?.views ?? 0;
-  const revenueCents =
+  /** FCFA réel backend — `revenueEur` est un champ legacy (reconverti ×655 côté UI). */
+  const revenueFcfa =
     metrics?.organizer_revenue_fcfa != null
-      ? metrics.organizer_revenue_fcfa
-      : (metrics?.revenue_cents ?? 0);
+      ? Number(metrics.organizer_revenue_fcfa)
+      : Math.round(((metrics?.revenue_cents ?? 0) / 100) * 655);
 
-  const accessesMax = event.universe === 'inviter' ? capacity || 100 : 0;
-  const ticketsMax = event.universe === 'vendre' ? capacity || 300 : 0;
+  const accessesMax = event.universe === 'inviter' ? capacity : 0;
+  const ticketsMax = event.universe === 'vendre' ? capacity : 0;
 
   const conversions =
     views > 0
@@ -79,6 +80,10 @@ export function mapEventToOrganizerView(
     universe: event.universe,
     visibility: event.visibility,
     status: event.status,
+    coverUrl: event.cover_url ?? null,
+    locationAddress: event.location_address ?? null,
+    isProfessionalVenue: event.is_professional_venue ?? false,
+    venueProfile: event.venue_profile ?? {},
     journeyStep: journeyStepFromStatus(event.status),
     universeFlowStep: universeFlowStep(event.status, event.universe),
     metrics: {
@@ -88,15 +93,16 @@ export function mapEventToOrganizerView(
       ticketsMax,
       scans,
       conversions,
-      revenueEur: revenueCents / 100,
+      revenueEur: revenueFcfa / 655,
       partners: 0,
     },
     analytics: {
       views,
       invitationsSent,
-      invitationsAccepted: metrics?.invitations_claimed ?? invitationsSent,
+      invitationsAccepted: metrics?.invitations_claimed ?? 0,
       ticketsSold,
       scansDone: scans,
+      revenueFcfa,
       attendanceRate:
         invitationsSent > 0
           ? Math.round(((metrics?.invitations_used ?? scans) / invitationsSent) * 100)

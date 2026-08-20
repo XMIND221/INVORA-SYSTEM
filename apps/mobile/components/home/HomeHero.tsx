@@ -2,7 +2,10 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Image, StyleSheet, Text, View } from 'react-native';
 import { HERO_SLIDES } from '@/lib/public-landing';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const ROTATE_MS = 8000;
 const FADE_MS = 1200;
@@ -13,6 +16,7 @@ type Props = {
 };
 
 export function HomeHero({ greeting, subtitle }: Props) {
+  useTheme();
   const [index, setIndex] = useState(0);
   const fade = useRef(new Animated.Value(1)).current;
 
@@ -52,7 +56,7 @@ export function HomeHero({ greeting, subtitle }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     height: 200,
     borderRadius: radius.lg,
@@ -88,4 +92,4 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: 'rgba(245,245,245,0.78)',
   },
-});
+}));

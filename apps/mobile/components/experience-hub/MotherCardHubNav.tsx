@@ -3,7 +3,10 @@ import { ScrollView, StyleSheet, Text } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { MOTHER_CARD_HUB_SECTIONS, type HubNavItem, type MotherCardUniverse } from '@/lib/mother-card';
 import { hapticLight } from '@/lib/haptics';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
@@ -13,6 +16,7 @@ type Props = {
 };
 
 export function MotherCardHubNav({ eventId, activeId = 'apercu', universe, onSection }: Props) {
+  useTheme();
   const router = useRouter();
 
   const items = MOTHER_CARD_HUB_SECTIONS.filter((item) => {
@@ -51,7 +55,7 @@ export function MotherCardHubNav({ eventId, activeId = 'apercu', universe, onSec
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   scroll: { marginBottom: spacing.md },
   chip: {
     paddingHorizontal: spacing.md,
@@ -65,4 +69,4 @@ const styles = StyleSheet.create({
   chipActive: { borderColor: colors.foreground, backgroundColor: colors.foreground },
   chipTxt: { fontFamily: fonts.sansMedium, fontSize: 11, color: colors.mutedForeground },
   chipTxtActive: { color: colors.background },
-});
+}));

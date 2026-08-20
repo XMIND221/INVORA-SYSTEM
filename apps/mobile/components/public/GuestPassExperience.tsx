@@ -1,13 +1,19 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Modal, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Alert, Modal, Platform, Pressable, Share, Text, View } from 'react-native';
+import * as Sharing from 'expo-sharing';
 import QRCode from 'react-native-qrcode-svg';
-import { DigitalPassCard } from '@/components/public/DigitalPassCard';
+import { OpeningReveal, resolveOpeningFamily } from '@/components/pass-story/MariageReveal';
+import { PassStoryExperience } from '@/components/pass-story/PassStoryExperience';
+import type { PassReadyAccessHandle } from '@/components/pass-story/PassReadyAccess';
 import { OptionalAccountPrompt } from '@/components/public/OptionalAccountPrompt';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { logPassDownload } from '@/services/digital-pass.service';
+import { toScannableQr } from '@/lib/qr-payload';
 import type { DigitalPass } from '@/types/digital-pass';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
 
 type Props = {
   pass: DigitalPass;
@@ -16,6 +22,22 @@ type Props = {
   pendingNotice?: string | null;
 };
 
+async function shareImageFile(uri: string, title: string): Promise<void> {
+  if (await Sharing.isAvailableAsync()) {
+    await Sharing.shareAsync(uri, {
+      mimeType: 'image/png',
+      dialogTitle: title,
+      UTI: 'public.png',
+    });
+    return;
+  }
+  const payload =
+    Platform.OS === 'ios'
+      ? { url: uri, message: title }
+      : { title, url: uri, message: title };
+  await Share.share(payload);
+}
+
 export function GuestPassExperience({
   pass,
   redirectPath = '/(tabs)/wallet',
@@ -23,10 +45,15 @@ export function GuestPassExperience({
   pendingNotice,
 }: Props) {
   const router = useRouter();
+  const accessRef = useRef<PassReadyAccessHandle>(null);
   const [qrFullscreen, setQrFullscreen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [revealDone, setRevealDone] = useState(
+    () => !resolveOpeningFamily(pass.event.title),
+  );
 
   const handleContinueWithoutAccount =
-    onContinueWithoutAccount ?? (() => router.replace('/public/passes' as never));
+    onContinueWithoutAccount ?? (() => router.replace(redirectPath as never));
 
   const guestSummary = pass.guestSummary ?? {
     shouldPromptAccount: false,
@@ -38,57 +65,82 @@ export function GuestPassExperience({
   const holderName = pass.holderName?.trim() || 'Invité';
 
   async function onDownload() {
-    void logPassDownload(pass.passId, 'share');
-    const message = [
-      `${holderName} — ${pass.accessTypeLabel}`,
-      pass.event.title,
-      formatDate(pass.event.startsAt),
-      pass.event.location ?? '',
-      `Réf: ${pass.reference}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
-    await Share.share({ message, title: 'Ma carte INVORA' });
+    if (saving) return;
+    setSaving(true);
+    try {
+      const accessUri = await accessRef.current?.captureAccess();
+      if (!accessUri) {
+        throw new Error('Capture indisponible');
+      }
+
+      void logPassDownload(pass.passId, 'image');
+      await shareImageFile(accessUri, 'Carte Accès INVORA');
+    } catch (e) {
+      const message = [
+        `${holderName} — ${pass.accessTypeLabel}`,
+        pass.event.title,
+        formatDate(pass.event.startsAt),
+        pass.event.location ?? '',
+        `Réf: ${pass.reference}`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+      void logPassDownload(pass.passId, 'share');
+      try {
+        await Share.share({ message, title: 'Ma carte INVORA' });
+      } catch {
+        Alert.alert(
+          'Enregistrement',
+          e instanceof Error ? e.message : 'Impossible d’enregistrer la carte.',
+        );
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const openingFamily = resolveOpeningFamily(pass.event.title);
+
+  if (!revealDone && openingFamily) {
+    return (
+      <OpeningReveal
+        family={openingFamily}
+        guestLabel={pass.holderName?.trim() ? `Bienvenue ${pass.holderName.trim()}` : null}
+        onComplete={() => setRevealDone(true)}
+      />
+    );
   }
 
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.ready}>Votre carte est prête</Text>
-      <Text style={styles.sub}>
-        {holderName} · {pass.accessTypeLabel}
-      </Text>
-      <Text style={styles.event}>{pass.event.title}</Text>
-
-      <DigitalPassCard pass={pass} variant="full" />
-
-      {pendingNotice ? <Text style={styles.pending}>{pendingNotice}</Text> : null}
-
-      <View style={styles.actions}>
-        <CtaButton label="Télécharger la carte" onPress={() => void onDownload()} />
-        <CtaButton
-          label="Ajouter au Wallet"
-          variant="secondary"
-          onPress={() => router.push('/public/passes' as never)}
-        />
-        <CtaButton
-          label="Afficher QR plein écran"
-          variant="ghost"
-          onPress={() => setQrFullscreen(true)}
-        />
-      </View>
-
-      <OptionalAccountPrompt
-        redirectPath={redirectPath}
-        shouldPrompt={guestSummary.shouldPromptAccount}
-        accessCount={guestSummary.totalCount}
-        onContinueWithoutAccount={handleContinueWithoutAccount}
+    <View style={styles.root}>
+      <PassStoryExperience
+        pass={pass}
+        accessRef={accessRef}
+        onShare={() => void onDownload()}
+        onShowQr={() => setQrFullscreen(true)}
+        cardExtra={
+          <View style={styles.footerInner}>
+            {pendingNotice ? <Text style={styles.pending}>{pendingNotice}</Text> : null}
+            <CtaButton
+              label="Ajouter au Wallet"
+              variant="secondary"
+              onPress={() => router.push('/public/passes' as never)}
+            />
+            <OptionalAccountPrompt
+              redirectPath={redirectPath}
+              shouldPrompt={guestSummary.shouldPromptAccount}
+              accessCount={guestSummary.totalCount}
+              onContinueWithoutAccount={handleContinueWithoutAccount}
+            />
+            {guestSummary.totalCount > 0 ? (
+              <Text style={styles.offlineHint}>
+                Carte disponible hors ligne sur cet appareil ({guestSummary.totalCount} accès
+                enregistrés).
+              </Text>
+            ) : null}
+          </View>
+        }
       />
-
-      {guestSummary.totalCount > 0 ? (
-        <Text style={styles.offlineHint}>
-          Carte disponible hors ligne sur cet appareil ({guestSummary.totalCount} accès enregistrés).
-        </Text>
-      ) : null}
 
       <Modal visible={qrFullscreen} transparent animationType="fade" onRequestClose={() => setQrFullscreen(false)}>
         <Pressable style={styles.qrBackdrop} onPress={() => setQrFullscreen(false)}>
@@ -96,7 +148,12 @@ export function GuestPassExperience({
             <Text style={styles.qrTitle}>{holderName}</Text>
             <Text style={styles.qrSub}>{pass.accessTypeLabel}</Text>
             <View style={styles.qrBox}>
-              <QRCode value={pass.qrPayload} size={240} backgroundColor="#fff" color="#000" />
+              <QRCode
+                value={toScannableQr(pass.qrPayload) ?? pass.qrPayload}
+                size={240}
+                backgroundColor="#fff"
+                color="#000"
+              />
             </View>
             <Text style={styles.qrHint}>Présentez ce QR à l&apos;entrée</Text>
             <CtaButton label="Fermer" variant="secondary" onPress={() => setQrFullscreen(false)} />
@@ -117,30 +174,10 @@ function formatDate(iso: string | null) {
   });
 }
 
-const styles = StyleSheet.create({
-  wrap: { marginTop: spacing.md, gap: spacing.sm },
-  ready: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 20,
-    color: colors.foreground,
-    textAlign: 'center',
-  },
-  sub: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 15,
-    color: colors.accentText,
-    textAlign: 'center',
-  },
-  event: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: colors.mutedForeground,
-    textAlign: 'center',
-    marginBottom: spacing.sm,
-  },
-  actions: { marginTop: spacing.md, gap: spacing.sm },
+const styles = createThemedStyles(() => ({
+  root: { flex: 1, backgroundColor: '#0B0E13' },
+  footerInner: { gap: spacing.sm },
   pending: {
-    marginTop: spacing.sm,
     textAlign: 'center',
     fontFamily: fonts.sansMedium,
     fontSize: 13,
@@ -148,7 +185,6 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   offlineHint: {
-    marginTop: spacing.md,
     textAlign: 'center',
     fontFamily: fonts.sans,
     fontSize: 11,
@@ -189,4 +225,4 @@ const styles = StyleSheet.create({
     color: colors.mutedForeground,
     textAlign: 'center',
   },
-});
+}));

@@ -1,9 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { formatAccessStatus } from '@/lib/wallet-engine';
 import type { WalletHistoryEntry } from '@invora-types/access';
-import { colors, fonts, spacing } from '@/constants/theme';
+import { colors, fonts, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 export function WalletHistoryList({ entries }: { entries: WalletHistoryEntry[] }) {
+  useTheme();
   return (
     <View>
       {entries.map((e) => (
@@ -26,7 +30,7 @@ export function WalletHistoryList({ entries }: { entries: WalletHistoryEntry[] }
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   row: {
     paddingVertical: spacing.sm,
     borderBottomWidth: 1,
@@ -35,4 +39,4 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.sansMedium, fontSize: 14, color: colors.foreground },
   meta: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, marginTop: 2 },
   date: { fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground, marginTop: 2 },
-});
+}));

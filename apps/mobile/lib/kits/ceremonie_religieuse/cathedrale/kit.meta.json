@@ -1,0 +1,12 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "cathedrale",
+  "label": "Voûte Triptyque",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#1F2A33", "accent": "#B98A4A", "text": "#F1EAD7", "surface": "#0C1217", "ink": "#000000" },
+  "mood": ["elegant", "cultural"],
+  "tags": ["voute", "triptyque", "pierre"],
+  "brief": "Triptyque cintré, photo centrale grande, deux ogives latérales tonales.",
+  "templateId": "voute-triptyque-pierre",
+  "photoComposition": "triptych"
+}

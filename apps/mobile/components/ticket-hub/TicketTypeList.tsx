@@ -1,8 +1,8 @@
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { TicketTypeCard } from '@/components/ticket-hub/TicketTypeCard';
 import { PressableClean } from '@/components/PressableClean';
 import { PremiumEmptyState } from '@/components/states/PremiumEmptyState';
-import { Ionicons } from '@expo/vector-icons';
 import { EMPTY_PRESETS } from '@/lib/empty-state-presets';
 import {
   duplicateTicketType,
@@ -11,7 +11,10 @@ import {
   setTicketTypeActive,
 } from '@/services/ticket-types.service';
 import type { HubBilletsData } from '@/types/hub-operations';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 const ACCENT = '#3B82F6';
 
@@ -24,6 +27,7 @@ type Props = {
 };
 
 export function TicketTypeList({ data, eventId, onCreate, onOpenType, onChanged }: Props) {
+  useTheme();
   async function runAction(fn: () => Promise<void>, errorTitle: string) {
     try {
       await fn();
@@ -38,7 +42,7 @@ export function TicketTypeList({ data, eventId, onCreate, onOpenType, onChanged 
       <View style={styles.header}>
         <Text style={styles.title}>Types de billets</Text>
         <PressableClean style={styles.addBtn} onPress={onCreate} pressedOpacity={0.88}>
-          <Ionicons name="add" size={16} color={ACCENT} />
+          <InvoraIcon name="add" size={16} color={ACCENT} />
           <Text style={styles.addLabel}>Nouveau</Text>
         </PressableClean>
       </View>
@@ -84,7 +88,7 @@ export function TicketTypeList({ data, eventId, onCreate, onOpenType, onChanged 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: { marginBottom: spacing.md },
   header: {
     flexDirection: 'row',
@@ -105,4 +109,4 @@ const styles = StyleSheet.create({
     backgroundColor: `${ACCENT}11`,
   },
   addLabel: { fontFamily: fonts.sansMedium, fontSize: 12, color: ACCENT },
-});
+}));

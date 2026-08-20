@@ -1,9 +1,12 @@
-import { Ionicons } from '@expo/vector-icons';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import type { TicketBenefit } from '@/lib/ticket-type-presets';
 import { randomUUID } from '@/lib/random-id';
-import { colors, fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, radius, spacing,
+  createThemedStyles,
+} from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   benefits: TicketBenefit[];
@@ -12,6 +15,7 @@ type Props = {
 };
 
 export function TicketBenefitsEditor({ benefits, onChange, readOnly }: Props) {
+  useTheme();
   function toggle(id: string) {
     if (readOnly) return;
     onChange(benefits.map((b) => (b.id === id ? { ...b, included: !b.included } : b)));
@@ -38,8 +42,8 @@ export function TicketBenefitsEditor({ benefits, onChange, readOnly }: Props) {
             disabled={readOnly}
             pressedOpacity={0.88}
           >
-            <Ionicons
-              name={b.included ? 'checkmark-circle' : 'ellipse-outline'}
+            <InvoraIcon
+              name={b.included ? 'checkmark-circle' : 'ellipse'}
               size={20}
               color={b.included ? '#22C55E' : colors.mutedForeground}
             />
@@ -59,7 +63,7 @@ export function TicketBenefitsEditor({ benefits, onChange, readOnly }: Props) {
       ))}
       {!readOnly ? (
         <PressableClean style={styles.addBtn} onPress={addBenefit} pressedOpacity={0.88}>
-          <Ionicons name="add" size={16} color={colors.mutedForeground} />
+          <InvoraIcon name="add" size={16} color={colors.mutedForeground} />
           <Text style={styles.addLabel}>Ajouter un accès</Text>
         </PressableClean>
       ) : null}
@@ -67,7 +71,7 @@ export function TicketBenefitsEditor({ benefits, onChange, readOnly }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   wrap: {
     backgroundColor: colors.card,
     borderRadius: radius.lg,
@@ -99,4 +103,4 @@ const styles = StyleSheet.create({
   },
   addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: spacing.xs },
   addLabel: { fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground },
-});
+}));
