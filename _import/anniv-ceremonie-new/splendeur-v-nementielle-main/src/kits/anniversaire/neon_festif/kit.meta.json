@@ -1,0 +1,12 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "neon_festif",
+  "label": "Néon Festif",
+  "primarySupportKind": "story",
+  "palette": { "primary": "#FF3DA5", "accent": "#22E1FF", "text": "#FFFFFF", "surface": "#0A0014", "ink": "#1B0030" },
+  "mood": ["festive", "modern"],
+  "tags": ["neon", "night", "club"],
+  "brief": "Story full-bleed, typo bold sans, halos néon roses et cyan.",
+  "templateId": "neon-festif-storyoverlay",
+  "photoComposition": "story-overlay"
+}

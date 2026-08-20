@@ -1,0 +1,12 @@
+{
+  "categorySlug": "sport",
+  "name": "billet_tribune",
+  "label": "Talon Virage",
+  "primarySupportKind": "billet",
+  "palette": { "primary": "#0B6E3F", "accent": "#FFCB05", "text": "#FFFFFF", "surface": "#062714", "ink": "#000000" },
+  "mood": ["modern", "festive"],
+  "tags": ["tribune", "boarding", "match"],
+  "brief": "Billet boarding-pass : photo stade gauche, infos centrales et talon siège vif jaune.",
+  "templateId": "boarding-pass-tribune",
+  "photoComposition": "boarding-pass"
+}

@@ -1,0 +1,26 @@
+{
+  "categorySlug": "bapteme",
+  "name": "vitrail_sacre",
+  "label": "Vitrail Sacré",
+  "primarySupportKind": "affiche",
+  "palette": {
+    "primary": "#3A5A8B",
+    "accent": "#D4AF37",
+    "text": "#FBF6EA",
+    "surface": "#1A2A4A",
+    "ink": "#FBF6EA"
+  },
+  "mood": [
+    "sacré",
+    "elegant",
+    "dramatic"
+  ],
+  "tags": [
+    "vitrail",
+    "ogive",
+    "lumineux"
+  ],
+  "brief": "Photo sous ogive gothique, accents lumineux palette.primary.",
+  "templateId": "stained-glass-arch",
+  "photoComposition": "arch"
+}

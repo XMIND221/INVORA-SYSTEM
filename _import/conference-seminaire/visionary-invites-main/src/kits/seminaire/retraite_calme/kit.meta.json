@@ -1,0 +1,12 @@
+{
+  "categorySlug": "seminaire",
+  "name": "retraite_calme",
+  "label": "Retraite Sereine",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#4A5240", "accent": "#B89968", "text": "#2A2E25", "surface": "#F1ECDF", "ink": "#2A2E25" },
+  "mood": ["intimate", "elegant"],
+  "tags": ["nature", "ovale", "calme"],
+  "brief": "Affiche retraite, photo ovale grande centre, palette terreuse douce.",
+  "templateId": "sem-retraite-calme-oval",
+  "photoComposition": "oval"
+}

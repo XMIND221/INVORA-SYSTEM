@@ -1,0 +1,18 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "milestone_or",
+  "label": "Milestone Or",
+  "primarySupportKind": "affiche",
+  "palette": {
+    "primary": "#C8A24A",
+    "accent": "#E8D7A3",
+    "text": "#5C4A2A",
+    "surface": "#F6F1E6",
+    "ink": "#1A1410"
+  },
+  "mood": ["elegant", "intimate", "festive"],
+  "tags": ["milestone", "âge", "or"],
+  "brief": "Chiffre de l'âge monumental en serif doré, ancré sous une arche photographique solennelle.",
+  "templateId": "anniv-milestone-arch-numeral",
+  "photoComposition": "arch"
+}

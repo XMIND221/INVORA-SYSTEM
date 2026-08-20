@@ -1,0 +1,12 @@
+{
+  "categorySlug": "sport",
+  "name": "billet_vip_lodge",
+  "label": "Loge Or",
+  "primarySupportKind": "billet",
+  "palette": { "primary": "#0B0B0B", "accent": "#D4AF37", "text": "#FFFFFF", "surface": "#1A1A1A", "ink": "#000000" },
+  "mood": ["elegant", "modern"],
+  "tags": ["VIP", "loge", "or"],
+  "brief": "Billet VIP médaillon circulaire, traitement noir et or pour l'hospitalité premium.",
+  "templateId": "pass-medallion-vip-gold",
+  "photoComposition": "pass-medallion"
+}

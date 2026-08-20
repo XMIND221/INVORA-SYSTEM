@@ -1,0 +1,12 @@
+{
+  "categorySlug": "sport",
+  "name": "story_match_day",
+  "label": "Cri du Stade",
+  "primarySupportKind": "story",
+  "palette": { "primary": "#E10600", "accent": "#FFFFFF", "text": "#FFFFFF", "surface": "#0A0A0A", "ink": "#000000" },
+  "mood": ["modern", "festive"],
+  "tags": ["match day", "story", "rouge"],
+  "brief": "Story match-day full bleed avec bandeaux rouge/noir et chiffre 90' tagué en fond.",
+  "templateId": "story-overlay-matchday",
+  "photoComposition": "story-overlay"
+}

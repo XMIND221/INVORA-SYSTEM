@@ -1,0 +1,12 @@
+{
+  "categorySlug": "evenement_culturel",
+  "name": "billet_culture",
+  "label": "Talon Patrimoine",
+  "primarySupportKind": "billet",
+  "palette": { "primary": "#0D2A4A", "accent": "#D2A85A", "text": "#0D2A4A", "surface": "#F3ECDB", "ink": "#040C18" },
+  "mood": ["elegant", "intimate"],
+  "tags": ["billet", "talon", "perforation"],
+  "brief": "Billet bandeau photo gauche, perforations centrales et talon bleu nuit gravé or.",
+  "templateId": "ticket-strip-photo-stub",
+  "photoComposition": "ticket-strip"
+}

@@ -1,0 +1,12 @@
+{
+  "categorySlug": "sport",
+  "name": "pass_saison",
+  "label": "Sceau Saison",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#F5D300", "accent": "#1A1A1A", "text": "#0A0A0A", "surface": "#FFFFFF", "ink": "#000000" },
+  "mood": ["modern", "festive"],
+  "tags": ["pass", "saison", "abonné"],
+  "brief": "Pass saison style passeport : photo, tampon, grille données abonné et code-barre.",
+  "templateId": "passport-stamp-saison",
+  "photoComposition": "passport-stamp"
+}

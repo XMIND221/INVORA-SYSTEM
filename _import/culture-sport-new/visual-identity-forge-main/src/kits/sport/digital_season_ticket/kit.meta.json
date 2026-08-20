@@ -1,0 +1,12 @@
+{
+  "categorySlug": "sport",
+  "name": "digital_season_ticket",
+  "label": "Carte Tribune",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#0A2A5E", "accent": "#FFB400", "text": "#FFFFFF", "surface": "#06173A", "ink": "#000000" },
+  "mood": ["modern", "elegant"],
+  "tags": ["abonné", "saison", "carte"],
+  "brief": "Carte digitale magazine-split, photo bandeau et colonne place premium ambre.",
+  "templateId": "magazine-split-season",
+  "photoComposition": "magazine-split"
+}

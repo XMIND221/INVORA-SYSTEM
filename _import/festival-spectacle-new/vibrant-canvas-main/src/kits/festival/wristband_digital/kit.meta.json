@@ -1,0 +1,12 @@
+{
+  "categorySlug": "festival",
+  "name": "wristband_digital",
+  "label": "Wristband Digital",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#0B0B0B", "accent": "#FFCB47", "text": "#FFFFFF", "surface": "#0B0B0B", "ink": "#FFFFFF" },
+  "mood": ["festive", "modern"],
+  "tags": ["wristband", "pass", "festival"],
+  "brief": "Bracelet digital horizontal pilule : medallion photo + corps coloré + fermoir cranté.",
+  "templateId": "wristband-digital",
+  "photoComposition": "pass-medallion"
+}

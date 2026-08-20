@@ -1,0 +1,12 @@
+{
+  "categorySlug": "spectacle",
+  "name": "story_coulisses",
+  "label": "Story Coulisses",
+  "primarySupportKind": "story",
+  "palette": { "primary": "#1A0707", "accent": "#C9A24A", "text": "#F4ECD8", "surface": "#1A0707", "ink": "#F4ECD8" },
+  "mood": ["intimate", "cultural"],
+  "tags": ["story", "backstage", "édito"],
+  "brief": "Photo full bleed coulisses, citation italique au milieu, bandeau noir bas avec coordonnées.",
+  "templateId": "story-coulisses",
+  "photoComposition": "story-overlay"
+}

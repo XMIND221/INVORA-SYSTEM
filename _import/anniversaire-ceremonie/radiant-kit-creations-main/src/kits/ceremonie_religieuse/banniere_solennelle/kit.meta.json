@@ -1,0 +1,18 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "banniere_solennelle",
+  "label": "Bannière Solennelle",
+  "primarySupportKind": "affiche",
+  "palette": {
+    "primary": "#1A3858",
+    "accent": "#D4B065",
+    "text": "#3A4A5C",
+    "surface": "#F1ECDC",
+    "ink": "#08111E"
+  },
+  "mood": ["elegant", "cultural"],
+  "tags": ["banniere", "solennel", "rassemblement"],
+  "brief": "Photo hero plein cadre coiffée d'une bannière bleu nuit où s'inscrit la dédicace.",
+  "templateId": "ceremonie-banner-flag-hero",
+  "photoComposition": "full-bleed"
+}

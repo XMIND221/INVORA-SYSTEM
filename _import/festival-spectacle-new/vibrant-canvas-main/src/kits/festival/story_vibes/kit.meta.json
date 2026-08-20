@@ -1,0 +1,12 @@
+{
+  "categorySlug": "festival",
+  "name": "story_vibes",
+  "label": "Story Vibes",
+  "primarySupportKind": "story",
+  "palette": { "primary": "#0B0B0B", "accent": "#FFCB47", "text": "#FFFFFF", "surface": "#0B0B0B", "ink": "#FFFFFF" },
+  "mood": ["festive", "modern"],
+  "tags": ["story", "fullbleed", "energy"],
+  "brief": "Story full bleed : photo foule dominante, titre mégaphone bas, eyebrow live haut.",
+  "templateId": "story-vibes-9x16",
+  "photoComposition": "story-overlay"
+}

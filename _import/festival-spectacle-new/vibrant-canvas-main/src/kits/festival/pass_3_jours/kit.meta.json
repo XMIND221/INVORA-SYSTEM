@@ -1,0 +1,12 @@
+{
+  "categorySlug": "festival",
+  "name": "pass_3_jours",
+  "label": "Pass 3 Jours",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#0B0B0B", "accent": "#E0531F", "text": "#FFFFFF", "surface": "#F5F0E6", "ink": "#0B0B0B" },
+  "mood": ["modern", "festive"],
+  "tags": ["pass", "multi-jour", "wallet"],
+  "brief": "Pass digital horizontal : medallion photo gauche, grille 3 jours à droite avec accent sur le main.",
+  "templateId": "pass-3-jours-digital",
+  "photoComposition": "pass-medallion"
+}

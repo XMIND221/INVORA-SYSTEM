@@ -1,0 +1,310 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * INVORA — Official Card design system.
+ * Premium, editorial, timeless. Photo-led, breathing space, no decoration.
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-ink: var(--ink);
+  --color-bone: var(--bone);
+  --color-gold: var(--gold);
+
+  --font-display: var(--font-display);
+  --font-serif: var(--font-serif);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --font-romance: var(--font-romance);
+  --font-purity: var(--font-purity);
+  --font-celebration: var(--font-celebration);
+  --font-spiritual: var(--font-spiritual);
+  --font-blacktie: var(--font-blacktie);
+  --font-executive: var(--font-executive);
+  --font-corporate: var(--font-corporate);
+  --font-live: var(--font-live);
+  --font-arena: var(--font-arena);
+  --font-expo: var(--font-expo);
+  --font-heritage: var(--font-heritage);
+}
+
+:root {
+  --radius: 0.25rem;
+
+  /* Bone-white editorial canvas */
+  --background: oklch(0.985 0.003 90);
+  --foreground: oklch(0.18 0.01 60);
+  --bone: oklch(0.96 0.008 80);
+  --ink: oklch(0.13 0.008 60);
+  --gold: oklch(0.72 0.11 75);
+
+  --muted: oklch(0.93 0.006 80);
+  --muted-foreground: oklch(0.45 0.01 60);
+  --border: oklch(0.88 0.008 80);
+  --card: oklch(1 0 0);
+  --card-foreground: var(--foreground);
+
+  /* Font families — loaded via <link> in __root.tsx */
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Cormorant Garamond", "Times New Roman", serif;
+  --font-display: "Italiana", "Bodoni Moda", serif;
+  --font-mono: ui-monospace, "SFMono-Regular", monospace;
+
+  /* Per-category display fonts */
+  --font-romance: "Cormorant Garamond", serif;        /* Mariage */
+  --font-purity: "Italiana", serif;                    /* Baptême */
+  --font-celebration: "Playfair Display", serif;       /* Anniversaire */
+  --font-spiritual: "Cinzel", serif;                   /* Religieux */
+  --font-blacktie: "Bodoni Moda", serif;               /* Gala */
+  --font-executive: "Inter", sans-serif;               /* Business */
+  --font-corporate: "DM Serif Display", serif;         /* Entreprise */
+  --font-live: "Space Grotesk", sans-serif;            /* Concert */
+  --font-arena: "Oswald", sans-serif;                  /* Sport */
+  --font-expo: "Tenor Sans", sans-serif;               /* Foire */
+  --font-heritage: "Cormorant Garamond", serif;        /* Culturel */
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html, body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+/* --- Official Card primitives --- */
+.invora-card {
+  --accent: oklch(0.85 0.05 80);
+  position: relative;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  background: var(--ink);
+  border-radius: 4px;
+  box-shadow:
+    0 1px 2px oklch(0 0 0 / 0.08),
+    0 30px 60px -30px oklch(0 0 0 / 0.35);
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 600ms cubic-bezier(0.22, 1, 0.36, 1);
+  container-type: inline-size;
+}
+.invora-card:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    0 1px 2px oklch(0 0 0 / 0.08),
+    0 40px 80px -30px oklch(0 0 0 / 0.45),
+    0 0 0 1px color-mix(in oklab, var(--accent) 22%, transparent);
+}
+.invora-card__photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 1200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.invora-card:hover .invora-card__photo {
+  transform: scale(1.03);
+}
+.invora-card__veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Architectural cut signature — sits just above the gradient base. */
+.invora-card__cut {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 28%;
+  width: 100%;
+  height: 18%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+/* Hairline luminous border */
+.invora-card__hairline {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--accent) 30%, transparent),
+    inset 0 0 24px -8px color-mix(in oklab, var(--accent) 18%, transparent);
+}
+
+/* Corner glints */
+.invora-card__corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  opacity: 0.9;
+}
+.invora-card__corner::before,
+.invora-card__corner::after {
+  content: "";
+  position: absolute;
+  background: color-mix(in oklab, var(--accent) 75%, white);
+  box-shadow: 0 0 6px color-mix(in oklab, var(--accent) 60%, transparent);
+}
+.invora-card__corner::before { width: 100%; height: 1px; }
+.invora-card__corner::after  { width: 1px; height: 100%; }
+.invora-card__corner--tl { top: 10px; left: 10px; }
+.invora-card__corner--tl::before { top: 0; left: 0; }
+.invora-card__corner--tl::after  { top: 0; left: 0; }
+.invora-card__corner--tr { top: 10px; right: 10px; }
+.invora-card__corner--tr::before { top: 0; right: 0; }
+.invora-card__corner--tr::after  { top: 0; right: 0; }
+.invora-card__corner--bl { bottom: 10px; left: 10px; }
+.invora-card__corner--bl::before { bottom: 0; left: 0; }
+.invora-card__corner--bl::after  { bottom: 0; left: 0; }
+.invora-card__corner--br { bottom: 10px; right: 10px; }
+.invora-card__corner--br::before { bottom: 0; right: 0; }
+.invora-card__corner--br::after  { bottom: 0; right: 0; }
+
+/* Premium QR — glassmorphism */
+.invora-card__qr {
+  position: absolute;
+  top: clamp(1rem, 3.5cqi, 1.6rem);
+  left: clamp(1rem, 3.5cqi, 1.6rem);
+  width: clamp(64px, 22cqi, 96px);
+  padding: clamp(6px, 1.6cqi, 10px);
+  border-radius: 10px;
+  background: oklch(0.16 0.005 60 / 0.32);
+  backdrop-filter: blur(14px) saturate(140%);
+  box-shadow:
+    inset 0 0 0 1px oklch(1 0 0 / 0.18),
+    inset 0 1px 0 0 oklch(1 0 0 / 0.28),
+    0 10px 30px -10px oklch(0 0 0 / 0.45),
+    0 0 24px -6px color-mix(in oklab, var(--accent) 40%, transparent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.invora-card__qr-glow {
+  position: absolute;
+  inset: -30%;
+  background: radial-gradient(circle at 30% 0%, color-mix(in oklab, var(--accent) 50%, transparent), transparent 60%);
+  z-index: -1;
+  opacity: 0.7;
+}
+.invora-card__qr-inner {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  display: grid;
+  place-items: center;
+}
+.invora-card__qr-inner > svg {
+  width: 100%;
+  height: 100%;
+}
+.invora-card__qr-label {
+  font-family: var(--font-mono);
+  font-size: clamp(0.42rem, 1.5cqi, 0.55rem);
+  letter-spacing: 0.28em;
+  color: oklch(0.98 0.005 90);
+  opacity: 0.78;
+  text-transform: uppercase;
+}
+
+.invora-card__content {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: clamp(1.25rem, 4cqi, 2.25rem);
+  color: oklch(0.98 0.005 90);
+}
+.invora-card__name {
+  font-size: clamp(1.5rem, 7cqi, 2.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.6rem 0;
+  font-weight: 400;
+  text-wrap: balance;
+}
+.invora-card__meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: clamp(0.7rem, 2.4cqi, 0.85rem);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.88;
+  font-weight: 300;
+}
+.invora-card__meta-sep {
+  display: inline-block;
+  width: 1px;
+  height: 0.7em;
+  background: currentColor;
+  opacity: 0.5;
+}
+.invora-card__signature {
+  position: absolute;
+  top: clamp(1rem, 3cqi, 1.5rem);
+  right: clamp(1rem, 3cqi, 1.5rem);
+  font-size: 0.65rem;
+  letter-spacing: 0.42em;
+  font-weight: 500;
+  color: oklch(0.98 0.005 90);
+  mix-blend-mode: difference;
+  opacity: 0.85;
+}
+.invora-card__kicker {
+  display: block;
+  font-size: clamp(0.6rem, 2.2cqi, 0.7rem);
+  letter-spacing: 0.4em;
+  text-transform: uppercase;
+  opacity: 0.7;
+  margin-bottom: 0.9rem;
+  font-weight: 400;
+  font-family: var(--font-sans);
+}
+.invora-card__serial {
+  margin-top: clamp(0.9rem, 3cqi, 1.4rem);
+  padding-top: clamp(0.6rem, 2cqi, 0.9rem);
+  border-top: 1px solid color-mix(in oklab, var(--accent) 28%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-mono);
+  font-size: clamp(0.52rem, 1.8cqi, 0.62rem);
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: oklch(0.98 0.005 90 / 0.65);
+}
+.invora-card__serial-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--accent) 80%, white);
+  box-shadow: 0 0 6px color-mix(in oklab, var(--accent) 70%, transparent);
+}
+

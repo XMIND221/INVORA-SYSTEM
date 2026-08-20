@@ -1,0 +1,18 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "ticket_moment",
+  "label": "Ticket Moment",
+  "primarySupportKind": "billet",
+  "palette": {
+    "primary": "#D4582A",
+    "accent": "#F0CE5C",
+    "text": "#3A2A22",
+    "surface": "#F8F1E4",
+    "ink": "#15110C"
+  },
+  "mood": ["festive", "modern"],
+  "tags": ["billet", "ticket", "stub"],
+  "brief": "Billet horizontal avec bandeau photo, talon perforé et numéro d'âge sur souche sombre.",
+  "templateId": "anniv-ticket-strip-stub",
+  "photoComposition": "ticket-strip"
+}

@@ -1,0 +1,12 @@
+{
+  "categorySlug": "evenement_culturel",
+  "name": "festival_diaspora",
+  "label": "Tresse des Continents",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#0F3D2E", "accent": "#E4A924", "text": "#FBF3DF", "surface": "#0F3D2E", "ink": "#06120D" },
+  "mood": ["festive", "cultural", "modern"],
+  "tags": ["diaspora", "kente", "festival"],
+  "brief": "Cadre zellige doré sur photo dominante, esprit wax contemporain pour un festival des diasporas.",
+  "templateId": "zellige-frame-overlay",
+  "photoComposition": "zellige"
+}

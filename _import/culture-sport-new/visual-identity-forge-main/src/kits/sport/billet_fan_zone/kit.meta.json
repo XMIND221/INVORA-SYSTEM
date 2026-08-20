@@ -1,0 +1,12 @@
+{
+  "categorySlug": "sport",
+  "name": "billet_fan_zone",
+  "label": "Zone Fan",
+  "primarySupportKind": "billet",
+  "palette": { "primary": "#1B1F3B", "accent": "#F25C05", "text": "#FFFFFF", "surface": "#0E1124", "ink": "#000000" },
+  "mood": ["modern", "festive"],
+  "tags": ["fan zone", "billet", "orange"],
+  "brief": "Billet fan zone bleu nuit perforé, photo supporters et talon orange vif.",
+  "templateId": "ticket-strip-fanzone",
+  "photoComposition": "ticket-strip"
+}

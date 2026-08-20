@@ -1,0 +1,18 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "disco_sphere",
+  "label": "Disco Sphère",
+  "primarySupportKind": "affiche",
+  "palette": {
+    "primary": "#B8B8C8",
+    "accent": "#F2D85C",
+    "text": "#D8D8E8",
+    "surface": "#FFFFFF",
+    "ink": "#0B0B14"
+  },
+  "mood": ["festive", "modern"],
+  "tags": ["disco", "sphere", "night"],
+  "brief": "Boule à facettes : photo circulaire géante avec grille de facettes et halo néon.",
+  "templateId": "anniv-disco-sphere-circle",
+  "photoComposition": "circle"
+}

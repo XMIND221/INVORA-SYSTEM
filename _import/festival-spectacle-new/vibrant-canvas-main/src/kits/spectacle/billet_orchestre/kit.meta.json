@@ -1,0 +1,12 @@
+{
+  "categorySlug": "spectacle",
+  "name": "billet_orchestre",
+  "label": "Billet Orchestre",
+  "primarySupportKind": "billet",
+  "palette": { "primary": "#1A0707", "accent": "#C9A24A", "text": "#F4ECD8", "surface": "#1A0707", "ink": "#F4ECD8" },
+  "mood": ["elegant", "cultural"],
+  "tags": ["billet", "orchestre", "place"],
+  "brief": "Billet à souche photo, gros chiffres rangée/siège serif italique, mini plan de salle.",
+  "templateId": "billet-orchestre",
+  "photoComposition": "ticket-strip"
+}

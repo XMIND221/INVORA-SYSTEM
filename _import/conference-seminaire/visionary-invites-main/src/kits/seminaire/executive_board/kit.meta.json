@@ -1,0 +1,12 @@
+{
+  "categorySlug": "seminaire",
+  "name": "executive_board",
+  "label": "Cercle Exécutif",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#1A1F2E", "accent": "#94785A", "text": "#1A1F2E", "surface": "#F4F1EA", "ink": "#0B0F18" },
+  "mood": ["elegant", "intimate"],
+  "tags": ["board", "minimal", "table"],
+  "brief": "Invitation board exécutif, mise en table minimaliste, photo rectangle.",
+  "templateId": "sem-exec-board-table",
+  "photoComposition": "magazine-split"
+}

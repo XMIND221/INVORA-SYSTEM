@@ -1,0 +1,18 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "parchemin_foi",
+  "label": "Parchemin de Foi",
+  "primarySupportKind": "invitation",
+  "palette": {
+    "primary": "#7A5024",
+    "accent": "#E2C68A",
+    "text": "#4A3018",
+    "surface": "#F4E8CC",
+    "ink": "#1A0F06"
+  },
+  "mood": ["elegant", "cultural", "intimate"],
+  "tags": ["parchemin", "foi", "calligraphie"],
+  "brief": "Parchemin patiné, sceau photographique circulaire et calligraphie serif solennelle.",
+  "templateId": "ceremonie-parchemin-seal",
+  "photoComposition": "circle"
+}

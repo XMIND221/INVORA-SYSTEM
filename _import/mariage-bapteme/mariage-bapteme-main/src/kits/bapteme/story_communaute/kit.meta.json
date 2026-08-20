@@ -1,0 +1,26 @@
+{
+  "categorySlug": "bapteme",
+  "name": "story_communaute",
+  "label": "Story Communauté",
+  "primarySupportKind": "story",
+  "palette": {
+    "primary": "#F2C2BD",
+    "accent": "#A8784A",
+    "text": "#FFFFFF",
+    "surface": "#3A2818",
+    "ink": "#FFFFFF"
+  },
+  "mood": [
+    "intimate",
+    "douceur",
+    "communauté"
+  ],
+  "tags": [
+    "story",
+    "famille",
+    "plein"
+  ],
+  "brief": "Story full bleed photo + gradient bas léger pour textes.",
+  "templateId": "story-soft-bottom",
+  "photoComposition": "story-overlay"
+}

@@ -1,0 +1,12 @@
+{
+  "categorySlug": "conference",
+  "name": "badge_acces",
+  "label": "Badge d'Accès",
+  "primarySupportKind": "billet",
+  "palette": { "primary": "#0F172A", "accent": "#10B981", "text": "#F1F5F9", "surface": "#FFFFFF", "ink": "#0F172A" },
+  "mood": ["modern", "tech"],
+  "tags": ["billet", "badge", "accès"],
+  "brief": "Billet strip horizontal avec photo à gauche et infos contrôle d'accès à droite.",
+  "templateId": "conf-badge-acces-strip",
+  "photoComposition": "ticket-strip"
+}

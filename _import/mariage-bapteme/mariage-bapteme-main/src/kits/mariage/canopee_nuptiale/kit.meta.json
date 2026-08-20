@@ -1,0 +1,26 @@
+{
+  "categorySlug": "mariage",
+  "name": "canopee_nuptiale",
+  "label": "Canopée Nuptiale",
+  "primarySupportKind": "invitation",
+  "palette": {
+    "primary": "#3A5A3F",
+    "accent": "#D4B976",
+    "text": "#1F2E22",
+    "surface": "#F1ECDA",
+    "ink": "#0F1A12"
+  },
+  "mood": [
+    "botanique",
+    "elegant",
+    "intimate"
+  ],
+  "tags": [
+    "arche",
+    "canopée",
+    "végétal"
+  ],
+  "brief": "Grande arche végétale botanique encadrant la photo entière.",
+  "templateId": "botanical-canopy-arch",
+  "photoComposition": "arch"
+}

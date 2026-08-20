@@ -1,0 +1,18 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "esprit_kente",
+  "label": "Esprit Kente",
+  "primarySupportKind": "invitation",
+  "palette": {
+    "primary": "#0A6B3A",
+    "accent": "#E2B844",
+    "text": "#3A2A14",
+    "surface": "#F6EFE0",
+    "ink": "#0A0A06"
+  },
+  "mood": ["cultural", "festive", "elegant"],
+  "tags": ["kente", "tissage", "communaute"],
+  "brief": "Bandes kente sacrées en colonnes encadrent un portrait communautaire à double passepartout.",
+  "templateId": "ceremonie-kente-bands-frame",
+  "photoComposition": "magazine-split"
+}

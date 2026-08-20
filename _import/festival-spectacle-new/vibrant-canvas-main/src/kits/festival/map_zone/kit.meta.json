@@ -1,0 +1,12 @@
+{
+  "categorySlug": "festival",
+  "name": "map_zone",
+  "label": "Map Zone",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#0B0B0B", "accent": "#E0531F", "text": "#FFFFFF", "surface": "#0B0B0B", "ink": "#FFFFFF" },
+  "mood": ["modern", "festive"],
+  "tags": ["map", "plan", "wayfinding"],
+  "brief": "Pass digital wayfinding : vue aérienne du site avec pins, légende des zones à droite.",
+  "templateId": "map-zone",
+  "photoComposition": "magazine-split"
+}

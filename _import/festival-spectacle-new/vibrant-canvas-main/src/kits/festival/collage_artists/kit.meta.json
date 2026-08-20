@@ -1,0 +1,12 @@
+{
+  "categorySlug": "festival",
+  "name": "collage_artists",
+  "label": "Collage Artistes",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#0B0B0B", "accent": "#E0531F", "text": "#FFFFFF", "surface": "#F5F0E6", "ink": "#0B0B0B" },
+  "mood": ["festive", "modern", "cultural"],
+  "tags": ["collage", "scenes", "lineup"],
+  "brief": "Photo hero massive + triptyque de scènes secondaires, tags genre en chips éditoriales.",
+  "templateId": "collage-artists-affiche",
+  "photoComposition": "triptych"
+}

@@ -1,0 +1,18 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "surprise_reveal",
+  "label": "Surprise Reveal",
+  "primarySupportKind": "digital",
+  "palette": {
+    "primary": "#C2362F",
+    "accent": "#E8C462",
+    "text": "#E8E4D8",
+    "surface": "#F4F1E8",
+    "ink": "#0F1428"
+  },
+  "mood": ["festive", "modern", "intimate"],
+  "tags": ["surprise", "dossier", "seal"],
+  "brief": "Pass digital façon dossier classifié, médaillon photo barré d'un bandeau SURPRISE.",
+  "templateId": "anniv-surprise-classified-medallion",
+  "photoComposition": "pass-medallion"
+}

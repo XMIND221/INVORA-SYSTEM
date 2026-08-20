@@ -1,0 +1,18 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "meditation",
+  "label": "Méditation",
+  "primarySupportKind": "story",
+  "palette": {
+    "primary": "#3A4A66",
+    "accent": "#D4B884",
+    "text": "#4A4A4A",
+    "surface": "#F4EEE2",
+    "ink": "#0A0F1A"
+  },
+  "mood": ["intimate", "elegant", "modern"],
+  "tags": ["meditation", "octogone", "degrade"],
+  "brief": "Dégradé du jour à la nuit, photo octogonale flotte au centre comme un cristal sacré.",
+  "templateId": "ceremonie-meditation-octagon-gradient",
+  "photoComposition": "octagon"
+}

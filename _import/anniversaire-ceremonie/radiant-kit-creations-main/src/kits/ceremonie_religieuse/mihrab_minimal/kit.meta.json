@@ -1,0 +1,18 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "mihrab_minimal",
+  "label": "Mihrab Minimal",
+  "primarySupportKind": "invitation",
+  "palette": {
+    "primary": "#1E3A52",
+    "accent": "#C8AE74",
+    "text": "#3D4A52",
+    "surface": "#F4F1E8",
+    "ink": "#0A1218"
+  },
+  "mood": ["elegant", "modern", "cultural"],
+  "tags": ["mihrab", "ogive", "minimal"],
+  "brief": "Arche en ogive en trait fin, photographie rectangulaire suspendue dans le silence.",
+  "templateId": "ceremonie-mihrab-hairline-rect",
+  "photoComposition": "arch"
+}

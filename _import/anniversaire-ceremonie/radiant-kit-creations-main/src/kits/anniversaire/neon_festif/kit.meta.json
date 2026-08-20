@@ -1,0 +1,18 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "neon_festif",
+  "label": "Néon Festif",
+  "primarySupportKind": "story",
+  "palette": {
+    "primary": "#E91E63",
+    "accent": "#FFE45C",
+    "text": "#FFFFFF",
+    "surface": "#FFFFFF",
+    "ink": "#0A0612"
+  },
+  "mood": ["festive", "modern"],
+  "tags": ["neon", "club", "afterhours"],
+  "brief": "Story full-bleed nocturne, typographie capitale brutaliste et bande néon en biais.",
+  "templateId": "anniv-neon-story-fullbleed",
+  "photoComposition": "story-overlay"
+}

@@ -1,0 +1,12 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "ticket_moment",
+  "label": "Billet Moment",
+  "primarySupportKind": "billet",
+  "palette": { "primary": "#1F2A44", "accent": "#F2B544", "text": "#0E1322", "surface": "#F4EFE2", "ink": "#070B16" },
+  "mood": ["festive", "modern"],
+  "tags": ["ticket", "perforation", "stub"],
+  "brief": "Billet horizontal perforé, bandeau photo et talon détachable.",
+  "templateId": "ticket-strip-stub",
+  "photoComposition": "ticket-strip"
+}

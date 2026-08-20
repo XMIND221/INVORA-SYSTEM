@@ -1,0 +1,12 @@
+{
+  "categorySlug": "evenement_culturel",
+  "name": "salon_litteraire",
+  "label": "Marges Manuscrites",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#2C1810", "accent": "#A6802F", "text": "#1B100A", "surface": "#EEE3CB", "ink": "#0E0805" },
+  "mood": ["elegant", "intimate"],
+  "tags": ["salon", "lettres", "ovale"],
+  "brief": "Invitation éditoriale centrée, photo en ovale serti or et serif manuscrite ornementale.",
+  "templateId": "editorial-oval-ornament",
+  "photoComposition": "oval"
+}

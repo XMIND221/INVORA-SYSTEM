@@ -1,0 +1,12 @@
+{
+  "categorySlug": "festival",
+  "name": "lineup_monument",
+  "label": "Lineup Monument",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#0B0B0B", "accent": "#E0531F", "text": "#FFFFFF", "surface": "#F5F0E6", "ink": "#0B0B0B" },
+  "mood": ["festive", "modern", "cultural"],
+  "tags": ["lineup", "monument", "afro"],
+  "brief": "Bandeau noir monumental, lineup gravé sur cartouche crème, photo foule en socle dominant.",
+  "templateId": "lineup-monument-affiche",
+  "photoComposition": "cinema-top"
+}

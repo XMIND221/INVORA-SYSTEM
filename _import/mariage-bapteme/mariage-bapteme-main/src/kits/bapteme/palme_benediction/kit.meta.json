@@ -1,0 +1,26 @@
+{
+  "categorySlug": "bapteme",
+  "name": "palme_benediction",
+  "label": "Palme Bénédiction",
+  "primarySupportKind": "invitation",
+  "palette": {
+    "primary": "#5A7A4F",
+    "accent": "#C9A876",
+    "text": "#22321F",
+    "surface": "#F1ECDA",
+    "ink": "#10180D"
+  },
+  "mood": [
+    "botanique",
+    "sacré",
+    "douceur"
+  ],
+  "tags": [
+    "palme",
+    "ovale",
+    "végétal"
+  ],
+  "brief": "Arche végétale discrète en palmes, photo ovale centrée.",
+  "templateId": "palm-oval-arch",
+  "photoComposition": "oval"
+}

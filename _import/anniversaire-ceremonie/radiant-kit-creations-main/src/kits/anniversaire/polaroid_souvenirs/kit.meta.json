@@ -1,0 +1,18 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "polaroid_souvenirs",
+  "label": "Polaroid Souvenirs",
+  "primarySupportKind": "invitation",
+  "palette": {
+    "primary": "#D17B5A",
+    "accent": "#F2E3CE",
+    "text": "#5C463A",
+    "surface": "#FBF5EC",
+    "ink": "#1F1A14"
+  },
+  "mood": ["intimate", "festive"],
+  "tags": ["polaroid", "souvenir", "vintage"],
+  "brief": "Trois polaroids empilés en éventail, photo principale centrale signée à la main.",
+  "templateId": "anniv-polaroid-stack-tilted",
+  "photoComposition": "polaroid"
+}

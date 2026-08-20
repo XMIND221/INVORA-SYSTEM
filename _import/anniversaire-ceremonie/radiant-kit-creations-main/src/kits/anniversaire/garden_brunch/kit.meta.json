@@ -1,0 +1,18 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "garden_brunch",
+  "label": "Garden Brunch",
+  "primarySupportKind": "invitation",
+  "palette": {
+    "primary": "#5C7A4A",
+    "accent": "#E4C97A",
+    "text": "#3D4A33",
+    "surface": "#F4F1E4",
+    "ink": "#1E2218"
+  },
+  "mood": ["elegant", "intimate"],
+  "tags": ["garden", "botanique", "brunch"],
+  "brief": "Invitation botanique avec photo ovale au centre et arcs floraux d'angle.",
+  "templateId": "anniv-garden-oval-botanical",
+  "photoComposition": "oval"
+}

@@ -1,0 +1,12 @@
+{
+  "categorySlug": "spectacle",
+  "name": "affiche_art_deco",
+  "label": "Affiche Art Déco",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#0E0707", "accent": "#C9A24A", "text": "#F4ECD8", "surface": "#F4ECD8", "ink": "#0E0707" },
+  "mood": ["elegant", "cultural"],
+  "tags": ["art-déco", "géométrie", "typographie"],
+  "brief": "Cadre géométrique art déco, éventails dorés haut/bas, photo en octogone central, typo Cinzel gravée.",
+  "templateId": "affiche-art-deco",
+  "photoComposition": "octagon"
+}

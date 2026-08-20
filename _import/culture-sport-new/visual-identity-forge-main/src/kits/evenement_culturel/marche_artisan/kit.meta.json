@@ -1,0 +1,12 @@
+{
+  "categorySlug": "evenement_culturel",
+  "name": "marche_artisan",
+  "label": "Échoppe du Levant",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#8B4513", "accent": "#E0B85A", "text": "#1A0E06", "surface": "#F6EAD3", "ink": "#0A0603" },
+  "mood": ["festive", "cultural"],
+  "tags": ["marché", "artisan", "triptyque"],
+  "brief": "Affiche triptyque chaude : bandeau titre, photo stands centrale et pied colonnes infos.",
+  "templateId": "triptych-warm-bands",
+  "photoComposition": "triptych"
+}

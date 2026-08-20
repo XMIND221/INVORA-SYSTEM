@@ -1,0 +1,12 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "meditation",
+  "label": "Tampon Méditation",
+  "primarySupportKind": "story",
+  "palette": { "primary": "#4A5F4F", "accent": "#E8DCBD", "text": "#F8F4E9", "surface": "#0E1815", "ink": "#000000" },
+  "mood": ["intimate", "modern"],
+  "tags": ["meditation", "stamp", "passport"],
+  "brief": "Story dégradée, photo en cachet passeport circulaire et tampons typographiques.",
+  "templateId": "meditation-passport-stamp",
+  "photoComposition": "passport-stamp"
+}

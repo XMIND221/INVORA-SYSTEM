@@ -1,0 +1,18 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "sanctuaire_lumiere",
+  "label": "Sanctuaire Lumière",
+  "primarySupportKind": "affiche",
+  "palette": {
+    "primary": "#B08A3E",
+    "accent": "#EBD9A8",
+    "text": "#4A3A22",
+    "surface": "#F8F2E2",
+    "ink": "#16110A"
+  },
+  "mood": ["elegant", "cultural", "intimate"],
+  "tags": ["lumiere", "sacre", "arabesque"],
+  "brief": "Rayons solennels descendent d'une étoile, encerclant une arche photographique consacrée.",
+  "templateId": "ceremonie-sanctuaire-rays-arch",
+  "photoComposition": "arch"
+}

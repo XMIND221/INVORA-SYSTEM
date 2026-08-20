@@ -1,0 +1,12 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "chapelle_minimal",
+  "label": "Sanctuaire Minimal",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#1A1A1A", "accent": "#8C7A4A", "text": "#161616", "surface": "#F7F4ED", "ink": "#000000" },
+  "mood": ["modern", "elegant"],
+  "tags": ["minimal", "hairline", "octagon"],
+  "brief": "Hairline pure, médaillon octogonal pour la photo, typographie ascétique.",
+  "templateId": "sanctuaire-octogone-hairline",
+  "photoComposition": "octagon"
+}

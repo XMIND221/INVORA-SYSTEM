@@ -1,0 +1,18 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "afro_celebration",
+  "label": "Afro Célébration",
+  "primarySupportKind": "affiche",
+  "palette": {
+    "primary": "#C8442A",
+    "accent": "#E8B838",
+    "text": "#4A2418",
+    "surface": "#FCF4E8",
+    "ink": "#1A0C08"
+  },
+  "mood": ["festive", "cultural"],
+  "tags": ["wax", "kente", "afro"],
+  "brief": "Bandes wax verticales encadrent une photographie ceinte d'un double passepartout.",
+  "templateId": "anniv-afro-stripes-frame",
+  "photoComposition": "magazine-split"
+}

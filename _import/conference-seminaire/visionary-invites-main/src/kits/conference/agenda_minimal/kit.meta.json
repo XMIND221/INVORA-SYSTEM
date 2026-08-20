@@ -1,0 +1,12 @@
+{
+  "categorySlug": "conference",
+  "name": "agenda_minimal",
+  "label": "Programme Horaire",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#1F2937", "accent": "#EAB308", "text": "#0F172A", "surface": "#F8FAFC", "ink": "#0F172A" },
+  "mood": ["modern", "elegant"],
+  "tags": ["agenda", "horaire", "minimal"],
+  "brief": "Invitation grille horaire claire, photo bandeau, hiérarchie typographique nette.",
+  "templateId": "conf-agenda-minimal-grid",
+  "photoComposition": "magazine-split"
+}

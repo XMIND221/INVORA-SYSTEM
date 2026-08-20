@@ -1,0 +1,12 @@
+{
+  "categorySlug": "seminaire",
+  "name": "billet_session",
+  "label": "Billet de Session",
+  "primarySupportKind": "billet",
+  "palette": { "primary": "#274034", "accent": "#E2B765", "text": "#F4EFE3", "surface": "#F4EFE3", "ink": "#1C2A23" },
+  "mood": ["elegant", "modern"],
+  "tags": ["billet", "salle", "session"],
+  "brief": "Billet horizontal salle + photo, ambiance forestière chaude.",
+  "templateId": "sem-billet-session-strip",
+  "photoComposition": "ticket-strip"
+}

@@ -1,0 +1,12 @@
+{
+  "categorySlug": "spectacle",
+  "name": "affiche_tournee",
+  "label": "Affiche Tournée",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#0E0707", "accent": "#C9A24A", "text": "#F4ECD8", "surface": "#0E0707", "ink": "#F4ECD8" },
+  "mood": ["cultural", "modern", "elegant"],
+  "tags": ["tournée", "display", "villes"],
+  "brief": "Typo Cinzel monumentale empilée asymétrique, photo hero sous overlay, liste des escales en bas.",
+  "templateId": "affiche-tournee",
+  "photoComposition": "full-bleed"
+}

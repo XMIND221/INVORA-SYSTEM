@@ -1,0 +1,12 @@
+{
+  "categorySlug": "conference",
+  "name": "thought_leader",
+  "label": "Voix d'Influence",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#18181B", "accent": "#D97706", "text": "#0F172A", "surface": "#FAF7F1", "ink": "#18181B" },
+  "mood": ["elegant", "modern"],
+  "tags": ["magazine", "portrait", "split"],
+  "brief": "Split magazine, portrait orateur à gauche pleine hauteur, texte éditorial à droite.",
+  "templateId": "conf-thought-leader-magsplit",
+  "photoComposition": "magazine-split"
+}

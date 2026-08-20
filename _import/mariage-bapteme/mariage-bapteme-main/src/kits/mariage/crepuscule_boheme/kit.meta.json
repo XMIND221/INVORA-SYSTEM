@@ -1,0 +1,26 @@
+{
+  "categorySlug": "mariage",
+  "name": "crepuscule_boheme",
+  "label": "Crépuscule Bohème",
+  "primarySupportKind": "story",
+  "palette": {
+    "primary": "#E8A87C",
+    "accent": "#5B3A2E",
+    "text": "#FFFFFF",
+    "surface": "#2A1810",
+    "ink": "#FFFFFF"
+  },
+  "mood": [
+    "intimate",
+    "bohème",
+    "modern"
+  ],
+  "tags": [
+    "story",
+    "gradient",
+    "plein"
+  ],
+  "brief": "Story photo plein écran + gradient bas saturé palette.accent.",
+  "templateId": "story-fullbleed-gradient",
+  "photoComposition": "story-overlay"
+}

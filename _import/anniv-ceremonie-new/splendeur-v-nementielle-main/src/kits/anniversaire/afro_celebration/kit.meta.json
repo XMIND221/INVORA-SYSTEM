@@ -1,0 +1,12 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "afro_celebration",
+  "label": "Afro Célébration",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#C8451F", "accent": "#F2C24B", "text": "#1A0F08", "surface": "#F6EAD2", "ink": "#2A0F05" },
+  "mood": ["cultural", "festive"],
+  "tags": ["wax", "kente", "afrobeat"],
+  "brief": "Bandes wax/kente verticales encadrant la photo en cadre rectangle ciselé.",
+  "templateId": "afro-kente-bands",
+  "photoComposition": "full-bleed"
+}

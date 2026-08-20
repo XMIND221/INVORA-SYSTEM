@@ -1,0 +1,12 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "parchemin_foi",
+  "label": "Parchemin de Foi",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#3A2A18", "accent": "#9C7A3C", "text": "#241808", "surface": "#EFE2C6", "ink": "#180E04" },
+  "mood": ["cultural", "intimate"],
+  "tags": ["parchment", "calligraphy", "scroll"],
+  "brief": "Texture parchemin vieilli, calligraphie serif et photo encadrée comme enluminure.",
+  "templateId": "parchemin-scroll-enluminure",
+  "photoComposition": "editorial-cover"
+}

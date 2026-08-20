@@ -1,0 +1,18 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "vintage_vinyl",
+  "label": "Vintage Vinyl",
+  "primarySupportKind": "story",
+  "palette": {
+    "primary": "#C04A28",
+    "accent": "#E8C870",
+    "text": "#5A3424",
+    "surface": "#F4E8D2",
+    "ink": "#0E0806"
+  },
+  "mood": ["festive", "cultural"],
+  "tags": ["vinyle", "retro", "soul"],
+  "brief": "Disque vinyle central, photo de l'invité-vedette intégrée comme étiquette de label.",
+  "templateId": "anniv-vinyl-label-portrait",
+  "photoComposition": "circle"
+}

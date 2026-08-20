@@ -1,0 +1,12 @@
+{
+  "categorySlug": "seminaire",
+  "name": "story_cohorte",
+  "label": "Cohorte Vivante",
+  "primarySupportKind": "story",
+  "palette": { "primary": "#1F2A37", "accent": "#FCD34D", "text": "#F9FAFB", "surface": "#0F172A", "ink": "#0B1220" },
+  "mood": ["intimate", "modern"],
+  "tags": ["story", "groupe", "cohorte"],
+  "brief": "Story full bleed photo groupe, overlay bas dégradé, énergie collective.",
+  "templateId": "sem-story-cohorte-fullbleed",
+  "photoComposition": "full-bleed"
+}

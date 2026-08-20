@@ -1,0 +1,12 @@
+{
+  "categorySlug": "seminaire",
+  "name": "parcours_learning",
+  "label": "Parcours en Cinq Temps",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#0F3A2E", "accent": "#D4A574", "text": "#0B2A22", "surface": "#F2EBDC", "ink": "#0B2A22" },
+  "mood": ["modern", "elegant"],
+  "tags": ["timeline", "modules", "parcours"],
+  "brief": "Invitation parcours, timeline verticale + photo hero bandeau supérieur.",
+  "templateId": "sem-parcours-learning-timeline",
+  "photoComposition": "cinema-top"
+}

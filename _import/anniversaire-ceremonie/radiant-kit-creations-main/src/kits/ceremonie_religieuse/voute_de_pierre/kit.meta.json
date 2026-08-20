@@ -1,0 +1,18 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "voute_de_pierre",
+  "label": "Voûte de Pierre",
+  "primarySupportKind": "affiche",
+  "palette": {
+    "primary": "#6B5A48",
+    "accent": "#D4B065",
+    "text": "#A89880",
+    "surface": "#EFE6D2",
+    "ink": "#1A1410"
+  },
+  "mood": ["cultural", "elegant"],
+  "tags": ["voute", "pierre", "monument"],
+  "brief": "Ouverture monumentale en pierre taillée, clé de voûte dorée et lumière dorée intérieure.",
+  "templateId": "ceremonie-voute-stone-keystone",
+  "photoComposition": "arch"
+}

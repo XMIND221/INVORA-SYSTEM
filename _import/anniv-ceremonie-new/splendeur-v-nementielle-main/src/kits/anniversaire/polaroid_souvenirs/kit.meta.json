@@ -1,0 +1,12 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "polaroid_souvenirs",
+  "label": "Polaroid Souvenirs",
+  "primarySupportKind": "invitation",
+  "palette": { "primary": "#2E2A24", "accent": "#D8A24A", "text": "#1A1814", "surface": "#F2EAD8", "ink": "#0D0B07" },
+  "mood": ["intimate", "elegant"],
+  "tags": ["polaroid", "memoir", "warm"],
+  "brief": "Pile de polaroids inclinés, photo centrale comme cliché instantané.",
+  "templateId": "polaroid-stack-tilted",
+  "photoComposition": "polaroid"
+}

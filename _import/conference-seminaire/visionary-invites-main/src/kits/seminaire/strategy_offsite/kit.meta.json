@@ -1,0 +1,12 @@
+{
+  "categorySlug": "seminaire",
+  "name": "strategy_offsite",
+  "label": "Offsite Stratégique",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#0B2E4F", "accent": "#E0A458", "text": "#F4F1EA", "surface": "#0B2E4F", "ink": "#06182A" },
+  "mood": ["elegant", "modern"],
+  "tags": ["offsite", "premium", "venue"],
+  "brief": "Affiche offsite stratégique, photo lieu premium dominante, hiérarchie verticale audacieuse.",
+  "templateId": "sem-strategy-offsite-vertical",
+  "photoComposition": "editorial-cover"
+}

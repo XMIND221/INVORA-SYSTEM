@@ -1,0 +1,18 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "editorial_age",
+  "label": "Éditorial Âge",
+  "primarySupportKind": "digital",
+  "palette": {
+    "primary": "#A8324A",
+    "accent": "#E8D0A8",
+    "text": "#3D2A24",
+    "surface": "#F2EDE4",
+    "ink": "#14100D"
+  },
+  "mood": ["elegant", "modern", "intimate"],
+  "tags": ["magazine", "portrait", "editorial"],
+  "brief": "Mise en page magazine : portrait pleine hauteur à gauche, citation et masthead à droite.",
+  "templateId": "anniv-editorial-magazine-spine",
+  "photoComposition": "magazine-spine"
+}

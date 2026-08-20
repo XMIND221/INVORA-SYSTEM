@@ -1,0 +1,12 @@
+{
+  "categorySlug": "anniversaire",
+  "name": "surprise_reveal",
+  "label": "Surprise Sceau",
+  "primarySupportKind": "digital",
+  "palette": { "primary": "#7A1F3D", "accent": "#D4A24A", "text": "#F8EFD8", "surface": "#2A0F1B", "ink": "#0D0509" },
+  "mood": ["intimate", "elegant"],
+  "tags": ["seal", "surprise", "vip"],
+  "brief": "Pass digital format ticket avec médaillon cire, photo enchassée.",
+  "templateId": "surprise-seal-pass",
+  "photoComposition": "pass-medallion"
+}

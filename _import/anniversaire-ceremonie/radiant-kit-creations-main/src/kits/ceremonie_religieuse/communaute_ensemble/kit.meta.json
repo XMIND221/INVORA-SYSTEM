@@ -1,0 +1,18 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "communaute_ensemble",
+  "label": "Communauté Ensemble",
+  "primarySupportKind": "digital",
+  "palette": {
+    "primary": "#1F5A4A",
+    "accent": "#E8C870",
+    "text": "#3A4A42",
+    "surface": "#F4EFE0",
+    "ink": "#0A1812"
+  },
+  "mood": ["cultural", "elegant"],
+  "tags": ["programme", "communaute", "pass"],
+  "brief": "Pass digital : médaillon communautaire à gauche, programme horaire calligraphié à droite.",
+  "templateId": "ceremonie-communaute-program-pass",
+  "photoComposition": "pass-medallion"
+}

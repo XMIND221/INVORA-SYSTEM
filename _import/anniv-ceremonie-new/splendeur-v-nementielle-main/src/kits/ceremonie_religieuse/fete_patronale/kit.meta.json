@@ -1,0 +1,12 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "fete_patronale",
+  "label": "Fête Solennelle",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#7A1424", "accent": "#E5C063", "text": "#F8F1DA", "surface": "#1B0810", "ink": "#08020A" },
+  "mood": ["cultural", "elegant"],
+  "tags": ["banner", "ribbon", "patronale"],
+  "brief": "Bannière solennelle drapée, photo cinéma haut et carte postale en bas.",
+  "templateId": "fete-solennelle-banner",
+  "photoComposition": "postcard"
+}

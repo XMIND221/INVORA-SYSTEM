@@ -1,0 +1,26 @@
+{
+  "categorySlug": "bapteme",
+  "name": "berceau_de_lumiere",
+  "label": "Berceau de Lumière",
+  "primarySupportKind": "invitation",
+  "palette": {
+    "primary": "#F2C2BD",
+    "accent": "#A8C8D8",
+    "text": "#3A2828",
+    "surface": "#FBF1ED",
+    "ink": "#1A1010"
+  },
+  "mood": [
+    "douceur",
+    "intimate",
+    "pastel"
+  ],
+  "tags": [
+    "polaroid",
+    "pastel",
+    "berceau"
+  ],
+  "brief": "Polaroid centré tilté, pastels palette.accent en taches diffuses.",
+  "templateId": "polaroid-pastel-tilt",
+  "photoComposition": "polaroid"
+}

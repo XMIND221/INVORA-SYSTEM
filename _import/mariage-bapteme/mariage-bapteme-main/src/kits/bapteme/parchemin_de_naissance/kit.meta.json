@@ -1,0 +1,26 @@
+{
+  "categorySlug": "bapteme",
+  "name": "parchemin_de_naissance",
+  "label": "Parchemin de Naissance",
+  "primarySupportKind": "affiche",
+  "palette": {
+    "primary": "#8B5E34",
+    "accent": "#D4AF37",
+    "text": "#3A2818",
+    "surface": "#F2E8D5",
+    "ink": "#1F1408"
+  },
+  "mood": [
+    "intimate",
+    "héritage",
+    "elegant"
+  ],
+  "tags": [
+    "parchemin",
+    "split",
+    "naissance"
+  ],
+  "brief": "Split 40/60 texte parchemin gauche, photo droite plein cadre.",
+  "templateId": "parchment-split-40-60",
+  "photoComposition": "magazine-split"
+}

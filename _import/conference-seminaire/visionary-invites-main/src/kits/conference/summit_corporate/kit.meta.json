@@ -1,0 +1,12 @@
+{
+  "categorySlug": "conference",
+  "name": "summit_corporate",
+  "label": "Sommet Corporatif",
+  "primarySupportKind": "affiche",
+  "palette": { "primary": "#1E293B", "accent": "#C8A24B", "text": "#F8FAFC", "surface": "#0F172A", "ink": "#0B1220" },
+  "mood": ["elegant", "modern"],
+  "tags": ["sommet", "corporate", "logo"],
+  "brief": "Affiche sommet, zone logo claire en haut, photo venue en bas tiers.",
+  "templateId": "conf-summit-corporate-logozone",
+  "photoComposition": "full-bleed"
+}

@@ -1,0 +1,18 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "procession_sacree",
+  "label": "Procession Sacrée",
+  "primarySupportKind": "story",
+  "palette": {
+    "primary": "#1F4A38",
+    "accent": "#D4B065",
+    "text": "#E4DCC8",
+    "surface": "#F2EBD8",
+    "ink": "#0A1410"
+  },
+  "mood": ["cultural", "elegant"],
+  "tags": ["procession", "vert", "verticale"],
+  "brief": "Bandeau vertical doré-vert sur photo pleine hauteur, typographie verticale incantatoire.",
+  "templateId": "ceremonie-procession-vertical-band",
+  "photoComposition": "story-overlay"
+}

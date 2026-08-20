@@ -1,0 +1,18 @@
+{
+  "categorySlug": "ceremonie_religieuse",
+  "name": "veillee_priere",
+  "label": "Veillée Prière",
+  "primarySupportKind": "invitation",
+  "palette": {
+    "primary": "#3A2A52",
+    "accent": "#E8B860",
+    "text": "#D4CDB8",
+    "surface": "#F2EBD8",
+    "ink": "#0A0814"
+  },
+  "mood": ["intimate", "cultural"],
+  "tags": ["veillee", "lampe", "nuit"],
+  "brief": "Nuit méditative : lanterne orientale au-dessus d'une photo plongée dans la pénombre dorée.",
+  "templateId": "ceremonie-veillee-lantern-overlay",
+  "photoComposition": "story-overlay"
+}
