@@ -1,17 +1,21 @@
-import { Link, type Href } from 'expo-router';
+import { Link, useRouter, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { InvoraBrandMark } from '@/components/ux/InvoraBrandMark';
 import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
-import { colors, fonts, spacing,
+import { hapticSelection } from '@/lib/haptics';
+import { colors, fonts, spacing, isLightCanvas,
   createThemedStyles,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 /**
- * Header stack au langage Accueil (remplace l'ancien chrome "admin").
- * API inchangée pour ne pas casser les routes existantes.
+ * Header stack au langage Accueil.
+ * Retour : `onBackPress` d’abord ; sinon l’historique (`canGoBack` → `back()`).
+ * Le href `back` / `close` n’est qu’un secours si la pile est vide.
  */
 export function ScreenHeader({
   title,
@@ -20,6 +24,9 @@ export function ScreenHeader({
   right,
   transparent,
   eyebrow,
+  tone = 'default',
+  onBackPress,
+  brand,
 }: {
   title?: string;
   back?: Href;
@@ -27,9 +34,37 @@ export function ScreenHeader({
   right?: ReactNode;
   transparent?: boolean;
   eyebrow?: string;
+  /** Icônes claires sur hero / fonds sombres. */
+  tone?: 'default' | 'light';
+  /** Si true, le retour écran n’est pas déclenché. */
+  onBackPress?: () => boolean;
+  /** Logo INVORA fixe au centre (fiche lieu — ne part pas avec le scroll). */
+  brand?: boolean;
 }) {
   useTheme();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const fallback = back ?? close;
+  const iconColor = tone === 'light' ? colors.warmForeground : colors.foreground;
+  const btnBorder = tone === 'light' ? 'rgba(212,175,55,0.42)' : 'rgba(212,175,55,0.32)';
+  const btnBg =
+    tone === 'light'
+      ? 'rgba(11,14,19,0.45)'
+      : isLightCanvas()
+        ? colors.surfaceElevated
+        : 'rgba(255,255,255,0.04)';
+
+  function onBack() {
+    hapticSelection();
+    if (onBackPress?.()) return;
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    if (fallback) {
+      router.replace(fallback);
+    }
+  }
 
   return (
     <View
@@ -40,39 +75,54 @@ export function ScreenHeader({
       ]}
     >
       <View style={styles.navRow}>
-        {back ? (
-          <Link href={back} asChild>
-            <Pressable style={styles.iconBtn} accessibilityLabel="Retour">
-              <InvoraIcon name="chevron-back" size={18} color={colors.foreground} />
-            </Pressable>
-          </Link>
+        {fallback ? (
+          <PressableClean
+            style={[styles.iconBtn, { borderColor: btnBorder, backgroundColor: btnBg }]}
+            accessibilityLabel="Retour"
+            onPress={onBack}
+            pressedOpacity={0.86}
+          >
+            <InvoraIcon name="chevron-back" size={18} color={iconColor} />
+          </PressableClean>
         ) : (
           <View style={styles.spacer} />
         )}
-        <View style={styles.navCenter} />
+        <View style={styles.navCenter}>
+          {eyebrow ? (
+            <SectionEyebrow mono style={styles.eyebrow}>
+              {eyebrow}
+            </SectionEyebrow>
+          ) : null}
+          {title ? (
+            <Text style={styles.title} numberOfLines={1}>
+              {title}
+            </Text>
+          ) : brand ? (
+            <InvoraBrandMark
+              variant="symbole"
+              height={28}
+              luminous
+              chroma={tone !== 'light'}
+            />
+          ) : null}
+        </View>
         <View style={styles.right}>
           {right}
           {close ? (
             <Link href={close} asChild>
-              <Pressable style={styles.iconBtn} accessibilityLabel="Fermer">
-                <InvoraIcon name="close" size={18} color={colors.foreground} />
-              </Pressable>
+              <PressableClean
+                style={[styles.iconBtn, { borderColor: btnBorder, backgroundColor: btnBg }]}
+                accessibilityLabel="Fermer"
+                pressedOpacity={0.86}
+              >
+                <InvoraIcon name="close" size={18} color={iconColor} />
+              </PressableClean>
             </Link>
           ) : !right ? (
             <View style={styles.spacer} />
           ) : null}
         </View>
       </View>
-      {title || eyebrow ? (
-        <View style={styles.titleBlock}>
-          {eyebrow ? <SectionEyebrow>{eyebrow}</SectionEyebrow> : null}
-          {title ? (
-            <Text style={styles.title} numberOfLines={2}>
-              {title}
-            </Text>
-          ) : null}
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -81,37 +131,38 @@ const styles = createThemedStyles(() => ({
   header: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.sm,
-    gap: spacing.sm,
   },
   headerSolid: {
     backgroundColor: colors.bgBase,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(212,175,55,0.28)',
   },
   navRow: {
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: 40,
+    gap: spacing.sm,
   },
-  navCenter: { flex: 1 },
+  navCenter: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center' },
+  eyebrow: { marginBottom: 0, textAlign: 'center' },
   iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(212,175,55,0.32)',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
+    backgroundColor: 'rgba(255,255,255,0.04)',
   },
-  spacer: { width: 36, height: 36 },
-  right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  titleBlock: { gap: 2, paddingBottom: spacing.xs },
+  spacer: { width: 40, height: 40 },
+  right: { flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 40, justifyContent: 'flex-end' },
   title: {
     fontFamily: fonts.displaySemiBold,
-    fontSize: 22,
-    lineHeight: 26,
-    letterSpacing: -0.25,
+    fontSize: 16,
+    lineHeight: 20,
+    letterSpacing: -0.2,
     color: colors.textPrimary,
+    textAlign: 'center',
   },
 }));

@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  AdminMoneyChart,
+  AdminSplitChart,
+  fillDailyMoney,
+} from '@/components/admin/AdminCharts';
 import { AdminKpiCard, AdminPageHeader, AdminPanel } from '@/components/admin/AdminUi';
+import { ADMIN_ROUTES } from '@/lib/constants';
 import {
   financeService,
   type AdminFinanceFilters,
@@ -46,11 +53,19 @@ export default function AdminFinanceOverviewPage() {
       .finally(() => setLoading(false));
   }, [days, organizerId, status]);
 
+  const series = fillDailyMoney(overview?.series, days);
+
   return (
     <div>
       <AdminPageHeader
-        title="Finances — vue d'ensemble"
-        subtitle="Volume, commissions, frais PayTech et montants dus aux professionnels — issus des règlements réels (finance_settlements)."
+        eyebrow="Argent"
+        title="Finances"
+        subtitle="Volume, commissions et frais PayTech — règlements réels (finance_settlements). PayTech à la charge d’INVORA."
+        actions={
+          <Link to={ADMIN_ROUTES.transactions} className="admin-btn-ghost">
+            Transactions
+          </Link>
+        }
       />
 
       <div className="mb-4 flex flex-wrap gap-3">
@@ -60,8 +75,10 @@ export default function AdminFinanceOverviewPage() {
               key={p.days}
               type="button"
               onClick={() => setDays(p.days)}
-              className={`px-3 py-1.5 rounded-full text-xs border ${
-                days === p.days ? 'border-white/40 bg-white/10' : 'border-white/10 text-zinc-400'
+              className={`rounded-full border px-3 py-1.5 text-xs ${
+                days === p.days
+                  ? 'border-white/40 bg-white/10'
+                  : 'border-white/10 text-zinc-400'
               }`}
             >
               {p.label}
@@ -107,12 +124,37 @@ export default function AdminFinanceOverviewPage() {
             <AdminKpiCard label="En attente / échouées" value={`${overview.pendingCount} / ${overview.failedCount}`} accent="rose" />
           </div>
 
+          <div className="mb-6 grid gap-4 lg:grid-cols-2">
+            <AdminPanel>
+              <p className="admin-eyebrow mb-4">Encaissements brut</p>
+              <AdminMoneyChart data={series} field="grossFcfa" color="#c4a574" />
+            </AdminPanel>
+            <AdminPanel>
+              <p className="admin-eyebrow mb-4">Commission INVORA</p>
+              <AdminMoneyChart data={series} field="commissionFcfa" color="#34d399" />
+            </AdminPanel>
+            <AdminPanel>
+              <p className="admin-eyebrow mb-4">Répartition de l’encaissement</p>
+              <AdminSplitChart
+                slices={[
+                  { label: 'Dû aux lieux', value: overview.amountDueProfessionalsFcfa, color: '#34d399' },
+                  { label: 'INVORA net', value: overview.netInvoraRevenueFcfa, color: '#c4a574' },
+                  { label: 'PayTech connu', value: overview.paytechFeeFcfa, color: '#f59e0b' },
+                ]}
+              />
+            </AdminPanel>
+            <AdminPanel>
+              <p className="admin-eyebrow mb-4">Volume de ventes</p>
+              <AdminMoneyChart data={series} field="volume" color="#fafafa" empty="Aucune vente sur la période" />
+            </AdminPanel>
+          </div>
+
           <AdminPanel>
             <p className="text-xs text-zinc-500 leading-relaxed">
               Le revenu net INVORA correspond à la commission collectée diminuée des frais PayTech
-              réellement connus. Aucun frais prestataire n'est jamais estimé ou inventé : tant
-              qu'un règlement n'a pas de frais confirmé, il est exclu de « Frais PayTech connus »
-              (cf. professional_plan_summary côté professionnel pour le détail par vente).
+              réellement connus. Aucun frais prestataire n&apos;est jamais estimé : tant
+              qu&apos;un règlement n&apos;a pas de frais confirmé, il est exclu de « Frais PayTech connus ».
+              Parrainage = crédits uniquement, pas de coupe sur le billet.
             </p>
           </AdminPanel>
         </>

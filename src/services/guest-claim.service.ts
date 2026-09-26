@@ -148,6 +148,9 @@ export function guestClaimErrorMessage(reason?: string): string {
     case 'expired':
     case 'link_expired':
       return 'Ce lien de récupération a expiré.';
+    case 'link_invalid':
+    case 'not_found':
+      return 'Ce n’est pas un lien INVORA reconnu.';
     case 'rate_limited':
       return 'Trop de tentatives. Réessayez dans une heure.';
     case 'insufficient_credits':

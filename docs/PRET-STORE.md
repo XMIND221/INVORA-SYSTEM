@@ -25,5 +25,5 @@ Texte simple. PayTech reste en **test**.
 
 - Espace partenaire (caché).
 - Apple Wallet / Google Wallet.
-- WhatsApp Business officiel.
 - Confirmation e-mail (entrée directe après inscription, comme choisi).
+- Login WhatsApp Business (OTP). L’**envoi** d’invitations via Cloud API est allumé côté app — coller les secrets Meta pour que ça parte.

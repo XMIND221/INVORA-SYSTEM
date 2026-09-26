@@ -7,6 +7,7 @@ import {
   Headphones,
   Landmark,
   LayoutDashboard,
+  Megaphone,
   LogOut,
   Menu,
   MessageSquare,
@@ -24,20 +25,44 @@ import { supabase } from '@/supabase/client';
 
 /** Uniquement des modules avec route + UI + RPC réels — aucun lien fantôme. */
 const NAV = [
-  { to: ADMIN_ROUTES.dashboard, label: 'Dashboard', icon: LayoutDashboard },
-  { to: ADMIN_ROUTES.professionalApplications, label: 'Professionnels', icon: Building2 },
-  { to: ADMIN_ROUTES.venues, label: 'Établissements', icon: Landmark },
-  { to: ADMIN_ROUTES.users, label: 'Utilisateurs', icon: Users },
-  { to: ADMIN_ROUTES.events, label: 'Événements', icon: Ticket },
-  { to: ADMIN_ROUTES.financeOverview, label: 'Finances', icon: Wallet },
-  { to: ADMIN_ROUTES.transactions, label: 'Transactions', icon: Receipt },
-  { to: ADMIN_ROUTES.payouts, label: 'Retraits', icon: Banknote },
-  { to: ADMIN_ROUTES.credits, label: 'Crédits', icon: CreditCard },
-  { to: ADMIN_ROUTES.payments, label: 'Paiements', icon: Activity },
-  { to: ADMIN_ROUTES.sms, label: 'SMS', icon: MessageSquare },
-  { to: ADMIN_ROUTES.support, label: 'Support', icon: Headphones },
-  { to: ADMIN_ROUTES.logs, label: 'Logs', icon: ScrollText },
-  { to: ADMIN_ROUTES.settings, label: 'Paramètres', icon: Settings },
+  {
+    group: 'Piloter',
+    items: [{ to: ADMIN_ROUTES.dashboard, label: 'Dashboard', icon: LayoutDashboard }],
+  },
+  {
+    group: 'Décider',
+    items: [
+      { to: ADMIN_ROUTES.professionalApplications, label: 'Professionnels', icon: Building2 },
+      { to: ADMIN_ROUTES.referralApplications, label: 'Parrainage', icon: Megaphone },
+      { to: ADMIN_ROUTES.payouts, label: 'Retraits', icon: Banknote },
+    ],
+  },
+  {
+    group: 'Offre',
+    items: [
+      { to: ADMIN_ROUTES.venues, label: 'Établissements', icon: Landmark },
+      { to: ADMIN_ROUTES.events, label: 'Événements', icon: Ticket },
+      { to: ADMIN_ROUTES.users, label: 'Utilisateurs', icon: Users },
+    ],
+  },
+  {
+    group: 'Argent',
+    items: [
+      { to: ADMIN_ROUTES.financeOverview, label: 'Finances', icon: Wallet },
+      { to: ADMIN_ROUTES.transactions, label: 'Transactions', icon: Receipt },
+      { to: ADMIN_ROUTES.credits, label: 'Crédits', icon: CreditCard },
+      { to: ADMIN_ROUTES.payments, label: 'Paiements', icon: Activity },
+    ],
+  },
+  {
+    group: 'Ops',
+    items: [
+      { to: ADMIN_ROUTES.sms, label: 'SMS', icon: MessageSquare },
+      { to: ADMIN_ROUTES.support, label: 'Support', icon: Headphones },
+      { to: ADMIN_ROUTES.logs, label: 'Logs', icon: ScrollText },
+      { to: ADMIN_ROUTES.settings, label: 'Paramètres', icon: Settings },
+    ],
+  },
 ] as const;
 
 export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
@@ -56,25 +81,32 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
         <p className="font-serif text-xl italic text-[var(--admin-fg)]">Administration</p>
       </div>
 
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4">
-        {NAV.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            end={to === ADMIN_ROUTES.dashboard}
-            onClick={onNavigate}
-            className={({ isActive }) =>
-              [
-                'admin-nav-link',
-                isActive
-                  ? 'border border-[var(--admin-border)] bg-white/[0.07] text-[var(--admin-fg)]'
-                  : '',
-              ].join(' ')
-            }
-          >
-            <Icon className="size-4 shrink-0 opacity-80" />
-            {label}
-          </NavLink>
+      <nav className="flex-1 overflow-y-auto px-3 py-3">
+        {NAV.map((section) => (
+          <div key={section.group} className="mb-2">
+            <p className="admin-nav-group">{section.group}</p>
+            <div className="space-y-0.5">
+              {section.items.map(({ to, label, icon: Icon }) => (
+                <NavLink
+                  key={to}
+                  to={to}
+                  end={to === ADMIN_ROUTES.dashboard}
+                  onClick={onNavigate}
+                  className={({ isActive }) =>
+                    [
+                      'admin-nav-link',
+                      isActive
+                        ? 'border border-[var(--admin-border)] bg-white/[0.07] text-[var(--admin-fg)]'
+                        : '',
+                    ].join(' ')
+                  }
+                >
+                  <Icon className="size-4 shrink-0 opacity-80" />
+                  {label}
+                </NavLink>
+              ))}
+            </div>
+          </div>
         ))}
       </nav>
 

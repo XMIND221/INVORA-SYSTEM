@@ -25,11 +25,11 @@ const PORTAL_HINTS: Record<string, string> = {
   equipe: 'Missions & présence',
   'scanner-share': 'Partage terrain',
   wallet: 'Revenus événement',
-  studio: 'Mother Card · communication',
+  studio: 'Invitation · communication',
   supports: 'Cartes · billets · badges',
   partenaires: 'Commissions',
   statistiques: 'KPI détaillés',
-  parametres: 'Mother Card',
+  parametres: 'Événement',
 };
 
 export function HubPortalGrid({

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
-import QRCode from 'react-native-qrcode-svg';
+import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import type { CardModel, FormFamily } from './types';
 
 /** Taille minimale lisible pour un QR en preview mobile. */
@@ -78,7 +78,7 @@ export function Barcode({
   );
 }
 
-/** QR scannable — fond blanc garanti, taille plancher, plafonnée à la carte. */
+/** QR scannable — sceau INVORA (nuit / or / faucon), modules jamais teintés. */
 export function ScannableQr({
   value,
   size,
@@ -90,13 +90,8 @@ export function ScannableQr({
 }) {
   const cap = maxBox ?? size * 1.5;
   const box = Math.min(Math.max(40, Math.round(size)), Math.max(40, Math.round(cap)));
-  const module = Math.max(36, Math.round(box * 0.76));
 
-  return (
-    <View style={[qrStyles.shell, { width: box, height: box, borderRadius: box * 0.12 }]}>
-      <QRCode value={value || 'INVORA'} size={module} backgroundColor="#FFFFFF" color="#111111" />
-    </View>
-  );
+  return <InvoraSealQr value={value || 'INVORA'} size={box} label={false} variant="pass" />;
 }
 
 export function Brand({ color, scale }: { color: string; scale: number }) {
@@ -258,22 +253,6 @@ export function CardHeaderRow({
     </View>
   );
 }
-
-const qrStyles = StyleSheet.create({
-  shell: {
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 4,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.25)',
-    shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
-  },
-});
 
 const layoutStyles = StyleSheet.create({
   headerRow: { flexDirection: 'row', alignItems: 'center', width: '100%' },

@@ -2,10 +2,10 @@ import {
   formatPassStoryDate,
   formatPassStoryTime,
   resolvePassStoryFamily,
-} from '@/lib/pass-story/templates';
-import type { PassStory, PassStoryInput, PassStorySlide } from '@/lib/pass-story/types';
-import type { DigitalPass } from '@/types/digital-pass';
-import { parseEventCreateMetadata } from '@/lib/event-create-metadata';
+} from './templates';
+import type { PassStory, PassStoryInput, PassStorySlide } from './types';
+import type { DigitalPass } from '../../types/digital-pass';
+import { parseEventCreateMetadata } from '../event-create-metadata';
 
 function nonEmpty(...parts: Array<string | null | undefined>): string[] {
   return parts.map((p) => (p ?? '').trim()).filter(Boolean);

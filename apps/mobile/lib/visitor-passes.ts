@@ -1,6 +1,6 @@
-import { classifyVisitorPass, type VisitorPassBucket } from '@/lib/visitor/pass-buckets';
-import type { DigitalPass } from '@/types/digital-pass';
-import type { WalletAccess } from '@/types/wallet';
+import { classifyVisitorPass, type VisitorPassBucket } from './visitor/pass-buckets';
+import type { DigitalPass } from '../types/digital-pass';
+import type { WalletAccess } from '../types/wallet';
 
 /** Entrée in-app du vrai flux invitation (lien → secret + WhatsApp). */
 export const VISITOR_CLAIM_HREF = '/public/claim';

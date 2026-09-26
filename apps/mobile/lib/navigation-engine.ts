@@ -2,22 +2,22 @@ import type { NavigationPayload, NavigationTab } from '@/services/permissions.se
 import type { AppRole } from '@/lib/role-capabilities';
 import { ROLE_PERMISSION_KEYS } from '@/lib/invora-spaces';
 import { hasEffectivePermission, resolveEffectivePermissions } from '@/lib/effective-permissions';
+import { isVendreUiEnabled } from '@/lib/invora-v1';
 
-/** Navigation organisateur — centre de contrôle INVITER V1. */
+/** Navigation organisateur — pilote événements (cartes reçues → Profil). */
 export const ORGANIZER_TABS: NavigationTab[] = [
   { id: 'accueil', label: 'Accueil', icon: 'home', order: 1 },
-  { id: 'evenements', label: 'Événements', icon: 'ticket', order: 2 },
-  { id: 'invitations', label: 'Invitations', icon: 'mail', order: 3 },
-  { id: 'statistiques', label: 'Statistiques', icon: 'stats', order: 4 },
-  { id: 'compte', label: 'Profil', icon: 'person', order: 5 },
+  { id: 'evenements', label: 'Événements', icon: 'mother-cards', order: 2 },
+  /** Récupérer une invitation d’événement organisateur (lien ou code). */
+  { id: 'invitations', label: 'Accès', icon: 'acces', order: 3 },
+  { id: 'compte', label: 'Profil', icon: 'person', order: 4 },
 ];
 
-/** Navigation visiteur — discovery + Pass. */
+/** Navigation visiteur — le premier onglet s’appelle Accès (même écran Accueil). */
 export const VISITOR_TABS: NavigationTab[] = [
-  { id: 'accueil', label: 'Accueil', icon: 'home', order: 1 },
+  { id: 'accueil', label: 'Accès', icon: 'acces', order: 1 },
   { id: 'explorer', label: 'Explorer', icon: 'compass', order: 2 },
-  { id: 'wallet', label: 'Mes Pass', icon: 'wallet', order: 3 },
-  { id: 'compte', label: 'Profil', icon: 'person', order: 4 },
+  { id: 'compte', label: 'Profil', icon: 'person', order: 3 },
 ];
 
 /** Source unique des onglets — espace UX, pas le rôle backend. */
@@ -49,8 +49,7 @@ export const FALLBACK_NAV: Record<AppRole, NavigationPayload> = {
     defaultTab: 'accueil',
     tabs: [
       { id: 'accueil', label: 'Accueil', icon: 'home', order: 1 },
-      { id: 'wallet', label: 'Accès', icon: 'wallet', order: 2 },
-      { id: 'compte', label: 'Compte', icon: 'person', order: 3 },
+      { id: 'compte', label: 'Compte', icon: 'person', order: 2 },
     ],
   },
   scanner: {
@@ -111,6 +110,9 @@ export function canAccessRoute(
   );
   const allow = (perm: string) => hasEffectivePermission(perm, effective, role === 'admin');
 
+  if (routeKey.startsWith('finance/partenaire') || routeKey.startsWith('finance')) {
+    if (!isVendreUiEnabled()) return false;
+  }
   if (routeKey.startsWith('finance/partenaire')) {
     return allow('finance.partner') || allow('finance.view');
   }

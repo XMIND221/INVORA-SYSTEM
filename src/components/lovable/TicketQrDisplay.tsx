@@ -1,23 +1,29 @@
 import { useEffect, useState } from 'react';
+import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import { renderQrDataUrl } from '@/features/engines/qr.engine';
-import { Skeleton } from '@/components/lovable/ui-states';
 
 interface TicketQrDisplayProps {
   payload: string;
   codeLabel: string;
   size?: number;
-  /** Accès utilisé/expiré/annulé/remboursé — le QR reste visible mais visuellement neutralisé.
+  /** Accès utiliséé/expiré/annulé/remboursé — le QR reste visible mais visuellement neutralisé.
    * La validité réelle est de toute façon revérifiée côté backend au scan. */
   blocked?: boolean;
   blockedLabel?: string;
+  /** Accent chrome du sceau (défaut or INVORA). */
+  accent?: string;
 }
 
+/**
+ * QR claim / wallet web — même sceau que l’app (`InvoraSealQr` · ivoire sur nuit).
+ */
 export function TicketQrDisplay({
   payload,
   codeLabel,
-  size = 160,
+  size = 168,
   blocked = false,
   blockedLabel,
+  accent,
 }: TicketQrDisplayProps) {
   const [src, setSrc] = useState<string | null>(null);
 
@@ -32,22 +38,26 @@ export function TicketQrDisplay({
   }, [payload]);
 
   return (
-    <div className="p-3 bg-white rounded-2xl flex flex-col items-center relative">
+    <div className="flex flex-col items-center relative">
       <div className={blocked ? 'opacity-25' : undefined}>
         {src ? (
-          <img src={src} alt="QR billet" width={size} height={size} className="rounded-lg" />
+          <InvoraSealQr src={src} size={size} accent={accent} label={false} />
         ) : (
-          <Skeleton className="rounded-lg" />
+          <div
+            className="animate-pulse rounded-xl bg-surface-2"
+            style={{ width: size + 8, height: size + 8 }}
+            aria-hidden
+          />
         )}
       </div>
       {blocked && blockedLabel ? (
-        <div className="absolute inset-0 flex items-center justify-center">
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
           <span className="px-3 py-1.5 rounded-full bg-foreground text-background text-[10px] uppercase tracking-[0.2em]">
             {blockedLabel}
           </span>
         </div>
       ) : null}
-      <p className="font-mono text-[10px] tracking-[0.3em] mt-4 text-foreground">{codeLabel}</p>
+      <p className="font-mono text-[10px] tracking-[0.3em] mt-3 text-muted-foreground">{codeLabel}</p>
     </div>
   );
 }

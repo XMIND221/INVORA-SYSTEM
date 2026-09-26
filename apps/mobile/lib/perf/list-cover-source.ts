@@ -1,9 +1,21 @@
-import { Asset } from 'expo-asset';
 import { coverModuleForLabel } from '@/lib/mother-cards/cover-module';
-import { motherCardImageSource } from '@/lib/mother-cards/resolve-asset-uri';
+import {
+  motherCardImageSource,
+  syncPackImageSource,
+  toAbsolutePackUri,
+} from '@/lib/mother-cards/resolve-asset-uri';
 import { officialMotherCardByLabel } from '@/lib/mother-cards';
 import type { OrganizerEventListItem } from '@/services/events.service';
 import type { ImageSourcePropType } from 'react-native';
+
+function uriFromPackSource(mod: number): string | null {
+  const src = syncPackImageSource(mod);
+  if (src && typeof src === 'object' && 'uri' in src && typeof src.uri === 'string') {
+    const abs = toAbsolutePackUri(src.uri);
+    return /^(file:|https?:|content:)/i.test(abs) ? abs : null;
+  }
+  return null;
+}
 
 /** Cache module Metro → file:// local (Expo Go). */
 const localUriByModule = new Map<number, string>();
@@ -30,12 +42,11 @@ export async function resolveAssetModuleLocalUri(mod: number): Promise<string | 
 
   const job = (async () => {
     try {
-      const asset = Asset.fromModule(mod);
-      await asset.downloadAsync();
-      const uri = asset.localUri ?? asset.uri;
-      if (uri) localUriByModule.set(mod, uri);
-      return uri ?? null;
-    } catch {
+      const syncUri = uriFromPackSource(mod);
+      if (syncUri) {
+        localUriByModule.set(mod, syncUri);
+        return syncUri;
+      }
       return null;
     } finally {
       inflight.delete(mod);
@@ -116,7 +127,7 @@ export function listCoverSourceSync(event: OrganizerEventListItem): ImageSourceP
   if (packMod != null) {
     const local = peekAssetModuleLocalUri(packMod);
     if (local) return { uri: local };
-    return packMod;
+    return syncPackImageSource(packMod) ?? packMod;
   }
 
   return motherCardImageSource(event.coverUrl) ?? null;

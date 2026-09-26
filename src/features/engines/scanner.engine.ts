@@ -30,6 +30,7 @@ export const DENIAL_REASON_LABELS: Record<ScannerDenialReason, string> = {
   cancelled: 'Accès annulé',
   suspended: 'Accès suspendu',
   event_ended: 'Événement terminé',
+  offline_queued: 'En attente serveur',
 };
 
 export function denialReasonLabel(reason?: ScannerDenialReason): string {

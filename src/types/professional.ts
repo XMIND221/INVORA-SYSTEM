@@ -9,6 +9,11 @@ export const ESTABLISHMENT_TYPES = [
   'site_touristique',
   'centre_culturel',
   'salle_espace_loisirs',
+  'salle_theatre',
+  'complexe_sportif',
+  'hotel',
+  'conference',
+  'foire',
   'autre',
 ] as const;
 
@@ -25,6 +30,11 @@ export const ESTABLISHMENT_TYPE_LABEL: Record<EstablishmentType, string> = {
   site_touristique: 'Site touristique',
   centre_culturel: 'Centre culturel',
   salle_espace_loisirs: 'Salle / espace de loisirs',
+  salle_theatre: 'Salle de théâtre',
+  complexe_sportif: 'Complexe sportif',
+  hotel: 'Hôtel',
+  conference: 'Conférence',
+  foire: 'Foire',
   autre: 'Autre',
 };
 

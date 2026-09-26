@@ -357,9 +357,9 @@ export function ClaimPage({ slug }: { slug: string }) {
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col gap-6 px-5 pb-14 pt-10">
       <header className="flex items-center justify-between">
         <img
-          src="/brand/invora-logo-lockup.png"
+          src="/brand/invora-logo-complet-blanc.png"
           alt="INVORA"
-          className="h-11 w-auto object-contain drop-shadow-[0_0_12px_rgba(255,240,184,0.4)]"
+          className="h-14 w-auto object-contain"
         />
         <a
           href={deepLink}

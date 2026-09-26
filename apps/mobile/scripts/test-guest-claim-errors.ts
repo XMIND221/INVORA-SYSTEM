@@ -20,8 +20,22 @@ cases.push([
     PRODUCT_ERRORS.duplicate_claim.message.includes("téléphone d'origine"),
 ]);
 cases.push([
-  'hint organisateur',
-  PRODUCT_ERRORS.duplicate_claim.actionHint.includes('organisateur'),
+  'insufficient credits → dedicated screen',
+  productErrorFromClaimReason('insufficient_credits') === 'insufficient_credits',
+]);
+cases.push([
+  'insufficient credits copy',
+  PRODUCT_ERRORS.insufficient_credits.message.includes('crédits'),
+]);
+cases.push([
+  'lien invalide ≠ expiré',
+  productErrorFromClaimReason('link_invalid') === 'link_invalid' &&
+    productErrorFromClaimReason('not_found') === 'link_invalid' &&
+    PRODUCT_ERRORS.link_invalid.title.includes('non reconnu'),
+]);
+cases.push([
+  'lien expiré reste expiré',
+  productErrorFromClaimReason('link_expired') === 'link_expired',
 ]);
 
 const failed = cases.filter(([, ok]) => !ok);

@@ -50,14 +50,14 @@ const CARD_GAP = spacing.sm;
 export function doorSections(universe: MotherCardUniverse): Record<HubDoorId, string[]> {
   if (universe === 'vendre') {
     return {
-      preparer: ['mes-acces', 'billets', 'participants'],
-      distribution: ['studio', 'supports'],
+      preparer: ['mes-acces', 'billets', 'parametres'],
+      distribution: ['studio'],
       'jour-j': ['jour-j', 'statistiques'],
     };
   }
   return {
-    preparer: ['mes-acces', 'equipe', 'parametres'],
-    distribution: ['studio', 'pass-digitaux'],
+    preparer: ['mes-acces', 'parametres'],
+    distribution: [INVITER_DISTRIBUTION_ROUTE],
     'jour-j': ['jour-j', 'statistiques'],
   };
 }
@@ -82,7 +82,7 @@ export function HubThreeDoors({
       label: 'Préparer',
       subtitle: prepareSubtitle,
       icon: 'door-prepare',
-      route: `/(tabs)/evenements/${eventId}/preparer`,
+      route: `/(tabs)/evenements/${eventId}`,
       badgeValue: prepareBadge?.value,
       badgeLabel: prepareBadge?.label,
     },
@@ -104,8 +104,8 @@ export function HubThreeDoors({
     },
     {
       id: 'jour-j',
-      label: 'Jour J',
-      subtitle: eventDaySubtitle,
+      label: 'Terrain',
+      subtitle: eventDaySubtitle ?? 'Live · agents · scanner',
       icon: 'door-event-day',
       route: `/(tabs)/evenements/${eventId}/jour-j`,
       badgeValue: eventDayBadge?.value,

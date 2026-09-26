@@ -52,7 +52,6 @@ export function MotherCardListRow({ event, isLast }: Props) {
   const dot = statusColor(event.status, phase);
   const place = event.location?.split(',')[0]?.trim() || event.location;
   const mission = useMemo(() => buildMissionCardContent(event), [event]);
-  const universeLabel = event.universe === 'inviter' ? 'INVITER' : 'VENDRE';
 
   return (
     <PressableClean
@@ -71,7 +70,7 @@ export function MotherCardListRow({ event, isLast }: Props) {
           </View>
         </View>
         <Text style={styles.meta} numberOfLines={1}>
-          {[event.dateLabel || '—', place, universeLabel].filter(Boolean).join(' · ')}
+          {[event.dateLabel || '—', place].filter(Boolean).join(' · ')}
         </Text>
         <Text style={styles.metrics}>{metricsLine(event)}</Text>
         <Text style={styles.nextStep} numberOfLines={1}>

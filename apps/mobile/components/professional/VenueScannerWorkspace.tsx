@@ -1,36 +1,53 @@
 import { useCallback, useState } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
-import { RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
 import { EmptyState } from '@/components/states/EmptyState';
 import { LoadingState } from '@/components/states/LoadingState';
+import { JourJView } from '@/components/event-hub/JourJView';
 import { OrganizerScannerField } from '@/components/scanner/OrganizerScannerField';
-import { ScannerDashboard } from '@/components/scanner/ScannerDashboard';
 import { ScannerHistoryList } from '@/components/scanner/ScannerHistoryList';
-import { SectionHeader } from '@/components/ux/SectionHeader';
-import { SurfaceCard } from '@/components/ux/SurfaceCard';
+import { PressableClean } from '@/components/PressableClean';
 import { useAuth } from '@/contexts/AuthContext';
 import { professionalApplicationService } from '@/services/professional-application.service';
 import { getMyVenue } from '@/services/professional-venue.service';
+import { fetchSecurityScanReport } from '@/services/event-team.service';
 import {
   fetchScannerHistory,
   fetchScannerLiveStats,
-  type ScannerLiveStatsExtended,
 } from '@/services/scanner.service';
 import type { OrganizerEventListItem } from '@/services/events.service';
 import type { ScannerHistoryEntry } from '@invora-types/scanner';
-import { spacing } from '@/constants/theme';
+import { colors, fonts, spacing, createThemedStyles } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 /**
- * Scanner établissement — propriétaire uniquement (RLS + has_event_role via RPC).
- * Données réelles : validate_access_scan, get_scanner_live_stats, get_scanner_history.
+ * Scanner établissement — un QR = une carte.
  */
 export function VenueScannerWorkspace() {
+  useTheme();
   const { user } = useAuth();
   const [venue, setVenue] = useState<OrganizerEventListItem | null | undefined>(undefined);
-  const [stats, setStats] = useState<ScannerLiveStatsExtended | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
   const [history, setHistory] = useState<ScannerHistoryEntry[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+
+  const eventId = venue?.id;
+
+  const reportQuery = useQuery({
+    queryKey: ['security-scan-report', eventId],
+    queryFn: () => fetchSecurityScanReport(eventId!),
+    enabled: !!eventId,
+    refetchInterval: 10_000,
+  });
+
+  const statsQuery = useQuery({
+    queryKey: ['scanner-live-stats', eventId],
+    queryFn: () => fetchScannerLiveStats(eventId!),
+    enabled: !!eventId,
+    refetchInterval: 10_000,
+  });
 
   const loadMeta = useCallback(async () => {
     if (!user?.id) return;
@@ -43,14 +60,9 @@ export function VenueScannerWorkspace() {
       }
       const v = await getMyVenue(user.id, app.venueEventId);
       setVenue(v);
-      if (!v) return;
-
-      const [live, hist] = await Promise.all([
-        fetchScannerLiveStats(v.id),
-        fetchScannerHistory(v.id, 40),
-      ]);
-      setStats(live);
-      setHistory(hist);
+      if (v) {
+        setHistory(await fetchScannerHistory(v.id, 40));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Impossible de charger le scanner.');
     }
@@ -65,6 +77,7 @@ export function VenueScannerWorkspace() {
   async function onRefresh() {
     setRefreshing(true);
     await loadMeta();
+    await Promise.all([reportQuery.refetch(), statsQuery.refetch()]);
     setRefreshing(false);
   }
 
@@ -89,10 +102,18 @@ export function VenueScannerWorkspace() {
       <EmptyState
         icon="scan"
         title="Aucun établissement"
-        description="Créez d'abord votre établissement pour contrôler les accès."
+        description="Créez d'abord votre établissement pour scanner les cartes."
       />
     );
   }
+
+  const report = reportQuery.data;
+  const stats = statsQuery.data;
+  const entered = stats?.todayValidated ?? report?.validated ?? 0;
+  const denied = stats?.todayDenied ?? report?.denied ?? 0;
+  const liveLine = stats
+    ? `LIVE · ${entered} OK · ${denied} refus · ${stats.validationRate}%`
+    : null;
 
   return (
     <ScrollView
@@ -101,60 +122,95 @@ export function VenueScannerWorkspace() {
       keyboardShouldPersistTaps="handled"
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
     >
-      <SectionHeader
-        eyebrow="Contrôle d'accès"
-        title="Scanner"
-        titleVariant="braise"
-        monoEyebrow
-        description={`Validez les billets et pass de ${venue.title}.`}
-      />
+      <View style={styles.head}>
+        <Text style={styles.eyebrow}>Scanner</Text>
+        <Text style={styles.title} numberOfLines={2}>
+          {venue.title}
+        </Text>
+        <Text style={styles.explain}>
+          Un QR ouvre une carte. Les personnes sont déjà sur le type. Vert = entrée, rouge = refus. L’historique suit chaque scan.
+        </Text>
+      </View>
 
-      {stats ? (
-        <SurfaceCard elevated style={styles.statsCard}>
-          <ScannerDashboard stats={stats} />
-        </SurfaceCard>
-      ) : null}
-
-      <SectionHeader
-        eyebrow="Temps réel"
-        title="Scanner un QR"
-        titleVariant="braise"
-        monoEyebrow
-        style={styles.section}
-      />
-      <OrganizerScannerField
-        eventId={venue.id}
-        eventTitle={venue.title}
-        onValidated={() => void loadMeta()}
-      />
-
-      <SectionHeader
-        eyebrow="Historique"
-        title="Derniers scans"
-        titleVariant="braise"
-        monoEyebrow
-        style={styles.section}
-      />
-      {history.length === 0 ? (
-        <EmptyState
-          icon="scan"
-          title="Aucun scan pour le moment"
-          description="Les validations et refus apparaîtront ici après le premier contrôle."
-        />
+      {scanOpen ? (
+        <View style={styles.scanBlock}>
+          <PressableClean onPress={() => setScanOpen(false)} pressedOpacity={0.85}>
+            <Text style={styles.backTxt}>← Fermer le scan</Text>
+          </PressableClean>
+          <OrganizerScannerField
+            eventId={venue.id}
+            eventTitle={venue.title}
+            liveLine={liveLine}
+            onValidated={() => void onRefresh()}
+          />
+          <Text style={styles.histEyebrow}>Historique</Text>
+          {history.length === 0 ? (
+            <EmptyState
+              icon="scan"
+              title="En attente du premier scan"
+              description="Les validations et refus apparaîtront ici en temps réel."
+            />
+          ) : (
+            <ScannerHistoryList entries={history} />
+          )}
+        </View>
       ) : (
-        <ScannerHistoryList entries={history} />
+        <JourJView
+          eventId={venue.id}
+          eventTitle={venue.title}
+          entered={entered}
+          denied={denied}
+          agents={report?.agents ?? 0}
+          scannersOn={report?.enabled ?? 0}
+          onOpenScanner={() => setScanOpen(true)}
+          onRefresh={() => void onRefresh()}
+          variant="venue"
+        />
       )}
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   body: {
     paddingHorizontal: spacing.screenGutter,
     paddingTop: spacing.md,
     paddingBottom: 64,
-    gap: spacing.sm,
+    gap: spacing.md,
   },
-  statsCard: { marginBottom: spacing.sm },
-  section: { marginTop: spacing.md, marginBottom: spacing.sm },
-});
+  head: { gap: 4 },
+  eyebrow: {
+    fontFamily: fonts.monoSemiBold,
+    fontSize: 10,
+    letterSpacing: 1.6,
+    textTransform: 'uppercase',
+    color: colors.accentText,
+  },
+  title: {
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 22,
+    lineHeight: 26,
+    letterSpacing: -0.3,
+    color: colors.textPrimary,
+  },
+  explain: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.textSecondary,
+    marginTop: 4,
+  },
+  scanBlock: { gap: spacing.md },
+  backTxt: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 14,
+    color: colors.accentText,
+  },
+  histEyebrow: {
+    fontFamily: fonts.monoSemiBold,
+    fontSize: 10,
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
+    color: colors.mutedForeground,
+  },
+}));

@@ -91,7 +91,7 @@ export function useCoverDisplayUri(coverUri: string | null | undefined): string 
 export async function uploadEventMedia(
   organizerId: string,
   localUri: string,
-  kind: 'covers' | 'gallery' = 'covers',
+  kind: 'covers' | 'gallery' | 'logos' = 'covers',
 ): Promise<string> {
   const ext = localUri.split('.').pop()?.toLowerCase()?.split('?')[0] || 'jpg';
   const path = `${organizerId}/${kind}/${Date.now()}.${ext}`;
@@ -119,4 +119,8 @@ export async function uploadEventMedia(
 
 export async function uploadEventCover(organizerId: string, localUri: string): Promise<string> {
   return uploadEventMedia(organizerId, localUri, 'covers');
+}
+
+export async function uploadEstablishmentLogo(organizerId: string, localUri: string): Promise<string> {
+  return uploadEventMedia(organizerId, localUri, 'logos');
 }

@@ -11,9 +11,10 @@ import type {
 import { isCollaboratorRoleId } from '@/lib/event-management-mode';
 import { supabase } from '@/lib/supabase';
 
-function buildInviteLink(token: string): string {
+function buildInviteLink(_token: string): string {
+  /** Acceptation collab dans l’app — plus de stub /public/collaborate. */
   const base = env.appUrl.replace(/\/$/, '');
-  return `${base}/public/collaborate?token=${encodeURIComponent(token)}`;
+  return base || 'invora://';
 }
 
 function mapCollaborator(row: Record<string, unknown>): EventCollaborator {
@@ -259,11 +260,3 @@ export function formatActivityTimestamp(iso: string): { date: string; time: stri
     time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
   };
 }
-
-/** @deprecated use event-collaborators.service — kept for import compat */
-export {
-  loadEventOperations,
-  appendEventActivity,
-  formatActivityTimestamp,
-  finalizeEventGovernance,
-};

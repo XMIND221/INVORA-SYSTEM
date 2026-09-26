@@ -69,6 +69,11 @@ export function PackMotherCard(props: Props) {
     );
   }
 
+  /** Carte sociale : même visuel pack, sans QR (invitation / distribution gardent le QR). */
+  if (props.showQr === false) {
+    return <OfficialPackMotherCard {...next} showQr={false} />;
+  }
+
   if (next.card.religion) {
     return <ReligionPackMotherCard {...next} />;
   }

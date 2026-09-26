@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { formatFcfa } from '@/lib/format-fcfa';
 import { PROFESSIONAL_PACK_FCFA } from '@/lib/vendre-pricing';
 import { isPaytechTestMode } from '@/lib/paytech-env';
@@ -10,21 +10,20 @@ type Props = {
   planStatus?: string | null;
 };
 
-/** Affiche la grille VENDRE officielle (pack 30k · 10 % · 4 %). */
-export function ProfessionalPricingBanner({ planCode, planStatus }: Props) {
+/** Présence gratuite — INVORA se rémunère sur les transactions (10 % / 4 %). */
+export function ProfessionalPricingBanner({ planCode: _planCode, planStatus: _planStatus }: Props) {
   useTheme();
-  const active = planCode === 'pro' && (planStatus === 'active' || planStatus == null);
 
   return (
     <View style={styles.shell}>
-      <Text style={styles.eyebrow}>Formule professionnelle</Text>
-      <Text style={styles.title}>Pack {formatFcfa(PROFESSIONAL_PACK_FCFA)} / mois</Text>
+      <Text style={styles.eyebrow}>Établissement INVORA</Text>
+      <Text style={styles.title}>Présence gratuite</Text>
       <Text style={styles.body}>
-        Un seul pack · +10 % frais visiteur · 4 % commission établissement · INVORA net = brut −
-        PayTech
+        Inscription, profil et présence : {formatFcfa(PROFESSIONAL_PACK_FCFA)}. INVORA se rémunère
+        sur les transactions (+10 % visiteur · 4 % établissement).
       </Text>
       <View style={styles.row}>
-        <Text style={styles.badge}>{active ? 'Actif' : 'À activer'}</Text>
+        <Text style={styles.badge}>Gratuit</Text>
         {isPaytechTestMode() ? <Text style={styles.test}>PayTech test</Text> : null}
       </View>
     </View>

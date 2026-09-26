@@ -66,7 +66,7 @@ export function generateEventInsights(
       id: 'draft',
       type: 'action',
       title: 'Prochaine étape',
-      body: 'Publiez la Mother Card pour activer distribution, wallet et scanner.',
+      body: 'Publiez les invitations pour activer distribution, accès et scanner.',
     });
   }
 

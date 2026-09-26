@@ -127,7 +127,7 @@ export function MotherCardPublishReveal({ eventId, snapshot, durationLabel }: Pr
         ) : null}
         <Text style={styles.nextStep}>{nextStepLabel}</Text>
         <Text style={styles.saved}>
-          Mother Card enregistrée · invitations et QR, pas le catalogue Explorer
+          Invitation enregistrée · privée, hors des lieux publics
         </Text>
       </View>
 
@@ -193,7 +193,7 @@ export function MotherCardPublishReveal({ eventId, snapshot, durationLabel }: Pr
           </PressableClean>
         </View>
         <PressableClean style={styles.homeLink} onPress={openAccueil} pressedOpacity={0.85}>
-          <Text style={styles.homeLinkTxt}>Voir mes Mother Cards</Text>
+          <Text style={styles.homeLinkTxt}>Voir mes événements</Text>
         </PressableClean>
       </View>
     </Screen>

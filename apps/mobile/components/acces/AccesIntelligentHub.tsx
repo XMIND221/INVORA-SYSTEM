@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { AddGuestPanel } from '@/components/invitations/AddGuestPanel';
@@ -7,50 +7,61 @@ import { GuestCapacityPanel } from '@/components/invitations/GuestCapacityPanel'
 import { GuestListPanel } from '@/components/invitations/GuestListPanel';
 import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
-import { InvoraIcon } from '@/components/ux/InvoraIcon';
-import { SurfaceCard } from '@/components/ux/SurfaceCard';
+import { SegmentedControl } from '@/components/ux/SegmentedControl';
 import { INVITER_DISTRIBUTION_ROUTE } from '@/lib/mes-acces-routes';
 import type { MesAccesRow } from '@/lib/mes-acces-hub';
 import { hapticLight, hapticSelection, hapticSuccess } from '@/lib/haptics';
 import { listEventGuests } from '@/services/inviter-guest.service';
-import { colors, fonts, radius, spacing,
-  createThemedStyles,
-} from '@/constants/theme';
+import { colors, fonts, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+
+type HubMode = 'liste' | 'ajouter' | 'types';
 
 type Props = {
   eventId: string;
   eventTitle: string;
   rows: MesAccesRow[];
   categorySlug?: string;
+  readOnly?: boolean;
   onRefresh: () => void;
 };
 
+const MODE_OPTIONS: { value: HubMode; label: string }[] = [
+  { value: 'liste', label: 'Liste' },
+  { value: 'ajouter', label: 'Ajouter' },
+  { value: 'types', label: 'Types' },
+];
+
 /**
- * Invités — 1) types 2) ajouter 3) distribuer.
+ * Hub Invités — 3 modes exclusifs :
+ * Liste (invités) | Ajouter (formulaire) | Types (quotas).
  */
 export function AccesIntelligentHub({
   eventId,
   eventTitle: _eventTitle,
   rows,
   categorySlug,
+  readOnly = false,
   onRefresh,
 }: Props) {
   useTheme();
   const router = useRouter();
+  const [mode, setMode] = useState<HubMode>(() => (rows.length === 0 ? 'types' : 'liste'));
   const [selectedCode, setSelectedCode] = useState<string | null>(rows[0]?.code ?? null);
-  const [showQuotas, setShowQuotas] = useState(rows.length === 0);
+  /** Évite de forcer Types juste après Enregistrer, le temps que `rows` se recharge. */
+  const [pendingAfterSave, setPendingAfterSave] = useState(false);
 
   useEffect(() => {
     if (rows.length === 0) {
       setSelectedCode(null);
-      setShowQuotas(true);
+      if (!pendingAfterSave) setMode('types');
       return;
     }
+    if (pendingAfterSave) setPendingAfterSave(false);
     if (!selectedCode || !rows.some((r) => r.code === selectedCode)) {
-      setSelectedCode(rows[0].code);
+      setSelectedCode(rows[0]!.code);
     }
-  }, [rows, selectedCode]);
+  }, [rows, selectedCode, pendingAfterSave]);
 
   const selected = useMemo(
     () => rows.find((r) => r.code === selectedCode) ?? null,
@@ -73,16 +84,21 @@ export function AccesIntelligentHub({
   const totals = useMemo(() => {
     const issued = rows.reduce((s, r) => s + r.issued, 0);
     const sent = rows.reduce((s, r) => s + r.sent, 0);
+    const configured = rows.reduce((s, r) => s + r.configured, 0);
     return {
       issued,
+      sent,
+      configured,
       toSend: Math.max(0, issued - sent),
     };
   }, [rows]);
 
-  function selectType(code: string) {
-    hapticSelection();
-    setSelectedCode(code);
-    setShowQuotas(false);
+  function changeMode(next: HubMode) {
+    if (next !== 'types' && rows.length === 0 && !readOnly) {
+      setMode('types');
+      return;
+    }
+    setMode(next);
   }
 
   function refreshAll() {
@@ -95,14 +111,15 @@ export function AccesIntelligentHub({
     refreshAll();
   }
 
+  function onQuotasSaved() {
+    setPendingAfterSave(true);
+    setMode('ajouter');
+    refreshAll();
+  }
+
   function openDistribution() {
     hapticLight();
     router.push(`/(tabs)/evenements/${eventId}/${INVITER_DISTRIBUTION_ROUTE}` as never);
-  }
-
-  function openQuotas() {
-    hapticLight();
-    setShowQuotas(true);
   }
 
   const remaining = selected
@@ -111,249 +128,321 @@ export function AccesIntelligentHub({
       : null
     : null;
 
-  const stepHint =
-    rows.length === 0
-      ? 'Étape 1 — Activez au moins un type d’accès'
-      : totals.issued === 0
-        ? 'Étape 2 — Ajoutez vos invités'
-        : totals.toSend > 0
-          ? `Étape 3 — Distribuez · ${totals.toSend} à envoyer`
-          : 'Invités prêts — vous pouvez encore distribuer';
+  const modes = readOnly
+    ? MODE_OPTIONS.filter((o) => o.value !== 'types' && o.value !== 'ajouter')
+    : MODE_OPTIONS;
+
+  const distributeLabel =
+    totals.toSend > 0
+      ? `Distribuer · ${totals.toSend} à envoyer`
+      : totals.issued > 0
+        ? 'Distribuer les accès'
+        : 'Ouvrir la distribution';
 
   return (
-    <View style={styles.wrap}>
-      <Text style={styles.stepHint}>{stepHint}</Text>
+    <View style={styles.root}>
+      {!readOnly || modes.length > 1 ? (
+        <SegmentedControl options={modes} value={mode} onChange={changeMode} />
+      ) : null}
 
-      {rows.length === 0 && !showQuotas ? (
-        <PressableClean style={styles.emptyType} onPress={openQuotas} pressedOpacity={0.92}>
-          <InvoraIcon name="add" size={22} color={colors.goldSoft} />
-          <Text style={styles.emptyTypeTitle}>Activer VIP, Presse, Standard…</Text>
-          <Text style={styles.emptyTypeHint}>Choisissez les types pour cet événement</Text>
-        </PressableClean>
-      ) : rows.length > 0 ? (
-        <View style={styles.typeBlock}>
-          <View style={styles.typeHead}>
-            <Text style={styles.typeHeadLabel}>Type d’accès</Text>
-            <PressableClean onPress={openQuotas} pressedOpacity={0.85} hitSlop={8}>
-              <Text style={styles.typeHeadLink}>Gérer les types</Text>
-            </PressableClean>
+      {mode === 'liste' ? (
+        <View style={styles.modeBlock}>
+          <View style={styles.kpiRow}>
+            <Kpi label="Inscrits" value={String(totals.issued)} />
+            <Kpi label="À envoyer" value={String(totals.toSend)} accent={totals.toSend > 0} />
+            <Kpi
+              label="Places"
+              value={totals.configured > 0 ? String(totals.configured) : '—'}
+            />
           </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.typeRail}
-          >
-            {rows.map((row) => {
-              const on = selected?.code === row.code;
-              return (
-                <PressableClean
-                  key={row.code}
-                  style={[styles.typeTile, on && styles.typeTileOn]}
-                  onPress={() => selectType(row.code)}
-                  pressedOpacity={0.92}
-                >
-                  <Text style={[styles.typeLabel, on && styles.typeLabelOn]} numberOfLines={1}>
-                    {row.label}
-                  </Text>
-                  <Text style={styles.typeCount}>
-                    {row.issued}
-                    <Text style={styles.typeCountMuted}>
-                      /{row.configured > 0 ? row.configured : '∞'}
-                    </Text>
-                  </Text>
-                </PressableClean>
-              );
-            })}
-          </ScrollView>
+
+          <View style={styles.rule} />
+
+          {rows.length === 0 ? (
+            <View style={styles.emptyBlock}>
+              <Text style={styles.emptyTitle}>Aucun type actif</Text>
+              <Text style={styles.emptyHint}>
+                Configurez les capacités pour commencer à enregistrer des invités.
+              </Text>
+              {!readOnly ? (
+                <CtaButton
+                  label="Configurer les types"
+                  variant="braise"
+                  onPress={() => setMode('types')}
+                />
+              ) : null}
+            </View>
+          ) : guestsQuery.isLoading ? (
+            <Text style={styles.emptyHint}>Chargement…</Text>
+          ) : guests.length === 0 ? (
+            <View style={styles.emptyBlock}>
+              <Text style={styles.emptyTitle}>Aucun invité</Text>
+              <Text style={styles.emptyHint}>
+                Ajoutez un invité pour le voir apparaître ici.
+              </Text>
+              {!readOnly ? (
+                <CtaButton
+                  label="Ajouter un invité"
+                  variant="braise"
+                  onPress={() => setMode('ajouter')}
+                />
+              ) : null}
+            </View>
+          ) : (
+            <GuestListPanel
+              guests={guests}
+              onAddGuest={readOnly ? undefined : () => setMode('ajouter')}
+            />
+          )}
+
+          {rows.length > 0 && totals.issued > 0 && !readOnly ? (
+            <CtaButton label={distributeLabel} variant="braise" onPress={openDistribution} />
+          ) : null}
         </View>
       ) : null}
 
-      {showQuotas ? (
-        <SurfaceCard elevated hairline style={styles.quotaBlock}>
-          <View style={styles.quotaHead}>
-            <Text style={styles.quotaTitle}>Types & quotas</Text>
-            {rows.length > 0 ? (
-              <PressableClean onPress={() => setShowQuotas(false)} pressedOpacity={0.85}>
-                <Text style={styles.quotaClose}>Fermer</Text>
-              </PressableClean>
-            ) : null}
-          </View>
-          <Text style={styles.quotaLead}>
-            Tous les types sont disponibles. Mettez une quantité pour activer un type, puis enregistrez.
+      {mode === 'ajouter' && !readOnly ? (
+        <View style={styles.modeBlock}>
+          {rows.length === 0 ? (
+            <View style={styles.emptyBlock}>
+              <Text style={styles.emptyTitle}>Types requis</Text>
+              <Text style={styles.emptyHint}>
+                Activez au moins un type avant d’ajouter des invités.
+              </Text>
+              <CtaButton
+                label="Configurer les types"
+                variant="braise"
+                onPress={() => setMode('types')}
+              />
+            </View>
+          ) : (
+            <>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                nestedScrollEnabled
+                contentContainerStyle={styles.chipRow}
+              >
+                {rows.map((row) => {
+                  const on = selected?.code === row.code;
+                  return (
+                    <PressableClean
+                      key={row.code}
+                      style={[styles.chip, on && styles.chipOn]}
+                      onPress={() => {
+                        hapticSelection();
+                        setSelectedCode(row.code);
+                      }}
+                      pressedOpacity={0.9}
+                    >
+                      <Text style={[styles.chipLabel, on && styles.chipLabelOn]} numberOfLines={1}>
+                        {row.label}
+                      </Text>
+                    </PressableClean>
+                  );
+                })}
+              </ScrollView>
+
+              {selected ? (
+                <>
+                  <Text style={styles.formLead}>
+                    {selected.label}
+                    {remaining === 0
+                      ? ' · quota plein'
+                      : remaining != null
+                        ? ` · ${remaining} place${remaining > 1 ? 's' : ''}`
+                        : ''}
+                  </Text>
+
+                  <AddGuestPanel
+                    eventId={eventId}
+                    defaultAccessCode={selected.code}
+                    registerOnly
+                    compact
+                    embedded
+                    hideTitle
+                    hideTypeChips
+                    onAdded={onGuestAdded}
+                  />
+
+                  {guestsForType.length > 0 ? (
+                    <>
+                      <View style={styles.listHead}>
+                        <Text style={styles.listTitle}>
+                          {selected.label} · {guestsForType.length}
+                        </Text>
+                        <PressableClean onPress={() => setMode('liste')} pressedOpacity={0.85}>
+                          <Text style={styles.listLink}>Voir la liste</Text>
+                        </PressableClean>
+                      </View>
+                      <GuestListPanel
+                        guests={guestsForType.slice(0, 5)}
+                        lockedFilter={selected.code}
+                        quiet
+                      />
+                    </>
+                  ) : (
+                    <Text style={styles.emptyHint}>Aucun invité pour {selected.label}.</Text>
+                  )}
+
+                  {totals.issued > 0 ? (
+                    <CtaButton
+                      label={
+                        totals.toSend > 0
+                          ? `Distribuer · ${totals.toSend} à envoyer`
+                          : 'Distribuer les accès'
+                      }
+                      variant="braise"
+                      onPress={openDistribution}
+                    />
+                  ) : null}
+                </>
+              ) : null}
+            </>
+          )}
+        </View>
+      ) : null}
+
+      {mode === 'types' && !readOnly ? (
+        <View style={styles.modeBlock}>
+          <Text style={styles.typesLead}>
+            Définissez les quantités par type, puis enregistrez.
           </Text>
           <GuestCapacityPanel
             eventId={eventId}
             categorySlug={categorySlug}
             compact
-            onSaved={refreshAll}
+            onSaved={onQuotasSaved}
           />
-        </SurfaceCard>
-      ) : null}
-
-      {selected && !showQuotas ? (
-        <View style={styles.formBlock}>
-          <Text style={styles.formHint}>
-            {remaining === 0
-              ? `Quota plein pour ${selected.label}`
-              : remaining === null
-                ? `Ajouter un invité · ${selected.label}`
-                : `${selected.label} · ${remaining} place${remaining > 1 ? 's' : ''} restante${remaining > 1 ? 's' : ''}`}
-          </Text>
-          <AddGuestPanel
-            eventId={eventId}
-            defaultAccessCode={selected.code}
-            registerOnly
-            compact
-            embedded
-            hideTitle
-            hideTypeChips
-            onAdded={onGuestAdded}
-          />
-          {guestsQuery.isLoading ? (
-            <Text style={styles.emptyHint}>Chargement…</Text>
-          ) : guestsForType.length === 0 ? (
-            <Text style={styles.emptyHint}>Aucun invité en {selected.label} pour l’instant.</Text>
-          ) : (
-            <GuestListPanel guests={guestsForType} lockedFilter={selected.code} quiet />
-          )}
         </View>
       ) : null}
 
-      {rows.length > 0 && !showQuotas ? (
-        <CtaButton
-          label={
-            totals.toSend > 0
-              ? `Distribuer · ${totals.toSend} à envoyer`
-              : totals.issued > 0
-                ? 'Distribuer les accès'
-                : 'Ouvrir la distribution'
-          }
-          variant="braise"
-          onPress={openDistribution}
-        />
-      ) : null}
-
-      {rows.length === 0 && !showQuotas ? (
-        <CtaButton label="Configurer les types" variant="braise" onPress={openQuotas} />
+      {readOnly && mode === 'liste' ? (
+        <Text style={styles.emptyHint}>Événement clôturé — consultation uniquement.</Text>
       ) : null}
     </View>
   );
 }
 
+function Kpi({
+  label,
+  value,
+  accent,
+}: {
+  label: string;
+  value: string;
+  accent?: boolean;
+}) {
+  return (
+    <View style={styles.kpi}>
+      <Text style={[styles.kpiValue, accent && styles.kpiValueAccent]}>{value}</Text>
+      <Text style={styles.kpiLabel}>{label}</Text>
+    </View>
+  );
+}
+
 const styles = createThemedStyles(() => ({
-  wrap: { gap: spacing.md },
-  stepHint: {
+  root: {
+    gap: spacing.md,
+  },
+  modeBlock: {
+    gap: spacing.md,
+  },
+  kpiRow: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  kpi: {
+    flex: 1,
+    gap: 2,
+  },
+  kpiValue: {
+    fontFamily: fonts.display,
+    fontSize: 28,
+    letterSpacing: -0.6,
+    color: colors.textPrimary,
+  },
+  kpiValueAccent: {
+    color: colors.accentText,
+  },
+  kpiLabel: {
     fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  rule: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.borderStrong,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingRight: spacing.sm,
+  },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  chipOn: {
+    borderBottomColor: colors.accentText,
+  },
+  chipLabel: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 14,
+    color: colors.textSecondary,
+  },
+  chipLabelOn: {
+    fontFamily: fonts.sansSemiBold,
+    color: colors.accentText,
+  },
+  formLead: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  listHead: {
+    marginTop: spacing.xs,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  listTitle: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: colors.textSecondary,
+    flex: 1,
+  },
+  listLink: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    color: colors.accentText,
+  },
+  typesLead: {
+    fontFamily: fonts.sans,
     fontSize: 14,
     lineHeight: 20,
     color: colors.textSecondary,
   },
-  typeBlock: { gap: spacing.xs },
-  typeHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  emptyBlock: {
     gap: spacing.sm,
-  },
-  typeHeadLabel: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 13,
-    color: colors.textPrimary,
-  },
-  typeHeadLink: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
-    color: colors.goldSoft,
-  },
-  typeRail: {
-    gap: spacing.sm,
-    paddingVertical: 2,
-    paddingRight: spacing.md,
-  },
-  typeTile: {
-    minWidth: 88,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    gap: 2,
   },
-  typeTileOn: {
-    borderColor: colors.gold,
-    backgroundColor: `${colors.gold}18`,
-  },
-  typeLabel: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
-  typeLabelOn: { color: colors.goldSoft },
-  typeCount: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
-  typeCountMuted: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  emptyType: {
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: spacing.lg,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  emptyTypeTitle: {
+  emptyTitle: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 15,
     color: colors.textPrimary,
-  },
-  emptyTypeHint: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    color: colors.textMuted,
-  },
-  formBlock: { gap: spacing.sm },
-  formHint: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
-    color: colors.textSecondary,
   },
   emptyHint: {
     fontFamily: fonts.sans,
     fontSize: 13,
-    color: colors.textMuted,
-    textAlign: 'center',
-    paddingVertical: spacing.sm,
-  },
-  quotaBlock: { gap: spacing.sm },
-  quotaHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  quotaTitle: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 15,
-    color: colors.textPrimary,
-  },
-  quotaClose: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
-    color: colors.textMuted,
-  },
-  quotaLead: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
+    color: colors.textSecondary,
     lineHeight: 18,
-    color: colors.textMuted,
   },
 }));

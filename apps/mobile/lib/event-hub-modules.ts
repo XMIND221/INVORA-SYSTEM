@@ -12,6 +12,7 @@ export const HUB_ROUTE_MODULE: Record<string, HubModuleId> = {
   billets: 'billets',
   wallet: 'wallet',
   studio: 'studio',
+  'cartes-sociales': 'studio',
   supports: 'supports',
   'scanner-share': 'scanner-share',
   equipe: 'equipe',
@@ -22,6 +23,8 @@ export const HUB_ROUTE_MODULE: Record<string, HubModuleId> = {
   partenaires: 'partenaires',
   participants: 'mes-acces',
   badges: 'mes-acces',
+  'jour-j': 'scanner-share',
+  scanner: 'scanner-share',
 };
 
 export function hubModuleFromRoute(route: string): HubModuleId | null {

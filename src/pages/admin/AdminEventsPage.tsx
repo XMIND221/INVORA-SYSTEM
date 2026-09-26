@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import {
   AdminBadge,
   AdminConfirmDialog,
   AdminPageHeader,
+  AdminPager,
   AdminPanel,
   AdminSearchInput,
   AdminTableWrap,
@@ -13,15 +14,27 @@ import {
 import { usePlatformAdminEventDetail, usePlatformAdminEvents } from '@/hooks/usePlatformAdmin';
 import { platformAdminSetEventAction } from '@/services/platform-admin.service';
 
+type EventAction = 'suspend' | 'unsuspend' | 'archive' | 'delete';
+
 export default function AdminEventsPage() {
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [page, setPage] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<{ action: 'suspend' | 'archive' | 'delete'; eventId: string } | null>(null);
+  const [confirm, setConfirm] = useState<{ action: EventAction; eventId: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const { data, isLoading } = usePlatformAdminEvents(search || undefined);
+  const { data, isLoading } = usePlatformAdminEvents(
+    search || undefined,
+    statusFilter || undefined,
+    page,
+  );
   const { data: detail } = usePlatformAdminEventDetail(selectedId);
+
+  useEffect(() => {
+    setPage(0);
+  }, [search, statusFilter]);
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: ['platform-admin-events'] });
@@ -45,8 +58,24 @@ export default function AdminEventsPage() {
 
   return (
     <div>
-      <AdminPageHeader title="Gestion événements" subtitle="INVITER — détails, suspension, archivage" />
-      <AdminSearchInput value={search} onChange={setSearch} placeholder="Nom ou slug…" />
+      <AdminPageHeader
+        title="Événements"
+        subtitle="INVITER — publication, suspension, archivage. Les lieux vitrine sont dans Établissements."
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <AdminSearchInput value={search} onChange={setSearch} placeholder="Nom ou slug…" />
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded-xl border border-white/10 bg-black/40 px-3 py-2.5 text-sm text-zinc-200"
+        >
+          <option value="">Tous</option>
+          <option value="published">Publié</option>
+          <option value="draft">Brouillon</option>
+          <option value="suspended">Suspendu</option>
+          <option value="archived">Archivé</option>
+        </select>
+      </div>
 
       <div className="mt-4 grid gap-6 lg:grid-cols-3">
         <AdminPanel className="lg:col-span-2">
@@ -86,6 +115,7 @@ export default function AdminEventsPage() {
               </tbody>
             </AdminTableWrap>
           )}
+          <AdminPager page={page} total={data?.total ?? 0} onPageChange={setPage} />
         </AdminPanel>
 
         <AdminPanel>
@@ -102,13 +132,23 @@ export default function AdminEventsPage() {
                 <dd>{detail.stats?.invitationsClaimed}</dd>
               </dl>
               <div className="flex flex-wrap gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setConfirm({ action: 'suspend', eventId: selectedId })}
-                  className="rounded-lg bg-amber-600/20 px-3 py-1.5 text-xs text-amber-300"
-                >
-                  Suspendre
-                </button>
+                {detail.adminSuspended ? (
+                  <button
+                    type="button"
+                    onClick={() => setConfirm({ action: 'unsuspend', eventId: selectedId })}
+                    className="rounded-lg bg-emerald-600/20 px-3 py-1.5 text-xs text-emerald-300"
+                  >
+                    Réactiver
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirm({ action: 'suspend', eventId: selectedId })}
+                    className="rounded-lg bg-amber-600/20 px-3 py-1.5 text-xs text-amber-300"
+                  >
+                    Suspendre
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setConfirm({ action: 'archive', eventId: selectedId })}

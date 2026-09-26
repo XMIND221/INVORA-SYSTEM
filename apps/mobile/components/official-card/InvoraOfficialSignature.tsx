@@ -18,7 +18,7 @@ export function InvoraOfficialSignature({ ambianceLabel, accent, text, s }: Prop
     <View style={[styles.root, { bottom: s(44) }]} pointerEvents="none">
       <View style={[styles.rule, { width: s(72), backgroundColor: accent, marginBottom: s(8) }]} />
       <Image
-        source={INVORA_BRAND.logoLockup}
+        source={INVORA_BRAND.logoCompletBlanc}
         style={{ width: markW, height: markH, resizeMode: 'contain' }}
         accessible={false}
       />

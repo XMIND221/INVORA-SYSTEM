@@ -1,8 +1,16 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
+import {
+  Image,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Svg, { Circle, Ellipse, Line, Path, Polygon, Rect } from 'react-native-svg';
-import { INVORA_BRAND } from '@/lib/invora-brand-assets';
+import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
+import { accessChromeLogo } from '@/lib/invora-access-logos';
+import { INVORA_BRAND, INVORA_TAGLINE } from '@/lib/invora-brand-assets';
 import { fonts, radius } from '@/constants/theme';
 import {
   PRESTIGE_LEVEL_ORDER,
@@ -29,8 +37,33 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-const WIDTH_BY_SIZE: Record<OfficialAccessPassSize, number> = { sm: 190, md: 260, lg: 330 };
+/** Largeurs officielles — pour aligner un carousel sur la vraie carte. */
+export const ACCESS_PASS_WIDTH: Record<OfficialAccessPassSize, number> = {
+  sm: 190,
+  md: 260,
+  lg: 330,
+};
+const WIDTH_BY_SIZE = ACCESS_PASS_WIDTH;
 const ASPECT = 340 / 580;
+
+type ChromeLogoProps = {
+  type: PassType;
+  width: number;
+  height: number;
+};
+
+/** Logo chrome officiel du pack — Image simple (pas Animated : sinon vide sur web). */
+function AccessChromeLogo({ type, width, height }: ChromeLogoProps) {
+  const source = accessChromeLogo(type).complet;
+  return (
+    <Image
+      source={source}
+      style={{ width, height }}
+      resizeMode="contain"
+      accessible={false}
+    />
+  );
+}
 
 function initialsFromName(name: string, fallback: string): string {
   const trimmed = name.trim();
@@ -44,6 +77,7 @@ function initialsFromName(name: string, fallback: string): string {
 }
 
 function Motif({ kind, accent }: { kind: PrestigeMotifKind; accent: string }) {
+  /** SVG hors flux — sinon height 100% pousse tout le contenu hors carte (web). */
   const common = { width: '100%' as const, height: '100%' as const, style: StyleSheet.absoluteFillObject };
   switch (kind) {
     case 'guilloche':
@@ -234,29 +268,52 @@ export function OfficialAccessPass({ type, live, size = 'md', style }: Props) {
   const serial = (live.reference || `${t.initials}-PASS`).toUpperCase();
   const eventTitle = live.eventTitle?.trim() || 'Événement';
   const dateLabel = [live.dateLabel?.trim(), live.timeLabel?.trim()].filter(Boolean).join(' · ');
+  const venue = live.location?.trim() || '';
   const levelIdx = PRESTIGE_LEVEL_ORDER.indexOf(t.level);
   const foil = prestigeFoilBackground(t.foil);
-  const qrSize = Math.max(64, Math.round(108 * scale));
+  const qrSize = Math.max(56, Math.round(96 * scale));
   /** Accès = identité / QR — jamais de photo de couverture (réservée à la Mother Card). */
-  const padY = 14 * scale;
 
   return (
     <View style={[{ width, height, borderRadius: radius.xl, overflow: 'hidden' }, style]}>
       <LinearGradient colors={[t.bgColors[0], t.bgColors[1], t.bgColors[2]]} style={StyleSheet.absoluteFill} />
-      <Motif kind={t.motif} accent={t.accent} />
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Motif kind={t.motif} accent={t.accent} />
+      </View>
       <LinearGradient colors={foil} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={{ height: 6, zIndex: 2 }} />
 
-      <View style={[styles.header, { paddingHorizontal: 20 * scale, paddingTop: padY, paddingBottom: 4 * scale }]}>
-        <View style={styles.row}>
-          <Image
-            source={INVORA_BRAND.logoLockup}
+      {/* Logo INVORA — chromé aux couleurs de l’accès (compact pour ne pas couper le QR). */}
+      <View
+        pointerEvents="none"
+        style={[
+          styles.logoTop,
+          {
+            paddingTop: 12 * scale,
+            paddingBottom: 6 * scale,
+          },
+        ]}
+      >
+        <AccessChromeLogo
+          type={type}
+          width={width * 0.72}
+          height={height * 0.155}
+        />
+      </View>
+
+      <View style={[styles.header, { paddingHorizontal: 20 * scale, paddingTop: 2 * scale, paddingBottom: 4 * scale }]}>
+        <View style={{ flex: 1, paddingRight: 8 * scale, minWidth: 0 }}>
+          <Text
+            numberOfLines={1}
             style={{
-              width: 72 * scale,
-              height: 40 * scale,
-              resizeMode: 'contain',
+              color: t.accent,
+              fontFamily: fonts.sansSemiBold,
+              fontSize: 7.5 * scale,
+              letterSpacing: 1.4 * scale,
             }}
-            accessible={false}
-          />
+          >
+            {prestigeSignatureLabel(t.signature)}
+          </Text>
+          <Text style={[styles.muted, { fontSize: 7 * scale, marginTop: 2 * scale }]}>v1.0</Text>
         </View>
         <View style={{ alignItems: 'flex-end', maxWidth: '48%' }}>
           <Text
@@ -281,26 +338,26 @@ export function OfficialAccessPass({ type, live, size = 'md', style }: Props) {
         </View>
       </View>
 
-      <View style={[styles.row, { paddingHorizontal: 20 * scale, paddingTop: 18 * scale, gap: 8 * scale }]}>
+      <View style={[styles.row, { paddingHorizontal: 20 * scale, paddingTop: 6 * scale, gap: 8 * scale }]}>
         <View
           style={{
-            width: 34 * scale,
-            height: 34 * scale,
-            borderRadius: 10 * scale,
+            width: 30 * scale,
+            height: 30 * scale,
+            borderRadius: 9 * scale,
             borderWidth: 1,
             borderColor: `${t.accent}40`,
             alignItems: 'center',
             justifyContent: 'center',
           }}
         >
-          <EmblemIcon kind={t.emblem} color={t.accent} size={18 * scale} />
+          <EmblemIcon kind={t.emblem} color={t.accent} size={16 * scale} />
         </View>
         <Text
           numberOfLines={1}
           style={{
             color: t.accent,
             fontFamily: fonts.sansBold,
-            fontSize: (t.label.length > 10 ? 16 : 22) * scale,
+            fontSize: (t.label.length > 10 ? 14 : 18) * scale,
             flex: 1,
           }}
         >
@@ -308,7 +365,7 @@ export function OfficialAccessPass({ type, live, size = 'md', style }: Props) {
         </Text>
       </View>
 
-      <View style={[styles.row, { paddingHorizontal: 20 * scale, paddingTop: 5 * scale, gap: 6 * scale }]}>
+      <View style={[styles.row, { paddingHorizontal: 20 * scale, paddingTop: 4 * scale, gap: 6 * scale }]}>
         <Text style={[styles.muted, { fontSize: 8 * scale, letterSpacing: 1.6 * scale }]}>LVL</Text>
         {PRESTIGE_LEVEL_ORDER.map((_, i) => (
           <View
@@ -327,29 +384,34 @@ export function OfficialAccessPass({ type, live, size = 'md', style }: Props) {
       <View
         style={{
           marginHorizontal: 20 * scale,
-          marginTop: 10 * scale,
-          padding: 10 * scale,
+          marginTop: 6 * scale,
+          padding: 8 * scale,
           borderRadius: 10 * scale,
           backgroundColor: 'rgba(0,0,0,0.28)',
           borderWidth: 1,
           borderColor: `${t.accent}22`,
         }}
       >
-        <Text style={[styles.muted, { fontSize: 7.5 * scale, letterSpacing: 2 * scale }]}>ÉVÉNEMENT</Text>
-        <Text numberOfLines={1} style={{ color: '#fff', fontFamily: fonts.sansSemiBold, fontSize: 13 * scale, marginTop: 2 }}>
+        <Text style={[styles.muted, { fontSize: 8 * scale, letterSpacing: 2 * scale }]}>ÉVÉNEMENT</Text>
+        <Text numberOfLines={2} style={{ color: '#fff', fontFamily: fonts.sansSemiBold, fontSize: 13 * scale, marginTop: 2 }}>
           {eventTitle}
         </Text>
         {dateLabel ? (
-          <Text style={[styles.muted, { fontSize: 8 * scale, marginTop: 2 }]}>{dateLabel}</Text>
+          <Text style={[styles.muted, { fontSize: 9 * scale, marginTop: 3 }]}>{dateLabel}</Text>
+        ) : null}
+        {venue ? (
+          <Text numberOfLines={1} style={[styles.muted, { fontSize: 9 * scale, marginTop: 2 }]}>
+            {venue}
+          </Text>
         ) : null}
       </View>
 
-      <View style={[styles.row, { paddingHorizontal: 20 * scale, paddingTop: 12 * scale, gap: 10 * scale }]}>
+      <View style={[styles.row, { paddingHorizontal: 20 * scale, paddingTop: 8 * scale, gap: 10 * scale }]}>
         <View
           style={{
-            width: 48 * scale,
-            height: 48 * scale,
-            borderRadius: 24 * scale,
+            width: 42 * scale,
+            height: 42 * scale,
+            borderRadius: 21 * scale,
             borderWidth: 1,
             borderColor: t.accent,
             backgroundColor: t.accent,
@@ -357,7 +419,7 @@ export function OfficialAccessPass({ type, live, size = 'md', style }: Props) {
             justifyContent: 'center',
           }}
         >
-          <Text style={{ color: t.textOnAccent, fontFamily: fonts.sansBold, fontSize: 16 * scale }}>{initials}</Text>
+          <Text style={{ color: t.textOnAccent, fontFamily: fonts.sansBold, fontSize: 14 * scale }}>{initials}</Text>
         </View>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text style={[styles.muted, { fontSize: 7.5 * scale, letterSpacing: 2 * scale }]}>HOLDER</Text>
@@ -377,18 +439,14 @@ export function OfficialAccessPass({ type, live, size = 'md', style }: Props) {
         style={{ height: 1, marginHorizontal: 20 * scale, marginVertical: 10 * scale }}
       />
 
-      <View style={[styles.row, { paddingHorizontal: 16 * scale, alignItems: 'center', gap: 10 * scale }]}>
-        <View
-          style={{
-            padding: 8 * scale,
-            borderRadius: 14 * scale,
-            backgroundColor: t.qrBg,
-            borderWidth: 2,
-            borderColor: t.accent,
-          }}
-        >
-          <QRCode value={qrValue} size={qrSize} backgroundColor={t.qrBg} color={t.qrFg} ecl="M" />
-        </View>
+      <View
+        style={[
+          styles.row,
+          styles.qrRow,
+          { paddingHorizontal: 16 * scale, alignItems: 'center', gap: 10 * scale },
+        ]}
+      >
+        <InvoraSealQr value={qrValue} size={qrSize} accent={t.accent} variant="pass" label={false} />
         <View style={{ flex: 1 }}>
           <Text style={[styles.muted, { fontSize: 7.5 * scale, letterSpacing: 1.6 * scale }]}>SERIAL</Text>
           <Text style={{ color: t.accent, fontFamily: fonts.sansSemiBold, fontSize: 9 * scale }} numberOfLines={2}>
@@ -397,7 +455,9 @@ export function OfficialAccessPass({ type, live, size = 'md', style }: Props) {
           <Text style={[styles.muted, { fontSize: 7.5 * scale, letterSpacing: 1.6 * scale, marginTop: 6 * scale }]}>
             STATUT
           </Text>
-          <Text style={{ color: '#fff', fontFamily: fonts.sansMedium, fontSize: 9 * scale }}>ACTIF · LIVE</Text>
+          <Text style={{ color: '#fff', fontFamily: fonts.sansMedium, fontSize: 9 * scale }}>
+            {qrValue.includes('INVORA:PREVIEW') ? 'APERÇU · NON SCANNABLE' : 'ACTIF · LIVE'}
+          </Text>
           <Text style={[styles.muted, { fontSize: 7.5 * scale, letterSpacing: 1.6 * scale, marginTop: 6 * scale }]}>
             SÉCURITÉ
           </Text>
@@ -405,11 +465,29 @@ export function OfficialAccessPass({ type, live, size = 'md', style }: Props) {
         </View>
       </View>
 
-      <View style={[styles.footer, { paddingHorizontal: 16 * scale, paddingBottom: 10 * scale }]}>
-        <Text style={{ color: t.accent, fontFamily: fonts.sansSemiBold, fontSize: 7.5 * scale, letterSpacing: 1.4 * scale }}>
-          {prestigeSignatureLabel(t.signature)}
+      <View style={[styles.footer, { paddingHorizontal: 14 * scale, paddingBottom: 12 * scale }]}>
+        <Image
+          source={INVORA_BRAND.logoLockupCard}
+          style={{ width: 148 * scale, height: 28 * scale }}
+          resizeMode="contain"
+          accessible
+          accessibilityLabel="INVORA"
+        />
+        <Text
+          style={{
+            color: t.accent,
+            fontFamily: fonts.displayMedium,
+            fontSize: 7.5 * scale,
+            letterSpacing: 1.8 * scale,
+            textTransform: 'uppercase',
+            textAlign: 'center',
+            opacity: 0.88,
+            marginTop: 6 * scale,
+          }}
+          numberOfLines={1}
+        >
+          {INVORA_TAGLINE}
         </Text>
-        <Text style={[styles.muted, { fontSize: 7.5 * scale }]}>v1.0</Text>
       </View>
     </View>
   );
@@ -418,12 +496,20 @@ export function OfficialAccessPass({ type, live, size = 'md', style }: Props) {
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   row: { flexDirection: 'row', alignItems: 'center' },
-  brand: { color: '#fff', fontFamily: fonts.sansBold },
-  muted: { color: 'rgba(255,255,255,0.5)', fontFamily: fonts.sansMedium },
+  logoTop: {
+    zIndex: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qrRow: {
+    zIndex: 3,
+  },
+  muted: { color: 'rgba(255,255,255,0.72)', fontFamily: fonts.sansMedium },
   footer: {
     marginTop: 'auto',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: 'column',
+    justifyContent: 'center',
     alignItems: 'center',
+    zIndex: 3,
   },
 });

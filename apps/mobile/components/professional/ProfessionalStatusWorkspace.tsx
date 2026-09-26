@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EmptyState } from '@/components/states/EmptyState';
 import { LoadingState } from '@/components/states/LoadingState';
@@ -118,12 +118,12 @@ export function ProfessionalStatusWorkspace() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
     >
       <View style={styles.head}>
-        <SectionEyebrow mono>Professionnel</SectionEyebrow>
-        <Text style={styles.title}>Espace établissement</Text>
+        <SectionEyebrow mono>Espace établissement</SectionEyebrow>
+        <Text style={styles.title}>Votre lieu sur INVORA</Text>
         <Text style={styles.sub}>
           {app
-            ? 'Statut de votre dossier et accès au pilotage.'
-            : 'Publiez votre lieu et vendez billets ou pass sur INVORA.'}
+            ? 'Statut du dossier · profil · publications · scans · ventes.'
+            : 'Publiez votre établissement, proposez billets ou pass, et contrôlez les entrées.'}
         </Text>
       </View>
 

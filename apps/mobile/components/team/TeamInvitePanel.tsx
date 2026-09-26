@@ -1,12 +1,13 @@
 import * as Clipboard from 'expo-clipboard';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Linking, Pressable, Share, StyleSheet, Text, TextInput, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
+import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import { hapticLight } from '@/lib/haptics';
 import {
+  equipeHubMissionOptions,
   teamIntroForCategory,
   teamMissionOptionsForCategory,
   teamMissionSectionLabel,
@@ -32,6 +33,10 @@ type Props = {
   hideRoleChips?: boolean;
   /** V1 — 3 rôles essentiels seulement */
   simple?: boolean;
+  /** Formulaire réduit : nom unique, téléphone, pas d’email. */
+  minimal?: boolean;
+  /** Rôles hub Équipe : Scanner · Accueil · Coordination + suite catégorie. */
+  hubRoles?: boolean;
 };
 
 export function TeamInvitePanel({
@@ -45,6 +50,8 @@ export function TeamInvitePanel({
   hideTitle,
   hideRoleChips,
   simple,
+  minimal,
+  hubRoles,
 }: Props) {
   useTheme();
   const [busy, setBusy] = useState(false);
@@ -57,19 +64,20 @@ export function TeamInvitePanel({
   const [latest, setLatest] = useState<TeamInviteResult | null>(null);
 
   const missionOptions = useMemo(() => {
+    if (hubRoles) return equipeHubMissionOptions(categorySlug);
     const all = teamMissionOptionsForCategory(categorySlug);
     if (!simple) return all;
-    const preferred = ['scanner', 'coordination', 'accueil'] as const;
+    const preferred = ['scanner', 'accueil', 'coordination'] as const;
     const picked = preferred
       .map((m) => all.find((o) => o.mission === m))
       .filter(Boolean) as typeof all;
-    return picked.length > 0 ? picked : all.slice(0, 3);
-  }, [categorySlug, simple]);
+    return picked.length >= 2 ? picked : all;
+  }, [categorySlug, simple, hubRoles]);
 
   const roleSectionLabel = teamMissionSectionLabel(categorySlug);
   const intro = teamIntroForCategory(categorySlug);
   const mission = missionOptions[missionIndex] ?? missionOptions[0];
-  const useGuestLayout = Boolean(compact || registerOnly);
+  const useGuestLayout = Boolean((compact || registerOnly) && !minimal);
 
   useEffect(() => {
     setMissionIndex(0);
@@ -111,8 +119,8 @@ export function TeamInvitePanel({
       setPhone('');
       setEmail('');
       onInvited?.();
-      const memberName = fullName || 'Membre';
-      if (registerOnly) {
+      if (!registerOnly) {
+        const memberName = fullName || 'Membre';
         Alert.alert('Membre enregistré', `${memberName} · ${result.missionLabel}`);
       }
     } catch (error) {
@@ -123,41 +131,43 @@ export function TeamInvitePanel({
   }
 
   async function onCopyLink(result: TeamInviteResult) {
-    await Clipboard.setStringAsync(result.inviteLink);
-    Alert.alert('Copié', 'Lien personnel copié.');
+    const payload = result.badgeQr || result.inviteLink;
+    await Clipboard.setStringAsync(payload);
+    Alert.alert('Copié', result.badgeQr ? 'QR identité équipe copié.' : 'Lien personnel copié.');
   }
 
   function inviteMessage(result: TeamInviteResult, guestName: string): string {
-    return `Rejoignez l'équipe sur INVORA\n${guestName || 'Staff'} · ${result.missionLabel}\nCode : ${result.inviteCode}\n${result.inviteLink}`;
+    const qr = result.badgeQr || result.inviteLink;
+    return `${guestName || 'Staff'} — poste ${result.missionLabel} sur INVORA\nIdentité scannable Jour J :\n${qr}`;
   }
 
   async function shareWhatsApp(result: TeamInviteResult) {
-    const url = `whatsapp://send?text=${encodeURIComponent(inviteMessage(result, displayName()))}`;
+    const url = `whatsapp://send?text=${encodeURIComponent(inviteMessage(result, displayName() || 'Membre'))}`;
     const can = await Linking.canOpenURL(url);
     if (!can) {
-      await Share.share({ message: inviteMessage(result, displayName()) });
+      await Share.share({ message: inviteMessage(result, displayName() || 'Membre') });
       return;
     }
     await Linking.openURL(url);
   }
 
   async function shareSms(result: TeamInviteResult) {
-    const body = encodeURIComponent(inviteMessage(result, displayName()));
+    const body = encodeURIComponent(inviteMessage(result, displayName() || 'Membre'));
     const dest = phone.trim().replace(/\s/g, '');
     await Linking.openURL(dest ? `sms:${dest}?body=${body}` : `sms:?body=${body}`);
   }
 
   async function shareEmail(result: TeamInviteResult) {
-    const subject = encodeURIComponent('Accès équipe INVORA');
-    const body = encodeURIComponent(inviteMessage(result, displayName()));
+    const subject = encodeURIComponent('Identité équipe INVORA');
+    const body = encodeURIComponent(inviteMessage(result, displayName() || 'Membre'));
     const dest = email.trim();
     await Linking.openURL(`mailto:${dest}?subject=${subject}&body=${body}`);
   }
 
   async function onShare(result: TeamInviteResult) {
     await Share.share({
-      title: 'Invitation équipe INVORA',
-      message: `Rejoignez l'équipe sur INVORA\nCode : ${result.inviteCode}\n${result.inviteLink}`,
+      title: 'Identité équipe INVORA',
+      message: inviteMessage(result, displayName() || 'Membre'),
     });
   }
 
@@ -216,10 +226,10 @@ export function TeamInvitePanel({
         </View>
       ) : (
         <>
-          {!compact ? <Text style={styles.fieldLabel}>Identité</Text> : null}
+          {!compact && !minimal ? <Text style={styles.fieldLabel}>Identité</Text> : null}
           <TextInput
             style={styles.input}
-            placeholder="Nom complet"
+            placeholder="Nom"
             placeholderTextColor={colors.textMuted}
             value={name}
             onChangeText={setName}
@@ -235,17 +245,19 @@ export function TeamInvitePanel({
         onChangeText={setPhone}
         keyboardType="phone-pad"
       />
-      <TextInput
-        style={styles.input}
-        placeholder="Email (optionnel)"
-        placeholderTextColor={colors.textMuted}
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-      />
+      {!minimal ? (
+        <TextInput
+          style={styles.input}
+          placeholder="Email (optionnel)"
+          placeholderTextColor={colors.textMuted}
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+        />
+      ) : null}
 
-      {!useGuestLayout ? (
+      {!useGuestLayout && !minimal ? (
         <>
           <Text style={styles.fieldLabel}>{simple ? 'Rôle' : roleSectionLabel}</Text>
           <View style={styles.missionGrid}>
@@ -279,20 +291,25 @@ export function TeamInvitePanel({
         disabled={busy || missionOptions.length === 0}
       />
 
-      {latest && !registerOnly && !useGuestLayout ? (
+      {latest ? (
         <View style={styles.result}>
-          <Text style={styles.resultTitle}>Badge · {latest.missionLabel}</Text>
-          <Text style={styles.code}>{latest.inviteCode}</Text>
-          <View style={styles.qr}>
-            <QRCode value={latest.inviteLink} size={140} />
-          </View>
+          <Text style={styles.resultTitle}>Identité · {latest.missionLabel}</Text>
+          <Text style={styles.resultHint}>
+            Ce QR est son identité INVORA terrain. Au Jour J, un scan reconnaît son poste
+            {latest.missionLabel ? ` (${latest.missionLabel})` : ''}.
+          </Text>
+          {latest.badgeQr ? (
+            <View style={styles.qr}>
+              <InvoraSealQr value={latest.badgeQr} size={156} variant="pass" label={false} />
+            </View>
+          ) : null}
+          <Text style={styles.code}>{latest.badgeReference || latest.inviteCode}</Text>
           <View style={styles.shareRow}>
             <ShareChip label="WhatsApp" onPress={() => void shareWhatsApp(latest)} />
             <ShareChip label="SMS" onPress={() => void shareSms(latest)} />
-            <ShareChip label="Email" onPress={() => void shareEmail(latest)} />
-            <ShareChip label="Copier lien" onPress={() => void onCopyLink(latest)} />
+            <ShareChip label="Copier QR" onPress={() => void onCopyLink(latest)} />
           </View>
-          <CtaButton label="Partager (autre app)" variant="secondary" onPress={() => void onShare(latest)} />
+          <CtaButton label="Partager" variant="secondary" onPress={() => void onShare(latest)} />
         </View>
       ) : null}
     </View>
@@ -423,6 +440,14 @@ const styles = createThemedStyles(() => ({
     color: colors.textPrimary,
     textAlign: 'center',
   },
+  resultHint: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: spacing.xs,
+  },
   code: {
     fontFamily: fonts.monoSemiBold,
     fontSize: 24,
@@ -431,9 +456,7 @@ const styles = createThemedStyles(() => ({
   },
   qr: {
     marginTop: spacing.sm,
-    padding: spacing.sm,
-    backgroundColor: colors.surfaceInverse,
-    borderRadius: radius.sm,
+    alignItems: 'center',
   },
   shareRow: {
     flexDirection: 'row',

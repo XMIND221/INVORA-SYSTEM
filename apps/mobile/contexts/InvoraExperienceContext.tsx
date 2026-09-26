@@ -4,22 +4,24 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
-import { useRouter } from 'expo-router';
+import { useRouter, useSegments } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRole } from '@/contexts/RoleContext';
 import { hapticLight } from '@/lib/haptics';
+import { resolveRouteKey } from '@/lib/navigation-engine';
 import {
   experienceHomeRoute,
   experienceToBackendRole,
   peekPreferredExperience,
   readPreferredExperience,
+  resolveExperienceSwitchHref,
   writePreferredExperience,
   type InvoraExperienceId,
 } from '@/lib/preferred-invora-space';
-import { ensureOrganizerRoleForMobileSession } from '@/services/organizer-role.service';
 
 type InvoraExperienceContextValue = {
   experience: InvoraExperienceId;
@@ -39,6 +41,7 @@ export function InvoraExperienceProvider({ children }: { children: ReactNode }) 
   const { user } = useAuth();
   const { prepareSpace, availableRoles } = useRole();
   const router = useRouter();
+  const segments = useSegments();
   const userId = user?.id;
 
   const [experience, setExperienceState] = useState<InvoraExperienceId>(() => {
@@ -47,9 +50,12 @@ export function InvoraExperienceProvider({ children }: { children: ReactNode }) 
     return availableRoles.includes('organisateur') ? 'organisateur' : 'visiteur';
   });
   const [ready, setReady] = useState(false);
+  const experienceRef = useRef(experience);
+  experienceRef.current = experience;
 
   useEffect(() => {
     if (!userId) {
+      experienceRef.current = 'visiteur';
       setExperienceState('visiteur');
       setReady(true);
       return;
@@ -57,10 +63,14 @@ export function InvoraExperienceProvider({ children }: { children: ReactNode }) 
     let cancelled = false;
     void readPreferredExperience(userId).then((stored) => {
       if (cancelled) return;
-      if (stored) {
-        setExperienceState(stored);
+      const latest = peekPreferredExperience(userId);
+      const next = latest ?? stored;
+      if (next) {
+        experienceRef.current = next;
+        setExperienceState(next);
       } else {
         const initial = availableRoles.includes('organisateur') ? 'organisateur' : 'visiteur';
+        experienceRef.current = initial;
         setExperienceState(initial);
         void writePreferredExperience(userId, initial);
       }
@@ -74,29 +84,29 @@ export function InvoraExperienceProvider({ children }: { children: ReactNode }) 
 
   const setExperience = useCallback(
     async (next: InvoraExperienceId, opts?: { navigate?: boolean }) => {
-      const navigate = opts?.navigate !== false;
-      if (next === experience) {
-        if (navigate) router.replace(experienceHomeRoute(next) as never);
+      if (next === experienceRef.current) {
+        if (opts?.navigate === true) router.replace(experienceHomeRoute(next) as never);
         return;
       }
       hapticLight();
+      experienceRef.current = next;
       setExperienceState(next);
       if (userId) void writePreferredExperience(userId, next);
 
-      try {
-        if (next === 'organisateur' && userId) {
-          await ensureOrganizerRoleForMobileSession(userId);
-        }
-        await prepareSpace(experienceToBackendRole(next));
-      } catch {
-        /* navigation UX reste prioritaire */
-      }
+      const dest = resolveExperienceSwitchHref(resolveRouteKey(segments as string[]), next, opts);
+      if (dest) router.replace(dest as never);
 
-      if (navigate) {
-        router.replace(experienceHomeRoute(next) as never);
-      }
+      void prepareSpace(experienceToBackendRole(next))
+        .catch(() => undefined)
+        .then(() => {
+          const latest = experienceRef.current;
+          if (latest !== next) {
+            return prepareSpace(experienceToBackendRole(latest)).catch(() => undefined);
+          }
+          return undefined;
+        });
     },
-    [experience, prepareSpace, router, userId],
+    [prepareSpace, router, segments, userId],
   );
 
   const value = useMemo(

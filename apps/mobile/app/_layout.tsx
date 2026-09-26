@@ -1,57 +1,9 @@
-import {
-  BricolageGrotesque_500Medium,
-  BricolageGrotesque_600SemiBold,
-  BricolageGrotesque_700Bold,
-  useFonts as useBricolageFonts,
-} from '@expo-google-fonts/bricolage-grotesque';
-import {
-  IBMPlexMono_400Regular,
-  IBMPlexMono_500Medium,
-  IBMPlexMono_600SemiBold,
-  useFonts as usePlexMonoFonts,
-} from '@expo-google-fonts/ibm-plex-mono';
-import {
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-} from '@expo-google-fonts/inter';
-import {
-  Manrope_400Regular,
-  Manrope_500Medium,
-  Manrope_600SemiBold,
-  Manrope_700Bold,
-  useFonts as useManropeFonts,
-} from '@expo-google-fonts/manrope';
-import {
-  PlayfairDisplay_400Regular,
-  PlayfairDisplay_400Regular_Italic,
-  useFonts as usePlayfairFonts,
-} from '@expo-google-fonts/playfair-display';
-import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue';
-import {
-  Cormorant_400Regular,
-  Cormorant_600SemiBold,
-  Cormorant_700Bold,
-} from '@expo-google-fonts/cormorant';
-import {
-  DancingScript_400Regular,
-  DancingScript_700Bold,
-} from '@expo-google-fonts/dancing-script';
-import {
-  LibreBaskerville_400Regular,
-  LibreBaskerville_700Bold,
-} from '@expo-google-fonts/libre-baskerville';
-import {
-  SpaceGrotesk_400Regular,
-  SpaceGrotesk_600SemiBold,
-  SpaceGrotesk_700Bold,
-} from '@expo-google-fonts/space-grotesk';
-import { Stack, useRouter, useSegments } from 'expo-router';
-import * as Font from 'expo-font';
+import { Stack, Redirect, useRouter, useSegments } from 'expo-router';
+import * as Linking from 'expo-linking';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, type ReactNode } from 'react';
-import { InteractionManager, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { InteractionManager, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import {
@@ -61,12 +13,14 @@ import {
 import { RoleProvider, useRole } from '@/contexts/RoleContext';
 import { QueryProvider } from '@/contexts/QueryProvider';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { INVORA_OPENING_BG } from '@/lib/invora-opening';
 import { LoadingState } from '@/components/states/LoadingState';
 import { ToastProvider } from '@/components/ux/ToastProvider';
 import { assertEnv } from '@/lib/env';
 import { initSentryMobile } from '@/lib/sentry';
 import { isUnauthenticatedRouteAllowed } from '@/lib/auth-gate';
-import { consumePostAuthRoute } from '@/lib/post-auth-route';
+import { consumePostAuthRoute, savePostAuthParams } from '@/lib/post-auth-route';
+import { inviteEntryHref, parseInviteEntry } from '@/lib/invite-entry';
 import { colors,
   createThemedStyles,
 } from '@/constants/theme';
@@ -75,8 +29,14 @@ import { useTheme } from '@/hooks/useTheme';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-/** Filet de sécurité si une police critique échoue. */
-const CRITICAL_FONT_TIMEOUT_MS = 2500;
+/**
+ * Une seule intro officielle <invora-splash> par cold start JS.
+ * Ne pas la rejouer sur Fast Refresh : ça relançait le pack en boucle.
+ */
+let brandOpeningPlayedThisSession = false;
+
+/** Ne pas bloquer l’ouverture : Manrope suffit pour peindre. Le reste charge après. */
+const CRITICAL_FONT_TIMEOUT_MS = 900;
 
 function AuthGate({ children }: { children: ReactNode }) {
   const { session, loading } = useAuth();
@@ -98,16 +58,74 @@ function AuthGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!session) return <>{children}</>;
+  if (!session) {
+    const allowed = isUnauthenticatedRouteAllowed(segments as string[]);
+    return (
+      <>
+        <IncomingLinkBridge />
+        {allowed ? children : <Redirect href="/" />}
+      </>
+    );
+  }
 
   return (
     <RoleProvider>
       <InvoraExperienceProvider>
+        <IncomingLinkBridge />
         <PostLoginRedirect />
         {children}
       </InvoraExperienceProvider>
     </RoleProvider>
   );
+}
+
+let initialInviteUrlConsumed = false;
+
+function IncomingLinkBridge() {
+  const { session, loading } = useAuth();
+  const { setExperience } = useInvoraExperience();
+  const router = useRouter();
+  const applying = useRef(false);
+
+  const applyUrl = useCallback(
+    async (url: string) => {
+      const entry = parseInviteEntry(url);
+      const href = inviteEntryHref(entry);
+      if (!href) return;
+      if (!session) {
+        await savePostAuthParams({ redirect: href });
+        router.replace(href as never);
+        return;
+      }
+      if (applying.current) return;
+      applying.current = true;
+      try {
+        if (entry.kind === 'visitor_venue') {
+          await setExperience('visiteur', { navigate: false });
+        }
+        router.replace(href as never);
+      } finally {
+        applying.current = false;
+      }
+    },
+    [session, router, setExperience],
+  );
+
+  useEffect(() => {
+    if (loading) return;
+    const sub = Linking.addEventListener('url', (event) => {
+      void applyUrl(event.url);
+    });
+    if (!initialInviteUrlConsumed) {
+      initialInviteUrlConsumed = true;
+      void Linking.getInitialURL().then((url) => {
+        if (url) void applyUrl(url);
+      });
+    }
+    return () => sub.remove();
+  }, [applyUrl, loading]);
+
+  return null;
 }
 
 function PostLoginRedirect() {
@@ -130,96 +148,130 @@ function PostLoginRedirect() {
   // Push — après interactions, jamais bloquant splash/auth
   useEffect(() => {
     if (!session?.user?.id) return;
+    let unsubscribe: (() => void) | undefined;
     const handle = InteractionManager.runAfterInteractions(() => {
       void import('@/lib/push-registration')
-        .then((m) => m.registerForPushNotificationsAsync())
+        .then(async (m) => {
+          await m.registerForPushNotificationsAsync();
+          unsubscribe = await m.subscribePushTapNavigation((href) => {
+            router.push(href as never);
+          });
+        })
         .catch(() => undefined);
     });
-    return () => handle.cancel();
-  }, [session?.user?.id]);
+    return () => {
+      handle.cancel();
+      unsubscribe?.();
+    };
+  }, [session?.user?.id, router]);
 
   return null;
 }
 
-function loadDeferredPackFonts() {
-  return Font.loadAsync({
-    // Legacy chrome + ADN Mother Cards (serif / Inter) — hors chemin critique Braise.
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Cormorant_400Regular,
-    Cormorant_600SemiBold,
-    Cormorant_700Bold,
-    LibreBaskerville_400Regular,
-    LibreBaskerville_700Bold,
-    BebasNeue_400Regular,
-    DancingScript_400Regular,
-    DancingScript_700Bold,
-    SpaceGrotesk_400Regular,
-    SpaceGrotesk_600SemiBold,
-    SpaceGrotesk_700Bold,
-  });
+/** iOS native stack sits above a sibling RN view — the intro must own its own window. */
+function OpeningLayer({ children }: { children: ReactNode }) {
+  if (Platform.OS === 'ios') {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const screens = require('react-native-screens') as {
+        FullWindowOverlay?: typeof View;
+      };
+      const Overlay = screens.FullWindowOverlay;
+      if (Overlay) {
+        return (
+          <Overlay>
+            <View style={styles.openingFill}>{children}</View>
+          </Overlay>
+        );
+      }
+    } catch {
+      // web / missing native overlay
+    }
+  }
+  return (
+    <View style={styles.openingOverlay} pointerEvents="auto">
+      {children}
+    </View>
+  );
 }
 
 export default function RootLayout() {
-  // Braise critique — Manrope / Bricolage / Plex Mono bloquent le 1er paint.
-  const [manropeLoaded] = useManropeFonts({
-    Manrope_400Regular,
-    Manrope_500Medium,
-    Manrope_600SemiBold,
-    Manrope_700Bold,
-  });
-  const [bricolageLoaded] = useBricolageFonts({
-    BricolageGrotesque_500Medium,
-    BricolageGrotesque_600SemiBold,
-    BricolageGrotesque_700Bold,
-  });
-  const [plexLoaded] = usePlexMonoFonts({
-    IBMPlexMono_400Regular,
-    IBMPlexMono_500Medium,
-    IBMPlexMono_600SemiBold,
-  });
-  // Playfair reste critique : sectionTitle / Mother Cards serif via fonts.serif*.
-  const [playfairLoaded] = usePlayfairFonts({
-    PlayfairDisplay_400Regular,
-    PlayfairDisplay_400Regular_Italic,
-  });
+  const [fontsReady, setFontsReady] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+  const [showBrandOpening, setShowBrandOpening] = useState(() => !brandOpeningPlayedThisSession);
+  const [BrandOpening, setBrandOpening] = useState<typeof import('@/components/landing/InvoraBrandOpening').InvoraBrandOpening | null>(null);
+  const firstPaintReady = fontsReady || timedOut;
 
-  const criticalReady =
-    manropeLoaded && bricolageLoaded && plexLoaded && playfairLoaded;
+  const onBrandOpeningFinished = useCallback(() => {
+    brandOpeningPlayedThisSession = true;
+    setShowBrandOpening(false);
+  }, []);
 
-  useEffect(() => {
-    if (!criticalReady) return;
-    assertEnv();
-    initSentryMobile(process.env.EXPO_PUBLIC_SENTRY_DSN);
+  const onOpeningReady = useCallback(() => {
     void SplashScreen.hideAsync();
-
-    // Packs Mother Cards / Inter legacy — après 1er paint.
-    const handle = InteractionManager.runAfterInteractions(() => {
-      void loadDeferredPackFonts().catch(() => undefined);
-    });
-    return () => handle.cancel();
-  }, [criticalReady]);
+  }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => {
-      void SplashScreen.hideAsync();
-    }, CRITICAL_FONT_TIMEOUT_MS);
+    const t = setTimeout(() => setTimedOut(true), CRITICAL_FONT_TIMEOUT_MS);
     return () => clearTimeout(t);
   }, []);
 
-  if (!criticalReady) {
-    return (
-      <View style={styles.loader}>
-        <LoadingState message="Chargement INVORA…" />
-      </View>
-    );
+  useEffect(() => {
+    let cancelled = false;
+    const t = setTimeout(() => {
+      void import('@/lib/load-invora-boot-fonts')
+        .then((m) => m.loadCriticalBootFonts())
+        .catch(() => undefined)
+        .finally(() => {
+          if (!cancelled) setFontsReady(true);
+        });
+      void import('@/components/landing/InvoraBrandOpening')
+        .then((m) => {
+          if (!cancelled) setBrandOpening(() => m.InvoraBrandOpening);
+        })
+        .catch(() => undefined);
+    }, 48);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!firstPaintReady) return;
+    assertEnv();
+    initSentryMobile(process.env.EXPO_PUBLIC_SENTRY_DSN);
+
+    if (!showBrandOpening) {
+      void SplashScreen.hideAsync();
+    }
+
+    const handle = InteractionManager.runAfterInteractions(() => {
+      void import('@/lib/load-invora-boot-fonts')
+        .then((m) => m.loadDeferredPackFonts())
+        .catch(() => undefined);
+    });
+    return () => handle.cancel();
+  }, [firstPaintReady, showBrandOpening]);
+
+  if (!firstPaintReady && !showBrandOpening) {
+    return <View style={styles.bootNight} />;
   }
 
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <ThemedRoot />
+        <View style={styles.rootShell}>
+          {firstPaintReady ? <ThemedRoot /> : <View style={styles.bootNight} />}
+          {showBrandOpening && BrandOpening ? (
+            <OpeningLayer>
+              <BrandOpening
+                onFinished={onBrandOpeningFinished}
+                onReady={onOpeningReady}
+              />
+            </OpeningLayer>
+          ) : null}
+        </View>
       </ThemeProvider>
     </SafeAreaProvider>
   );
@@ -229,7 +281,7 @@ function ThemedRoot() {
   const { resolvedScheme } = useTheme();
 
   return (
-    <>
+    <View style={styles.rootShell}>
       <StatusBar style={resolvedScheme === 'dark' ? 'light' : 'dark'} />
       <QueryProvider>
         <AuthProvider>
@@ -257,15 +309,31 @@ function ThemedRoot() {
           </ErrorBoundary>
         </AuthProvider>
       </QueryProvider>
-    </>
+    </View>
   );
 }
 
 const styles = createThemedStyles(() => ({
+  rootShell: {
+    flex: 1,
+  },
+  bootNight: {
+    flex: 1,
+    backgroundColor: INVORA_OPENING_BG,
+  },
+  openingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 9999,
+    elevation: 9999,
+  },
+  openingFill: {
+    flex: 1,
+    backgroundColor: INVORA_OPENING_BG,
+  },
   loader: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors.bgBase,
+    backgroundColor: INVORA_OPENING_BG,
   },
 }));

@@ -1,10 +1,21 @@
 import {
   buildSmartWalletSections,
   getSmartWalletStatus,
-} from '@/lib/wallet-premium';
-import type { VisitorShareEventInput } from '@/lib/visitor-share-messages';
-import type { DigitalPass } from '@/types/digital-pass';
-import type { WalletAccess } from '@/types/wallet';
+} from './wallet-premium';
+import type { AccessPassLiveFields } from './access-identity/types';
+import {
+  isVenueVisitorAccess,
+  venueVisitorLiveFromGuest,
+  venueVisitorLiveFromWallet,
+} from './venue-visitor-pass/from-wallet';
+import {
+  isVisitorSpaceGuestPass,
+  isVisitorSpaceWalletAccess,
+} from './visitor-space-access';
+import type { VenueVisitorPassLive } from './venue-visitor-pass/live';
+import type { VisitorShareEventInput } from './visitor-share-messages';
+import type { DigitalPass } from '../types/digital-pass';
+import type { WalletAccess } from '../types/wallet';
 
 export type VisitorHomeFeatured = {
   id: string;
@@ -22,6 +33,9 @@ export type VisitorHomeFeatured = {
   isSimulation: boolean;
   remainingSeats: number;
   passKind: 'ticket' | 'invitation' | 'simulation';
+  isVenueVisitor?: boolean;
+  venueLive?: VenueVisitorPassLive | null;
+  invitationLive?: AccessPassLiveFields | null;
 };
 
 function secretsOf(...values: Array<string | null | undefined>): string[] {
@@ -96,6 +110,7 @@ function isArchivedGuest(pass: DigitalPass): boolean {
 function cardFromWallet(access: WalletAccess): VisitorHomeFeatured {
   const status = getSmartWalletStatus(access);
   const tonight = status.key === 'today' || status.key === 'soon';
+  const venue = isVenueVisitorAccess(access);
   return {
     id: `wallet:${access.accessId}`,
     eventId: access.eventId || null,
@@ -127,10 +142,26 @@ function cardFromWallet(access: WalletAccess): VisitorHomeFeatured {
     isSimulation: false,
     remainingSeats: 1,
     passKind: access.passKind === 'ticket' ? 'ticket' : 'invitation',
+    isVenueVisitor: venue,
+    venueLive: venue ? venueVisitorLiveFromWallet(access) : null,
+    invitationLive: venue
+      ? null
+      : {
+          eventTitle: access.eventTitle,
+          accessTypeLabel: access.accessTypeLabel,
+          holderName: access.holderName?.trim() || 'Invité',
+          holderRole: access.accessTypeLabel,
+          reference: access.accessCode || access.accessId,
+          dateLabel: access.eventDate || '—',
+          timeLabel: '',
+          location: access.eventLocation || '',
+          qrValue: access.qrCode || access.accessCode || access.accessId,
+        },
   };
 }
 
 function cardFromGuest(guest: DigitalPass): VisitorHomeFeatured {
+  const venue = guest.sourceKind === 'ticket';
   return {
     id: `guest:${guest.passId}`,
     eventId: guest.eventId || null,
@@ -158,7 +189,22 @@ function cardFromGuest(guest: DigitalPass): VisitorHomeFeatured {
     ),
     isSimulation: false,
     remainingSeats: 1,
-    passKind: guest.sourceKind === 'ticket' ? 'ticket' : 'invitation',
+    passKind: venue ? 'ticket' : 'invitation',
+    isVenueVisitor: venue,
+    venueLive: venue ? venueVisitorLiveFromGuest(guest) : null,
+    invitationLive: venue
+      ? null
+      : {
+          eventTitle: guest.event.title,
+          accessTypeLabel: guest.accessTypeLabel,
+          holderName: guest.holderName?.trim() || 'Invité',
+          holderRole: guest.accessTypeLabel,
+          reference: guest.reference,
+          dateLabel: supportFromDate(guest.event.startsAt, guest.event.location) || '—',
+          timeLabel: '',
+          location: guest.event.location || '',
+          qrValue: guest.qrPayload?.trim() || guest.reference,
+        },
   };
 }
 
@@ -194,18 +240,35 @@ export function isVisitorSimulationQr(value: string | null | undefined): boolean
   return raw === SIMULATION_QR || raw.startsWith(`${SIMULATION_QR}-`);
 }
 
-/** Invitations / passes encore utiles sur l’Accueil (sans archive). */
+export type VisitorHomeListScope = {
+  /** Événements dont l’utilisateur est organisateur — exclus de l’espace visiteur. */
+  ownedEventIds?: ReadonlySet<string>;
+  viewerUserId?: string;
+};
+
+/** Invitations / billets visiteur encore utiles sur l’Accueil (sans archive ni accès orga). */
 export function listVisitorHomeCards(
   accesses: WalletAccess[],
   guestPasses: DigitalPass[],
+  scope: VisitorHomeListScope = {},
 ): VisitorHomeFeatured[] {
+  const owned = scope.ownedEventIds ?? new Set<string>();
+  const viewerUserId = scope.viewerUserId;
   const { sorted } = buildSmartWalletSections(accesses);
-  const walletCards = sorted.filter((a) => !isArchivedWallet(a)).map(cardFromWallet);
+  const walletLive = sorted.filter(
+    (a) => !isArchivedWallet(a) && isVisitorSpaceWalletAccess(a, owned, viewerUserId),
+  );
+  const walletCards = walletLive.map(cardFromWallet);
   const seenEvents = new Set(
-    sorted.map((a) => a.eventId?.trim()).filter((id): id is string => Boolean(id)),
+    walletLive.map((a) => a.eventId?.trim()).filter((id): id is string => Boolean(id)),
   );
   const guestCards = sortGuestPassesForHome(guestPasses)
-    .filter((g) => !isArchivedGuest(g) && !seenEvents.has(g.eventId))
+    .filter(
+      (g) =>
+        !isArchivedGuest(g) &&
+        !seenEvents.has(g.eventId) &&
+        isVisitorSpaceGuestPass(g, owned),
+    )
     .map(cardFromGuest);
   return [...walletCards, ...guestCards];
 }
@@ -239,18 +302,23 @@ export function groupVisitorHomeCardsByEvent(cards: VisitorHomeFeatured[]): Visi
   });
 }
 
-/** Accueil : une carte par événement acheté. Vide = rien (jamais de simulation). */
+/** Accueil visiteur : uniquement les billets d’établissement. Invitations → Mes accès. */
 export function listVisitorAccueilCards(
   accesses: WalletAccess[],
   guestPasses: DigitalPass[],
+  scope: VisitorHomeListScope = {},
 ): VisitorHomeFeatured[] {
-  return groupVisitorHomeCardsByEvent(listVisitorHomeCards(accesses, guestPasses));
+  const tickets = listVisitorHomeCards(accesses, guestPasses, scope).filter(
+    (card) => card.isVenueVisitor === true,
+  );
+  return groupVisitorHomeCardsByEvent(tickets);
 }
 
 /** Prochain Pass à mettre en avant — compte d’abord, sinon carte réclamée sur cet appareil. */
 export function pickVisitorHomeFeatured(
   accesses: WalletAccess[],
   guestPasses: DigitalPass[],
+  scope: VisitorHomeListScope = {},
 ): VisitorHomeFeatured | null {
-  return listVisitorHomeCards(accesses, guestPasses)[0] ?? null;
+  return listVisitorHomeCards(accesses, guestPasses, scope)[0] ?? null;
 }

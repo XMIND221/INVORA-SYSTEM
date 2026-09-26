@@ -1,3 +1,4 @@
+import { isCustomAccessCode } from '@/lib/access-type-theme';
 import type { AccessPassConfig, PassType } from './types';
 import { PRESTIGE_TIERS } from './prestige-theme';
 
@@ -69,6 +70,7 @@ const RESOLVE_ALIASES: Record<string, PassType> = {
   'v.i.p': 'vip',
   participant: 'participant',
   general: 'participant',
+  general_admission: 'participant',
   standard_ticket: 'participant',
   presse: 'presse',
   press: 'presse',
@@ -126,7 +128,34 @@ const RESOLVE_ALIASES: Record<string, PassType> = {
   artiste: 'vip',
   backstage: 'technique',
   loge: 'vip',
+  table_dhonneur: 'vip',
+  honneur: 'vip',
+  orateurs: 'conferencier',
+  orateur: 'conferencier',
+  protocolaires: 'autorite',
+  protocolaire: 'autorite',
 };
+
+const CUSTOM_FALLBACKS: PassType[] = [
+  'partenaire',
+  'sponsor',
+  'jury',
+  'conferencier',
+  'autorite',
+];
+
+function passTypeForCustomLabel(normalized: string): PassType {
+  if (/honneur|table|loge/.test(normalized)) return 'vip';
+  if (/orateur|speaker|conferen|intervenant/.test(normalized)) return 'conferencier';
+  if (/partenaire|partner/.test(normalized)) return 'partenaire';
+  if (/benevol|volunteer/.test(normalized)) return 'benevole';
+  if (/protocol|autorit|officiel/.test(normalized)) return 'autorite';
+  let hash = 0;
+  for (let i = 0; i < normalized.length; i += 1) {
+    hash = (hash * 31 + normalized.charCodeAt(i)) >>> 0;
+  }
+  return CUSTOM_FALLBACKS[hash % CUSTOM_FALLBACKS.length]!;
+}
 
 function normalizeLabel(raw: string): string {
   return raw
@@ -139,8 +168,8 @@ function normalizeLabel(raw: string): string {
 
 /**
  * Résout un libellé libre ou un code catalogue (`access-types.ts`) vers le
- * `PassType` officiel du studio. Insensible aux accents/casse. Retombe sur
- * `"invite"` si rien ne correspond.
+ * `PassType` officiel du studio. Insensible aux accents/casse.
+ * Les types `custom_*` ont un chrome distinct d’Invité (mot-clé ou hash).
  */
 export function resolveAccessPassType(labelOrCode: string): PassType {
   const raw = (labelOrCode ?? '').toString();
@@ -149,11 +178,15 @@ export function resolveAccessPassType(labelOrCode: string): PassType {
   const normalized = normalizeLabel(raw);
   const withoutAccents = normalized.replace(/_/g, '');
 
-  if (normalized in RESOLVE_ALIASES) return RESOLVE_ALIASES[normalized];
-  if (withoutAccents in RESOLVE_ALIASES) return RESOLVE_ALIASES[withoutAccents];
+  if (normalized in RESOLVE_ALIASES) return RESOLVE_ALIASES[normalized]!;
+  if (withoutAccents in RESOLVE_ALIASES) return RESOLVE_ALIASES[withoutAccents]!;
 
   for (const [alias, type] of Object.entries(RESOLVE_ALIASES)) {
     if (normalized.includes(alias) || alias.includes(normalized)) return type;
+  }
+
+  if (isCustomAccessCode(raw) || normalized.includes('custom_')) {
+    return passTypeForCustomLabel(normalized);
   }
 
   return 'invite';

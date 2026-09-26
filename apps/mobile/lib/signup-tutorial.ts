@@ -36,22 +36,49 @@ export type TutorialIntroStep = {
   nextLabel?: string;
 };
 
+export type SignupIntentId = 'invitation' | 'explorer' | 'organiser';
+
+export type SignupIntentChoice = {
+  id: SignupIntentId;
+  title: string;
+  body: string;
+};
+
+/** Trois intentions bloquantes — première chose après inscription. */
+export const SIGNUP_INTENT_CHOICES: SignupIntentChoice[] = [
+  {
+    id: 'invitation',
+    title: 'J’ai une invitation',
+    body: 'Colle le lien ou le code reçu. On t’emmène au bon endroit.',
+  },
+  {
+    id: 'explorer',
+    title: 'Je veux explorer des lieux',
+    body: 'Établissements publics, vitrines et billets dans l’app.',
+  },
+  {
+    id: 'organiser',
+    title: 'Je veux organiser un événement',
+    body: 'Accueil, puis le bouton + pour créer.',
+  },
+];
+
 /** Cartes bloquantes — pas de Passer. Ensuite le halo est optionnel. */
 export const TUTORIAL_INTRO_STEPS: TutorialIntroStep[] = [
   {
     id: 'intro-roles',
     title: 'Un compte, deux usages',
-    body: 'Visiteur et Organisateur. Tu bascules quand tu veux, sans te déconnecter.',
+    body: 'Organiser un événement, ou présenter votre carte à l’entrée. Vous basculez quand vous voulez.',
   },
   {
     id: 'intro-visitor',
     title: 'Côté visiteur',
-    body: 'Accueil, c’est ta carte. Explorer, les lieux publics — tes invitations privées n’y sont pas. Le QR se montre à l’entrée.',
+    body: 'Si on vous a invité ou si vous achetez un accès visiteur, tout reste dans Mes accès. Le QR du ticket visiteur est au verso.',
   },
   {
     id: 'intro-organizer',
     title: 'Côté organisateur',
-    body: 'Le bouton + Créer est en haut de tes écrans. Mother Card, invités, code — tu peux passer le guide ensuite.',
+    body: 'Le bouton + Créer est en haut de vos écrans. Invitation, invités, code — vous pouvez passer le guide ensuite.',
     nextLabel: 'Voir l’app',
   },
 ];
@@ -61,15 +88,15 @@ export const GUIDED_TOUR_STEPS: GuidedTourStep[] = [
   {
     id: 'welcome',
     title: 'On commence ici',
-    body: 'Accueil, c’est ton point de départ.',
+    body: 'Accueil, c’est votre point de départ.',
     space: 'organisateur',
     route: '/(tabs)/accueil',
     target: 'tab-accueil',
   },
   {
     id: 'roles',
-    title: 'Tes deux rôles',
-    body: 'Ce bandeau bascule Organisateur ou Visiteur. Même compte, deux usages.',
+    title: 'Vos deux rôles',
+    body: 'Le bouton flottant bascule Organisateur ou Visiteur. Même compte, deux usages — disponible partout dans l’app.',
     space: 'organisateur',
     route: '/(tabs)/accueil',
     target: 'space-switch',
@@ -77,39 +104,47 @@ export const GUIDED_TOUR_STEPS: GuidedTourStep[] = [
   {
     id: 'explorer',
     title: 'Explorer les lieux',
-    body: 'Les établissements publics sont ici. Tes invitations privées n’apparaissent pas dans Explorer.',
+    body: 'Les établissements publics sont ici. Vos invitations privées n’apparaissent pas dans Explorer.',
     space: 'visiteur',
     route: '/(tabs)/explorer',
     target: 'tab-explorer',
   },
   {
     id: 'wallet',
-    title: 'Tes Pass',
-    body: 'Invitations et billets vivent ici. Présente le QR à l’entrée — il reste dans l’app.',
+    title: 'Mes accès',
+    body: 'Invitations organisateur et accès visiteur achetés vivent dans Profil → Mes accès. Sur un ticket visiteur, révélez le QR au verso — tout reste dans l’app.',
     space: 'visiteur',
-    route: '/(tabs)/wallet',
-    target: 'tab-wallet',
+    route: '/(tabs)/compte',
+    target: 'tab-compte',
   },
   {
     id: 'events',
-    title: 'Tes Mother Cards',
-    body: 'Chaque événement a sa carte. Tu ouvres le hub pour tout piloter.',
+    title: 'Vos événements',
+    body: 'Chaque événement a sa carte. Vous ouvrez le hub pour tout piloter.',
     space: 'organisateur',
     route: '/(tabs)/evenements',
     target: 'tab-evenements',
   },
   {
     id: 'invites',
-    title: 'Tes invitations',
-    body: 'Ici tu envoies les accès WhatsApp. Tes Mother Cards restent dans Événements.',
+    title: 'Accès',
+    body: 'Cet onglet récupère une invitation reçue (lien ou code). Ce n’est pas Mes accès — vos cartes déjà réclamées sont dans Profil.',
     space: 'organisateur',
     route: '/(tabs)/invitations',
     target: 'tab-invitations',
   },
   {
+    id: 'org-wallet',
+    title: 'Mes accès',
+    body: 'Vos cartes personnelles (invitations reçues et accès visiteur) : dans Profil → Mes accès.',
+    space: 'organisateur',
+    route: '/(tabs)/compte',
+    target: 'tab-compte',
+  },
+  {
     id: 'first-step',
-    title: 'Ton premier pas',
-    body: 'Le bouton + Créer est toujours en haut. Relance ce guide depuis Profil si besoin.',
+    title: 'Votre premier pas',
+    body: 'Le bouton + Créer est toujours en haut. Relancez ce guide depuis Profil si besoin.',
     space: 'organisateur',
     route: '/(tabs)/accueil',
     target: 'header-create',

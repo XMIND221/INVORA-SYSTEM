@@ -1,10 +1,12 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
   Easing,
+  Image,
   StyleSheet,
   Text,
   TextInput,
@@ -15,6 +17,7 @@ import {
   type ScanFlashState,
 } from '@/components/ScannerFullScreenResult';
 import { PressableClean } from '@/components/PressableClean';
+import { InvoraScannerDeviceShell } from '@/components/scanner/InvoraScannerDeviceShell';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { EmptyState } from '@/components/states/EmptyState';
@@ -22,6 +25,8 @@ import { passReferenceFromScan } from '@/lib/qr-payload';
 import { formatUserError } from '@/lib/user-error';
 import { validateAccessScan } from '@/services/scanner.service';
 import type { ScannerValidationDisplay } from '@invora-types/scanner';
+import { INVORA_BRAND_COLORS } from '@/lib/invora-brand-assets';
+import { ScannerReticleLogo } from '@/components/scanner/ScannerReticleLogo';
 import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -33,16 +38,19 @@ type Props = {
   liveLine?: string | null;
 };
 
+const ACCENT = INVORA_BRAND_COLORS.gold;
+
 function Corner({ style }: { style: object }) {
   return <View style={[styles.corner, style]} />;
 }
 
 /**
- * Scanner organisateur — viseur tech immersif.
+ * Scanner organisateur — appareil INVORA (coque + logo caméléon).
  * Logique métier inchangée : validate_access_scan.
  */
 export function OrganizerScannerField({ eventId, eventTitle, onValidated, liveLine }: Props) {
   useTheme();
+  const focused = useIsFocused();
   const [permission, requestPermission] = useCameraPermissions();
   const [result, setResult] = useState<ScannerValidationDisplay | null>(null);
   const [flashState, setFlashState] = useState<ScanFlashState>('idle');
@@ -74,6 +82,10 @@ export function OrganizerScannerField({ eventId, eventTitle, onValidated, liveLi
     return () => loop.stop();
   }, [scanPulse]);
 
+  useEffect(() => {
+    if (!focused) setTorch(false);
+  }, [focused]);
+
   const dismissFlash = useCallback(() => {
     setFlashState('idle');
     setResult(null);
@@ -90,11 +102,12 @@ export function OrganizerScannerField({ eventId, eventTitle, onValidated, liveLi
           eventId,
           passReference,
           gateCode: 'main',
-          onlineOnly: true,
         });
         setResult(display);
         const ok = display.displayStatus === 'VALID';
-        setFlashState(ok ? 'success' : 'denied');
+        setFlashState(
+          display.denialReason === 'offline_queued' ? 'offline' : ok ? 'success' : 'denied',
+        );
         if (ok) onValidated?.();
       } catch (e) {
         setResult({
@@ -124,7 +137,7 @@ export function OrganizerScannerField({ eventId, eventTitle, onValidated, liveLi
   if (!permission) {
     return (
       <View style={styles.center} accessibilityRole="progressbar" accessibilityLabel="Préparation caméra">
-        <ActivityIndicator color={colors.accent} />
+        <ActivityIndicator color={ACCENT} />
       </View>
     );
   }
@@ -159,102 +172,93 @@ export function OrganizerScannerField({ eventId, eventTitle, onValidated, liveLi
 
   return (
     <View style={styles.wrap}>
-      {liveLine ? (
-        <View style={styles.liveStrip}>
-          <View style={styles.liveDot} />
-          <Text style={styles.liveTxt} numberOfLines={1}>
-            {liveLine}
-          </Text>
-        </View>
-      ) : null}
+      <InvoraScannerDeviceShell statusLabel={statusLabel} liveLine={liveLine}>
+        <View
+          style={styles.cameraBox}
+          accessibilityLabel="Zone de scan QR"
+          accessibilityHint="Cadrez le QR code dans le viseur"
+        >
+          <CameraView
+            style={StyleSheet.absoluteFill}
+            facing="back"
+            enableTorch={torch}
+            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+            onBarcodeScanned={
+              scanningLocked ? undefined : ({ data }) => void runScan(data)
+            }
+          />
 
-      <View
-        style={styles.cameraBox}
-        accessibilityLabel="Zone de scan QR"
-        accessibilityHint="Cadrez le QR code dans le viseur"
-      >
-        <CameraView
-          style={StyleSheet.absoluteFill}
-          facing="back"
-          enableTorch={torch}
-          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-          onBarcodeScanned={
-            scanningLocked ? undefined : ({ data }) => void runScan(data)
-          }
-        />
+          <LinearGradient
+            colors={['rgba(0,0,0,0.55)', 'transparent', 'transparent', 'rgba(0,0,0,0.65)']}
+            locations={[0, 0.22, 0.72, 1]}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          />
 
-        <LinearGradient
-          colors={['rgba(0,0,0,0.55)', 'transparent', 'transparent', 'rgba(0,0,0,0.65)']}
-          locations={[0, 0.22, 0.72, 1]}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        />
+          <View style={styles.reticle} pointerEvents="none">
+            <Corner style={styles.tl} />
+            <Corner style={styles.tr} />
+            <Corner style={styles.bl} />
+            <Corner style={styles.br} />
+            <View style={styles.logoCenter}>
+              <ScannerReticleLogo size={72} />
+            </View>
+            {!busy && flashState === 'idle' ? (
+              <Animated.View
+                style={[
+                  styles.beam,
+                  {
+                    opacity: beamOpacity,
+                    transform: [
+                      {
+                        translateY: beamY.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: [8, 168],
+                        }),
+                      },
+                    ],
+                  },
+                ]}
+              />
+            ) : null}
+          </View>
 
-        <View style={styles.hudTop} pointerEvents="box-none">
-          <Text style={styles.hudEyebrow}>INVORA SCAN</Text>
-          <Text style={styles.hudStatus}>{statusLabel}</Text>
-        </View>
+          <View style={styles.hudBottom} pointerEvents="box-none">
+            <PressableClean
+              style={[styles.hudBtn, torch && styles.hudBtnOn]}
+              onPress={() => setTorch((v) => !v)}
+              pressedOpacity={0.85}
+              accessibilityLabel={torch ? 'Éteindre la lampe' : 'Allumer la lampe'}
+            >
+              <InvoraIcon
+                name="flash"
+                size={18}
+                color={torch ? '#0B0E13' : colors.textPrimary}
+              />
+            </PressableClean>
+            <Text style={styles.hudHint}>Pointez le QR · validation auto</Text>
+            <PressableClean
+              style={styles.hudBtn}
+              onPress={() => setManualOpen((v) => !v)}
+              pressedOpacity={0.85}
+              accessibilityLabel="Saisie manuelle"
+            >
+              <InvoraIcon name="grid" size={18} color={colors.textPrimary} />
+            </PressableClean>
+          </View>
 
-        <View style={styles.reticle} pointerEvents="none">
-          <Corner style={styles.tl} />
-          <Corner style={styles.tr} />
-          <Corner style={styles.bl} />
-          <Corner style={styles.br} />
-          {!busy && flashState === 'idle' ? (
-            <Animated.View
-              style={[
-                styles.beam,
-                {
-                  opacity: beamOpacity,
-                  transform: [
-                    {
-                      translateY: beamY.interpolate({
-                        inputRange: [0, 1],
-                        outputRange: [8, 168],
-                      }),
-                    },
-                  ],
-                },
-              ]}
-            />
+          {busy ? (
+            <View
+              style={styles.busyOverlay}
+              accessibilityRole="progressbar"
+              accessibilityLabel="Validation du billet en cours"
+            >
+              <ActivityIndicator color={ACCENT} size="large" />
+              <Text style={styles.busyText}>Analyse du pass…</Text>
+            </View>
           ) : null}
         </View>
-
-        <View style={styles.hudBottom} pointerEvents="box-none">
-          <PressableClean
-            style={[styles.hudBtn, torch && styles.hudBtnOn]}
-            onPress={() => setTorch((v) => !v)}
-            pressedOpacity={0.85}
-            accessibilityLabel={torch ? 'Éteindre la lampe' : 'Allumer la lampe'}
-          >
-            <InvoraIcon
-              name="flash"
-              size={18}
-              color={torch ? colors.background : colors.textPrimary}
-            />
-          </PressableClean>
-          <Text style={styles.hudHint}>Pointez le QR · validation auto</Text>
-          <PressableClean
-            style={styles.hudBtn}
-            onPress={() => setManualOpen((v) => !v)}
-            pressedOpacity={0.85}
-            accessibilityLabel="Saisie manuelle"
-          >
-            <InvoraIcon name="grid" size={18} color={colors.textPrimary} />
-          </PressableClean>
-        </View>
-
-        {busy ? (
-          <View
-            style={styles.busyOverlay}
-            accessibilityRole="progressbar"
-            accessibilityLabel="Validation du billet en cours"
-          >
-            <ActivityIndicator color="#7BE8AE" size="large" />
-            <Text style={styles.busyText}>Analyse du pass…</Text>
-          </View>
-        ) : null}
-      </View>
+      </InvoraScannerDeviceShell>
 
       {manualOpen ? (
         <View style={styles.manual}>
@@ -290,7 +294,6 @@ export function OrganizerScannerField({ eventId, eventTitle, onValidated, liveLi
 
 const RETICLE = 200;
 const CORNER = 28;
-const ACCENT = '#7BE8AE';
 
 const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.md },
@@ -300,51 +303,12 @@ const styles = createThemedStyles(() => ({
     paddingVertical: spacing.xl,
     minHeight: 120,
   },
-  liveStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 2,
-  },
-  liveDot: {
-    width: 7,
-    height: 7,
-    borderRadius: 4,
-    backgroundColor: ACCENT,
-  },
-  liveTxt: {
-    flex: 1,
-    fontFamily: fonts.monoMedium,
-    fontSize: 11,
-    letterSpacing: 0.6,
-    color: colors.textSecondary,
-  },
   cameraBox: {
-    height: 420,
-    borderRadius: radius.xl,
-    overflow: 'hidden',
+    height: 380,
     backgroundColor: '#050505',
-    borderWidth: 1,
-    borderColor: 'rgba(123,232,174,0.28)',
   },
-  hudTop: {
-    position: 'absolute',
-    top: 14,
-    left: 16,
-    right: 16,
-    gap: 2,
-  },
-  hudEyebrow: {
-    fontFamily: fonts.monoSemiBold,
-    fontSize: 10,
-    letterSpacing: 2.4,
-    color: 'rgba(123,232,174,0.75)',
-  },
-  hudStatus: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 15,
-    letterSpacing: 0.4,
-    color: '#F5F5F5',
+  cameraIdle: {
+    backgroundColor: '#050505',
   },
   reticle: {
     position: 'absolute',
@@ -354,6 +318,11 @@ const styles = createThemedStyles(() => ({
     left: '50%',
     marginTop: -RETICLE / 2,
     marginLeft: -RETICLE / 2,
+  },
+  logoCenter: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   corner: {
     position: 'absolute',
@@ -393,7 +362,7 @@ const styles = createThemedStyles(() => ({
     justifyContent: 'center',
     backgroundColor: 'rgba(0,0,0,0.55)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.22)',
+    borderColor: 'rgba(212,175,55,0.35)',
   },
   hudBtnOn: {
     backgroundColor: ACCENT,
@@ -428,7 +397,7 @@ const styles = createThemedStyles(() => ({
   },
   input: {
     borderWidth: 1,
-    borderColor: 'rgba(123,232,174,0.35)',
+    borderColor: 'rgba(212,175,55,0.4)',
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,

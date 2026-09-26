@@ -3,7 +3,7 @@ import { MobileShell } from '@/components/invora/MobileShell';
 
 export default function ExplorerScreen() {
   return (
-    <MobileShell showTabs scroll={false}>
+    <MobileShell showTabs scroll={false} ambient={false}>
       <VisitorExplorerWorkspace />
     </MobileShell>
   );

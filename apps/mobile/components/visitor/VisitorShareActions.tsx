@@ -1,11 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { useAuth } from '@/contexts/AuthContext';
 import { feedback } from '@/lib/feedback';
 import {
   shareComeWithMe,
   shareEventPublic,
   shareVenuePublic,
+  notifyComeWithMeShare,
   type VisitorShareEventInput,
   type VisitorShareVenueInput,
 } from '@/lib/visitor-share';
@@ -38,6 +40,12 @@ export function VisitorShareActions({
   forbiddenSecrets = [],
 }: Props) {
   useTheme();
+  const { profile, user } = useAuth();
+  const fromName =
+    profile?.full_name?.trim() ||
+    (user?.user_metadata?.full_name as string | undefined)?.trim() ||
+    null;
+
   async function onShare() {
     const result =
       mode === 'venue' && venue
@@ -53,14 +61,8 @@ export function VisitorShareActions({
   }
 
   async function onComeWithMe() {
-    const result = await shareComeWithMe(event, forbiddenSecrets);
-    if (result === 'blocked') {
-      feedback.error('Partage bloqué : données privées détectées.');
-      return;
-    }
-    if (result === 'unavailable') {
-      feedback.error('Partage indisponible sur cet appareil.');
-    }
+    const result = await shareComeWithMe({ ...event, fromName }, forbiddenSecrets);
+    notifyComeWithMeShare(result);
   }
 
   const shareLabel =

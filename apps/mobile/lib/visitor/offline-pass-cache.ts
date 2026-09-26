@@ -3,6 +3,7 @@
  * Le cache Wallet complet reste la source principale ; ceci est le filet.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { parseEstablishmentType } from '@/lib/venue-visitor-pass/from-wallet';
 import type { WalletAccess } from '@/types/wallet';
 
 const PREFIX = 'invora.offline-pass.v1';
@@ -17,6 +18,13 @@ export type OfflinePassSnapshot = {
   venue: string | null;
   universe: 'inviter' | 'vendre';
   savedAt: string;
+  isProfessionalVenue?: boolean;
+  establishmentType?: string;
+  holderName?: string;
+  passKind?: 'invitation' | 'ticket';
+  ticketPriceFcfa?: number | null;
+  offerValidFrom?: string | null;
+  offerConditions?: string | null;
 };
 
 export async function saveOfflinePassSnapshot(
@@ -71,6 +79,13 @@ export function snapshotFromWalletAccess(access: WalletAccess): OfflinePassSnaps
     venue: access.eventLocation ?? null,
     universe: access.universe,
     savedAt: new Date().toISOString(),
+    isProfessionalVenue: access.isProfessionalVenue,
+    establishmentType: access.establishmentType,
+    holderName: access.holderName,
+    passKind: access.passKind,
+    ticketPriceFcfa: access.ticketPriceFcfa ?? null,
+    offerValidFrom: access.offerValidFrom ?? null,
+    offerConditions: access.offerConditions ?? null,
   };
 }
 
@@ -89,7 +104,7 @@ export function walletAccessFromSnapshot(snap: OfflinePassSnapshot): WalletAcces
   return {
     accessId: snap.accessId,
     eventId: snap.eventId,
-    holderName: '',
+    holderName: snap.holderName ?? '',
     phone: '',
     accessType: 'pass',
     accessTypeLabel: snap.accessTypeLabel || 'Pass',
@@ -99,12 +114,19 @@ export function walletAccessFromSnapshot(snap: OfflinePassSnapshot): WalletAcces
     claimed: true,
     createdAt: snap.savedAt,
     universe: snap.universe,
-    passKind: snap.universe === 'vendre' ? 'ticket' : 'invitation',
+    passKind: snap.passKind ?? (snap.universe === 'vendre' ? 'ticket' : 'invitation'),
     publicToken: snap.qrPayload,
     eventTitle: snap.title,
     eventDate: snap.startsAt ?? undefined,
     eventLocation: snap.venue ?? undefined,
     walletTab: 'upcoming',
     secureLink: '',
+    isProfessionalVenue: snap.isProfessionalVenue,
+    establishmentType: snap.establishmentType
+      ? parseEstablishmentType(snap.establishmentType)
+      : undefined,
+    ticketPriceFcfa: snap.ticketPriceFcfa ?? null,
+    offerValidFrom: snap.offerValidFrom ?? null,
+    offerConditions: snap.offerConditions ?? null,
   };
 }

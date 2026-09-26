@@ -38,7 +38,13 @@ module.exports = ({ config }) => ({
     // explicite si la valeur n'est pas strictement 'test' ou 'prod'.
     EXPO_PUBLIC_PAYTECH_ENV:
       mobileEnv.EXPO_PUBLIC_PAYTECH_ENV ?? process.env.EXPO_PUBLIC_PAYTECH_ENV ?? '',
+    EXPO_PUBLIC_WHATSAPP_CLOUD:
+      mobileEnv.EXPO_PUBLIC_WHATSAPP_CLOUD ?? process.env.EXPO_PUBLIC_WHATSAPP_CLOUD ?? '',
     EXPO_PUBLIC_SENTRY_DSN:
       mobileEnv.EXPO_PUBLIC_SENTRY_DSN ?? process.env.EXPO_PUBLIC_SENTRY_DSN ?? '',
+    EXPO_PUBLIC_IOS_STORE_URL:
+      mobileEnv.EXPO_PUBLIC_IOS_STORE_URL ?? process.env.EXPO_PUBLIC_IOS_STORE_URL ?? '',
+    EXPO_PUBLIC_ANDROID_STORE_URL:
+      mobileEnv.EXPO_PUBLIC_ANDROID_STORE_URL ?? process.env.EXPO_PUBLIC_ANDROID_STORE_URL ?? '',
   },
 });

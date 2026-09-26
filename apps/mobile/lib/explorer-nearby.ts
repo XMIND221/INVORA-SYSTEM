@@ -10,15 +10,15 @@ import {
   isAdvancedUiConstrained,
   type ExplorerAdvancedUiFilters,
   type ExplorerRadiusKm,
-} from '@/lib/explorer-advanced-filters';
-import type { ExplorerSearchFilters } from '@/lib/explorer-filters';
+} from './explorer-advanced-filters';
+import type { ExplorerSearchFilters } from './explorer-filters';
 import {
   distanceLabelBetween,
   formatDistanceLabel,
   isValidGeoPoint,
   type GeoPoint,
-} from '@/lib/geo-distance';
-import type { VisitorLocationStatus } from '@/services/visitor-location.service';
+} from './geo-distance';
+import type { VisitorLocationStatus } from '../services/visitor-location.service';
 
 export { EXPLORER_RADIUS_KM_OPTIONS };
 export type { ExplorerRadiusKm };

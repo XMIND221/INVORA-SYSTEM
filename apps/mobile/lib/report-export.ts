@@ -1,4 +1,4 @@
-import * as FileSystem from 'expo-file-system';
+import * as FileSystem from 'expo-file-system/legacy';
 import { Share } from 'react-native';
 import type { FinanceLedgerRow } from '@/types/finance';
 
@@ -55,7 +55,7 @@ export function teamToCsv(
   const lines = rows.map((r) =>
     [escapeCsv(r.name), escapeCsv(r.mission), escapeCsv(r.status)].join(','),
   );
-  return [header, ...lines].join(',');
+  return [header, ...lines].join('\n');
 }
 
 export async function shareCsvFile(filename: string, csv: string): Promise<void> {

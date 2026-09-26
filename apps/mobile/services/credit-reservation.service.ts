@@ -40,7 +40,7 @@ export async function reserveEventCredits(
 
   if (error) {
     if (isRpcMissing(error)) {
-      return { ok: true, skipped: true, reason: 'rpc_missing' };
+      return { ok: false, skipped: true, reason: 'rpc_missing' };
     }
     throw new Error(getSupabaseMessage(error));
   }
@@ -77,7 +77,7 @@ export async function releaseEventCreditReservation(
 
   if (error) {
     if (isRpcMissing(error)) {
-      return { ok: true, skipped: true, released: 0 };
+      return { ok: false, skipped: true, released: 0 };
     }
     throw new Error(getSupabaseMessage(error));
   }
@@ -95,4 +95,23 @@ export async function releaseEventCreditReservation(
     consumed: row.consumed != null ? Number(row.consumed) : undefined,
     available: row.available != null ? Number(row.available) : undefined,
   };
+}
+
+/** Hold réellement posé — jamais un skip RPC silencieux. */
+export function creditHoldSucceeded(result: ReserveEventCreditsResult): boolean {
+  return result.ok === true && result.skipped !== true;
+}
+
+export function creditHoldUserMessage(
+  result: ReserveEventCreditsResult,
+  places: number,
+): string | null {
+  if (creditHoldSucceeded(result)) return null;
+  if (result.reason === 'insufficient_credits') {
+    return `Crédits insuffisants pour réserver ${places} place${places > 1 ? 's' : ''}. Rechargez dans Compte → Crédits.`;
+  }
+  if (result.skipped || result.reason === 'rpc_missing') {
+    return 'Impossible de bloquer les crédits. Sans ce blocage, les invités ne pourront pas ouvrir leur carte. Réessayez.';
+  }
+  return 'Le blocage des crédits a échoué. Réessayez avant de distribuer.';
 }

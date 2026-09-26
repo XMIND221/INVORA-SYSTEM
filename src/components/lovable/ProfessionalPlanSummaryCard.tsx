@@ -1,7 +1,7 @@
 import { Stat } from '@/components/lovable/Stat';
 import type { OrganizerSalesSummary } from '@/services/finance.service';
 
-const PLAN_LABEL = 'Pack professionnel — 30 000 FCFA/mois';
+const PLAN_LABEL = 'Présence gratuite — 0 F · rémunération sur transactions';
 
 /** Répartition d'une vente : billet / frais visiteur / commission INVORA / frais PayTech / net lieu. */
 export function ProfessionalPlanSummaryCard({ summary }: { summary: OrganizerSalesSummary }) {

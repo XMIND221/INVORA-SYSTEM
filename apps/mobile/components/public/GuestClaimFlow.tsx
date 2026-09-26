@@ -15,6 +15,8 @@ import { GuestPassExperience } from '@/components/public/GuestPassExperience';
 import { ProductErrorScreen } from '@/components/errors/ProductErrorScreen';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { FadeInView } from '@/components/ux/FadeInView';
+import { InvoraBrandMark } from '@/components/ux/InvoraBrandMark';
+import { useAuth } from '@/contexts/AuthContext';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { inviterAccessLabel } from '@/lib/invora-supports';
 import { productErrorFromClaimReason, type ProductErrorCode } from '@/lib/error-states';
@@ -25,9 +27,10 @@ import { parseAuthIdentifier } from '@/services/passwordless-auth.service';
 import { fetchDigitalPass } from '@/services/digital-pass.service';
 import {
   claimInviterGuestAccess,
-  guestClaimErrorMessage,
   verifyEventClaimSecret,
 } from '@/services/guest-claim.service';
+import { listGuestPassesForDevice } from '@/services/guest-access.service';
+import { reconcileUserInvitations } from '@/services/in-app-invite.service';
 import {
   fetchPublicClaimPreview,
   formatClaimEventDateTime,
@@ -64,6 +67,7 @@ type Props = {
 
 export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
   useTheme();
+  const { profile, user } = useAuth();
   const { width: screenWidth } = useWindowDimensions();
   const cardSize = useMemo(() => claimCardDimensions(screenWidth), [screenWidth]);
   const keyboardVisible = useKeyboardVisible();
@@ -81,6 +85,17 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
   const [firstName, setFirstName] = useState<string | null>(null);
   const [accessLabel, setAccessLabel] = useState<string | null>(null);
   const [pass, setPass] = useState<DigitalPass | null>(null);
+
+  const sessionPhone = useMemo(() => {
+    const fromProfile = profile?.phone?.trim() ?? '';
+    const fromUser = user?.phone?.trim() ?? '';
+    return fromProfile || fromUser || '';
+  }, [profile?.phone, user?.phone]);
+
+  const sessionPhoneParsed = useMemo(
+    () => (sessionPhone ? parseAuthIdentifier(sessionPhone) : null),
+    [sessionPhone],
+  );
 
   useEffect(() => {
     const next = (initialSecret ?? '').trim().replace(/[^A-Za-z0-9]/g, '').toUpperCase();
@@ -109,11 +124,24 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
     let cancelled = false;
     setPreviewLoading(true);
     void fetchPublicClaimPreview(eventRef)
-      .then((result) => {
+      .then(async (result) => {
         if (cancelled) return;
         if (result.ok) {
           setPreview(result.preview);
           setPreviewError(null);
+          try {
+            const rows = await listGuestPassesForDevice(result.preview.id);
+            const token = rows[0]?.publicToken ?? rows[0]?.reference;
+            if (!token) return;
+            const existing = await fetchDigitalPass(token);
+            if (cancelled || !existing) return;
+            setPass(existing);
+            setFirstName(existing.holderName.split(' ')[0] || null);
+            setAccessLabel(existing.accessTypeLabel);
+            setStep('pass');
+          } catch {
+            /* continuer le claim normal */
+          }
         } else {
           setPreview(null);
           setPreviewError(result.reason);
@@ -145,6 +173,39 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
     });
   }, [preview, date]);
 
+  async function finishClaimWithPhone(phoneE164: string) {
+    const claimResult = await claimInviterGuestAccess(
+      eventKey,
+      secretCode.trim(),
+      phoneE164,
+    );
+
+    if (!claimResult.ok) {
+      setErrorCode(productErrorFromClaimReason(claimResult.reason));
+      return;
+    }
+
+    setFirstName(claimResult.firstName ?? null);
+    setAccessLabel(inviterAccessLabel(claimResult.accessTypeCode ?? 'standard'));
+
+    if (user) {
+      try {
+        await reconcileUserInvitations();
+      } catch {
+        /* best-effort */
+      }
+    }
+
+    const digitalPass = await fetchDigitalPass(claimResult.reference);
+    if (!digitalPass) {
+      setErrorCode('service_unavailable');
+      return;
+    }
+
+    setPass(digitalPass);
+    setStep('pass');
+  }
+
   async function onSubmitSecret() {
     setError(null);
     setErrorCode(null);
@@ -161,9 +222,13 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
         setErrorCode(productErrorFromClaimReason(result.reason));
         return;
       }
+      if (sessionPhoneParsed?.kind === 'phone') {
+        await finishClaimWithPhone(sessionPhoneParsed.identifier);
+        return;
+      }
       setStep('whatsapp');
     } catch {
-      setError('Vérification impossible. Réessayez.');
+      setErrorCode('service_unavailable');
     } finally {
       setBusy(false);
     }
@@ -173,60 +238,15 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
     setError(null);
     setErrorCode(null);
     if (!parsedWhatsapp || parsedWhatsapp.kind !== 'phone') {
-      setError('Entrez un numéro WhatsApp valide (+221…).');
+      setErrorCode('phone_not_found');
       return;
     }
 
     setBusy(true);
     try {
-      const claimResult = await claimInviterGuestAccess(
-        eventKey,
-        secretCode.trim(),
-        parsedWhatsapp.identifier,
-      );
-
-      if (!claimResult.ok) {
-        const knownReasons = [
-          'invalid_phone',
-          'invalid_secret',
-          'phone_not_found',
-          'rate_limited',
-          'service_unavailable',
-          'insufficient_credits',
-          'already_claimed',
-          'already_claimed_other_device',
-          'missing_device_id',
-        ];
-        if (claimResult.reason && knownReasons.includes(claimResult.reason)) {
-          if (
-            claimResult.reason === 'phone_not_found' ||
-            claimResult.reason === 'invalid_secret' ||
-            claimResult.reason === 'already_claimed' ||
-            claimResult.reason === 'already_claimed_other_device'
-          ) {
-            setErrorCode(productErrorFromClaimReason(claimResult.reason));
-          } else {
-            setError(guestClaimErrorMessage(claimResult.reason));
-          }
-        } else {
-          setError(guestClaimErrorMessage(claimResult.reason));
-        }
-        return;
-      }
-
-      setFirstName(claimResult.firstName ?? null);
-      setAccessLabel(inviterAccessLabel(claimResult.accessTypeCode ?? 'standard'));
-
-      const digitalPass = await fetchDigitalPass(claimResult.reference);
-      if (!digitalPass) {
-        setError('Impossible de générer votre carte d\'accès.');
-        return;
-      }
-
-      setPass(digitalPass);
-      setStep('pass');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Génération impossible.');
+      await finishClaimWithPhone(parsedWhatsapp.identifier);
+    } catch {
+      setErrorCode('service_unavailable');
     } finally {
       setBusy(false);
     }
@@ -245,7 +265,7 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
     const code =
       previewError === 'service_unavailable' || previewError === 'network'
         ? 'service_unavailable'
-        : 'link_expired';
+        : 'link_invalid';
     return (
       <ProductErrorScreen
         code={code}
@@ -259,7 +279,10 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
   if (step === 'pass' && pass) {
     return (
       <View style={styles.passFull}>
-        <GuestPassExperience pass={pass} redirectPath="/(tabs)/wallet" />
+        <GuestPassExperience
+          pass={pass}
+          redirectPath={user ? '/(tabs)/wallet' : '/public/passes'}
+        />
       </View>
     );
   }
@@ -305,6 +328,7 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
       automaticallyAdjustKeyboardInsets
     >
       <FadeInView>
+        <InvoraBrandMark variant="monoBlanc" height={56} style={styles.brandMark} />
         {step === 'secret' ? (
           <View style={styles.section}>
             {cardProps && !keyboardVisible ? (
@@ -315,7 +339,9 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
 
             <Text style={styles.stepTitle}>Code secret</Text>
             <Text style={styles.hint}>
-              Saisissez le code secret reçu avec votre Mother Card sur WhatsApp.
+              {sessionPhoneParsed?.kind === 'phone'
+                ? 'Saisissez le code secret — votre numéro de compte sera utilisé pour récupérer la carte.'
+                : 'Saisissez le code secret reçu avec votre invitation sur WhatsApp.'}
             </Text>
             <TextInput
               style={[styles.input, styles.secretInput]}
@@ -341,8 +367,8 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
           <View style={styles.section}>
             <Text style={styles.stepTitle}>Numéro WhatsApp</Text>
             <Text style={styles.hint}>
-              Numéro WhatsApp utilisé lors de votre inscription.
-              {'\n'}Format international : +221 77 123 45 67
+              Entrez le WhatsApp que l’organisateur a enregistré pour vous.
+              {'\n'}Format Sénégal : +221 77 123 45 67
             </Text>
             {firstName ? (
               <Text style={styles.greeting}>
@@ -393,6 +419,10 @@ const styles = createThemedStyles(() => ({
     padding: spacing.lg,
     paddingBottom: spacing.xl * 2,
     gap: spacing.lg,
+  },
+  brandMark: {
+    alignSelf: 'center',
+    marginBottom: spacing.xs,
   },
   passFull: { flex: 1 },
   passWrap: {

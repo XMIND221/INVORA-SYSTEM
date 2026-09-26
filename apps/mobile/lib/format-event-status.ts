@@ -1,4 +1,5 @@
 import type { EventStatus } from '@invora-types/event';
+import { isVendreUiEnabled } from '@/lib/invora-v1';
 
 const LABELS: Record<EventStatus, string> = {
   draft: 'Brouillon',
@@ -14,6 +15,7 @@ export function formatEventStatus(status: EventStatus): string {
 }
 
 export function formatUniverseLabel(universe: 'inviter' | 'vendre'): string {
+  if (!isVendreUiEnabled()) return 'Invitation';
   return universe === 'inviter' ? 'INVITER' : 'VENDRE';
 }
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, LifeBuoy } from 'lucide-react';
-import { AdminKpiCard, AdminPageHeader } from '@/components/admin/AdminUi';
+import { AdminKpiCard, AdminPageHeader, AdminPager } from '@/components/admin/AdminUi';
 import { SupportCreateModal } from '@/components/admin/support/SupportCreateModal';
 import { SupportInbox, type SupportInboxFilters } from '@/components/admin/support/SupportInbox';
 import { SupportTicketPanel } from '@/components/admin/support/SupportTicketPanel';
@@ -13,6 +13,7 @@ import {
 import {
   platformAdminCreateSupportTicket,
   platformAdminReplySupportTicket,
+  platformAdminUpdateSupportTicket,
 } from '@/services/platform-admin.service';
 
 export default function AdminSupportPage() {
@@ -27,11 +28,16 @@ export default function AdminSupportPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [page, setPage] = useState(0);
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebouncedSearch(filters.search), 300);
     return () => window.clearTimeout(t);
   }, [filters.search]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [filters.status, filters.category, filters.priority, debouncedSearch]);
 
   const { data: stats } = usePlatformAdminSupportDashboard();
   const { data: inbox, isLoading } = usePlatformAdminSupport(
@@ -39,6 +45,7 @@ export default function AdminSupportPage() {
     filters.category || undefined,
     filters.priority || undefined,
     debouncedSearch || undefined,
+    page,
   );
   const { data: detail, isLoading: detailLoading } = usePlatformAdminSupportDetail(selectedId);
 
@@ -46,7 +53,8 @@ export default function AdminSupportPage() {
 
   useEffect(() => {
     if (!selectedId && tickets.length > 0) {
-      setSelectedId(tickets[0].id);
+      const first = tickets[0];
+      if (first) setSelectedId(first.id);
     }
   }, [tickets, selectedId]);
 
@@ -71,6 +79,17 @@ export default function AdminSupportPage() {
     setBusy(true);
     try {
       await platformAdminReplySupportTicket(selectedId, body, options);
+      await refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleUpdateMeta(options: { status?: string; priority?: string }) {
+    if (!selectedId || (!options.status && !options.priority)) return;
+    setBusy(true);
+    try {
+      await platformAdminUpdateSupportTicket(selectedId, options);
       await refresh();
     } finally {
       setBusy(false);
@@ -131,6 +150,7 @@ export default function AdminSupportPage() {
             onSelect={setSelectedId}
             onCreateClick={() => setCreateOpen(true)}
           />
+          <AdminPager page={page} total={inbox?.total ?? 0} onPageChange={setPage} />
         </div>
         <div className="lg:col-span-3">
           <SupportTicketPanel
@@ -138,6 +158,7 @@ export default function AdminSupportPage() {
             isLoading={detailLoading && !!selectedId}
             busy={busy}
             onReply={handleReply}
+            onUpdateMeta={handleUpdateMeta}
           />
         </div>
       </div>

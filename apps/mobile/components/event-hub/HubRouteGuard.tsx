@@ -1,6 +1,7 @@
 import { useGlobalSearchParams, useRouter, useSegments } from 'expo-router';
 import { useEffect, useMemo } from 'react';
 import { useExperienceHub } from '@/hooks/useExperienceHub';
+import { eventHubRouteSegment } from '@/lib/event-hub-chrome';
 import {
   isHubRouteAllowedForEvent,
   redirectHubRouteForEvent,
@@ -26,22 +27,9 @@ const HUB_ROUTE_SEGMENTS = new Set([
   'statistiques',
   'parametres',
   'studio',
+  'cartes-sociales',
   'supports',
 ]);
-
-function resolveHubRouteSegment(segments: string[]): string | null {
-  const eventIdx = segments.findIndex((s) => s === 'evenements');
-  if (eventIdx < 0) return null;
-  const afterId = segments[eventIdx + 2];
-  if (!afterId || afterId.startsWith('(')) return null;
-  if (afterId === 'mes-acces') {
-    const nested = segments[eventIdx + 3];
-    if (nested === 'distribute') return 'mes-acces/distribute';
-    if (nested) return nested;
-    return 'mes-acces';
-  }
-  return afterId;
-}
 
 /** Redirects legacy hub routes and blocks universe-incompatible paths. */
 export function HubRouteGuard() {
@@ -50,7 +38,7 @@ export function HubRouteGuard() {
   const params = useGlobalSearchParams<{ id?: string }>();
   const eventId = String(params.id ?? '');
 
-  const routeSegment = useMemo(() => resolveHubRouteSegment(segments as string[]), [segments]);
+  const routeSegment = useMemo(() => eventHubRouteSegment(segments as string[]), [segments]);
   const inEventHub = !!eventId && !!routeSegment && HUB_ROUTE_SEGMENTS.has(routeSegment.split('/')[0] ?? '');
 
   const hub = useExperienceHub(inEventHub ? eventId : undefined);
@@ -59,8 +47,12 @@ export function HubRouteGuard() {
     if (!inEventHub || !routeSegment || !hub.event) return;
 
     const redirect = redirectHubRouteForEvent(routeSegment, hub.event);
-    if (redirect && redirect !== routeSegment) {
-      router.replace(`/(tabs)/evenements/${eventId}/${redirect}` as never);
+    if (redirect != null && redirect !== routeSegment) {
+      const href =
+        redirect === ''
+          ? `/(tabs)/evenements/${eventId}`
+          : `/(tabs)/evenements/${eventId}/${redirect}`;
+      router.replace(href as never);
       return;
     }
 

@@ -1,8 +1,9 @@
 import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { VenueStaticMap } from '@/components/ux/VenueStaticMap';
 import * as Clipboard from 'expo-clipboard';
-import { Alert, Image, Linking, StyleSheet, Text, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
+import { Alert, Linking, StyleSheet, Text, View } from 'react-native';
+import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import { PressableClean } from '@/components/PressableClean';
 import { FadeInView } from '@/components/public/landing/FadeInView';
 import { googleMapsUrl } from '@/lib/location-cities';
@@ -19,10 +20,6 @@ type Props = {
   mapsUrl?: string;
 };
 
-function staticMapUrl(lat: number, lng: number): string {
-  return `https://staticmap.openstreetmap.de/staticmap.php?center=${lat},${lng}&zoom=14&size=640x280&markers=${lat},${lng},red`;
-}
-
 export function LocationPremiumPreview({ label, address, lat, lng, mapsUrl }: Props) {
   useTheme();
   if (lat == null || lng == null) return null;
@@ -33,7 +30,7 @@ export function LocationPremiumPreview({ label, address, lat, lng, mapsUrl }: Pr
 
   return (
     <FadeInView style={styles.wrap}>
-      <Image source={{ uri: staticMapUrl(lat, lng) }} style={styles.map} />
+      <VenueStaticMap lat={lat} lng={lng} height={140} accessibilityLabel={`Carte de ${display}`} />
       <View style={styles.panel}>
         <View style={styles.row}>
           <InvoraIcon name="location" size={16} color={colors.foreground} />
@@ -52,7 +49,7 @@ export function LocationPremiumPreview({ label, address, lat, lng, mapsUrl }: Pr
         </View>
 
         <View style={styles.qrRow}>
-          <QRCode value={geoQr} size={56} color="#111" backgroundColor="#FFF" />
+          <InvoraSealQr value={geoQr} size={64} variant="scan" label={false} />
           <View style={styles.qrCopy}>
             <Text style={styles.qrTitle}>QR géographique</Text>
             <Text style={styles.qrSub}>Scan pour navigation · {lat.toFixed(4)}, {lng.toFixed(4)}</Text>
@@ -89,7 +86,6 @@ const styles = createThemedStyles(() => ({
     marginBottom: spacing.md,
     backgroundColor: colors.card,
   },
-  map: { width: '100%', height: 140, backgroundColor: colors.border },
   panel: { padding: spacing.md },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   label: { flex: 1, fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.foreground },

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EmptyState } from '@/components/states/EmptyState';
 import { LoadingState } from '@/components/states/LoadingState';
@@ -47,10 +47,7 @@ function OfferCard({ offer, onPress }: { offer: TicketTypeRecord; onPress: () =>
   return (
     <SurfaceCard elevated onPress={onPress} style={styles.card}>
       <View style={styles.cardTop}>
-        <Badge
-          label={offer.productKind === 'pass' ? 'PASS' : 'BILLET'}
-          tone={offer.productKind === 'pass' ? 'accent' : 'neutral'}
-        />
+        <Badge label="ACCÈS" tone="neutral" />
         <Badge label={status.label} tone={status.tone} />
       </View>
       <View style={styles.cardTitleRow}>
@@ -146,15 +143,15 @@ export function VenueOffersWorkspace({ eventId: eventIdProp, onCreatePress, onOf
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
     >
       <SectionHeader
-        eyebrow="Catalogue"
-        title="Mes offres"
-        description="Billets et pass de votre établissement."
+        eyebrow="Publications"
+        title="Vitrine & offres"
+        description="Ce que les visiteurs voient et peuvent acheter sur votre profil public."
         titleVariant="braise"
         monoEyebrow
         style={styles.sectionHead}
       />
       <CtaButton
-        label="Créer un billet ou un pass"
+        label="Publier un billet ou un pass"
         variant="pro"
         onPress={
           onCreatePress ?? (() => router.push('/(tabs)/compte/professionnel/etablissement/offres/creer' as never))
@@ -165,8 +162,8 @@ export function VenueOffersWorkspace({ eventId: eventIdProp, onCreatePress, onOf
       {offers.length === 0 ? (
         <EmptyState
           icon="ticket"
-          title="Aucune offre pour l'instant"
-          description="Créez votre premier billet ou pass pour commencer à vendre l'accès à votre établissement."
+          title="Aucune publication"
+          description="Publiez un billet ou un pass pour vendre l’accès à votre établissement."
         />
       ) : (
         <View style={styles.list}>

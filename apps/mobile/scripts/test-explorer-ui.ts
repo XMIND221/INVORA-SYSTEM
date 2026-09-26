@@ -2,7 +2,9 @@
  * Tests helpers UI Explorer — adapté Phase 5 final.
  * Run: npx tsx scripts/test-explorer-ui.ts
  */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   createDefaultAdvancedUiFilters,
   toggleQuickFree,
@@ -24,6 +26,7 @@ function check(id: string, ok: boolean) {
 const live: PublishedVenue = {
   id: '11111111-1111-1111-1111-111111111111',
   slug: 'real',
+  discoveryCode: null,
   title: 'Lieu réel',
   description: null,
   coverUrl: null,
@@ -101,6 +104,12 @@ check(
     ui: toggleQuickFree(createDefaultAdvancedUiFilters()),
   }),
 );
+
+const explorerWs = readFileSync(
+  join(dirname(fileURLToPath(import.meta.url)), '../components/visitor/VisitorExplorerWorkspace.tsx'),
+  'utf8',
+);
+check('grid_full_card', explorerWs.includes("width: '100%'") && explorerWs.includes('InvoraBrandMark') && !explorerWs.includes('compact'));
 
 const failed = cases.filter(([, ok]) => !ok);
 writeFileSync(

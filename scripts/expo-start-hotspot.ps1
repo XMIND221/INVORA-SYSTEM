@@ -37,8 +37,5 @@ foreach ($name in @('CI', 'CONTINUOUS_INTEGRATION')) {
   if (Test-Path "Env:$name") { Remove-Item "Env:$name" -Force }
 }
 $env:EXPO_NO_DEPENDENCY_VALIDATION = '1'
-Start-Process powershell -WindowStyle Hidden -ArgumentList @(
-  '-NoProfile', '-Command', "Start-Sleep -Seconds 12; Start-Process 'http://localhost:$Port'"
-) | Out-Null
 $expoCli = Join-Path $mobileDir 'node_modules\expo\bin\cli'
-& node $expoCli start --lan --port $Port
+& node $expoCli start --lan --port $Port -c

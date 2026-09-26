@@ -146,7 +146,7 @@ export function AddTicketTypePanel({ eventId, onCreated, onCancel }: Props) {
             { label: 'Commission INVORA (brut)', value: formatFcfa(quote.invoraGrossFcfa ?? quote.commissionPerTicketFcfa) },
             { label: 'Potentiel net total', value: formatFcfa((quote.venueNetFcfa ?? 0) * quantity) },
           ]}
-          hint="Grille officielle · Pack pro 30 000 F/mois · +10 % visiteur · 4 % établissement · INVORA net = brut − PayTech (après paiement, mode test)."
+          hint="Grille officielle · présence 0 F · +10 % visiteur · 4 % établissement · INVORA net = brut − PayTech (après paiement, mode test)."
         />
       ) : null}
 

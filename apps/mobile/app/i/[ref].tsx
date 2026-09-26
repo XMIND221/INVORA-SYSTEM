@@ -13,7 +13,7 @@ export default function InviteShortLinkRoute() {
   if (!eventRef) {
     return (
       <ProductErrorScreen
-        code="link_expired"
+        code="link_invalid"
         onAction={() => undefined}
         onSecondary={() => undefined}
         secondaryLabel=""

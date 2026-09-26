@@ -176,7 +176,7 @@ export function computeSmartHubState(input: Input): SmartHubState {
           ? ['statistiques', 'mes-acces']
           : ['mes-acces']
       : phase === 'event_day'
-        ? ['jour-j', 'statistiques', 'equipe']
+        ? ['jour-j', 'statistiques']
         : currentStep.id === 'purchase'
           ? ['statistiques', 'wallet', 'mes-acces']
           : currentStep.id === 'share' || currentStep.id === 'publish'
@@ -185,7 +185,7 @@ export function computeSmartHubState(input: Input): SmartHubState {
                 currentStep.id === 'prices' ||
                 currentStep.id === 'stock'
               ? ['mes-acces', 'parametres']
-              : ['mes-acces', 'equipe'];
+              : ['mes-acces', 'jour-j'];
 
   const statusLabel =
     phase === 'event_day'

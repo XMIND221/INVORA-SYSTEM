@@ -1,5 +1,5 @@
 import { ReactNode } from 'react';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { EmberHairline } from '@/components/ux/EmberHairline';
 import { colors, glowShadow, radius, shadows, spacing,
@@ -10,7 +10,7 @@ import { useTheme } from '@/hooks/useTheme';
 type Props = {
   children: ReactNode;
   onPress?: () => void;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   accent?: string;
   glow?: boolean;
   /** Sans ombre — listes / tuiles type activité Accueil */

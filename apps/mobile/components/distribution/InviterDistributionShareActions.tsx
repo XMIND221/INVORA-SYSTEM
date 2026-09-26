@@ -37,7 +37,7 @@ type ShareAction = {
 };
 
 const MORE_ACTIONS: ShareAction[] = [
-  { id: 'download', label: 'Télécharger Mother Card', icon: 'download' },
+  { id: 'download', label: 'Télécharger l’invitation', icon: 'download' },
   { id: 'email', label: 'Email', icon: 'mail', channel: 'email' },
   { id: 'facebook', label: 'Facebook', icon: 'logo-facebook', channel: 'facebook' },
   { id: 'instagram', label: 'Instagram', icon: 'logo-instagram', channel: 'instagram' },
@@ -99,7 +99,7 @@ export function InviterDistributionShareActions({
   claimSecret,
   message,
   resolveImageUri,
-  title = 'Mother Card INVORA',
+  title = 'Invitation INVORA',
   statusLine,
   progress,
   compact,
@@ -154,7 +154,7 @@ export function InviterDistributionShareActions({
       try {
         const imageUri = await resolveImageUri();
         await downloadMotherCardImage(imageUri);
-        feedback.success('Mother Card prête à enregistrer');
+        feedback.success('Invitation prête à enregistrer');
       } catch (error) {
         feedback.error(error instanceof Error ? error.message : 'Téléchargement impossible');
       } finally {
@@ -173,7 +173,7 @@ export function InviterDistributionShareActions({
       {showCoach ? (
         <View style={styles.coach}>
           <Text style={styles.coachText}>
-            Partagez l&apos;image Mother Card avec le lien sécurisé unique.
+            Partagez l&apos;image d’invitation avec le lien sécurisé unique.
           </Text>
           <PressableClean onPress={dismissCoach} pressedOpacity={0.8}>
             <Text style={styles.coachDismiss}>Compris</Text>

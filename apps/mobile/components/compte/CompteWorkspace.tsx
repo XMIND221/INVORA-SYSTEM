@@ -4,13 +4,14 @@ import { Image, RefreshControl, ScrollView, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
-import { TourTarget } from '@/lib/guided-tour-targets';
+import { InvoraPageHeader } from '@/components/ux/InvoraPageHeader';
 import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import { useAuth } from '@/contexts/AuthContext';
 import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
 import { useRole } from '@/contexts/RoleContext';
 import { useInvoraCredits } from '@/hooks/useInvoraCredits';
 import { useNotifications } from '@/hooks/useNotifications';
+import { useOrganizerDashboard } from '@/hooks/useOrganizerDashboard';
 import { useOrganizerEvents } from '@/hooks/useOrganizerEvents';
 import { useTheme } from '@/hooks/useTheme';
 import { useUniversalProfile } from '@/hooks/useUniversalProfile';
@@ -18,7 +19,10 @@ import { feedback } from '@/lib/feedback';
 import { isVendreUiEnabled } from '@/lib/invora-v1';
 import { formatCredits } from '@/lib/invora-credits';
 import type { InvoraExperienceId } from '@/lib/preferred-invora-space';
+import { resolveEventCoverUri } from '@/lib/resolve-event-cover';
 import { themePreferenceLabel } from '@/lib/theme-scheme';
+import { venueDiscoveryHandle } from '@/lib/venue-discovery-key';
+import { ESTABLISHMENT_TYPE_LABEL } from '@/types/professional-application';
 import { signOut } from '@/services/auth.service';
 import { colors, fonts, gradients, radius, spacing, createThemedStyles } from '@/constants/theme';
 
@@ -81,6 +85,7 @@ export function CompteWorkspace() {
   const { data: events, refetch: refetchEvents, isRefetching } = useOrganizerEvents();
   const { balance: credits, isLoading: creditsLoading, refetch: refetchCredits } = useInvoraCredits();
   const { unreadCount } = useNotifications();
+  const dash = useOrganizerDashboard();
   const [signingOut, setSigningOut] = useState(false);
 
   const displayName =
@@ -105,6 +110,7 @@ export function CompteWorkspace() {
     void refetchIdentity();
     void refetchEvents();
     refetchCredits();
+    void dash.refetch();
   }
 
   async function handleSignOut() {
@@ -120,6 +126,42 @@ export function CompteWorkspace() {
     }
   }
 
+  async function openEtablissement() {
+    await setExperience('organisateur', { navigate: false });
+    open('/(tabs)/compte/professionnel');
+  }
+
+  const venueApp = dash.application;
+  const venue = dash.venue;
+  const venueName =
+    venue?.title?.trim() ||
+    venueApp?.establishmentPublicName?.trim() ||
+    venueApp?.establishmentName?.trim() ||
+    'Établissement';
+  const venueType = venueApp
+    ? ESTABLISHMENT_TYPE_LABEL[venueApp.establishmentType] ?? venueApp.establishmentType
+    : null;
+  const venueStatus =
+    venueApp?.status === 'approved'
+      ? venue?.status === 'published' || venue?.status === 'live'
+        ? 'Publié'
+        : 'Dossier validé'
+      : venueApp?.status === 'pending'
+        ? 'Vérification'
+        : venueApp?.status === 'rejected'
+          ? 'À corriger'
+          : venueApp
+            ? 'Suspendu'
+            : 'Créer mon lieu';
+  const venueCover = resolveEventCoverUri(venue?.coverUrl);
+  const venueHandle = venue?.id
+    ? venueDiscoveryHandle({
+        eventId: venue.id,
+        slug: venue.slug,
+        discoveryCode: venue.venueDiscoveryCode,
+      })
+    : null;
+
   async function setSpace(next: InvoraExperienceId) {
     if (next === experience) return;
     await setExperience(next, { navigate: false });
@@ -132,6 +174,13 @@ export function CompteWorkspace() {
       contentContainerStyle={styles.body}
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={onRefresh} />}
     >
+      <InvoraPageHeader
+        size="page"
+        eyebrow="Compte"
+        monoEyebrow
+        title="Profil"
+        subtitle="Identité, espace et établissement"
+      />
       <PressableClean
         style={styles.identity}
         onPress={() => open('/(tabs)/compte/identite')}
@@ -155,8 +204,27 @@ export function CompteWorkspace() {
         <InvoraIcon name="chevron-forward" size={14} color={colors.textMuted} />
       </PressableClean>
 
-      <TourTarget id="space-switch">
-        <View style={styles.space}>
+      {isVisitor ? null : (
+        <PressableClean
+          style={styles.creditsStrip}
+          onPress={() => open('/(tabs)/compte/credits')}
+          pressedOpacity={0.92}
+          accessibilityRole="button"
+          accessibilityLabel="Ouvrir les crédits"
+        >
+          <View>
+            <Text style={styles.creditsStripLabel}>Crédits</Text>
+            <Text style={styles.creditsStripValue}>
+              {creditsLoading
+                ? '…'
+                : `${formatCredits(credits.remaining)} disponibles`}
+            </Text>
+          </View>
+          <Text style={styles.creditsStripCta}>Recharger</Text>
+        </PressableClean>
+      )}
+
+      <View style={styles.space}>
           <PressableClean
             style={[styles.spaceBtn, experience === 'organisateur' && styles.spaceBtnOn]}
             onPress={() => void setSpace('organisateur')}
@@ -180,17 +248,84 @@ export function CompteWorkspace() {
             </Text>
           </PressableClean>
         </View>
-      </TourTarget>
+
+      <PressableClean
+        style={styles.venueBlock}
+        onPress={() => void openEtablissement()}
+        pressedOpacity={0.94}
+        accessibilityRole="button"
+        accessibilityLabel={`Établissement, ${venueName}, ${venueStatus}`}
+      >
+        {venueCover ? (
+          <Image source={{ uri: venueCover }} style={styles.venueCover} />
+        ) : (
+          <View style={styles.venueCoverFallback}>
+            <InvoraIcon name="business" size={22} color={colors.accent} />
+          </View>
+        )}
+        <View style={styles.venueCopy}>
+          <Text style={styles.venueKicker}>Établissement</Text>
+          <Text style={styles.venueName} numberOfLines={1}>
+            {venueName}
+          </Text>
+          <Text style={styles.venueMeta} numberOfLines={1}>
+            {[venueType, venueHandle, venueStatus].filter(Boolean).join(' · ')}
+          </Text>
+        </View>
+        <Text style={styles.venueCta}>{venueApp ? 'Ouvrir' : 'Commencer'}</Text>
+      </PressableClean>
+
+      <PressableClean
+        style={styles.referralBlock}
+        onPress={() => open('/(tabs)/compte/parrainage')}
+        pressedOpacity={0.94}
+        accessibilityRole="button"
+        accessibilityLabel="Parrainage Gagnant"
+      >
+        <View style={styles.venueCoverFallback}>
+          <InvoraIcon name="megaphone" size={22} color={colors.accent} />
+        </View>
+        <View style={styles.venueCopy}>
+          <Text style={styles.venueKicker}>Parrainage</Text>
+          <Text style={styles.venueName} numberOfLines={1}>
+            Parrainage Gagnant
+          </Text>
+          <Text style={styles.venueMeta} numberOfLines={1}>
+            0 F · code officiel · commissions
+          </Text>
+        </View>
+        <Text style={styles.venueCta}>Ouvrir</Text>
+      </PressableClean>
+
+      <PressableClean
+        style={styles.referralBlock}
+        onPress={() => open('/(tabs)/compte/agenda')}
+        pressedOpacity={0.94}
+        accessibilityRole="button"
+        accessibilityLabel="Agenda"
+      >
+        <View style={styles.venueCoverFallback}>
+          <InvoraIcon name="calendar" size={22} color={colors.accent} />
+        </View>
+        <View style={styles.venueCopy}>
+          <Text style={styles.venueKicker}>Agenda</Text>
+          <Text style={styles.venueName} numberOfLines={1}>
+            Mon agenda
+          </Text>
+          <Text style={styles.venueMeta} numberOfLines={1}>
+            Dates · rappels · événements
+          </Text>
+        </View>
+        <Text style={styles.venueCta}>Ouvrir</Text>
+      </PressableClean>
 
       <View style={styles.list}>
-        {isVisitor ? null : (
-          <Row
-            icon="sparkles"
-            title="Crédits"
-            meta={creditsLoading ? undefined : formatCredits(credits.remaining)}
-            onPress={() => open('/(tabs)/compte/credits')}
-          />
-        )}
+        <Row
+          icon="acces"
+          title="Mes accès"
+          meta="Visiteur · Organisateur"
+          onPress={() => open('/(tabs)/wallet')}
+        />
         <Row
           icon="notifications"
           title="Notifications"
@@ -205,24 +340,28 @@ export function CompteWorkspace() {
         />
         <Row icon="shield" title="Sécurité" onPress={() => open('/(tabs)/compte/securite')} />
         <Row icon="heart" title="Favoris" onPress={() => open('/(tabs)/compte/favoris')} />
-        <Row icon="calendar" title="Agenda" onPress={() => open('/(tabs)/compte/agenda')} />
         {isVisitor ? null : (
           <Row
             icon="mother-cards"
-            title="Mother Cards"
+            title="Mes événements"
             meta={`${publishedCards}`}
             onPress={() => open('/(tabs)/evenements')}
           />
         )}
-        {isVisitor ? null : (
-          <Row
-            icon="id-card"
-            title="Établissement"
-            onPress={() => open('/(tabs)/compte/professionnel')}
-          />
-        )}
+      </View>
+
+      {(!isVisitor && isVendreUiEnabled()) || isAdmin ? (
+      <View style={styles.list}>
         {!isVisitor && isVendreUiEnabled() ? (
           <Row icon="wallet" title="Finance" onPress={() => open('/(tabs)/finance')} />
+        ) : null}
+        {isAdmin ? (
+          <Row
+            icon="stats"
+            title="Administration"
+            meta="Back-office"
+            onPress={() => open('/admin')}
+          />
         ) : null}
         {isAdmin ? (
           <Row
@@ -232,6 +371,7 @@ export function CompteWorkspace() {
           />
         ) : null}
       </View>
+      ) : null}
 
       <View style={styles.legalRow}>
         <PressableClean onPress={() => open('/legal/privacy')} pressedOpacity={0.8}>
@@ -298,6 +438,37 @@ const styles = createThemedStyles(() => ({
     fontFamily: fonts.sans,
     fontSize: 13,
     color: colors.textSecondary,
+  },
+  creditsStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    paddingVertical: 14,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceElevated,
+  },
+  creditsStripLabel: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 11,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: colors.textSecondary,
+  },
+  creditsStripValue: {
+    marginTop: 2,
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 18,
+    letterSpacing: -0.3,
+    color: colors.textPrimary,
+  },
+  creditsStripCta: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    color: colors.accentText,
   },
   space: {
     flexDirection: 'row',
@@ -390,5 +561,64 @@ const styles = createThemedStyles(() => ({
     fontFamily: fonts.sansMedium,
     fontSize: 14,
     color: colors.error,
+  },
+  venueBlock: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceElevated,
+    minHeight: 88,
+  },
+  venueCover: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.md,
+  },
+  venueCoverFallback: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.md,
+    backgroundColor: colors.surfaceInteractive,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  venueCopy: { flex: 1, minWidth: 0, gap: 2 },
+  venueKicker: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 11,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: colors.textSecondary,
+  },
+  venueName: {
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 18,
+    letterSpacing: -0.3,
+    color: colors.textPrimary,
+  },
+  venueMeta: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.textMuted,
+  },
+  venueCta: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    color: colors.accentText,
+  },
+  referralBlock: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceElevated,
+    minHeight: 88,
   },
 }));

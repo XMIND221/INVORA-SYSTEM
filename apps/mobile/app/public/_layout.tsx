@@ -22,6 +22,7 @@ export default function PublicLayout() {
       <Stack.Screen name="team" />
       <Stack.Screen name="collaborate" />
       <Stack.Screen name="partner" />
+      <Stack.Screen name="parrainage" />
       <Stack.Screen name="profile/[slug]" />
     </Stack>
   );

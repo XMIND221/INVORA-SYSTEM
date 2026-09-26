@@ -23,7 +23,9 @@ export function HubCompactHeader({ eventId, moduleLabel }: Props) {
         style={styles.back}
         onPress={() => router.push(`/(tabs)/evenements/${eventId}` as never)}
       >
-        <InvoraIcon name="chevron-back" size={18} color={colors.foreground} />
+        <View style={styles.backBtn}>
+          <InvoraIcon name="chevron-back" size={16} color={colors.foreground} />
+        </View>
         <Text style={styles.backTxt}>Retour au Hub</Text>
       </PressableClean>
       <Text style={styles.module}>{moduleLabel}</Text>
@@ -37,16 +39,35 @@ const styles = createThemedStyles(() => ({
     alignItems: 'center',
     marginBottom: spacing.md,
     gap: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(212,175,55,0.22)',
+    paddingBottom: spacing.sm,
   },
-  back: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  backTxt: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.foreground },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  backBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(212,175,55,0.32)',
+    backgroundColor: 'rgba(255,255,255,0.04)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  backTxt: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 11,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: colors.gold,
+  },
   module: {
     flex: 1,
     textAlign: 'right',
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 13,
+    fontFamily: fonts.monoMedium,
+    fontSize: 11,
     color: colors.mutedForeground,
     textTransform: 'uppercase',
-    letterSpacing: 1,
+    letterSpacing: 1.2,
   },
 }));

@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { Alert, Image, Share, Text, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
+import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
 import type { UniversalProfile } from '@/types/ecosystem-identity';
@@ -49,12 +49,7 @@ export function InvoraIdentityCard({ profile }: Props) {
       </View>
 
       <View style={styles.qrWrap}>
-        <QRCode
-          value={profile.qrPayload}
-          size={148}
-          backgroundColor={colors.foreground}
-          color={colors.background}
-        />
+        <InvoraSealQr value={profile.qrPayload} size={168} variant="pass" label={false} />
       </View>
       <Text style={styles.qrHint}>QR identité · votre INVORA ID</Text>
 
@@ -113,8 +108,7 @@ const styles = createThemedStyles(() => ({
   city: { marginTop: 4, fontFamily: fonts.sans, fontSize: 13, color: colors.mutedForeground },
   qrWrap: {
     padding: spacing.sm,
-    backgroundColor: colors.foreground,
-    borderRadius: radius.md,
+    alignItems: 'center',
   },
   qrHint: {
     marginTop: spacing.sm,

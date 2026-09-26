@@ -7,14 +7,17 @@ import {
   Text,
   View,
 } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
+import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import { LinearGradient } from 'expo-linear-gradient';
+import { OfficialAccessPass } from '@/components/access-identity/OfficialAccessPass';
 import { PressableClean } from '@/components/PressableClean';
 import {
   TicketDocument,
   TicketMeta,
   TicketTitle,
 } from '@/components/ux/TicketDocument';
+import { VenueVisitorPass } from '@/components/venue-visitor-pass/VenueVisitorPass';
+import { accessPassTypeFromLabel } from '@/lib/access-identity/from-pass';
 import type { VisitorHomeFeatured } from '@/lib/visitor-accueil';
 import { colors, fonts, gradients, radius, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -95,6 +98,65 @@ export function VisitorEntryCarousel({
             outputRange: [22, 0, 22],
             extrapolate: 'clamp',
           });
+          const armed = i === activeIndex ? armedQr : null;
+          const passSize = CARD_W >= 280 ? 'md' : 'sm';
+          let inner: React.ReactNode;
+          if (card.venueLive) {
+            inner = (
+              <VenueVisitorPass
+                live={card.venueLive}
+                size={passSize}
+                qrOverride={armed}
+                startFlipped={!!armed}
+              />
+            );
+          } else if (card.invitationLive) {
+            inner = (
+              <PressableClean onPress={() => onOpenCard(card)} pressedOpacity={0.96}>
+                <OfficialAccessPass
+                  type={accessPassTypeFromLabel(card.invitationLive.accessTypeLabel)}
+                  live={{
+                    ...card.invitationLive,
+                    qrValue: armed || card.invitationLive.qrValue,
+                  }}
+                  size={passSize}
+                />
+              </PressableClean>
+            );
+          } else {
+            inner = (
+              <PressableClean onPress={() => onOpenCard(card)} pressedOpacity={0.96}>
+                <TicketDocument style={styles.ticket}>
+                  {card.isSimulation ? (
+                    <LinearGradient colors={[...gradients.gold]} style={styles.simRibbon}>
+                      <Text style={styles.simRibbonText}>Simulation</Text>
+                    </LinearGradient>
+                  ) : null}
+                  <Text style={styles.ticketKind}>{card.statusLabel || 'Invitation'}</Text>
+                  <TicketTitle>{card.title}</TicketTitle>
+                  {card.support ? <TicketMeta text={card.support} /> : null}
+                  {armed ? (
+                    <View style={styles.qrWrap}>
+                      <InvoraSealQr value={armed} size={168} variant="pass" label={false} />
+                    </View>
+                  ) : card.isSimulation && card.qrValue ? (
+                    <View style={styles.qrWrap}>
+                      <InvoraSealQr value={card.qrValue} size={168} variant="pass" label={false} />
+                    </View>
+                  ) : (
+                    <View style={styles.qrLocked}>
+                      <Text style={styles.qrLockedText}>
+                        Touche la carte pour le QR
+                      </Text>
+                    </View>
+                  )}
+                  {card.isSimulation ? (
+                    <Text style={styles.simHint}>Aperçu — ce n’est pas un vrai pass</Text>
+                  ) : null}
+                </TicketDocument>
+              </PressableClean>
+            );
+          }
           return (
             <Animated.View
               key={card.id}
@@ -108,46 +170,7 @@ export function VisitorEntryCarousel({
                 },
               ]}
             >
-              <PressableClean onPress={() => onOpenCard(card)} pressedOpacity={0.96}>
-                <TicketDocument style={styles.ticket}>
-                  {card.isSimulation ? (
-                    <LinearGradient colors={[...gradients.gold]} style={styles.simRibbon}>
-                      <Text style={styles.simRibbonText}>Simulation</Text>
-                    </LinearGradient>
-                  ) : null}
-                  <Text style={styles.ticketKind}>{card.statusLabel || 'Invitation'}</Text>
-                  <TicketTitle>{card.title}</TicketTitle>
-                  {card.support ? <TicketMeta text={card.support} /> : null}
-                  {i === activeIndex && armedQr ? (
-                    <View style={styles.qrWrap}>
-                      <QRCode
-                        value={armedQr}
-                        size={156}
-                        backgroundColor="#fff"
-                        color="#1C1410"
-                      />
-                    </View>
-                  ) : card.isSimulation && card.qrValue ? (
-                    <View style={styles.qrWrap}>
-                      <QRCode
-                        value={card.qrValue}
-                        size={156}
-                        backgroundColor="#fff"
-                        color="#1C1410"
-                      />
-                    </View>
-                  ) : (
-                    <View style={styles.qrLocked}>
-                      <Text style={styles.qrLockedText}>
-                        Cochez le nombre, puis Prêt à entrer
-                      </Text>
-                    </View>
-                  )}
-                  {card.isSimulation ? (
-                    <Text style={styles.simHint}>Aperçu — ce n’est pas un vrai pass</Text>
-                  ) : null}
-                </TicketDocument>
-              </PressableClean>
+              {inner}
             </Animated.View>
           );
         })}
@@ -169,7 +192,7 @@ export function VisitorEntryCarousel({
 const styles = createThemedStyles(() => ({
   wrap: {
     marginHorizontal: -spacing.lg,
-    minHeight: 360,
+    minHeight: 560,
   },
   track: {
     paddingVertical: spacing.md,
@@ -177,6 +200,7 @@ const styles = createThemedStyles(() => ({
   },
   slide: {
     alignSelf: 'center',
+    alignItems: 'center',
   },
   ticket: {
     minHeight: 320,
@@ -206,9 +230,7 @@ const styles = createThemedStyles(() => ({
   qrWrap: {
     alignSelf: 'center',
     marginVertical: spacing.md,
-    padding: 10,
-    borderRadius: radius.md,
-    backgroundColor: '#fff',
+    padding: 4,
   },
   qrLocked: {
     alignSelf: 'center',

@@ -11,8 +11,11 @@ export function isUnauthenticatedRouteAllowed(segments: readonly string[]): bool
     return true;
   }
 
+  if (root === 'r') return true;
   if (root === 'billets') return true;
   if (root === 'explorer') return true;
+  if (root === 'party-seat') return true;
+  if (root === 'credits' && segments[1] === 'purchase') return true;
 
   if (root === '(tabs)') {
     const tab = segments[1];

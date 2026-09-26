@@ -2,7 +2,7 @@ import type { ExperienceUniverse } from '@/types/experience-create';
 
 /** Signature visuelle unique — 1 événement = 1 Mother Card */
 export const OFFICIAL_INVORA_CARD = {
-  title: 'Mother Card officielle',
+  title: 'Invitation officielle',
   width: 1080,
   height: 1920,
   aspectRatio: 9 / 16,
@@ -60,13 +60,13 @@ const TEAM_BADGE_LABELS: Record<(typeof TEAM_BADGE_CODES)[number], string> = {
 };
 
 export function officialCardAdaptHint(): string {
-  return 'La Mother Card sert à distribuer les accès — les cartes nominatives sont générées automatiquement après vérification.';
+  return 'L’invitation sert à distribuer les accès — les cartes nominatives sont générées automatiquement après vérification.';
 }
 
 export function invoraSupportsSummary(universe: ExperienceUniverse): string {
   return universe === 'vendre'
-    ? 'Mother Card · Billets numériques · Badges équipe'
-    : 'Mother Card · Cartes d\'accès · Badges équipe';
+    ? 'Invitation · Billets numériques · Badges équipe'
+    : 'Invitation · Cartes d\'accès · Badges équipe';
 }
 
 export function inviterAccessLabel(code: string): string {

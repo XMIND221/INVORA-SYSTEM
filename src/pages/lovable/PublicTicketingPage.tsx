@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowUpRight, MapPin, Phone, Mail as MailIcon, Clock, Globe } from 'lucide-react';
-import { lovableTicketPurchase } from '@/lib/constants';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { MapPin, Phone, Mail as MailIcon, Clock, Globe } from 'lucide-react';
 import { vendreService } from '@/services/vendre.service';
 import { partnerService } from '@/services/partner.service';
 import { parseRefFromSearchParams, setStoredPartnerCampaignCode } from '@/lib/partner-attribution';
@@ -10,6 +9,11 @@ import { TicketingStatusBadge } from '@/components/lovable/TicketingStatusBadge'
 import { usePublicEventMeta } from '@/hooks/usePublicEventMeta';
 import { useEventTicketTypes } from '@/hooks/useEventTicketTypes';
 import { LoadingPage, NetworkErrorState, NotFoundState } from '@/components/lovable/ui-states';
+import {
+  webInviteComeBanner,
+  webInvoraAppVenueUrl,
+  webStoreUrls,
+} from '@/lib/invora-app-open';
 import type { TicketingStatus, VendreTicketType } from '@/types/vendre';
 
 export default function PublicTicketingPage() {
@@ -65,6 +69,13 @@ export default function PublicTicketingPage() {
     );
   }
 
+  const comeRaw = (searchParams.get('come') || '').trim().toLowerCase();
+  const comeWithMe = comeRaw === '1' || comeRaw === 'true' || comeRaw === 'yes';
+  const appOpenUrl = webInvoraAppVenueUrl(eventId!, {
+    come: true,
+    fromName: searchParams.get('from'),
+  });
+  const stores = webStoreUrls();
   const status = catalog?.status ?? 'draft';
   const types = catalog?.types ?? [];
   const billets = types.filter((t) => t.productKind !== 'pass');
@@ -85,6 +96,44 @@ export default function PublicTicketingPage() {
       <div className="px-6 -mt-8">
         <p className="eyebrow">{event.isProfessionalVenue ? 'INVORA · Lieu' : 'INVORA · Billetterie'}</p>
         <h1 className="font-serif italic text-4xl mt-2">{event.title}</h1>
+        {comeWithMe ? (
+          <p className="text-sm mt-4 p-3 rounded-2xl border border-border bg-surface leading-relaxed">
+            {webInviteComeBanner(event.title, searchParams.get('from'))}
+          </p>
+        ) : null}
+        <div className="mt-5 flex flex-col gap-2">
+          <a
+            href={appOpenUrl}
+            className="inline-flex items-center justify-center min-h-12 px-4 rounded-2xl bg-primary text-primary-foreground text-sm font-medium"
+          >
+            Ouvrir dans INVORA
+          </a>
+          {stores.ios || stores.android ? (
+            <div className="flex flex-wrap gap-2">
+              {stores.ios ? (
+                <a
+                  href={stores.ios}
+                  className="inline-flex items-center justify-center min-h-11 px-4 rounded-2xl border border-border text-sm"
+                >
+                  Télécharger l’app
+                  {stores.android ? ' · iOS' : ''}
+                </a>
+              ) : null}
+              {stores.android ? (
+                <a
+                  href={stores.android}
+                  className="inline-flex items-center justify-center min-h-11 px-4 rounded-2xl border border-border text-sm"
+                >
+                  {stores.ios ? 'Android' : 'Télécharger l’app'}
+                </a>
+              ) : null}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Installe INVORA, puis rouvre ce lien.
+            </p>
+          )}
+        </div>
         {event.locationAddress && (
           <p className="text-sm text-muted-foreground mt-2 flex items-center gap-1.5">
             <MapPin className="size-3.5 shrink-0" />
@@ -139,7 +188,7 @@ export default function PublicTicketingPage() {
                 </p>
                 <ul className="space-y-3 mb-6">
                   {billets.map((t) => (
-                    <TicketRow key={t.id} type={t} eventId={eventId!} status={status} />
+                    <TicketRow key={t.id} type={t} status={status} />
                   ))}
                 </ul>
               </>
@@ -151,7 +200,7 @@ export default function PublicTicketingPage() {
                 </p>
                 <ul className="space-y-3">
                   {pass.map((t) => (
-                    <TicketRow key={t.id} type={t} eventId={eventId!} status={status} />
+                    <TicketRow key={t.id} type={t} status={status} />
                   ))}
                 </ul>
               </>
@@ -165,11 +214,9 @@ export default function PublicTicketingPage() {
 
 function TicketRow({
   type: t,
-  eventId,
   status,
 }: {
   type: VendreTicketType;
-  eventId: string;
   status: TicketingStatus;
 }) {
   const ok = isTicketTypePurchasable(t, status);
@@ -202,16 +249,11 @@ function TicketRow({
         </p>
       )}
       {t.conditions && <p className="text-[10px] text-muted-foreground mt-1">{t.conditions}</p>}
-      {ok && (
-        <Link
-          to={`${lovableTicketPurchase(eventId)}?type=${t.id}`}
-          onClick={() => void vendreService.recordCartAdd(eventId)}
-          className="mt-3 inline-flex items-center gap-1 text-[10px] uppercase tracking-[0.2em] text-primary"
-        >
-          Choisir
-          <ArrowUpRight className="size-3" />
-        </Link>
-      )}
+      {ok ? (
+        <p className="mt-3 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+          Réservation dans l’app INVORA
+        </p>
+      ) : null}
     </li>
   );
 }

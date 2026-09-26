@@ -24,6 +24,30 @@ export function formatScannerError(error: unknown): string {
     return 'Code scanner invalide. Vérifiez le code reçu de l\'organisateur.';
   }
 
+  if (lower.includes('security_seat_insufficient_credits')) {
+    return 'Crédits insuffisants — 1 000 FCFA (1 crédit) sont requis par agent Sécurité. Rechargez dans Compte → Crédits.';
+  }
+
+  if (lower.includes('security_seat_required') || lower.includes('security_seat_already_paid')) {
+    return 'Siège scanner Sécurité requis ou déjà facturé pour cet agent.';
+  }
+
+  if (lower.includes('security_device_already_bound')) {
+    return 'Un appareil est déjà lié à cet agent. Révoquez-le avant d\'en lier un autre.';
+  }
+
+  if (lower.includes('security_member_bound_other_user')) {
+    return 'Ce code est déjà lié à un autre compte INVORA.';
+  }
+
+  if (lower.includes('scanner_access_denied') || lower.includes('not_authenticated')) {
+    return 'Accès scanner refusé. Entrez le code Jour J Sécurité et attendez la validation de l\'organisateur.';
+  }
+
+  if (lower.includes('scanner_code_not_security')) {
+    return 'Ce code n\'est pas un code Sécurité Jour J.';
+  }
+
   if (lower.includes('scanner_code_expired')) {
     return 'Ce code scanner a expiré. Demandez un nouveau code à l\'organisateur.';
   }

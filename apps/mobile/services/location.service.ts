@@ -111,3 +111,15 @@ export async function searchPlaces(
     lng: Number(r.lon),
   }));
 }
+
+/** Géocode une adresse tapée — coords choisies, jamais inventées. */
+export async function geocodeAddress(
+  query: string,
+  options?: { countryCode?: string },
+): Promise<{ lat: number; lng: number } | null> {
+  const places = await searchPlaces(query, options);
+  const hit = places[0];
+  if (!hit || !Number.isFinite(hit.lat) || !Number.isFinite(hit.lng)) return null;
+  if (hit.lat < -90 || hit.lat > 90 || hit.lng < -180 || hit.lng > 180) return null;
+  return { lat: hit.lat, lng: hit.lng };
+}

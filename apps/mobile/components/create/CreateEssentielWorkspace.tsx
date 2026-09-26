@@ -278,9 +278,9 @@ export function CreateEssentielWorkspace({ draft, onChange, onFieldFocus }: Prop
         />
 
         <SmartField
-          label="Lieu"
+          label="Lieu (recommandé)"
           value={location}
-          placeholder="Dakar, Sénégal ou adresse complète"
+          placeholder="Dakar — salle, quartier ou adresse"
           onChangeText={(v) => {
             setLocation(v);
             syncDraft({ location: v, locationAddress: v });
@@ -290,6 +290,7 @@ export function CreateEssentielWorkspace({ draft, onChange, onFieldFocus }: Prop
           returnKeyType="next"
           onSubmitEditing={() => Keyboard.dismiss()}
         />
+        <Text style={styles.stepSub}>Recommandé : salle ou quartier à Dakar, pour que les invités trouvent.</Text>
 
         <View style={styles.locationChips}>
           {LOCATION_SUGGESTIONS.map((venue) => (

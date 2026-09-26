@@ -69,7 +69,7 @@ export function PublicPassScreen() {
       <MobileShell header={<ScreenHeader back="/(tabs)/wallet" title="Ma carte" />}>
         <View style={styles.center}>
           <ActivityIndicator color={colors.accent} />
-          <Text style={styles.loadingTxt}>Chargement de ta carte…</Text>
+          <Text style={styles.loadingTxt}>Chargement de votre carte…</Text>
         </View>
       </MobileShell>
     );

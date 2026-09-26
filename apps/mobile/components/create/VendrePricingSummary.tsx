@@ -39,7 +39,7 @@ export function VendrePricingSummary({ roles, totalRevenue }: Props) {
       <Text style={styles.eyebrow}>Billetterie · grille officielle</Text>
       <Text style={styles.title}>Prix & répartition</Text>
       <Text style={styles.pack}>
-        Pack professionnel {formatFcfa(PROFESSIONAL_PACK_FCFA)}/mois · +10 % visiteur · 4 % établissement
+        Présence {formatFcfa(PROFESSIONAL_PACK_FCFA)} · +10 % visiteur · 4 % établissement
       </Text>
 
       <View style={styles.list}>

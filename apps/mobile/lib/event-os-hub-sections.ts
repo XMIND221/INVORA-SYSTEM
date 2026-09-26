@@ -32,10 +32,10 @@ export type HubSectionDef = {
 /** Sections Hub Event OS — routes Expo existantes */
 export const EVENT_OS_HUB_SECTIONS: HubSectionDef[] = [
   { id: 'overview', label: 'Aperçu', route: null, icon: 'sparkles' },
-  { id: 'mes-acces', label: 'Accès', route: 'mes-acces', icon: 'mes-acces' },
+  { id: 'mes-acces', label: 'Invités', route: 'mes-acces', icon: 'mes-acces' },
   { id: 'sales', label: 'Ventes', route: 'wallet', icon: 'cash' },
-  { id: 'invitations', label: 'Invitations', route: 'invitations', icon: 'mail' },
-  { id: 'invites', label: 'Accès', route: 'mes-acces', icon: 'invites' },
+  { id: 'invitations', label: 'Invités', route: 'invitations', icon: 'mail' },
+  { id: 'invites', label: 'Invités', route: 'mes-acces', icon: 'invites' },
   { id: 'tickets', label: 'Billets', route: 'billets', icon: 'billets' },
   { id: 'badges', label: 'Badges', route: 'badges', icon: 'ribbon' },
   { id: 'pass', label: 'Distribution', route: 'pass-digitaux', icon: 'distribution' },
@@ -44,14 +44,15 @@ export const EVENT_OS_HUB_SECTIONS: HubSectionDef[] = [
   { id: 'scanner', label: 'Scanner', route: 'scanner-share', icon: 'scanner' },
   { id: 'partners', label: 'Partenaires', route: 'partenaires', icon: 'megaphone' },
   { id: 'revenue', label: 'Revenus', route: 'wallet', icon: 'card' },
-  { id: 'stats', label: 'Statistiques', route: 'statistiques', icon: 'stats' },
+  { id: 'stats', label: 'Suivi', route: 'statistiques', icon: 'stats' },
   { id: 'communication', label: 'Communication', route: 'studio', icon: 'studio' },
   { id: 'supports', label: 'Supports', route: 'supports', icon: 'supports' },
-  { id: 'settings', label: 'Paramètres', route: 'parametres', icon: 'settings' },
+  { id: 'settings', label: 'Modifier l’événement', route: 'parametres', icon: 'pencil' },
 ];
 
 export function hubSectionRoute(section: HubSectionDef, universe?: MotherCardUniverse): string | null {
   if (!section.route) return null;
+  if (section.id === 'partners') return null;
   if (universe === 'inviter' && section.id === 'communication') {
     return INVITER_DISTRIBUTION_ROUTE;
   }

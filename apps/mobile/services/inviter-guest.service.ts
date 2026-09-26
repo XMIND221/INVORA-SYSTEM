@@ -18,6 +18,7 @@ import {
 } from '@/lib/inviter-engine';
 import { randomUUID } from '@/lib/random-id';
 import { supabase } from '@/lib/supabase';
+import { fetchCreditWalletSummary } from '@/services/credit-purchase.service';
 import { fetchHubParticipants } from '@/services/hub-operations.service';
 import { saveEventAccessGroupConfig } from '@/services/experience.service';
 
@@ -218,6 +219,14 @@ export async function addEventGuest(
   if (!validation.valid) return { errors: validation.errors };
 
   const accessTypeCode = normAccessCode(input.accessTypeCode);
+  const wallet = await fetchCreditWalletSummary().catch(() => null);
+  if (wallet && wallet.remaining < 1) {
+    return {
+      errors: [
+        'Pas assez de crédits pour ouvrir un accès. Rechargez dans Compte → Crédits avant d’ajouter un invité.',
+      ],
+    };
+  }
   const quota = await canAddGuest(eventId, accessTypeCode);
   if (!quota.allowed) {
     return {
@@ -233,7 +242,8 @@ export async function addEventGuest(
   const qrPayload = buildGuestQrPayload(eventId, id, token);
   const firstName = input.firstName.trim();
   const lastName = input.lastName.trim();
-  const phone = normalizePhone(input.phone);
+  const phoneRaw = input.phone?.trim() ?? '';
+  const phone = phoneRaw ? normalizePhone(phoneRaw) : null;
 
   const { data, error } = await supabase
     .from('invitations')

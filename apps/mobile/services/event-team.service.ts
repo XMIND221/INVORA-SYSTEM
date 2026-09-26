@@ -179,6 +179,10 @@ export async function inviteTeamMember(input: {
 
   if (error) throw error;
   const row = (data ?? {}) as Record<string, unknown>;
+  const badgeReference = String(row.badgeReference ?? '');
+  const badgeQr =
+    String(row.badgeQr ?? '').trim() ||
+    (badgeReference ? `invora://badge/${badgeReference}` : '');
   return {
     memberId: String(row.memberId ?? ''),
     staffId: String(row.staffId ?? ''),
@@ -186,11 +190,257 @@ export async function inviteTeamMember(input: {
     inviteCode: String(row.inviteCode ?? ''),
     inviteToken: String(row.inviteToken ?? ''),
     inviteLink: String(row.inviteLink ?? ''),
-    badgeReference: String(row.badgeReference ?? ''),
+    badgeReference,
+    badgeQr,
     mission: (row.mission as TeamMission) ?? 'accueil',
     missionLabel: String(row.missionLabel ?? ''),
     zoneAccess: Array.isArray(row.zoneAccess) ? row.zoneAccess.map(String) : [],
   };
+}
+
+/** Enregistre un agent Sécurité (siège 1000 FCFA + code Jour J). */
+export async function registerSecurityMember(input: {
+  eventId: string;
+  accessTypeCode: string;
+  accessTypeLabel?: string;
+  displayName?: string;
+  phone?: string;
+  email?: string;
+  expiresHours?: number;
+}): Promise<TeamInviteResult> {
+  const { data, error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('register_security_member', {
+    p_event_id: input.eventId,
+    p_access_type_code: input.accessTypeCode,
+    p_access_type_label: input.accessTypeLabel ?? null,
+    p_display_name: input.displayName ?? null,
+    p_phone: input.phone ?? null,
+    p_email: input.email ?? null,
+    p_expires_hours: input.expiresHours ?? 72,
+  });
+
+  if (error) throw error;
+  const row = (data ?? {}) as Record<string, unknown>;
+  const badgeReference = String(row.badgeReference ?? '');
+  const badgeQr =
+    String(row.badgeQr ?? '').trim() ||
+    (badgeReference ? `invora://badge/${badgeReference}` : '');
+  return {
+    memberId: String(row.memberId ?? ''),
+    staffId: String(row.staffId ?? ''),
+    inviteId: String(row.inviteId ?? ''),
+    inviteCode: String(row.inviteCode ?? ''),
+    inviteToken: String(row.inviteToken ?? ''),
+    inviteLink: String(row.inviteLink ?? ''),
+    badgeReference,
+    badgeQr,
+    mission: 'securite',
+    missionLabel: String(row.missionLabel ?? 'Sécurité'),
+    zoneAccess: Array.isArray(row.zoneAccess) ? row.zoneAccess.map(String) : [],
+    seatId: row.seatId != null ? String(row.seatId) : undefined,
+    amountFcfa: row.amountFcfa != null ? Number(row.amountFcfa) : undefined,
+    creditsCharged: row.creditsCharged != null ? Number(row.creditsCharged) : undefined,
+    jourJCode: row.jourJCode != null ? String(row.jourJCode) : undefined,
+    jourJCodeId: row.jourJCodeId != null ? String(row.jourJCodeId) : undefined,
+    jourJShareLink: row.jourJShareLink != null ? String(row.jourJShareLink) : undefined,
+    accessTypeCode: row.accessTypeCode != null ? String(row.accessTypeCode) : undefined,
+    accessTypeLabel: row.accessTypeLabel != null ? String(row.accessTypeLabel) : undefined,
+    expiresAt: row.expiresAt != null ? String(row.expiresAt) : undefined,
+  };
+}
+
+export type SecurityPostQuota = {
+  accessTypeCode: string;
+  accessTypeLabel: string;
+  quota: number;
+  filled: number;
+  remaining: number;
+};
+
+export type SecurityScannerRosterRow = {
+  memberId: string;
+  displayName: string;
+  phone: string | null;
+  accessTypeCode: string;
+  accessTypeLabel: string;
+  missionLabel: string;
+  scannerEnabled: boolean;
+  seatId: string;
+  jourJCode: string | null;
+  jourJShareLink: string | null;
+  jourJCodeId: string | null;
+  memberStatus: string;
+  createdAt: string;
+  scanCount: number;
+  validCount: number;
+  deviceLinked: boolean;
+};
+
+export type SecurityScanReport = {
+  agents: number;
+  enabled: number;
+  devicesLinked: number;
+  scans: number;
+  validated: number;
+  denied: number;
+};
+
+export type SecurityMemberScanRow = {
+  id: string;
+  at: string;
+  gateCode: string;
+  status: 'validated' | 'denied';
+  denialReason?: string | null;
+  guestName: string;
+  accessTypeLabel: string;
+  passReference: string;
+  displayStatus?: string | null;
+  deviceId?: string | null;
+};
+
+export async function listSecurityPostQuotas(eventId: string): Promise<SecurityPostQuota[]> {
+  const { data, error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('list_security_post_quotas', { p_event_id: eventId });
+
+  if (error) throw error;
+  const rows = Array.isArray(data) ? data : [];
+  return rows.map((raw) => {
+    const row = raw as Record<string, unknown>;
+    return {
+      accessTypeCode: String(row.accessTypeCode ?? ''),
+      accessTypeLabel: String(row.accessTypeLabel ?? ''),
+      quota: Number(row.quota ?? 0),
+      filled: Number(row.filled ?? 0),
+      remaining: Number(row.remaining ?? 0),
+    };
+  });
+}
+
+export async function setSecurityPostQuota(input: {
+  eventId: string;
+  accessTypeCode: string;
+  accessTypeLabel?: string;
+  quota: number;
+}): Promise<SecurityPostQuota> {
+  const { data, error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('set_security_post_quota', {
+    p_event_id: input.eventId,
+    p_access_type_code: input.accessTypeCode,
+    p_quota: input.quota,
+    p_access_type_label: input.accessTypeLabel ?? null,
+  });
+
+  if (error) throw error;
+  const row = (data ?? {}) as Record<string, unknown>;
+  return {
+    accessTypeCode: String(row.accessTypeCode ?? input.accessTypeCode),
+    accessTypeLabel: String(row.accessTypeLabel ?? input.accessTypeLabel ?? ''),
+    quota: Number(row.quota ?? input.quota),
+    filled: Number(row.filled ?? 0),
+    remaining: Number(row.remaining ?? 0),
+  };
+}
+
+export async function listSecurityScannerRoster(
+  eventId: string,
+): Promise<SecurityScannerRosterRow[]> {
+  const { data, error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('list_security_scanner_roster', { p_event_id: eventId });
+
+  if (error) throw error;
+  const rows = Array.isArray(data) ? data : [];
+  return rows.map((raw) => {
+    const row = raw as Record<string, unknown>;
+    return {
+      memberId: String(row.memberId ?? ''),
+      displayName: String(row.displayName ?? 'Agent'),
+      phone: row.phone != null ? String(row.phone) : null,
+      accessTypeCode: String(row.accessTypeCode ?? ''),
+      accessTypeLabel: String(row.accessTypeLabel ?? ''),
+      missionLabel: String(row.missionLabel ?? 'Sécurité'),
+      scannerEnabled: Boolean(row.scannerEnabled ?? true),
+      seatId: String(row.seatId ?? ''),
+      jourJCode: row.jourJCode != null ? String(row.jourJCode) : null,
+      jourJShareLink: row.jourJShareLink != null ? String(row.jourJShareLink) : null,
+      jourJCodeId: row.jourJCodeId != null ? String(row.jourJCodeId) : null,
+      memberStatus: String(row.memberStatus ?? ''),
+      createdAt: String(row.createdAt ?? ''),
+      scanCount: Number(row.scanCount ?? 0),
+      validCount: Number(row.validCount ?? 0),
+      deviceLinked: Boolean(row.deviceLinked ?? false),
+    };
+  });
+}
+
+export async function setSecurityScannerEnabled(
+  memberId: string,
+  enabled: boolean,
+): Promise<void> {
+  const { error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('set_security_scanner_enabled', {
+    p_team_member_id: memberId,
+    p_enabled: enabled,
+  });
+  if (error) throw error;
+}
+
+export async function fetchSecurityMemberScans(
+  memberId: string,
+  limit = 80,
+): Promise<SecurityMemberScanRow[]> {
+  const { data, error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('get_security_member_scans', {
+    p_team_member_id: memberId,
+    p_limit: limit,
+  });
+
+  if (error) throw error;
+  const rows = Array.isArray(data) ? data : [];
+  return rows.map((raw) => {
+    const row = raw as Record<string, unknown>;
+    return {
+      id: String(row.id ?? ''),
+      at: String(row.at ?? ''),
+      gateCode: String(row.gateCode ?? 'main'),
+      status: row.status === 'validated' ? 'validated' : 'denied',
+      denialReason: row.denialReason != null ? String(row.denialReason) : null,
+      guestName: String(row.guestName ?? '—').trim() || '—',
+      accessTypeLabel: String(row.accessTypeLabel ?? '—'),
+      passReference: String(row.passReference ?? ''),
+      displayStatus: row.displayStatus != null ? String(row.displayStatus) : null,
+      deviceId: row.deviceId != null ? String(row.deviceId) : null,
+    };
+  });
+}
+
+export async function fetchSecurityScanReport(eventId: string): Promise<SecurityScanReport> {
+  const { data, error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('get_security_scan_report', { p_event_id: eventId });
+
+  if (error) throw error;
+  const row = (data ?? {}) as Record<string, unknown>;
+  return {
+    agents: Number(row.agents ?? 0),
+    enabled: Number(row.enabled ?? 0),
+    devicesLinked: Number(row.devicesLinked ?? 0),
+    scans: Number(row.scans ?? 0),
+    validated: Number(row.validated ?? 0),
+    denied: Number(row.denied ?? 0),
+  };
+}
+
+export async function revokeSecurityMemberScanner(memberId: string): Promise<void> {
+  const { error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('revoke_security_member_scanner', { p_team_member_id: memberId });
+  if (error) throw error;
 }
 
 export async function activateTeamInvite(token: string, deviceId?: string): Promise<Record<string, unknown>> {

@@ -1,4 +1,6 @@
+import { InvoraSealQr } from "@/components/InvoraSealQr";
 import { PASS_CONFIG, resolveAccessPassType } from "@/lib/access-pass-config";
+import { accessChromeCompletPath } from "@/lib/access-chrome-logos";
 
 type Props = {
   qrDataUrl: string | null;
@@ -108,25 +110,19 @@ export function AccessPassCard({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-            <span
+            <img
+              src={accessChromeCompletPath(type)}
+              alt="INVORA"
+              draggable={false}
               style={{
-                width: 18,
-                height: 18,
-                borderRadius: 4,
-                background: cfg.accent,
-                display: "inline-block",
+                height: 36,
+                width: "auto",
+                maxWidth: 96,
+                objectFit: "contain",
+                pointerEvents: "none",
+                userSelect: "none",
               }}
             />
-            <span
-              style={{
-                color: "#fff",
-                fontSize: 10,
-                fontWeight: 700,
-                letterSpacing: 2.4,
-              }}
-            >
-              INVORA
-            </span>
           </div>
           <span
             style={{
@@ -281,37 +277,8 @@ export function AccessPassCard({
           ))}
         </div>
 
-        <div style={{ display: "flex", gap: 10, alignItems: "stretch", flex: 1, minHeight: 0 }}>
-          <div
-            style={{
-              width: "38%",
-              aspectRatio: "1 / 1",
-              borderRadius: 10,
-              background: "#fff",
-              border: `2px solid ${hexAlpha(cfg.qrRing, 0.45)}`,
-              padding: 6,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            {qrDataUrl ? (
-              <img
-                src={qrDataUrl}
-                alt=""
-                draggable={false}
-                style={{
-                  width: "100%",
-                  height: "100%",
-                  objectFit: "contain",
-                  pointerEvents: "none",
-                  userSelect: "none",
-                }}
-              />
-            ) : (
-              <span style={{ fontSize: 10, color: "#888" }}>QR</span>
-            )}
-          </div>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", flex: 1, minHeight: 0 }}>
+          <InvoraSealQr src={qrDataUrl} size={96} accent={cfg.qrRing || cfg.accent} label={false} />
           <div
             style={{
               flex: 1,

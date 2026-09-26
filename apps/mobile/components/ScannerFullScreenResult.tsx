@@ -29,14 +29,23 @@ function verdictCopy(
   state: ScanFlashState,
   result: ScannerValidationDisplay | null,
 ): { title: string; markLabel: string; reason: string } {
-  if (state === 'offline') {
+  if (state === 'offline' || result?.denialReason === 'offline_queued') {
     return {
       title: 'EN ATTENTE',
       markLabel: 'Scan en file d’attente',
-      reason: 'Scan en file — sync automatique',
+      reason: result?.denialMessage?.trim() || 'Scan en file — validation serveur en attente.',
     };
   }
   if (state === 'success') {
+    if (result?.passKind === 'team') {
+      return {
+        title: 'ÉQUIPE',
+        markLabel: result.accessTypeLabel || 'Membre terrain',
+        reason: result.holderName
+          ? `${result.holderName} — poste reconnu`
+          : 'Membre terrain reconnu',
+      };
+    }
     const n = result?.partySize ?? 0;
     if (n > 1) {
       return {

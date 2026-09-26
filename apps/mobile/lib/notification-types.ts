@@ -8,6 +8,11 @@ export const NOTIFICATION_TYPES = {
   EVENT_CANCELLED: 'event_cancelled',
   FAVORITE_EVENT: 'favorite_event',
   FAVORITE_VENUE: 'favorite_venue',
+  INVITATION_CLAIMED: 'invitation_claimed',
+  INVITATION_CLAIMED_ORG: 'invitation_claimed_org',
+  ACCESS_USED: 'access_used',
+  TICKET_USED: 'ticket_used',
+  SECURITY_INCIDENT: 'security_incident',
 } as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[keyof typeof NOTIFICATION_TYPES] | string;
@@ -26,11 +31,51 @@ export function isUnread(n: Pick<InboxNotification, 'readAt'>): boolean {
   return !n.readAt;
 }
 
+export type NotificationInboxTab = 'all' | 'tickets' | 'invitations' | 'events' | 'alerts';
+
+export const NOTIFICATION_INBOX_TABS: { id: NotificationInboxTab; label: string }[] = [
+  { id: 'all', label: 'Tous' },
+  { id: 'tickets', label: 'Billets' },
+  { id: 'invitations', label: 'Invitations' },
+  { id: 'events', label: 'Événements' },
+  { id: 'alerts', label: 'Alertes' },
+];
+
+/** Classe une notif pour les onglets du centre — jamais tout mélanger. */
+export function notificationInboxTab(type: NotificationType): Exclude<NotificationInboxTab, 'all'> {
+  switch (type) {
+    case NOTIFICATION_TYPES.TICKET_PURCHASED:
+    case NOTIFICATION_TYPES.PAYMENT_CONFIRMED:
+    case NOTIFICATION_TYPES.TICKET_AVAILABLE:
+    case NOTIFICATION_TYPES.TICKET_USED:
+      return 'tickets';
+    case NOTIFICATION_TYPES.INVITATION_CLAIMED:
+    case NOTIFICATION_TYPES.INVITATION_CLAIMED_ORG:
+    case NOTIFICATION_TYPES.ACCESS_USED:
+      return 'invitations';
+    case NOTIFICATION_TYPES.EVENT_REMINDER:
+    case NOTIFICATION_TYPES.EVENT_UPDATED:
+    case NOTIFICATION_TYPES.EVENT_CANCELLED:
+    case NOTIFICATION_TYPES.FAVORITE_EVENT:
+    case NOTIFICATION_TYPES.FAVORITE_VENUE:
+      return 'events';
+    default:
+      return 'alerts';
+  }
+}
+
 /** Route deep-link sûre (payload minimal). Fallback centre notifications. */
 export function resolveNotificationRoute(n: InboxNotification): string {
   const payload = n.payload ?? {};
   const route = typeof payload.route === 'string' ? payload.route.trim() : '';
   if (route.startsWith('/')) return route;
+
+  const eventId =
+    typeof payload.eventId === 'string'
+      ? payload.eventId
+      : typeof payload.event_id === 'string'
+        ? payload.event_id
+        : '';
 
   switch (n.type) {
     case NOTIFICATION_TYPES.PAYMENT_CONFIRMED:
@@ -44,9 +89,29 @@ export function resolveNotificationRoute(n: InboxNotification): string {
       return '/(tabs)/accueil';
     case NOTIFICATION_TYPES.FAVORITE_EVENT:
       return '/(tabs)/compte/favoris';
+    case NOTIFICATION_TYPES.INVITATION_CLAIMED:
+    case NOTIFICATION_TYPES.INVITATION_CLAIMED_ORG:
+      return eventId ? `/(tabs)/evenements/${eventId}` : '/(tabs)/compte/notifications';
+    case NOTIFICATION_TYPES.ACCESS_USED:
+    case NOTIFICATION_TYPES.TICKET_USED:
+    case NOTIFICATION_TYPES.SECURITY_INCIDENT:
+      return eventId ? `/(tabs)/evenements/${eventId}/jour-j` : '/(tabs)/compte/notifications';
     default:
       return '/(tabs)/compte/notifications';
   }
+}
+
+export function resolvePushTapRoute(data: Record<string, unknown> | undefined | null): string {
+  if (!data) return '/(tabs)/compte/notifications';
+  return resolveNotificationRoute({
+    id: '',
+    type: typeof data.kind === 'string' ? data.kind : typeof data.type === 'string' ? data.type : '',
+    title: '',
+    body: null,
+    payload: data,
+    readAt: null,
+    createdAt: '',
+  });
 }
 
 export function formatNotificationAge(iso: string, now = new Date()): string {

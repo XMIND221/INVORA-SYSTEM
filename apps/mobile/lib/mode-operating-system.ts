@@ -209,7 +209,7 @@ const HUB_ACTION_LABEL_OVERRIDES: Partial<
 > = {
   settings: {
     inviter: 'Modifier l\'événement',
-    vendre: 'Infos & publication',
+    vendre: 'modifier l\'événement',
   },
   'mes-acces': {
     inviter: 'Mes accès',
@@ -331,6 +331,13 @@ export function canonicalHubRedirect(
   route: string,
   universe: MotherCardUniverse,
 ): string | null {
+  /** Portes / pages Organisation legacy — hors hub Mother Card live. */
+  if (route === 'preparer' || route === 'supports' || route === 'partenaires') {
+    return '';
+  }
+  if (route === 'collaborateurs') return 'parametres';
+  if (route === 'badges') return 'equipe';
+  if (route === 'scanner-share' || route === 'activite') return 'jour-j';
   if (universe === 'inviter') {
     if (route === 'invitations' || route === 'pass-digitaux' || route === 'studio') {
       return INVITER_DISTRIBUTION_ROUTE;

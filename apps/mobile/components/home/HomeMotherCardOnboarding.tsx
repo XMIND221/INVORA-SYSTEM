@@ -26,16 +26,16 @@ export function HomeMotherCardOnboarding({ greeting, onCreate, creating }: Props
         <View style={styles.cardMock}>
           <LinearGradient colors={['#1A1028', '#0C0A09', '#D4AF3722']} style={styles.cardGrad}>
             <View style={styles.accentBar} />
-            <Text style={styles.cardEyebrow}>MOTHER CARD</Text>
-            <Text style={styles.cardTitle}>Titre de votre événement</Text>
-            <Text style={styles.cardMeta}>Votre événement · Hub · accès · revenus</Text>
+            <Text style={styles.cardEyebrow}>INVITATION</Text>
+            <Text style={styles.cardTitle}>Le mariage de votre sœur</Text>
+            <Text style={styles.cardMeta}>Invités · WhatsApp · scanner le jour J</Text>
           </LinearGradient>
         </View>
       </FadeInView>
 
       <FadeInView delay={160}>
         <CtaButton
-          label="Créer ma première Mother Card"
+          label="Créer mes invitations"
           onPress={onCreate}
           loading={creating}
           style={{ marginTop: spacing.lg }}

@@ -3,7 +3,10 @@
  * Médias réels uniquement. Aucun secret. Aucun calcul de prix métier.
  */
 
+import type { VenueOperatingFlags } from '@/types/professional-venue';
+
 export const PUBLIC_VENUE_ABOUT_MAX = 220;
+export const CHECKOUT_AFTER_PURCHASE_PREVIEW_MAX = 120;
 
 const PRIVATE_KEY_RE =
   /organizer|payout|resp_|access_token|accesstoken|qr|secure.?link|paytech|wallet|scanner|password|secret|iban|document|application_id/i;
@@ -187,23 +190,27 @@ export function buildVenueActivityLines(input: {
   return lines;
 }
 
-export function venueHasPracticalInfo(input: {
-  openingHours?: string | null;
+export function venueHasContactInfo(input: {
   contactPhone?: string | null;
   contactEmail?: string | null;
   website?: string | null;
-  accessibility?: string | null;
-  parking?: string | null;
   socialCount?: number;
 }): boolean {
   return Boolean(
-    input.openingHours?.trim() ||
-      input.contactPhone?.trim() ||
+    input.contactPhone?.trim() ||
       input.contactEmail?.trim() ||
       input.website?.trim() ||
-      input.accessibility?.trim() ||
-      input.parking?.trim() ||
       (input.socialCount ?? 0) > 0,
+  );
+}
+
+export function venueHasPracticalInfo(input: {
+  openingHours?: string | null;
+  accessibility?: string | null;
+  parking?: string | null;
+}): boolean {
+  return Boolean(
+    input.openingHours?.trim() || input.accessibility?.trim() || input.parking?.trim(),
   );
 }
 
@@ -211,4 +218,67 @@ export function isUnpublishedVenueResult(venue: unknown, error: unknown): 'error
   if (error) return 'error';
   if (venue == null) return 'missing';
   return 'ok';
+}
+
+export type VenueAccessBullet = {
+  label: string;
+};
+
+export function venueOnSiteBullets(flags: VenueOperatingFlags | null | undefined): VenueAccessBullet[] {
+  if (!flags) return [];
+  const out: VenueAccessBullet[] = [];
+  if (flags.ticketsAtEntry) {
+    out.push({
+      label: flags.ticketsAtEntryDetail?.trim()
+        ? `Tickets remis à l’entrée : ${flags.ticketsAtEntryDetail.trim()}`
+        : 'Tickets ou bracelets remis à l’entrée',
+    });
+  }
+  if (flags.cashOnSite) {
+    out.push({ label: 'Extras et suppléments payables en espèces sur place' });
+  }
+  if (flags.physicalTicketing?.trim()) {
+    out.push({ label: `Guichet physique : ${flags.physicalTicketing.trim()}` });
+  }
+  if (flags.multiStepAccess?.trim()) {
+    out.push({ label: flags.multiStepAccess.trim() });
+  }
+  return out;
+}
+
+export function formatVenueAccessSections(input: {
+  afterPurchaseInvora?: string | null;
+  onSiteOnly?: string | null;
+  venueFlags?: VenueOperatingFlags | null;
+}): {
+  afterPurchase: string | null;
+  onSite: string | null;
+  onSiteBullets: VenueAccessBullet[];
+} {
+  const afterPurchase = input.afterPurchaseInvora?.trim() || null;
+  const onSite = input.onSiteOnly?.trim() || null;
+  return {
+    afterPurchase,
+    onSite,
+    onSiteBullets: venueOnSiteBullets(input.venueFlags),
+  };
+}
+
+export function venueHasAccessGuidance(input: {
+  afterPurchaseInvora?: string | null;
+  onSiteOnly?: string | null;
+}): boolean {
+  return Boolean(input.afterPurchaseInvora?.trim() || input.onSiteOnly?.trim());
+}
+
+export function truncateAfterPurchasePreview(
+  text: string | null | undefined,
+  max = CHECKOUT_AFTER_PURCHASE_PREVIEW_MAX,
+): string {
+  const full = (text ?? '').trim();
+  if (!full) return '';
+  if (full.length <= max) return full;
+  const cut = full.slice(0, max);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 }

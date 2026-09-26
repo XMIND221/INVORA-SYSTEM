@@ -10,8 +10,11 @@ import { phaseLabel } from '@/lib/event-hub-os';
 import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import type { MockEvent } from '@/lib/invora-mock';
 import { computeSmartHubState, type OperatingStepState } from '@/lib/smart-hub-engine';
+import { isEventReadOnly } from '@/lib/archive-system';
+import { hubModuleFromRoute } from '@/lib/event-hub-modules';
 import { INVITER_DISTRIBUTION_ROUTE } from '@/lib/mes-acces-routes';
 import { UNIVERSE_ACCENT } from '@/lib/universe-journey-copy';
+import { useEventHubAccess } from '@/hooks/useEventHubAccess';
 import type { useExperienceHub } from '@/hooks/useExperienceHub';
 import type { OrganizerEventListItem } from '@/services/events.service';
 import { hapticLight } from '@/lib/haptics';
@@ -125,7 +128,9 @@ export function PreparerWorkspace({
 }: Props) {
   useTheme();
   const router = useRouter();
+  const access = useEventHubAccess(event.id);
   const isInviter = event.universe === 'inviter';
+  const isReadOnly = eventRecord ? isEventReadOnly(eventRecord) : false;
   const universe = isInviter ? 'inviter' : 'vendre';
   const accent = UNIVERSE_ACCENT[universe];
 
@@ -144,7 +149,6 @@ export function PreparerWorkspace({
   const registered = hub.inviter?.created ?? eventRecord?.metrics.accesses ?? 0;
   const total = hub.inviter?.totalAccess ?? eventRecord?.metrics.accessesMax ?? 0;
   const claimed = hub.inviter?.claimed ?? 0;
-  const teamCount = hub.team?.totalStaff ?? 0;
   const sold = hub.vendre?.ticketsSold ?? eventRecord?.analytics.ticketsSold ?? 0;
   const stock = eventRecord?.metrics.ticketsMax ?? 0;
   const ticketTypes = hub.vendre?.ticketTypesCount ?? event.ticketTypes ?? 0;
@@ -200,15 +204,6 @@ export function PreparerWorkspace({
       done: isCollaborative && collaboratorCount > 0,
     },
     {
-      id: 'equipe',
-      icon: 'equipe',
-      title: 'Équipe',
-      hint: 'Scanners · accueil',
-      route: 'equipe',
-      stat: teamCount > 0 ? String(teamCount) : undefined,
-      done: teamCount > 0,
-    },
-    {
       id: 'supports',
       icon: 'layers',
       title: 'Supports',
@@ -230,18 +225,16 @@ export function PreparerWorkspace({
       route: 'parametres',
       done: Boolean(event.title && event.dateLabel),
     },
-    ...(!isInviter
-      ? [
-          {
-            id: 'partenaires',
-            icon: 'briefcase' as const,
-            title: 'Partenaires',
-            hint: 'Affiliation',
-            route: 'partenaires',
-          },
-        ]
-      : []),
   ];
+
+  const visibleCore = coreModules.filter((mod) => {
+    const hubMod = hubModuleFromRoute(mod.route);
+    return hubMod != null && access.canAccessModule(hubMod);
+  });
+  const visibleOrg = orgModules.filter((mod) => {
+    const hubMod = hubModuleFromRoute(mod.route);
+    return hubMod != null && access.canAccessModule(hubMod);
+  });
 
   function openRoute(route: string) {
     router.push(ev(`/${route}`) as never);
@@ -250,6 +243,9 @@ export function PreparerWorkspace({
   const phase = smart?.phase ?? 'preparation';
   const locationLine = event.location?.trim() || 'Lieu à définir';
   const nextRoute = isInviter ? INVITER_DISTRIBUTION_ROUTE : 'studio';
+  const canOpenNext = access.canAccessModule(
+    hubModuleFromRoute(nextRoute) ?? (isInviter ? 'invitations' : 'studio'),
+  );
 
   return (
     <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
@@ -326,7 +322,7 @@ export function PreparerWorkspace({
         {(isInviter
           ? [
               { value: String(registered), label: 'Enregistrés' },
-              { value: String(claimed), label: 'Réclamés' },
+              { value: String(claimed), label: 'Ouverts' },
               { value: total > 0 ? String(total) : '—', label: 'Quota' },
             ]
           : [
@@ -342,25 +338,25 @@ export function PreparerWorkspace({
         ))}
       </View>
 
-      {cta ? (
+      {cta && !isReadOnly ? (
         <CtaButton
           label={cta.label}
           variant="universe"
           universe={universe}
           onPress={() => openRoute(cta.route)}
         />
-      ) : (
+      ) : !isReadOnly && !cta ? (
         <View style={[styles.readyBanner, { borderColor: `${colors.success}44` }]}>
           <InvoraIcon name="checkmark-circle" size={18} color={colors.success} />
           <Text style={styles.readyTxt}>Configuration prête</Text>
         </View>
-      )}
+      ) : null}
 
       {/* Blocs cœur — accès / billetterie */}
       <View style={styles.block}>
         <SectionHeader eyebrow="Préparer" title={isInviter ? 'Accès' : 'Billetterie'} />
         <View style={styles.grid}>
-          {coreModules.map((mod) => (
+          {visibleCore.map((mod) => (
             <ModuleTile key={mod.id} module={mod} accent={accent} onPress={() => openRoute(mod.route)} />
           ))}
         </View>
@@ -370,13 +366,14 @@ export function PreparerWorkspace({
       <View style={styles.block}>
         <SectionHeader eyebrow="Préparer" title="Organisation" />
         <View style={styles.grid}>
-          {orgModules.map((mod) => (
+          {visibleOrg.map((mod) => (
             <ModuleTile key={mod.id} module={mod} accent={accent} onPress={() => openRoute(mod.route)} />
           ))}
         </View>
       </View>
 
       {/* Passage Distribution / Communication */}
+      {canOpenNext && !isReadOnly ? (
       <PressableClean
         style={[styles.nextDoor, { borderColor: `${accent}40` }]}
         onPress={() => {
@@ -401,12 +398,13 @@ export function PreparerWorkspace({
             <Text style={styles.nextHint} numberOfLines={1}>
               {isInviter
                 ? 'Distribuer accès & badges équipe'
-                : 'Mother Card & QR achat'}
+                : 'Événement & QR achat'}
             </Text>
           </View>
           <InvoraIcon name="chevron-forward" size={16} color={accent} />
         </LinearGradient>
       </PressableClean>
+      ) : null}
     </ScrollView>
   );
 }

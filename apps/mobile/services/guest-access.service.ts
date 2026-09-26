@@ -61,3 +61,36 @@ export async function linkGuestAccessesToUser(): Promise<{ linked: number; error
     errors: Number(row.errors ?? 0),
   };
 }
+
+export type GuestPassDeviceRow = {
+  publicToken: string;
+  eventId: string | null;
+  accessKind: GuestAccessKind;
+  reference: string;
+};
+
+export async function listGuestPassesForDevice(eventId?: string | null): Promise<GuestPassDeviceRow[]> {
+  const deviceId = await getDeviceId();
+  const { data, error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('list_guest_passes_for_device', {
+    p_device_id: deviceId,
+    p_event_id: eventId ?? null,
+  });
+
+  if (error) {
+    const msg = error.message ?? '';
+    if (msg.includes('does not exist') || msg.includes('PGRST202')) return [];
+    throw error;
+  }
+
+  if (!Array.isArray(data)) return [];
+  return (data as Record<string, unknown>[])
+    .map((row): GuestPassDeviceRow => ({
+      publicToken: String(row.publicToken ?? row.public_token ?? '').trim(),
+      eventId: row.eventId != null || row.event_id != null ? String(row.eventId ?? row.event_id) : null,
+      accessKind: row.accessKind === 'ticket' || row.access_kind === 'ticket' ? 'ticket' : 'invitation',
+      reference: String(row.reference ?? row.publicToken ?? row.public_token ?? '').trim(),
+    }))
+    .filter((row) => row.publicToken.length > 0);
+}

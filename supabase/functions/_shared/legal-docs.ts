@@ -10,7 +10,7 @@ export type LegalDocument = {
   sections: LegalSection[];
 };
 
-const UPDATED = '16 août 2026';
+const UPDATED = '22 août 2026';
 
 export const PRIVACY_DOCUMENT: LegalDocument = {
   id: 'privacy',
@@ -33,11 +33,11 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
     },
     {
       heading: 'Ce que nous ne faisons pas',
-      body: 'Nous ne vendons pas vos données. Nous n’ajoutons pas vos Pass à Apple Wallet ni Google Wallet. Nous n’envoyons pas de messages WhatsApp Business officiels. L’espace partenaire n’est pas ouvert au public.',
+      body: 'Nous ne vendons pas vos données. Nous n’ajoutons pas vos Pass à Apple Wallet ni Google Wallet. L’espace partenaire n’est pas ouvert au public.',
     },
     {
       heading: 'Partage',
-      body: 'Supabase (hébergement et authentification). PayTech (paiement en test). L’organisateur voit les invités de son événement. Un scan est enregistré pour le contrôle d’accès.',
+      body: 'Supabase (hébergement et authentification). PayTech (paiement en test). Meta WhatsApp Cloud API quand l’organisateur envoie depuis INVORA (numéro, lien d’invitation, code secret). L’organisateur voit les invités de son événement. Un scan est enregistré pour le contrôle d’accès.',
     },
     {
       heading: 'Vos droits',
@@ -67,7 +67,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
     },
     {
       heading: 'Invitations',
-      body: 'Le lien partagé est une page HTTPS publique (chemin /i/…, configurée dans l’app). L’invité récupère sa carte avec le code secret et le numéro WhatsApp enregistré — dans le navigateur ou dans l’application. La première récupération lie la carte à cet appareil.',
+      body: 'Le lien partagé est une page HTTPS publique (chemin /i/…, configurée dans l’app). L’organisateur peut l’envoyer depuis son WhatsApp, ou demander à INVORA de l’envoyer via WhatsApp Business (numéro d’entreprise INVORA). L’invité récupère sa carte avec le code secret et le numéro WhatsApp enregistré. La première récupération lie la carte à cet appareil.',
     },
     {
       heading: 'Paiement',

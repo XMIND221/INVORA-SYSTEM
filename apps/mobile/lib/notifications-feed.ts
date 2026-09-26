@@ -71,7 +71,7 @@ export function buildNotificationFeed(events: OrganizerEventListItem[]): Notific
       items.push({
         id: `${event.id}-draft`,
         tone: 'warning',
-        title: isInviter ? 'Distribution en brouillon' : 'Mother Card en brouillon',
+        title: isInviter ? 'Distribution en brouillon' : 'Événement en brouillon',
         detail: event.title,
         at,
         eventId: event.id,
@@ -95,7 +95,7 @@ export function buildNotificationFeed(events: OrganizerEventListItem[]): Notific
         id: `${event.id}-invites`,
         tone: 'info',
         title: 'Invitations distribuées',
-        detail: `${event.analytics.invitationsSent} Mother Card${event.analytics.invitationsSent > 1 ? 's' : ''} · ${event.title}`,
+        detail: `${event.analytics.invitationsSent} invitation${event.analytics.invitationsSent > 1 ? 's' : ''} · ${event.title}`,
         at,
         eventId: event.id,
         route: `/(tabs)/evenements/${event.id}/mes-acces/distribute`,

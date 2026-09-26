@@ -1,19 +1,17 @@
-import { InvitationsHubWorkspace } from '@/components/invitations/InvitationsHubWorkspace';
-import { StatistiquesHubWorkspace } from '@/components/statistiques/StatistiquesHubWorkspace';
+import { Redirect } from 'expo-router';
+import { OrganizerAccessWorkspace } from '@/components/invitations/OrganizerAccessWorkspace';
 import { MobileShell } from '@/components/invora/MobileShell';
 
+/** Accès organisateur — lien ou code pour récupérer une invitation. */
 export function InvitationsHubScreen() {
   return (
     <MobileShell showTabs scroll={false}>
-      <InvitationsHubWorkspace />
+      <OrganizerAccessWorkspace />
     </MobileShell>
   );
 }
 
+/** Ancien onglet Statistiques → liste des événements. */
 export function StatistiquesHubScreen() {
-  return (
-    <MobileShell showTabs scroll={false}>
-      <StatistiquesHubWorkspace />
-    </MobileShell>
-  );
+  return <Redirect href={'/(tabs)/evenements' as never} />;
 }

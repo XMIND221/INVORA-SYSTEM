@@ -2,6 +2,7 @@ import { mapEventToOrganizerView } from '@/lib/organizer-event-mapper';
 import {
   readEventCategorySlug,
   readEventCoverUrl,
+  readEventField,
   readEventLocationAddress,
   readEventLocationLat,
   readEventLocationLng,
@@ -21,6 +22,7 @@ export type OrganizerEventListItem = OrganizerEventRecord & {
   locationLat?: number | null;
   locationLng?: number | null;
   categorySlug?: CreativeCategorySlug | null;
+  venueDiscoveryCode?: string | null;
 };
 
 /** Taille de lot — première page instantanée, suite progressive. */
@@ -33,9 +35,11 @@ export const ORGANIZER_EVENTS_PAGE_SIZE = 12;
 const ORGANIZER_EVENTS_LIST_SELECT = `
   id,
   slug,
+  venue_discovery_code,
   title,
   status,
   universe,
+  is_professional_venue,
   visibility,
   capacity,
   starts_at,
@@ -72,6 +76,7 @@ function mapRow(
     locationLat: readEventLocationLat(raw),
     locationLng: readEventLocationLng(raw),
     categorySlug: (readEventCategorySlug(raw) ?? null) as CreativeCategorySlug | null,
+    venueDiscoveryCode: readEventField(raw, 'venue_discovery_code', 'venueDiscoveryCode'),
   };
 }
 
@@ -80,6 +85,18 @@ export type OrganizerEventsPage = {
   hasMore: boolean;
   page: number;
 };
+
+/** Ids uniquement — pour masquer tes événements dans l’espace visiteur. */
+export async function listOwnedEventIds(userId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('events')
+    .select('id')
+    .eq('organizer_id', userId)
+    .limit(500);
+
+  if (error) throw error;
+  return (data ?? []).map((row) => String((row as { id: string }).id));
+}
 
 /** Une page d'événements organisateur (RLS). */
 export async function getOrganizerEventsPage(
@@ -90,12 +107,28 @@ export async function getOrganizerEventsPage(
   const from = Math.max(0, page) * pageSize;
   const to = from + pageSize - 1;
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('events')
     .select(ORGANIZER_EVENTS_LIST_SELECT)
     .eq('organizer_id', _userId)
+    .eq('universe', 'inviter')
+    .or('is_professional_venue.eq.false,is_professional_venue.is.null')
     .order('created_at', { ascending: false })
     .range(from, to);
+
+  if (error && (error.code === '42501' || /permission denied/i.test(error.message))) {
+    const fallback = ORGANIZER_EVENTS_LIST_SELECT.replace(/venue_discovery_code,?\s*/g, '');
+    const retry = await supabase
+      .from('events')
+      .select(fallback)
+      .eq('organizer_id', _userId)
+      .eq('universe', 'inviter')
+      .or('is_professional_venue.eq.false,is_professional_venue.is.null')
+      .order('created_at', { ascending: false })
+      .range(from, to);
+    data = retry.data;
+    error = retry.error;
+  }
 
   if (error) throw error;
 
@@ -161,5 +194,6 @@ export async function getOrganizerEventById(
     locationLat: readEventLocationLat(event),
     locationLng: readEventLocationLng(event),
     categorySlug: (readEventCategorySlug(event) ?? null) as CreativeCategorySlug | null,
+    venueDiscoveryCode: readEventField(event, 'venue_discovery_code', 'venueDiscoveryCode'),
   };
 }

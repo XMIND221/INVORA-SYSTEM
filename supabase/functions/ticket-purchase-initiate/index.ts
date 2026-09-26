@@ -35,13 +35,27 @@ Deno.serve(async (req) => {
       eventId?: string;
       ticketTypeId?: string;
       quantity?: number;
+      lines?: { ticketTypeId?: string; seats?: number }[];
       buyerName?: string;
       buyerPhone?: string;
       buyerEmail?: string;
       deviceId?: string;
     };
 
-    if (!body.eventId || !body.ticketTypeId || !body.buyerName?.trim() || !body.buyerPhone?.trim()) {
+    const lines = (body.lines ?? [])
+      .map((row) => ({
+        ticketTypeId: String(row.ticketTypeId ?? '').trim(),
+        seats: Math.trunc(Number(row.seats ?? 0)),
+      }))
+      .filter((row) => row.ticketTypeId && row.seats >= 1);
+
+    if (!body.eventId || !body.buyerName?.trim() || !body.buyerPhone?.trim()) {
+      return new Response(JSON.stringify({ error: 'missing_fields' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    if (lines.length === 0 && !body.ticketTypeId) {
       return new Response(JSON.stringify({ error: 'missing_fields' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -71,16 +85,29 @@ Deno.serve(async (req) => {
     // établissement publié/approuvé, offre active, stock disponible, et
     // calcule prix/frais/commission depuis la base — rien de tout cela
     // n'est accepté depuis ce corps de requête.
-    const { data: checkout, error: checkoutError } = await supabaseAdmin.rpc('initiate_vendre_checkout', {
-      p_event_id: body.eventId,
-      p_ticket_type_id: body.ticketTypeId,
-      p_quantity: Number(body.quantity ?? 1),
-      p_buyer_name: body.buyerName.trim(),
-      p_buyer_phone: body.buyerPhone.trim(),
-      p_buyer_email: body.buyerEmail?.trim() || null,
-      p_provider_id: 'paytech',
-      p_device_id: body.deviceId ?? null,
-    });
+    const checkoutRpc =
+      lines.length > 0
+        ? supabaseAdmin.rpc('initiate_vendre_basket_checkout', {
+            p_event_id: body.eventId,
+            p_lines: lines,
+            p_buyer_name: body.buyerName.trim(),
+            p_buyer_phone: body.buyerPhone.trim(),
+            p_buyer_email: body.buyerEmail?.trim() || null,
+            p_provider_id: 'paytech',
+            p_device_id: body.deviceId ?? null,
+          })
+        : supabaseAdmin.rpc('initiate_vendre_checkout', {
+            p_event_id: body.eventId,
+            p_ticket_type_id: body.ticketTypeId,
+            p_quantity: Number(body.quantity ?? 1),
+            p_buyer_name: body.buyerName.trim(),
+            p_buyer_phone: body.buyerPhone.trim(),
+            p_buyer_email: body.buyerEmail?.trim() || null,
+            p_provider_id: 'paytech',
+            p_device_id: body.deviceId ?? null,
+          });
+
+    const { data: checkout, error: checkoutError } = await checkoutRpc;
 
     if (checkoutError || !checkout) {
       const status = checkoutError?.message?.includes('rate_limited') ? 429 : 400;
@@ -127,21 +154,22 @@ Deno.serve(async (req) => {
 
     const paymentAttemptId = String(row.paymentAttemptId);
     const config = readPayTechConfigForTickets();
-    const qty = Math.max(1, Math.trunc(Number(body.quantity ?? 1)));
+    const cardCount = lines.length > 0 ? lines.length : Math.max(1, Math.trunc(Number(body.quantity ?? 1)));
+    const eventQ = `&eventId=${encodeURIComponent(body.eventId)}`;
     const session = await createPayTechCheckoutSessionGeneric({
       config,
       refCommand: `ticket_${paymentAttemptId}`,
-      itemName: qty > 1 ? `INVORA — ${qty} billets/pass` : 'Billet/pass INVORA',
+      itemName: cardCount > 1 ? `INVORA — ${cardCount} cartes` : 'Billet/pass INVORA',
       amountFcfa,
-      commandName: qty > 1 ? `Achat ${qty} billets/pass INVORA` : 'Achat billet/pass INVORA',
-      successUrl: `${config.successUrl}&attempt=${encodeURIComponent(paymentAttemptId)}`,
-      cancelUrl: `${config.cancelUrl}&attempt=${encodeURIComponent(paymentAttemptId)}`,
+      commandName: cardCount > 1 ? `Achat ${cardCount} cartes INVORA` : 'Achat billet/pass INVORA',
+      successUrl: `${config.successUrl}&attempt=${encodeURIComponent(paymentAttemptId)}${eventQ}`,
+      cancelUrl: `${config.cancelUrl}&attempt=${encodeURIComponent(paymentAttemptId)}${eventQ}`,
       customField: {
         payment_attempt_id: paymentAttemptId,
         transaction_id: transactionId,
         user_id: userData.user.id,
         purpose: 'invora_ticket_purchase',
-        quantity: qty,
+        quantity: cardCount,
       },
     });
 

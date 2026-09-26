@@ -32,14 +32,14 @@ export function MotherCardVisual({ draft, amountLabel, compact }: Props) {
       <View style={styles.shell}>
         {!compact ? (
           <>
-            <Text style={styles.sectionLabel}>Mother Card officielle</Text>
+            <Text style={styles.sectionLabel}>Votre invitation</Text>
             <Text style={styles.sectionHint}>{communicationCardTagline(draft.universe ?? 'inviter')}</Text>
           </>
         ) : null}
         <InvoraCardPreview card={card} maxHeight={compact ? 300 : 340} />
 
         <View style={[styles.hub, compact && styles.hubCompact, { borderColor: `${theme.accent}33` }]}>
-          <Text style={[styles.hubEyebrow, { color: theme.accent }]}>MOTHER CARD · HUB</Text>
+          <Text style={[styles.hubEyebrow, { color: theme.accent }]}>INVITATION · HUB</Text>
           <Text style={[styles.hubTitle, compact && styles.hubTitleCompact]} numberOfLines={2}>
             {draft.title || 'Votre événement'}
           </Text>
@@ -54,8 +54,8 @@ export function MotherCardVisual({ draft, amountLabel, compact }: Props) {
           {!compact ? (
             <Text style={styles.hubNote}>
               {isInviter
-                ? 'Vous distribuez cette Mother Card — lien sécurisé & code secret. Les cartes d\'accès sont générées après réclamation.'
-                : 'QR Achat sur la Mother Card → billetterie → billet numérique unique par acheteur.'}
+                ? 'Vous envoyez cette invitation — lien et code secret. La carte d\'accès arrive quand l’invité ouvre le lien.'
+                : 'QR Achat sur la carte → billetterie → billet numérique unique par acheteur.'}
             </Text>
           ) : null}
         </View>

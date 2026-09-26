@@ -42,7 +42,7 @@ Write-Host 'Ne pas ouvrir localhost dans Chrome — ce port est Metro, pas l''ap
 Write-Host ''
 
 # npx Windows (system32) quitte sans demarrer Metro — utiliser node + cli local
-& node $expoCli start --lan --port $Port
+& node $expoCli start --lan --port $Port -c
 $code = $LASTEXITCODE
 if ($null -ne $code -and $code -ne 0) {
   Write-Host "Expo arrete (code $code)" -ForegroundColor Red

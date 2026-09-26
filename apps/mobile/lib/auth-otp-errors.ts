@@ -1,5 +1,10 @@
+import { formatNetworkError } from '@/lib/format-network-error';
+
 /** Messages utilisateur pour les erreurs Supabase Auth OTP (SMS / email). */
 export function mapOtpAuthError(message: string): string {
+  const networked = formatNetworkError(message);
+  if (networked !== message) return networked;
+
   const m = message.toLowerCase();
 
   if (m.includes('unsupported phone provider')) {
@@ -32,6 +37,9 @@ export function mapOtpAuthError(message: string): string {
 
 /** Messages email / mot de passe (inscription + connexion). */
 export function mapAuthPasswordError(message: string): string {
+  const networked = formatNetworkError(message);
+  if (networked !== message) return networked;
+
   const m = message.toLowerCase();
 
   if (m.includes('rate limit') || m.includes('too many') || m.includes('over_email_send_rate_limit')) {

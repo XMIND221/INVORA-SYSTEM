@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { registerPushToken } from '@/services/notifications.service';
+import { resolvePushTapRoute } from '@/lib/notification-types';
 
 /**
  * Enregistrement push non bloquant.
@@ -64,3 +65,29 @@ export async function registerForPushNotificationsAsync(): Promise<string | null
     return null;
   }
 }
+
+/** Tap notification → route inbox (claim / scan / wallet). */
+export async function subscribePushTapNavigation(
+  navigate: (href: string) => void,
+): Promise<() => void> {
+  if (Platform.OS === 'web') return () => undefined;
+
+  try {
+    const Notifications = await import('expo-notifications');
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const data = response.notification.request.content.data as Record<string, unknown> | undefined;
+      navigate(resolvePushTapRoute(data));
+    });
+
+    const last = await Notifications.getLastNotificationResponseAsync();
+    if (last) {
+      const data = last.notification.request.content.data as Record<string, unknown> | undefined;
+      navigate(resolvePushTapRoute(data));
+    }
+
+    return () => sub.remove();
+  } catch {
+    return () => undefined;
+  }
+}
+

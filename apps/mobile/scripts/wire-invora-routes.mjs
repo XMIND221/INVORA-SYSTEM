@@ -26,7 +26,6 @@ const ROUTES = {
   'app/(tabs)/compte/profil-public.tsx': { module: '@/screens/invora/tabs', export: 'CompteProfilPublicScreen' },
   'app/(tabs)/compte/preferences.tsx': { module: '@/screens/invora/tabs', export: 'ComptePreferencesScreen' },
   'app/(tabs)/compte/securite.tsx': { module: '@/screens/invora/tabs', export: 'CompteSecuriteScreen' },
-  'app/(tabs)/evenements/create/intent.tsx': { module: '@/screens/invora/create', export: 'CreateIntentScreen' },
   'app/(tabs)/evenements/create/category.tsx': { module: '@/screens/invora/create', export: 'CreateCategoryScreen' },
   'app/(tabs)/evenements/create/photo.tsx': { module: '@/screens/invora/create', export: 'CreatePhotoScreen' },
   'app/(tabs)/evenements/create/gestion.tsx': { module: '@/screens/invora/create', export: 'CreateGestionScreen' },
@@ -65,11 +64,6 @@ const ROUTES = {
   'app/(tabs)/scanner/index.tsx': { module: '@/screens/invora/public-finance-scanner', export: 'ScannerScreen' },
   'app/(tabs)/scanner/result-valid.tsx': { module: '@/screens/invora/public-finance-scanner', export: 'ScannerResultValidScreen' },
   'app/(tabs)/scanner/result-denied.tsx': { module: '@/screens/invora/public-finance-scanner', export: 'ScannerResultDeniedScreen' },
-  'app/(tabs)/finance/index.tsx': { module: '@/screens/invora/public-finance-scanner', export: 'FinanceIndexScreen' },
-  'app/(tabs)/finance/transactions.tsx': { module: '@/screens/invora/public-finance-scanner', export: 'FinanceTransactionsScreen' },
-  'app/(tabs)/finance/retraits.tsx': { module: '@/screens/invora/public-finance-scanner', export: 'FinanceRetraitsScreen' },
-  'app/(tabs)/finance/partenaire.tsx': { module: '@/screens/invora/public-finance-scanner', export: 'FinancePartenaireScreen' },
-  'app/public/index.tsx': { module: '@/screens/invora/public-finance-scanner', export: 'PublicLandingScreen' },
   'app/public/claim.tsx': { module: '@/screens/invora/public-finance-scanner', export: 'PublicClaimScreen' },
   'app/public/access.tsx': { module: '@/screens/invora/public-finance-scanner', export: 'PublicAccessScreen' },
   'app/public/ticket.tsx': { module: '@/screens/invora/public-finance-scanner', export: 'PublicTicketScreen' },
@@ -80,7 +74,6 @@ const ROUTES = {
   'app/public/team.tsx': { module: '@/screens/invora/public-finance-scanner', export: 'PublicTeamScreen' },
   'app/public/collaborate.tsx': { module: '@/screens/invora/public-finance-scanner', export: 'PublicCollaborateScreen' },
   'app/public/profile/[slug].tsx': { module: '@/screens/invora/public-finance-scanner', export: 'PublicProfileScreen' },
-  'app/design-system.tsx': { module: '@/screens/invora/design-system', export: 'DesignSystemScreen' },
 };
 
 for (const [rel, { module, export: name }] of Object.entries(ROUTES)) {

@@ -58,6 +58,11 @@ config.resolver.nodeModulesPaths = [
 ];
 config.server = { ...config.server, unstable_serverRoot: projectRoot };
 
+const assetExts = new Set(config.resolver.assetExts ?? []);
+assetExts.add('html');
+config.resolver.assetExts = [...assetExts];
+config.resolver.sourceExts = (config.resolver.sourceExts ?? []).filter((ext) => ext !== 'html');
+
 const extraBlock = [
   /[\\/]_import[\\/].*/,
   /[\\/]_lovable-import[\\/].*/,

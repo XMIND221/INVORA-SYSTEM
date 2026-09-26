@@ -6,11 +6,26 @@ dist
 dist-ssr
 *.local
 
-# Env
+# Env & secrets — jamais dans Git
 .env
 .env.*
 !.env.example
+.vercel
+!**/.env.example
 supabase/functions/.env
+supabase/functions/.env.whatsapp
+*.pem
+*.p12
+*.p8
+*.key
+*.keystore
+*.jks
+id_rsa
+id_rsa.pub
+credentials.json
+**/serviceAccount*.json
+google-services.json
+GoogleService-Info.plist
 
 # Import temporaire (clés PSP — ne pas commiter)
 _paytech-import/
@@ -34,9 +49,26 @@ npm-debug.log*
 # TypeScript
 *.tsbuildinfo
 
-# Supabase
+# Supabase CLI local
 .branches
 .temp
+supabase/.temp/
+supabase/.branches/
+
+# Dumps locaux / résultats de scripts — hors dépôt
+load/
+scripts/_*.json
+apps/mobile/scripts/_*.json
+
+# Packs design bruts (hors app shipped) — évite de publier la source d’import
+_import/africa-canvas-main/
+_import/icon-pack-opening-5/
+_import/logo-et-structure-invora/
+_import/logo-et-structure-invora-v2/
+_import/logo-et-structure-invora-v4/
+_import/logo-et-structure-invora-v5/
+_import/real-time-card-composer-main/
 
 # Local e2e / scrape artifacts
 .tmp-e2e/
+apps/mobile/assets/venue-visitor-pass/zip-runtime/

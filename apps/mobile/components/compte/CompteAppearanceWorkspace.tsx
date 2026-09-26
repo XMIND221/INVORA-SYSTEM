@@ -16,7 +16,7 @@ const OPTIONS: Array<{ id: ThemePreference; title: string; hint: string }> = [
   {
     id: 'light',
     title: 'Clair',
-    hint: 'Fond papier, texte encre',
+    hint: 'Ivoire INVORA, texte encre lisible',
   },
   {
     id: 'dark',

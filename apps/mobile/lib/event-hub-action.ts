@@ -13,7 +13,7 @@ export function resolveEventAction(
   const { status, universe, metrics, analytics } = event;
 
   if (status === 'draft') {
-    return { label: 'Créer la Mother Card', kind: 'complete_mother_card' };
+    return { label: 'Créer les invitations', kind: 'complete_mother_card' };
   }
   if (status === 'cancelled') {
     return { label: "Voir l'aperçu", kind: 'view_summary' };

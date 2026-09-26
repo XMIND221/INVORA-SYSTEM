@@ -1,10 +1,11 @@
-import { Navigate, useLocation, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useParams, useSearchParams } from 'react-router-dom';
 import {
   LOVABLE_ROUTES,
   lovableEventAnalytics,
   lovableEventDiffusion,
   lovableEventInviterGuests,
   lovableEventVendreTickets,
+  lovablePublicTicketing,
 } from '@/lib/constants';
 import { useAccountExperiences } from '@/hooks/useAccountExperiences';
 
@@ -81,4 +82,13 @@ export function GlobalScannerRedirect() {
     return <Navigate to={LOVABLE_ROUTES.accueil} replace />;
   }
   return <Navigate to={`${LOVABLE_ROUTES.evenements}/${eventId}/scanner`} replace />;
+}
+
+/** Lien « Viens avec moi » / Explorer mobile → vitrine publique web. Conserve ?come=1. */
+export function ExplorerVenuePublicRedirect() {
+  const { eventId } = useParams<{ eventId: string }>();
+  const [params] = useSearchParams();
+  if (!eventId) return <Navigate to={LOVABLE_ROUTES.decouvrir} replace />;
+  const qs = params.toString();
+  return <Navigate to={`${lovablePublicTicketing(eventId)}${qs ? `?${qs}` : ''}`} replace />;
 }

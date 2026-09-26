@@ -19,7 +19,14 @@ export type CreateAccessItem = {
   enabled: boolean;
   custom?: boolean;
   icon?: InvoraIconName;
+  defaultQty?: number;
 };
+
+/** Quota à l’activation — catalogue, sinon 10. */
+export function defaultQuotaForCreateItem(item: Pick<CreateAccessItem, 'quota' | 'defaultQty'>): number {
+  if (item.quota > 0) return item.quota;
+  return Math.max(1, item.defaultQty ?? 10);
+}
 
 /** Invité (standard) toujours en tête, puis actifs, puis alpha. */
 export function compareCreateAccessItems(a: CreateAccessItem, b: CreateAccessItem): number {
@@ -59,6 +66,7 @@ export function buildAccessItemsFromDraft(draft: ExperienceCreateDraft): CreateA
       enabled,
       custom: false,
       icon: role.icon,
+      defaultQty: role.defaultQty || 10,
     };
   });
 
@@ -72,20 +80,62 @@ export function buildAccessItemsFromDraft(draft: ExperienceCreateDraft): CreateA
       enabled: true,
       custom: true,
       icon: r.icon,
+      defaultQty: r.defaultQty || r.quantity || 10,
     }));
 
   return [...catalogItems, ...customItems];
+}
+
+export function teamRolesFromDraft(draft: ExperienceCreateDraft): AccessTypeItem[] {
+  const universe = draft.universe ?? 'inviter';
+  const slug = draft.categorySlug as CreativeCategorySlug | '';
+  if (!slug) return [];
+  const catalog = participantRolesForCategory(universe, slug).filter((r) => r.group === 'team');
+  const saved = draft.participantRoles.filter((r) => r.group === 'team');
+  return catalog.map((role) => {
+    const match = saved.find((r) => r.code === role.code);
+    const quantity = match?.quantity ?? 0;
+    return {
+      ...role,
+      quantity,
+      enabled: quantity > 0,
+      label: match?.label || role.label,
+    };
+  });
+}
+
+export function applyTeamRoleQuantity(
+  roles: AccessTypeItem[],
+  code: string,
+  quantity: number,
+): AccessTypeItem[] {
+  const qty = Math.max(0, quantity);
+  return roles.map((role) =>
+    role.code === code ? { ...role, quantity: qty, enabled: qty > 0 } : role,
+  );
 }
 
 export function rolesFromAccessItems(
   items: CreateAccessItem[],
   universe: 'inviter' | 'vendre',
   categorySlug: CreativeCategorySlug,
+  teamRoles?: AccessTypeItem[],
 ): AccessTypeItem[] {
   const base = participantRolesForCategory(universe, categorySlug);
   const catalogCodes = new Set(base.filter((r) => r.group === 'guest').map((r) => r.code));
 
   const fromCatalog = base.map((role) => {
+    if (role.group === 'team') {
+      const team = teamRoles?.find((r) => r.code === role.code);
+      if (!team) return role;
+      const quantity = Math.max(0, team.quantity);
+      return {
+        ...role,
+        enabled: quantity > 0,
+        quantity,
+        label: team.label?.trim() || role.label,
+      };
+    }
     if (role.group !== 'guest') return role;
     const item = items.find((i) => i.code === role.code);
     if (!item || !item.enabled || item.quota <= 0) {
@@ -126,10 +176,11 @@ export function newCustomAccessItem(
   return {
     code: createCustomAccessCode(),
     name: trimmed || 'Nouveau type',
-    quota: defaultQuota,
+    quota: defaultQuota > 0 ? defaultQuota : 10,
     price: universe === 'vendre' ? 5_000 : undefined,
     enabled: true,
     custom: true,
     icon: 'sparkles',
+    defaultQty: defaultQuota > 0 ? defaultQuota : 10,
   };
 }

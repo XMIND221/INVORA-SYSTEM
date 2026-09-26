@@ -4,6 +4,27 @@ export const INVORA_CREDIT_RULE = {
   currency: 'FCFA',
 } as const;
 
+/**
+ * Siège scanner Sécurité (événement / INV-SEC).
+ * Prix produit fixe 1 000 FCFA — 1 crédit wallet.
+ */
+export const SECURITY_SCANNER_SEAT_FCFA = 1000;
+export const SECURITY_SCANNER_SEAT_CREDITS = 1;
+
+/**
+ * Siège scanner FALCON (établissement / INV-FAL).
+ * Prix produit fixe 2 000 FCFA — 1 crédit wallet.
+ */
+export const FALCON_SCANNER_SEAT_FCFA = 2000;
+export const FALCON_SCANNER_SEAT_CREDITS = 1;
+
+export function scannerSeatTariff(isVenue: boolean): { fcfa: number; credits: number } {
+  return isVenue
+    ? { fcfa: FALCON_SCANNER_SEAT_FCFA, credits: FALCON_SCANNER_SEAT_CREDITS }
+    : { fcfa: SECURITY_SCANNER_SEAT_FCFA, credits: SECURITY_SCANNER_SEAT_CREDITS };
+}
+
+
 export type CreditPricingTier = {
   minCredits: number;
   maxCredits: number | null;
@@ -18,7 +39,7 @@ export const INVORA_CREDIT_PRICING: CreditPricingTier[] = [
   { minCredits: 100, maxCredits: 150, pricePerCreditFcfa: 750 },
   { minCredits: 151, maxCredits: 300, pricePerCreditFcfa: 650 },
   { minCredits: 301, maxCredits: 500, pricePerCreditFcfa: 550 },
-  { minCredits: 501, maxCredits: null, pricePerCreditFcfa: 300 },
+  { minCredits: 501, maxCredits: null, pricePerCreditFcfa: 525 },
 ];
 
 export type InvoraCreditBalance = {
@@ -28,6 +49,8 @@ export type InvoraCreditBalance = {
   reserved: number;
   /** Disponible = achetés − consommés − réservés. */
   remaining: number;
+  /** Compte QA : recharge instantanée sans PayTech. */
+  canClaimTestCredits?: boolean;
 };
 
 export function pricePerCreditForQuantity(quantity: number): number {
@@ -76,9 +99,9 @@ export function creditHealthMessage(health: CreditHealth): string | null {
     case 'empty':
       return 'Solde épuisé — les invités ne peuvent plus réclamer leur accès. Rechargez.';
     case 'low':
-      return 'Solde faible — rechargez avant que les invités réclament (1 claim = 1 crédit).';
+      return 'Solde faible — rechargez avant que les invités ouvrent leur carte (1 carte = 1 crédit).';
     case 'medium':
-      return 'Solde modéré — le débit se fait à chaque réclamation réussie.';
+      return 'Solde modéré — un crédit part quand l’invité ouvre sa carte.';
     default:
       return null;
   }
@@ -97,6 +120,7 @@ export function computeCreditBalance(
     used: safeUsed,
     reserved: safeReserved,
     remaining: Math.max(0, safePurchased - safeUsed - safeReserved),
+    canClaimTestCredits: false,
   };
 }
 
@@ -104,9 +128,53 @@ export function creditsRequiredForDistribution(accessCount: number): number {
   return Math.max(0, Math.floor(accessCount)) * INVORA_CREDIT_RULE.creditsPerDistributedAccess;
 }
 
+/** Badges équipe hors scanner — même unité que les accès (1 = 1 crédit). */
+export function teamBadgeQuantity(
+  roles: { code: string; quantity: number }[] | undefined,
+): number {
+  return (roles ?? [])
+    .filter((r) => r.code !== 'scanner')
+    .reduce((sum, r) => sum + Math.max(0, r.quantity), 0);
+}
+
+export function scannerSeatQuantity(
+  roles: { code: string; quantity: number }[] | undefined,
+): number {
+  return Math.max(0, roles?.find((r) => r.code === 'scanner')?.quantity ?? 0);
+}
+
+/**
+ * INVITER — accès et badges sur la grille ; scanner = 1 crédit / siège (tarif dédié).
+ */
+export function inviterBilledCredits(input: {
+  guestPlaces: number;
+  badgeQty: number;
+  scannerQty?: number;
+}): { gridUnits: number; walletCredits: number } {
+  const gridUnits = creditsRequiredForDistribution(
+    Math.max(0, input.guestPlaces) + Math.max(0, input.badgeQty),
+  );
+  return {
+    gridUnits,
+    walletCredits: gridUnits + Math.max(0, input.scannerQty ?? 0),
+  };
+}
+
 /** Crédits manquants pour couvrir `needed` accès (0 = suffisant). */
 export function creditShortfall(remaining: number, needed: number): number {
   return Math.max(0, Math.floor(needed) - Math.max(0, Math.floor(remaining)));
+}
+
+/** Phrase simple pour Awa : on bloque, on retire à l’ouverture de la carte. */
+export function creditHoldPlainMessage(needed: number, remaining?: number): string {
+  const n = Math.max(0, Math.floor(needed));
+  const places = `${n} place${n > 1 ? 's' : ''}`;
+  const credits = `${formatCredits(n)} crédit${n > 1 ? 's' : ''}`;
+  const solde =
+    remaining == null
+      ? ''
+      : ` Solde actuel : ${formatCredits(remaining)} crédit${remaining > 1 ? 's' : ''}.`;
+  return `On bloque ${credits} pour ${places}. On les retire seulement quand l’invité ouvre sa carte.${solde}`;
 }
 
 export function creditGateMessage(input: {
@@ -118,13 +186,13 @@ export function creditGateMessage(input: {
     return {
       ok: true,
       title: 'Crédits OK',
-      body: `${formatCredits(input.remaining)} crédit${input.remaining > 1 ? 's' : ''} disponible${input.remaining > 1 ? 's' : ''}. À la publication, les places sont réservées jusqu’au claim.`,
+      body: creditHoldPlainMessage(input.needed, input.remaining),
     };
   }
   return {
     ok: false,
     title: 'Crédits insuffisants',
-    body: `Il faut ${formatCredits(input.needed)} crédit${input.needed > 1 ? 's' : ''} libres pour réserver ${formatCredits(input.needed)} place${input.needed > 1 ? 's' : ''} (1 place = 1 crédit). Solde disponible : ${formatCredits(input.remaining)}. Rechargez dans Compte → Crédits.`,
+    body: `Il manque ${formatCredits(short)} crédit${short > 1 ? 's' : ''} pour ${formatCredits(input.needed)} place${input.needed > 1 ? 's' : ''}. Solde : ${formatCredits(input.remaining)}. Rechargez dans Compte → Crédits.`,
   };
 }
 

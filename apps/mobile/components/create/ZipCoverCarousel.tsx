@@ -4,7 +4,6 @@ import {
   Easing,
   StyleSheet,
   View,
-  type ImageSourcePropType,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
@@ -12,35 +11,37 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import type { InvoraIconName } from '@/lib/invora-icon-registry';
-import {
-  coverSourceForModule,
-  resolveCoverModuleUri,
-} from '@/components/create/ZipCoverThumb';
+import { packCoverSource } from '@/lib/mother-cards/cover-module';
 import { radius } from '@/constants/theme';
 
 type Props = {
-  modules: number[];
+  modules: unknown[];
   accent: string;
   accentSoft: string;
   icon?: InvoraIconName;
   style?: StyleProp<ViewStyle>;
   fill?: boolean;
-  /** Durée d’affichage d’une image avant transition. */
   holdMs?: number;
-  /** Durée du fondu croisé. */
   fadeMs?: number;
-  /** Décalage pour déphaser les carrousels entre tuiles. */
   phaseMs?: number;
-  /** Fixe une cover (sélection) — stoppe le cycle. */
-  pinnedModule?: number | null;
+  pinnedModule?: unknown;
 };
 
-function uniqueModules(modules: number[]): number[] {
-  const seen = new Set<number>();
-  const out: number[] = [];
+function moduleKey(mod: unknown): string | null {
+  if (typeof mod === 'number' && Number.isFinite(mod)) return `n:${mod}`;
+  if (mod && typeof mod === 'object' && typeof (mod as { uri?: string }).uri === 'string') {
+    return `u:${(mod as { uri: string }).uri}`;
+  }
+  return null;
+}
+
+function uniqueModules(modules: unknown[]): unknown[] {
+  const seen = new Set<string>();
+  const out: unknown[] = [];
   for (const m of modules) {
-    if (!Number.isFinite(m) || seen.has(m)) continue;
-    seen.add(m);
+    const key = moduleKey(m);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
     out.push(m);
   }
   return out;
@@ -50,46 +51,19 @@ function Layer({
   module,
   opacity,
 }: {
-  module: number | null;
+  module: unknown;
   opacity: Animated.Value | Animated.AnimatedInterpolation<number>;
 }) {
-  const [source, setSource] = useState<ImageSourcePropType | null>(
-    () => (module != null ? coverSourceForModule(module) : null),
-  );
-
-  useEffect(() => {
-    let cancelled = false;
-    if (module == null) {
-      setSource(null);
-      return;
-    }
-    setSource(coverSourceForModule(module));
-    void resolveCoverModuleUri(module).then((uri) => {
-      if (!cancelled && uri) setSource({ uri });
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [module]);
-
+  const source = module != null ? packCoverSource(module) : null;
   if (module == null || !source) return null;
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, { opacity }]} pointerEvents="none">
-      <Image
-        source={source}
-        style={StyleSheet.absoluteFill}
-        contentFit="cover"
-        cachePolicy="memory-disk"
-        recyclingKey={`carousel-${module}`}
-      />
+      <Image source={source} style={StyleSheet.absoluteFill} contentFit="cover" />
     </Animated.View>
   );
 }
 
-/**
- * Couvertures ZIP en carrousel — fondu croisé doux entre les Mother Cards d’une famille.
- */
 function ZipCoverCarouselInner({
   modules,
   accent,
@@ -103,26 +77,16 @@ function ZipCoverCarouselInner({
   pinnedModule = null,
 }: Props) {
   const list = useMemo(() => uniqueModules(modules), [modules]);
-  const pinned =
-    pinnedModule != null && Number.isFinite(pinnedModule) ? pinnedModule : null;
+  const pinned = pinnedModule != null && moduleKey(pinnedModule) ? pinnedModule : null;
 
-  const [aMod, setAMod] = useState<number | null>(() => pinned ?? list[0] ?? null);
-  const [bMod, setBMod] = useState<number | null>(null);
+  const [aMod, setAMod] = useState<unknown>(() => pinned ?? list[0] ?? null);
+  const [bMod, setBMod] = useState<unknown>(null);
   const frontIsA = useRef(true);
   const indexRef = useRef(0);
-  const fade = useRef(new Animated.Value(0)).current; // 0 = A visible, 1 = B visible
+  const fade = useRef(new Animated.Value(0)).current;
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const animatingRef = useRef(false);
 
-  // Prefetch uniquement l’image courante + la suivante (pas toute la famille)
-  useEffect(() => {
-    const cur = list[0];
-    const next = list[1];
-    if (cur != null) void resolveCoverModuleUri(cur);
-    if (next != null) void resolveCoverModuleUri(next);
-  }, [list]);
-
-  // Pin selected cover
   useEffect(() => {
     if (pinned == null) return;
     if (timerRef.current) {
@@ -138,7 +102,6 @@ function ZipCoverCarouselInner({
     indexRef.current = idx >= 0 ? idx : 0;
   }, [pinned, list, fade]);
 
-  // Reset when module list changes (and not pinned)
   useEffect(() => {
     if (pinned != null) return;
     indexRef.current = 0;
@@ -160,10 +123,6 @@ function ZipCoverCarouselInner({
         const nextIdx = (indexRef.current + 1) % list.length;
         const nextMod = list[nextIdx];
         if (nextMod == null) return;
-
-        // Précharge l’image d’après encore
-        const lookahead = list[(nextIdx + 1) % list.length];
-        if (lookahead != null) void resolveCoverModuleUri(lookahead);
 
         animatingRef.current = true;
         if (frontIsA.current) {
@@ -256,8 +215,6 @@ const styles = StyleSheet.create({
   },
   fill: {
     ...StyleSheet.absoluteFillObject,
-    width: undefined,
-    height: undefined,
     borderWidth: 0,
     borderRadius: 0,
   },

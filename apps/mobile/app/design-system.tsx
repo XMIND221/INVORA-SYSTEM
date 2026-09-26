@@ -1,1 +1,5 @@
-export { DesignSystemScreen as default } from '@/screens/invora/design-system';
+import { Redirect } from 'expo-router';
+
+export default function DesignSystemRedirect() {
+  return <Redirect href="/" />;
+}

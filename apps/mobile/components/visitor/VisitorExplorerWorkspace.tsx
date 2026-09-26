@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import {
   ActivityIndicator,
@@ -6,50 +6,36 @@ import {
   NativeScrollEvent,
   NativeSyntheticEvent,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
 import { LoadingState } from '@/components/states/LoadingState';
 import { ExplorerFiltersSheet } from '@/components/visitor/ExplorerFiltersSheet';
-import {
-  ExplorerNearbySection,
-  NearbyRadiusChips,
-} from '@/components/visitor/ExplorerNearbySection';
-import { ExplorerSortSheet } from '@/components/visitor/ExplorerSortSheet';
 import { ExplorerVenueCard } from '@/components/visitor/ExplorerVenueCard';
 import { PressableClean } from '@/components/PressableClean';
-import { InvoraBrandMark } from '@/components/ux/InvoraBrandMark';
 import { SearchField } from '@/components/ux/SearchField';
 import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
+import { InvoraBrandMark } from '@/components/ux/InvoraBrandMark';
 import { useExplorerSearch } from '@/hooks/useExplorerSearch';
 import { useVisitorLocation } from '@/hooks/useVisitorLocation';
 import {
   advancedUiToSearchFilters,
-  buildExplorerActiveChips,
   createDefaultAdvancedUiFilters,
   isAdvancedUiConstrained,
-  removeExplorerChip,
   sortVenuesByRelevance,
-  toggleQuickAvailable,
-  toggleQuickFree,
-  toggleQuickNearby,
-  toggleQuickToday,
-  toggleQuickWeekend,
   type ExplorerAdvancedUiFilters,
-  type ExplorerUiSort,
 } from '@/lib/explorer-advanced-filters';
 import { isExplorerPreviewVenueId } from '@/lib/explorer-preview-venues';
+import { inviteEntryHref, parseInviteEntry } from '@/lib/invite-entry';
+import { isVenueLieuCode, venueDiscoveryKey } from '@/lib/venue-discovery-key';
 import {
   formatExplorerResultCount,
   isRealExplorerVenue,
   resolveExplorerDisplayVenues,
 } from '@/lib/explorer-ui';
 import {
-  buildNearbyRailFilters,
   classifyNearbyGps,
   formatVenueDistanceLabel,
   isNearbyGpsReady,
@@ -59,91 +45,51 @@ import {
   nearbyGpsPrompt,
   nextNearbyRadius,
   shouldClientResortNearest,
-  shouldShowNearbyRail,
 } from '@/lib/explorer-nearby';
 import { sortByDistanceAsc } from '@/lib/geo-distance';
-import { openDirectionsTo } from '@/lib/open-directions';
 import {
   publishedVenuePoint,
   type PublishedVenue,
 } from '@/services/venue-discovery.service';
-import { colors, fonts, gradients, radius, shadows, spacing,
+import { colors, fonts, radius, spacing,
   createThemedStyles,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 function openVenue(router: ReturnType<typeof useRouter>, venue: PublishedVenue) {
   if (isExplorerPreviewVenueId(venue.id)) return;
+  const key = venueDiscoveryKey({
+    eventId: venue.id,
+    slug: venue.slug,
+    discoveryCode: venue.discoveryCode,
+  });
   router.push({
     pathname: '/(tabs)/explorer/etablissement/[eventId]' as never,
-    params: { eventId: venue.id, title: venue.title },
+    params: { eventId: key, title: venue.title },
   } as never);
 }
 
-function BrandHeroFallback() {
-  useTheme();
-  return (
-    <View style={styles.heroFallbackShadow}>
-      <View style={styles.heroFallback}>
-        <LinearGradient
-          colors={[...gradients.hero]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={StyleSheet.absoluteFill}
-        />
-        <LinearGradient
-          colors={[...gradients.heroScrim]}
-          locations={[0, 0.45, 1]}
-          style={StyleSheet.absoluteFill}
-          pointerEvents="none"
-        />
-        <View style={styles.heroFallbackContent}>
-          <InvoraBrandMark variant="lockup" height={36} luminous style={styles.brandMark} />
-          <Text style={styles.brandTitle}>Explorer</Text>
-          <Text style={styles.brandSub}>Lieux et expériences à vivre.</Text>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function Chip({
-  label,
-  active,
-  onPress,
-  dismissible,
-}: {
-  label: string;
-  active?: boolean;
-  onPress: () => void;
-  dismissible?: boolean;
-}) {
-  return (
-    <PressableClean
-      style={[styles.chip, active && styles.chipActive]}
-      onPress={onPress}
-      pressedOpacity={0.9}
-      accessibilityRole="button"
-      accessibilityState={{ selected: !!active }}
-      accessibilityLabel={dismissible ? `Retirer le filtre ${label}` : label}
-    >
-      <Text style={[styles.chipTxt, active && styles.chipTxtActive]}>
-        {dismissible ? `${label} ×` : label}
-      </Text>
-    </PressableClean>
-  );
+function tryOpenLieuCode(router: ReturnType<typeof useRouter>, raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!isVenueLieuCode(trimmed) && parseInviteEntry(trimmed).kind !== 'visitor_venue') {
+    return false;
+  }
+  const entry = parseInviteEntry(trimmed);
+  const href = inviteEntryHref(entry);
+  if (!href) return false;
+  router.push(href as never);
+  return true;
 }
 
 export function VisitorExplorerWorkspace() {
   useTheme();
   const router = useRouter();
-  const visitorLoc = useVisitorLocation({ autoRequest: true });
+  const visitorLoc = useVisitorLocation({ autoRequest: false });
   const [query, setQuery] = useState('');
   const [uiFilters, setUiFilters] = useState<ExplorerAdvancedUiFilters>(
     createDefaultAdvancedUiFilters,
   );
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [sortOpen, setSortOpen] = useState(false);
 
   const searchFilters = useMemo(
     () => advancedUiToSearchFilters(uiFilters, query, visitorLoc.coords ?? null),
@@ -169,17 +115,6 @@ export function VisitorExplorerWorkspace() {
   const gpsKind = classifyNearbyGps(visitorLoc);
   const gpsReady = isNearbyGpsReady(gpsKind);
   const nearbyMain = isNearbyMainMode(uiFilters);
-  const showNearbyRail = shouldShowNearbyRail(gpsKind, uiFilters, query);
-
-  const nearbyRailFilters = useMemo(
-    () => buildNearbyRailFilters(uiFilters.radiusKm, visitorLoc.coords ?? null),
-    [uiFilters.radiusKm, visitorLoc.coords],
-  );
-
-  const nearbyQuery = useExplorerSearch(nearbyRailFilters, {
-    attachSessionGps: false,
-    enabled: showNearbyRail,
-  });
 
   const previewGate = useMemo(
     () => ({ search: query, ui: uiFilters }),
@@ -193,18 +128,8 @@ export function VisitorExplorerWorkspace() {
 
   const enterAnim = useRef(new Animated.Value(1)).current;
 
-  useEffect(() => {
-    enterAnim.setValue(0);
-    Animated.spring(enterAnim, {
-      toValue: 1,
-      useNativeDriver: true,
-      speed: 12,
-      bounciness: 6,
-    }).start();
-  }, [venues, enterAnim]);
-
   const displayVenues = useMemo(() => {
-    let list = venues;
+    let list = venues.filter((v) => isRealExplorerVenue(v) || usingPreview);
     if (uiFilters.sort === 'relevance' && query.trim()) {
       list = sortVenuesByRelevance(list, query);
     } else if (
@@ -217,12 +142,7 @@ export function VisitorExplorerWorkspace() {
       list = sortByDistanceAsc(list, publishedVenuePoint, visitorLoc.coords!);
     }
     return list;
-  }, [venues, uiFilters.sort, query, visitorLoc.coords]);
-
-  const nearbyRailVenues = useMemo(
-    () => nearbyQuery.venues.filter((v) => isRealExplorerVenue(v)),
-    [nearbyQuery.venues],
-  );
+  }, [venues, uiFilters.sort, query, visitorLoc.coords, usingPreview]);
 
   function labelFor(venue: PublishedVenue): string | null {
     return formatVenueDistanceLabel({
@@ -232,14 +152,7 @@ export function VisitorExplorerWorkspace() {
     });
   }
 
-  const featured = displayVenues[0] ?? null;
-  const listVenues = useMemo(
-    () => (displayVenues.length > 1 ? displayVenues.slice(1) : []),
-    [displayVenues],
-  );
-
   const constrained = isAdvancedUiConstrained(uiFilters, query);
-  const activeChips = useMemo(() => buildExplorerActiveChips(uiFilters), [uiFilters]);
   const resultCount = displayVenues.length;
   const showInitialLoading = isLoading && liveVenues.length === 0 && !usingPreview;
   const showError = !!error && liveVenues.length === 0 && !usingPreview;
@@ -258,6 +171,10 @@ export function VisitorExplorerWorkspace() {
   const requestGps = useCallback(() => {
     void visitorLoc.request();
   }, [visitorLoc]);
+
+  const submitSearch = useCallback(() => {
+    if (tryOpenLieuCode(router, query)) return;
+  }, [query, router]);
 
   const onScroll = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -327,13 +244,14 @@ export function VisitorExplorerWorkspace() {
   } else {
     resultsContent = (
       <Animated.View style={[styles.results, enterStyle]}>
-        {listVenues.map((venue) => (
-          <ExplorerVenueCard
-            key={venue.id}
-            venue={venue}
-            distanceLabel={labelFor(venue)}
-            onPress={() => openVenue(router, venue)}
-          />
+        {displayVenues.map((venue) => (
+          <View key={venue.id} style={styles.gridCell}>
+            <ExplorerVenueCard
+              venue={venue}
+              distanceLabel={labelFor(venue)}
+              onPress={() => openVenue(router, venue)}
+            />
+          </View>
         ))}
         {isFetchingNextPage ? (
           <View style={styles.loadMoreRow} accessibilityRole="progressbar">
@@ -355,7 +273,56 @@ export function VisitorExplorerWorkspace() {
     .join(' · ');
 
   return (
-    <>
+    <View style={styles.root}>
+      <View style={styles.chrome}>
+        <View style={styles.topBar}>
+          <InvoraBrandMark variant="symbole" height={36} luminous chroma />
+          <PressableClean
+            style={styles.actionBtn}
+            onPress={() => setFiltersOpen(true)}
+            pressedOpacity={0.9}
+            accessibilityRole="button"
+            accessibilityLabel="Ouvrir les filtres"
+          >
+            <Text style={styles.actionBtnTxt}>Filtres</Text>
+          </PressableClean>
+        </View>
+        <SearchField
+          value={query}
+          onChangeText={setQuery}
+          placeholder="Musée, LIEU-XXXXXX, lien vitrine…"
+          autoCorrect={false}
+          returnKeyType="search"
+          onSubmitEditing={submitSearch}
+          accessibilityLabel="Rechercher un établissement ou saisir un code LIEU"
+        />
+        {constrained ? (
+          <PressableClean
+            style={styles.actionBtnGhost}
+            onPress={handleReset}
+            pressedOpacity={0.7}
+            accessibilityRole="button"
+            accessibilityLabel="Réinitialiser la recherche et les filtres"
+          >
+            <Text style={styles.clearFilters}>Réinitialiser</Text>
+          </PressableClean>
+        ) : null}
+        {!gpsReady && uiFilters.sort === 'nearest' ? (
+          <PressableClean
+            style={styles.locPrompt}
+            onPress={() => void visitorLoc.request()}
+            pressedOpacity={0.9}
+            accessibilityRole="button"
+            accessibilityLabel={nearbyGpsPrompt(gpsKind).actionLabel ?? 'Activer la localisation'}
+          >
+            <Text style={styles.locPromptTxt}>{nearbyGpsPrompt(gpsKind).title}</Text>
+          </PressableClean>
+        ) : null}
+        <SectionEyebrow mono>
+          {countSuffix ? `${countLabel} · ${countSuffix}` : countLabel}
+        </SectionEyebrow>
+      </View>
+
       <ScrollView
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
@@ -364,174 +331,6 @@ export function VisitorExplorerWorkspace() {
         onScroll={onScroll}
         scrollEventThrottle={16}
       >
-        {featured ? (
-          <ExplorerVenueCard
-            venue={featured}
-            variant="hero"
-            distanceLabel={labelFor(featured)}
-            onPress={() => openVenue(router, featured)}
-          />
-        ) : (
-          <BrandHeroFallback />
-        )}
-
-        <View style={styles.controls}>
-          <SearchField
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Musée, parc, exposition…"
-            autoCorrect={false}
-            accessibilityLabel="Rechercher un établissement"
-          />
-
-          <View style={styles.actionRow}>
-            <PressableClean
-              style={styles.actionBtn}
-              onPress={() => setFiltersOpen(true)}
-              pressedOpacity={0.9}
-              accessibilityRole="button"
-              accessibilityLabel="Ouvrir les filtres avancés"
-            >
-              <Text style={styles.actionBtnTxt}>Filtres</Text>
-            </PressableClean>
-            <PressableClean
-              style={styles.actionBtn}
-              onPress={() => setSortOpen(true)}
-              pressedOpacity={0.9}
-              accessibilityRole="button"
-              accessibilityLabel="Ouvrir le tri"
-            >
-              <Text style={styles.actionBtnTxt}>Trier</Text>
-            </PressableClean>
-            {constrained ? (
-              <PressableClean
-                style={styles.actionBtnGhost}
-                onPress={handleReset}
-                pressedOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel="Réinitialiser la recherche et les filtres"
-              >
-                <Text style={styles.clearFilters}>Réinitialiser</Text>
-              </PressableClean>
-            ) : null}
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chips}
-          >
-            <Chip
-              label="Aujourd'hui"
-              active={uiFilters.datePreset === 'today'}
-              onPress={() => setUiFilters((u) => toggleQuickToday(u))}
-            />
-            <Chip
-              label="Ce week-end"
-              active={uiFilters.datePreset === 'weekend'}
-              onPress={() => setUiFilters((u) => toggleQuickWeekend(u))}
-            />
-            <Chip
-              label="Gratuit"
-              active={uiFilters.pricePreset === 'free'}
-              onPress={() => setUiFilters((u) => toggleQuickFree(u))}
-            />
-            <Chip
-              label="Disponible"
-              active={uiFilters.availableOnly}
-              onPress={() => setUiFilters((u) => toggleQuickAvailable(u))}
-            />
-            <Chip
-              label="À proximité"
-              active={uiFilters.locationPreset === 'nearby'}
-              onPress={() => {
-                setUiFilters((u) => {
-                  const next = toggleQuickNearby(u);
-                  if (next.locationPreset === 'nearby') {
-                    next.sort = 'nearest';
-                    if (!gpsReady) void visitorLoc.request();
-                  } else if (u.sort === 'nearest') {
-                    next.sort = 'relevance';
-                  }
-                  return next;
-                });
-              }}
-            />
-          </ScrollView>
-
-          {activeChips.length > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.chips}
-            >
-              {activeChips.map((chip) => (
-                <Chip
-                  key={chip.id}
-                  label={chip.label}
-                  active
-                  dismissible
-                  onPress={() => setUiFilters((u) => removeExplorerChip(u, chip.id))}
-                />
-              ))}
-            </ScrollView>
-          ) : null}
-
-          {!gpsReady ? (
-            <PressableClean
-              style={styles.locPrompt}
-              onPress={() => void visitorLoc.request()}
-              pressedOpacity={0.9}
-              accessibilityRole="button"
-              accessibilityLabel={nearbyGpsPrompt(gpsKind).actionLabel ?? 'Activer la localisation'}
-              accessibilityHint="Explorer reste utilisable sans position"
-            >
-              <Text style={styles.locPromptTxt}>{nearbyGpsPrompt(gpsKind).title}</Text>
-            </PressableClean>
-          ) : null}
-
-          {nearbyMain && !gpsReady ? (
-            <Text style={styles.locSoftHint}>
-              Localisation nécessaire pour le filtre de proximité. Explorer reste utilisable sans GPS.
-            </Text>
-          ) : null}
-
-          {nearbyMain && gpsReady ? (
-            <NearbyRadiusChips
-              radiusKm={uiFilters.radiusKm}
-              onRadiusChange={(km) => setUiFilters((u) => ({ ...u, radiusKm: km }))}
-            />
-          ) : null}
-
-          <View style={styles.contextRow}>
-            <SectionEyebrow mono>
-              {countSuffix ? `${countLabel} · ${countSuffix}` : countLabel}
-            </SectionEyebrow>
-          </View>
-        </View>
-
-        {showNearbyRail ? (
-          <ExplorerNearbySection
-            venues={nearbyRailVenues}
-            loading={nearbyQuery.isLoading}
-            error={!!nearbyQuery.error}
-            radiusKm={uiFilters.radiusKm}
-            onRadiusChange={(km) => setUiFilters((u) => ({ ...u, radiusKm: km }))}
-            onIncreaseRadius={() => {
-              const next = nextNearbyRadius(uiFilters.radiusKm);
-              if (next) setUiFilters((u) => ({ ...u, radiusKm: next }));
-            }}
-            onResetFilters={handleReset}
-            onOpenVenue={(venue) => openVenue(router, venue)}
-            onDirections={(venue) => {
-              const p = publishedVenuePoint(venue);
-              if (p) void openDirectionsTo(p, venue.title);
-            }}
-            onRetry={() => void nearbyQuery.refresh()}
-            distanceLabel={labelFor}
-          />
-        ) : null}
-
         {resultsContent}
       </ScrollView>
 
@@ -543,35 +342,33 @@ export function VisitorExplorerWorkspace() {
         gpsReady={visitorLoc.isReady}
         onRequestGps={requestGps}
       />
-      <ExplorerSortSheet
-        visible={sortOpen}
-        value={uiFilters.sort}
-        onClose={() => setSortOpen(false)}
-        onApply={(sort: ExplorerUiSort) => setUiFilters((u) => ({ ...u, sort }))}
-        gpsReady={visitorLoc.isReady}
-        onRequestGps={requestGps}
-      />
-    </>
+    </View>
   );
 }
 
-const archRadius = {
-  borderTopLeftRadius: radius.arch.topLeft,
-  borderTopRightRadius: radius.arch.topRight,
-  borderBottomLeftRadius: radius.arch.bottomLeft,
-  borderBottomRightRadius: radius.arch.bottomRight,
-} as const;
-
 const styles = createThemedStyles(() => ({
-  scroll: { flex: 1 },
+  root: { flex: 1, backgroundColor: colors.bgBase },
+  chrome: {
+    paddingHorizontal: spacing.screenGutter,
+    paddingBottom: spacing.sm,
+    gap: spacing.sm,
+    backgroundColor: colors.bgBase,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(212,175,55,0.18)',
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  scroll: { flex: 1, backgroundColor: colors.bgBase },
   body: {
     paddingHorizontal: spacing.screenGutter,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.md,
     paddingBottom: 120,
     gap: spacing.md,
   },
-  controls: { gap: spacing.sm },
-  actionRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   actionBtn: {
     minHeight: 44,
     paddingHorizontal: spacing.md,
@@ -584,35 +381,14 @@ const styles = createThemedStyles(() => ({
   },
   actionBtnGhost: {
     minHeight: 44,
-    paddingHorizontal: spacing.sm,
     justifyContent: 'center',
+    alignSelf: 'flex-start',
   },
   actionBtnTxt: {
     fontFamily: fonts.sansSemiBold,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.goldSoft,
   },
-  chips: { gap: spacing.sm, paddingVertical: 2, alignItems: 'center' },
-  chip: {
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 10,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    justifyContent: 'center',
-  },
-  chipActive: {
-    borderColor: colors.gold,
-    backgroundColor: `${colors.gold}22`,
-  },
-  chipTxt: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  chipTxtActive: { color: colors.goldSoft },
   locPrompt: {
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
@@ -625,27 +401,21 @@ const styles = createThemedStyles(() => ({
   },
   locPromptTxt: {
     fontFamily: fonts.sansMedium,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.textSecondary,
     textAlign: 'center',
   },
-  locSoftHint: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    lineHeight: 17,
-    color: colors.textMuted,
-  },
-  contextRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   clearFilters: {
     fontFamily: fonts.sansMedium,
-    fontSize: 13,
+    fontSize: 14,
     color: colors.goldSoft,
   },
-  results: { gap: spacing.md },
+  results: {
+    gap: spacing.md,
+  },
+  gridCell: {
+    width: '100%',
+  },
   loadMoreRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -657,33 +427,5 @@ const styles = createThemedStyles(() => ({
     fontFamily: fonts.sans,
     fontSize: 13,
     color: colors.textMuted,
-  },
-  heroFallbackShadow: { ...archRadius, ...shadows.e2 },
-  heroFallback: {
-    height: 220,
-    ...archRadius,
-    overflow: 'hidden',
-    backgroundColor: colors.surface,
-  },
-  heroFallbackContent: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    padding: spacing.md,
-    gap: 4,
-  },
-  brandMark: {
-    alignSelf: 'flex-start',
-    marginBottom: 4,
-  },
-  brandTitle: {
-    fontFamily: fonts.displaySemiBold,
-    fontSize: 34,
-    letterSpacing: -0.5,
-    color: colors.textPrimary,
-  },
-  brandSub: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    color: 'rgba(242,239,234,0.78)',
   },
 }));

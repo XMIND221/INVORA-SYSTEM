@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { GeoPoint } from '@/lib/geo-distance';
 import { isValidGeoPoint } from '@/lib/geo-distance';
+import { isVenueDiscoveryUuid } from '@/lib/venue-discovery-key';
 import {
   normalizeExplorerFilters,
   toListPublishedVenuesRpcParams,
@@ -79,14 +80,31 @@ export async function searchPublishedVenuesNormalized(
 }
 
 /** Détail public d’un établissement (sécurité = même filtre que la liste). */
-export async function getPublishedVenue(eventId: string): Promise<PublishedVenue | null> {
+export async function getPublishedVenue(eventKey: string): Promise<PublishedVenue | null> {
+  const resolvedId = await resolvePublishedVenueId(eventKey);
+  if (!resolvedId) return null;
+
   const { data, error } = await supabase.rpc('get_published_venue', {
-    p_event_id: eventId,
+    p_event_id: resolvedId,
   });
   if (error) throw error;
   const rows = (data ?? []) as Record<string, unknown>[];
   if (rows.length === 0) return null;
   return mapPublishedVenueRow(rows[0]!);
+}
+
+/** LIEU-XXXXXX / slug / UUID → UUID événement. Null si introuvable. */
+export async function resolvePublishedVenueId(eventKey: string): Promise<string | null> {
+  const key = eventKey.trim();
+  if (!key) return null;
+  if (isVenueDiscoveryUuid(key)) return key;
+
+  const { data, error } = await supabase.rpc('get_event_by_slug_or_id', { p_key: key });
+  if (error) return null;
+  if (!data || typeof data !== 'object') return null;
+  const event = (data as { event?: { id?: string } }).event;
+  const id = event?.id?.trim();
+  return id || null;
 }
 
 /** Offre publique d'un établissement — miroir exact de list_public_ticket_types. */

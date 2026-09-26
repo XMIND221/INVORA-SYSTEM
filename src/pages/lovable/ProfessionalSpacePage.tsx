@@ -74,7 +74,7 @@ export default function ProfessionalSpacePage() {
       <RoleContextBar location="Espace professionnel" />
       <div className="px-6">
         <PageHeader
-          eyebrow="Pack professionnel"
+          eyebrow="Établissement · 0 F"
           title={
             <>
               Espace
@@ -93,7 +93,8 @@ export default function ProfessionalSpacePage() {
               professionnel pour publier votre lieu et vendre vos billets ou pass d'accès.
             </p>
             <p className="text-xs text-muted-foreground">
-              Connectez-vous ou créez un compte pour commencer votre demande.
+              Inscription 0 F · profil 0 F · présence gratuite. INVORA se rémunère sur les
+              transactions. Connectez-vous pour commencer.
             </p>
             <Link
               to={`${LOVABLE_ROUTES.auth}?redirect=${encodeURIComponent(location.pathname)}`}
@@ -111,6 +112,10 @@ export default function ProfessionalSpacePage() {
             <p className="text-sm">
               Musée, galerie, parc, site touristique… Rejoignez INVORA en tant qu'établissement
               professionnel pour publier votre lieu et vendre vos billets ou pass d'accès.
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Inscription 0 F · profil 0 F · présence gratuite. INVORA se rémunère sur les
+              transactions.
             </p>
             <Link
               to={LOVABLE_ROUTES.professionnelDemande}

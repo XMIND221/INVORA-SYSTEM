@@ -1,11 +1,14 @@
 # Design System — Dette visuelle (Phase 0)
 
+> Charte chrome : voir [DESIGN_CHARTER.md](./DESIGN_CHARTER.md) (Braise SSOT).
+
 ## Source de vérité tokens
 
 | Chemin | Rôle |
 |--------|------|
 | `apps/mobile/src/mobile-design/` | **Canon** (colors, spacing, radius, shadows, fonts, typography, animation) |
 | `apps/mobile/constants/theme.ts` | Réexport `@/src/mobile-design` |
+| `apps/mobile/lib/venue-vitrine-theme.ts` | Alias Braise pour établissement (plus de 2ᵉ marque) |
 | `apps/mobile/design/` | Shim @deprecated — 0 imports composants |
 
 ## Adoption

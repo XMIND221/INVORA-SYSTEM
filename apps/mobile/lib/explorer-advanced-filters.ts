@@ -6,11 +6,11 @@ import {
   EXPLORER_DATE_PRESET_LABEL,
   resolveExplorerDateBounds,
   type ExplorerDatePreset,
-} from '@/lib/explorer-date-presets';
-import type { ExplorerSearchFilters, ExplorerSortMode } from '@/lib/explorer-filters';
-import { formatFcfa } from '@/lib/format-fcfa';
-import type { EstablishmentType } from '@/types/professional-application';
-import { ESTABLISHMENT_TYPE_LABEL } from '@/types/professional-application';
+} from './explorer-date-presets';
+import type { ExplorerSearchFilters, ExplorerSortMode } from './explorer-filters';
+import { formatFcfa } from './format-fcfa';
+import type { EstablishmentType } from '../types/professional-application';
+import { ESTABLISHMENT_TYPE_LABEL } from '../types/professional-application';
 
 export const EXPLORER_RADIUS_KM_OPTIONS = [1, 5, 10, 25] as const;
 export type ExplorerRadiusKm = (typeof EXPLORER_RADIUS_KM_OPTIONS)[number];

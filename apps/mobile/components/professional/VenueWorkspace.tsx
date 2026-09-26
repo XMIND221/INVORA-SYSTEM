@@ -1,6 +1,5 @@
 import { useCallback, useState } from 'react';
-import { useRouter } from 'expo-router';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Alert, Image, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EmptyState } from '@/components/states/EmptyState';
@@ -14,6 +13,7 @@ import { SurfaceCard } from '@/components/ux/SurfaceCard';
 import { TextField } from '@/components/ux/TextField';
 import { useAuth } from '@/contexts/AuthContext';
 import { feedback } from '@/lib/feedback';
+import { invalidateVisitorDiscovery } from '@/lib/visitor-discovery-cache';
 import { uploadEventCover, uploadEventMedia, useCoverDisplayUri } from '@/services/cover-upload.service';
 import { professionalApplicationService } from '@/services/professional-application.service';
 import {
@@ -26,21 +26,44 @@ import {
 } from '@/services/professional-venue.service';
 import type { OrganizerEventListItem } from '@/services/events.service';
 import { MAX_VENUE_GALLERY, mergeVenueGalleryUrls } from '@/lib/organizer-dashboard';
+import {
+  pickGalleryImageFromCamera,
+  pickGalleryImagesFromDevice,
+} from '@/lib/pick-gallery-images';
 import type { VenueChecklist, VenueProfile } from '@/types/professional-venue';
 import { colors, fonts, radius, spacing,
   createThemedStyles,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { useQueryClient } from '@tanstack/react-query';
 
 const CHECKLIST_ITEMS: { key: keyof VenueChecklist; label: string }[] = [
   { key: 'title', label: 'Nom de l’établissement' },
   { key: 'description', label: 'Description' },
   { key: 'address', label: 'Adresse' },
   { key: 'coverImage', label: 'Photo de couverture' },
+  { key: 'logo', label: 'Logo établissement' },
   { key: 'contactPhone', label: 'Téléphone de contact' },
   { key: 'contactEmail', label: 'Email de contact' },
+  { key: 'openingHours', label: 'Horaires' },
+  { key: 'afterPurchaseInvora', label: 'Après achat INVORA' },
+  { key: 'onSiteOnly', label: 'Sur place uniquement' },
+  { key: 'hasActiveOffer', label: 'Au moins un accès' },
   { key: 'applicationApproved', label: 'Dossier professionnel approuvé' },
 ];
+
+function confirmPublishWithoutGps(): Promise<boolean> {
+  return new Promise((resolve) => {
+    Alert.alert(
+      'Position GPS manquante',
+      'Sans GPS, votre établissement n’apparaîtra pas dans « Près de vous ». Publier quand même ?',
+      [
+        { text: 'Annuler', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Publier', onPress: () => resolve(true) },
+      ],
+    );
+  });
+}
 
 async function pickCoverPhoto(source: 'camera' | 'library') {
   if (source === 'camera') {
@@ -61,6 +84,7 @@ async function pickCoverPhoto(source: 'camera' | 'library') {
 
 export function VenueWorkspace() {
   useTheme();
+  const queryClient = useQueryClient();
   const router = useRouter();
   const { user } = useAuth();
   const [venue, setVenue] = useState<OrganizerEventListItem | null | undefined>(undefined);
@@ -177,13 +201,21 @@ export function VenueWorkspace() {
   }
 
   async function addGalleryPhoto(source: 'camera' | 'library') {
-    if (galleryUrls.length + pendingGallery.length >= MAX_VENUE_GALLERY) {
+    const cap = MAX_VENUE_GALLERY - galleryUrls.length;
+    const remaining = cap - pendingGallery.length;
+    if (remaining <= 0) {
       feedback.error(`La galerie est limitée à ${MAX_VENUE_GALLERY} photos.`);
       return;
     }
-    const result = await pickCoverPhoto(source);
-    if (!result || result.canceled || !result.assets?.[0]) return;
-    setPendingGallery((prev) => [...prev, result.assets[0]!.uri]);
+    if (source === 'camera') {
+      const uri = await pickGalleryImageFromCamera();
+      if (!uri) return;
+      setPendingGallery((prev) => [...prev, uri].slice(0, cap));
+      return;
+    }
+    const uris = await pickGalleryImagesFromDevice(remaining);
+    if (uris.length === 0) return;
+    setPendingGallery((prev) => [...prev, ...uris].slice(0, cap));
   }
 
   async function handleSave() {
@@ -240,13 +272,20 @@ export function VenueWorkspace() {
 
   async function handlePublishToggle() {
     if (!venue) return;
+    const publishingNow = venue.status !== 'published';
+    if (publishingNow && (locationLat == null || locationLng == null)) {
+      const ok = await confirmPublishWithoutGps();
+      if (!ok) return;
+    }
     setPublishing(true);
     try {
       if (venue.status === 'published') {
         await unpublishProfessionalVenue(venue.id);
+        await invalidateVisitorDiscovery(queryClient);
         feedback.success('Établissement dépublié — il n’est plus visible des visiteurs.');
       } else {
         await publishProfessionalVenue(venue.id);
+        await invalidateVisitorDiscovery(queryClient);
         feedback.success('Établissement publié — il est désormais visible des visiteurs.');
       }
       await load();
@@ -308,8 +347,8 @@ export function VenueWorkspace() {
           <InvoraIcon name="ticket" size={20} color={colors.textPrimary} />
         </View>
         <View style={styles.offersEntryText}>
-          <Text style={styles.offersEntryTitle}>Billets & Pass</Text>
-          <Text style={styles.offersEntrySubtitle}>Créer et publier vos offres d'accès</Text>
+          <Text style={styles.offersEntryTitle}>Publications</Text>
+          <Text style={styles.offersEntrySubtitle}>Billets & pass visibles sur votre profil public</Text>
         </View>
         <InvoraIcon name="chevron-forward" size={18} color={colors.textSecondary} />
       </SurfaceCard>
@@ -474,10 +513,10 @@ export function VenueWorkspace() {
             onPress={() => void addGalleryPhoto('library')}
             pressedOpacity={0.85}
             accessibilityRole="button"
-            accessibilityLabel="Ajouter une photo à la galerie"
+            accessibilityLabel="Choisir plusieurs photos pour la galerie"
           >
             <InvoraIcon name="images" size={16} color={colors.textPrimary} />
-            <Text style={styles.coverBtnTxt}>Depuis la galerie</Text>
+            <Text style={styles.coverBtnTxt}>Choisir plusieurs</Text>
           </PressableClean>
         </View>
         {galleryUrls.length + pendingGallery.length > 0 ? (
@@ -542,6 +581,18 @@ export function VenueWorkspace() {
             </View>
           );
         })}
+        <View style={styles.checklistRow}>
+          <InvoraIcon
+            name={locationLat != null && locationLng != null ? 'checkmark-circle' : 'close-circle'}
+            size={18}
+            color={
+              locationLat != null && locationLng != null ? colors.success : colors.warning
+            }
+          />
+          <Text style={styles.checklistLabel}>
+            Position GPS (recommandée — « Près de vous »)
+          </Text>
+        </View>
       </SurfaceCard>
 
       <CtaButton

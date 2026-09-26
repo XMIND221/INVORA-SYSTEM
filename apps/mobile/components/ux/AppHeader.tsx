@@ -49,7 +49,9 @@ export function AppHeader({
       onBack();
       return;
     }
-    router.back();
+    if (router.canGoBack()) {
+      router.back();
+    }
   }
 
   function handleHub() {
@@ -124,7 +126,13 @@ export function AppHeader({
 }
 
 const styles = createThemedStyles(() => ({
-  wrap: { marginBottom: spacing.md, gap: 4 },
+  wrap: {
+    marginBottom: spacing.md,
+    gap: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(212,175,55,0.22)',
+    paddingBottom: spacing.sm,
+  },
   navRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -133,16 +141,16 @@ const styles = createThemedStyles(() => ({
   },
   flex: { flex: 1 },
   iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(212,175,55,0.32)',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
+    backgroundColor: 'rgba(255,255,255,0.04)',
   },
-  iconSpacer: { width: 36, height: 36 },
+  iconSpacer: { width: 40, height: 40 },
   hubLink: {
     flex: 1,
     flexDirection: 'row',
@@ -157,23 +165,24 @@ const styles = createThemedStyles(() => ({
     color: colors.mutedForeground,
   },
   stepLine: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 11,
-    letterSpacing: 0.8,
+    fontFamily: fonts.monoMedium,
+    fontSize: 10,
+    letterSpacing: 1.4,
     textTransform: 'uppercase',
-    color: colors.mutedForeground,
+    color: colors.gold,
   },
   eyebrow: {
-    fontFamily: fonts.sansMedium,
+    fontFamily: fonts.monoMedium,
     fontSize: 10,
     letterSpacing: 1.6,
     textTransform: 'uppercase',
-    color: colors.mutedForeground,
+    color: colors.gold,
   },
   title: {
-    fontFamily: fonts.serifItalic,
+    fontFamily: fonts.displaySemiBold,
     fontSize: 24,
     lineHeight: 28,
+    letterSpacing: 0.15,
     color: colors.foreground,
   },
   subtitle: {

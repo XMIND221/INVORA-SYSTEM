@@ -1,20 +1,7 @@
 import type { Href } from 'expo-router';
-import { MobileShell } from '@/components/invora/MobileShell';
-import { ScreenHeader } from '@/components/invora/ScreenHeader';
-import { VenueTeamWorkspace } from '@/components/professional/VenueTeamWorkspace';
+import { Redirect } from 'expo-router';
 
+/** Alias — le cockpit Terrain est unifié sur /scanner. */
 export default function ProfessionnelEquipeScreen() {
-  return (
-    <MobileShell
-      header={
-        <ScreenHeader
-          back={'/(tabs)/compte/professionnel/etablissement' as Href}
-          eyebrow="Établissement"
-          title="Équipe"
-        />
-      }
-    >
-      <VenueTeamWorkspace />
-    </MobileShell>
-  );
+  return <Redirect href={'/(tabs)/compte/professionnel/etablissement/scanner' as Href} />;
 }

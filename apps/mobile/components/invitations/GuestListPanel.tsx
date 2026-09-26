@@ -5,9 +5,7 @@ import { PremiumEmptyState } from '@/components/states/PremiumEmptyState';
 import { accessVisualForCode } from '@/lib/inviter-access-visuals';
 import { EMPTY_PRESETS } from '@/lib/empty-state-presets';
 import type { EventGuestListItem } from '@/services/inviter-guest.service';
-import { colors, fonts, radius, spacing,
-  createThemedStyles,
-} from '@/constants/theme';
+import { colors, fonts, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 type Filter = 'all' | string;
@@ -61,7 +59,7 @@ export function GuestListPanel({ guests, onAddGuest, lockedFilter, quiet }: Prop
         <TextInput
           style={styles.search}
           placeholder="Rechercher nom, téléphone…"
-          placeholderTextColor={colors.mutedForeground}
+          placeholderTextColor={colors.textSecondary}
           value={search}
           onChangeText={setSearch}
         />
@@ -89,7 +87,8 @@ export function GuestListPanel({ guests, onAddGuest, lockedFilter, quiet }: Prop
         filtered.map((guest) => {
           const visual = accessVisualForCode(guest.accessTypeCode);
           return (
-            <View key={guest.id} style={[styles.row, { borderLeftColor: visual.accent }]}>
+            <View key={guest.id} style={styles.row}>
+              <View style={[styles.accent, { backgroundColor: visual.accent }]} />
               <View style={styles.rowMain}>
                 <Text style={styles.name} numberOfLines={1}>
                   {guest.guestName}
@@ -100,9 +99,9 @@ export function GuestListPanel({ guests, onAddGuest, lockedFilter, quiet }: Prop
                 </Text>
               </View>
               <View style={styles.rowEnd}>
-                <View style={[styles.badge, { backgroundColor: visual.soft }]}>
+                {!quiet ? (
                   <Text style={[styles.badgeText, { color: visual.accent }]}>{guest.accessLabel}</Text>
-                </View>
+                ) : null}
                 <Text style={styles.status}>{guest.statusLabel}</Text>
               </View>
             </View>
@@ -134,47 +133,90 @@ function FilterChip({
 }
 
 const styles = createThemedStyles(() => ({
-  wrap: { marginBottom: spacing.md, gap: spacing.sm },
-  title: { fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.foreground },
+  wrap: { gap: 0 },
+  title: {
+    fontFamily: fonts.display,
+    fontSize: 20,
+    letterSpacing: -0.3,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
+  },
   search: {
-    backgroundColor: colors.card,
+    backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
+    borderColor: colors.borderStrong,
+    borderRadius: 10,
     padding: spacing.sm,
     fontFamily: fonts.sans,
     fontSize: 14,
-    color: colors.foreground,
+    color: colors.textPrimary,
+    marginBottom: spacing.sm,
   },
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  filters: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginBottom: spacing.sm,
+  },
   chip: {
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
   },
-  chipActive: { borderColor: colors.gold, backgroundColor: `${colors.gold}11` },
-  chipText: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.mutedForeground },
-  chipTextActive: { color: colors.gold },
+  chipActive: {
+    borderBottomColor: colors.textPrimary,
+  },
+  chipText: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  chipTextActive: {
+    fontFamily: fonts.sansSemiBold,
+    color: colors.textPrimary,
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.card,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderLeftWidth: 3,
-    padding: spacing.sm,
+    gap: 12,
+    paddingVertical: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.borderStrong,
   },
-  rowMain: { flex: 1, gap: 2 },
-  name: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.foreground },
-  meta: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
+  accent: {
+    width: 3,
+    alignSelf: 'stretch',
+    borderRadius: 2,
+  },
+  rowMain: { flex: 1, gap: 3, minWidth: 0 },
+  name: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+  meta: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
   rowEnd: { alignItems: 'flex-end', gap: 4 },
-  badge: { paddingHorizontal: spacing.xs, paddingVertical: 2, borderRadius: radius.pill },
-  badgeText: { fontFamily: fonts.sansSemiBold, fontSize: 10, letterSpacing: 0.4, textTransform: 'uppercase' },
-  status: { fontFamily: fonts.sans, fontSize: 11, color: colors.mutedForeground },
-  empty: { fontFamily: fonts.sans, fontSize: 14, color: colors.mutedForeground, lineHeight: 20 },
+  badgeText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 10,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+  },
+  status: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  empty: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    color: colors.textSecondary,
+    lineHeight: 20,
+    paddingVertical: spacing.md,
+  },
 }));

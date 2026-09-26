@@ -22,6 +22,7 @@ type Props = {
   limit?: number;
   /** Liste épurée — pas de groupes ni boutons par membre */
   simple?: boolean;
+  readOnly?: boolean;
 };
 
 const STATUS_ORDER: TeamMemberStatus[] = ['active', 'invited', 'on_break', 'offline', 'departed', 'inactive'];
@@ -58,7 +59,7 @@ function groupMembers(members: TeamMemberRow[]) {
   }));
 }
 
-export function TeamMemberList({ members, categorySlug, onChanged, embedded, limit, simple }: Props) {
+export function TeamMemberList({ members, categorySlug, onChanged, embedded, limit, simple, readOnly }: Props) {
   useTheme();
   const hiddenCount = limit && members.length > limit ? members.length - limit : 0;
   const visibleMembers = limit ? members.slice(0, limit) : members;
@@ -165,6 +166,7 @@ export function TeamMemberList({ members, categorySlug, onChanged, embedded, lim
               ) : null}
               {member.phone ? <Text style={styles.contact}>{member.phone}</Text> : null}
 
+              {!readOnly ? (
               <View style={styles.actions}>
                 <CtaButton
                   label="Changer rôle"
@@ -179,6 +181,7 @@ export function TeamMemberList({ members, categorySlug, onChanged, embedded, lim
                   style={styles.btn}
                 />
               </View>
+              ) : null}
             </SurfaceCard>
           ))}
         </View>

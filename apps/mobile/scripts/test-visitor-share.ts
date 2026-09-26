@@ -5,6 +5,8 @@ import {
   buildEventShareMessage,
   buildVenueShareMessage,
   formatVisitorShareDate,
+  COME_WITH_ME_AFTER_SHARE,
+  COME_WITH_ME_NEEDS_APP,
 } from '../lib/visitor-share-messages';
 
 // Avoid importing public-links (env/RN). Mirror path builder for URL shape checks.
@@ -46,9 +48,21 @@ const come = buildComeWithMeMessage({
   location: 'Almadies',
   dateLabel: 'sam. 22 août',
 });
-cases.push(['come title', come.includes('Viens avec moi à Soirée VIP')]);
+cases.push(['come title', come.includes('Un ami t’invite à Soirée VIP')]);
 cases.push(['come come=1', come.includes('come=1')]);
 cases.push(['come no token', !come.includes('ticket/') && !come.includes('/invite/')]);
+cases.push(['come no qr', !/qrCode|QR/i.test(come)]);
+cases.push(['come after share', COME_WITH_ME_AFTER_SHARE.includes('QR reste privé')]);
+cases.push(['come needs app', COME_WITH_ME_NEEDS_APP.includes('INVORA')]);
+
+const comeNamed = buildComeWithMeMessage({
+  eventId: 'ev-3',
+  title: 'Soirée VIP',
+  fromName: 'Awa Diop',
+});
+cases.push(['come from=', comeNamed.includes('from=Awa%20Diop')]);
+cases.push(['come named', comeNamed.includes('Awa Diop t’invite à Soirée VIP')]);
+cases.push(['come not quelquun', !/Quelqu.?un vous invite/i.test(comeNamed)]);
 
 const secret = 'SECRET-TOKEN-XYZ9';
 cases.push([

@@ -18,6 +18,7 @@ type Props = {
   previewDraft: ExperienceCreateDraft;
   enabledGuestTypes: AccessTypeItem[];
   totalAccess: number;
+  enabledTeamTypes?: AccessTypeItem[];
 };
 
 /** Aperçu Mother Card — taille lisible, page scrollable via le shell. */
@@ -54,6 +55,7 @@ export function CreatePublishWorkspace({
   previewDraft,
   enabledGuestTypes,
   totalAccess,
+  enabledTeamTypes = [],
 }: Props) {
   useTheme();
   const { height: winH } = useWindowDimensions();
@@ -118,6 +120,15 @@ export function CreatePublishWorkspace({
           label={draft.universe === 'vendre' ? 'Billets' : 'Accès'}
           value={accessSummary}
         />
+        {enabledTeamTypes.length > 0 ? (
+          <>
+            <View style={styles.factsDivider} />
+            <MetaRow
+              label="Équipe"
+              value={`${enabledTeamTypes.reduce((s, r) => s + r.quantity, 0)} badge${enabledTeamTypes.reduce((s, r) => s + r.quantity, 0) > 1 ? 's' : ''} · ${enabledTeamTypes.length} rôle${enabledTeamTypes.length > 1 ? 's' : ''}`}
+            />
+          </>
+        ) : null}
         {draft.organizer?.trim() ? (
           <>
             <View style={styles.factsDivider} />

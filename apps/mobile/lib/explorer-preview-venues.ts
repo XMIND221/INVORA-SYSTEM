@@ -18,6 +18,7 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     minPriceCents: null,
     hasAvailableOffer: false,
     distanceKm: null,
+    discoveryCode: null,
   },
   {
     id: 'preview-parc-almadies',
@@ -34,6 +35,7 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     minPriceCents: null,
     hasAvailableOffer: false,
     distanceKm: null,
+    discoveryCode: null,
   },
   {
     id: 'preview-galerie-plateau',
@@ -50,6 +52,7 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     minPriceCents: null,
     hasAvailableOffer: false,
     distanceKm: null,
+    discoveryCode: null,
   },
   {
     id: 'preview-expo-goree',
@@ -66,6 +69,7 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     minPriceCents: null,
     hasAvailableOffer: false,
     distanceKm: null,
+    discoveryCode: null,
   },
   {
     id: 'preview-centre-culturel',
@@ -82,6 +86,7 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     minPriceCents: null,
     hasAvailableOffer: false,
     distanceKm: null,
+    discoveryCode: null,
   },
   {
     id: 'preview-site-touristique',
@@ -98,6 +103,7 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     minPriceCents: null,
     hasAvailableOffer: false,
     distanceKm: null,
+    discoveryCode: null,
   },
   {
     id: 'preview-parc-attractions',
@@ -114,12 +120,13 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     minPriceCents: null,
     hasAvailableOffer: false,
     distanceKm: null,
+    discoveryCode: null,
   },
   {
     id: 'preview-salle-loisirs',
     slug: 'arena-vdn',
     title: 'Arena VDN',
-    description: 'Concerts, sports et grands rendez-vous indoor.',
+    description: 'Sports et grands rendez-vous indoor.',
     coverUrl: 'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?w=1200&q=80',
     locationAddress: 'VDN, Dakar',
     city: 'Dakar',
@@ -130,6 +137,7 @@ export const EXPLORER_PREVIEW_VENUES: PublishedVenue[] = [
     minPriceCents: null,
     hasAvailableOffer: false,
     distanceKm: null,
+    discoveryCode: null,
   },
 ];
 

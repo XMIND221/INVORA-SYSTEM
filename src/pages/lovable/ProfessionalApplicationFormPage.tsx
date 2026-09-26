@@ -165,7 +165,7 @@ export default function ProfessionalApplicationFormPage() {
               <span className="font-serif italic">professionnel.</span>
             </>
           }
-          description="Musée, galerie, parc, site touristique… Votre demande est examinée par l'équipe INVORA avant publication."
+          description="Inscription 0 F · profil 0 F · présence gratuite. INVORA se rémunère sur les transactions. Votre demande est examinée avant publication."
         />
 
         {step === 0 && (

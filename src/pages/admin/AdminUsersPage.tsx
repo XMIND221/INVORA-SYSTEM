@@ -1,31 +1,65 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import {
   AdminBadge,
   AdminConfirmDialog,
   AdminPageHeader,
+  AdminPager,
   AdminPanel,
   AdminSearchInput,
   AdminTableWrap,
   formatAdminDate,
 } from '@/components/admin/AdminUi';
 import { usePlatformAdminUserDetail, usePlatformAdminUsers } from '@/hooks/usePlatformAdmin';
+import { ADMIN_ROUTES } from '@/lib/constants';
 import {
   platformAdminDeleteUser,
   platformAdminSetUserStatus,
 } from '@/services/platform-admin.service';
+import {
+  isProtectedAdminAccount,
+  PROTECTED_ACCOUNT_MESSAGE,
+} from '@/lib/admin-protected-accounts';
+
+const PRESELECT_KEY = 'admin.users.preselect';
 
 export default function AdminUsersPage() {
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('');
+  const [page, setPage] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<{ type: 'suspend' | 'delete'; userId: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const { data, isLoading } = usePlatformAdminUsers(search || undefined, statusFilter || undefined);
+  const { data, isLoading } = usePlatformAdminUsers(
+    search || undefined,
+    statusFilter || undefined,
+    page,
+  );
   const { data: detail } = usePlatformAdminUserDetail(selectedId);
+
+  useEffect(() => {
+    setPage(0);
+  }, [search, statusFilter]);
+
+  useEffect(() => {
+    const fromQuery = searchParams.get('user')?.trim() || '';
+    const fromStorage =
+      typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(PRESELECT_KEY)?.trim() || '' : '';
+    const id = fromQuery || fromStorage;
+    if (!id) return;
+    setSelectedId(id);
+    if (fromStorage) sessionStorage.removeItem(PRESELECT_KEY);
+    if (fromQuery) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('user');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   async function refresh() {
     await queryClient.invalidateQueries({ queryKey: ['platform-admin-users'] });
@@ -36,6 +70,10 @@ export default function AdminUsersPage() {
 
   async function handleConfirm() {
     if (!confirm) return;
+    if (isProtectedAdminAccount({ userId: confirm.userId, email: detail?.email })) {
+      setConfirm(null);
+      return;
+    }
     setBusy(true);
     try {
       if (confirm.type === 'suspend') {
@@ -124,13 +162,18 @@ export default function AdminUsersPage() {
               </tbody>
             </AdminTableWrap>
           )}
-          <p className="mt-3 text-xs text-zinc-600">{data?.total ?? 0} utilisateur(s)</p>
+          <AdminPager page={page} total={data?.total ?? 0} onPageChange={setPage} />
         </AdminPanel>
 
         <AdminPanel>
           {selectedId && detail ? (
             <div className="space-y-4">
               <h3 className="font-medium text-white">{detail.fullName ?? detail.email}</h3>
+              {isProtectedAdminAccount({ email: detail.email, userId: detail.id }) ? (
+                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                  {PROTECTED_ACCOUNT_MESSAGE}
+                </p>
+              ) : null}
               <dl className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-zinc-500">Crédits</dt>
@@ -142,6 +185,14 @@ export default function AdminUsersPage() {
                 </div>
               </dl>
               <div className="flex flex-wrap gap-2 pt-2">
+                {isProtectedAdminAccount({ email: detail.email, userId: detail.id }) ? null : (
+                  <>
+                <Link
+                  to={`${ADMIN_ROUTES.credits}?user=${encodeURIComponent(selectedId)}`}
+                  className="rounded-lg bg-violet-600/20 px-3 py-1.5 text-xs text-violet-300"
+                >
+                  Ajuster les crédits
+                </Link>
                 {detail.accountStatus === 'suspended' ? (
                   <button
                     type="button"
@@ -167,6 +218,8 @@ export default function AdminUsersPage() {
                 >
                   Supprimer
                 </button>
+                  </>
+                )}
               </div>
             </div>
           ) : (

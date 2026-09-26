@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 import { CachedCoverImage } from '@/components/media/CachedCoverImage';
@@ -11,16 +11,23 @@ import { Kpi } from '@/components/ux/Kpi';
 import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
 import { SurfaceCard } from '@/components/ux/SurfaceCard';
 import { isEventReadOnly } from '@/lib/archive-system';
+import { hubModuleFromRoute } from '@/lib/event-hub-modules';
+import { feedback } from '@/lib/feedback';
 import { formatFcfa } from '@/lib/format-fcfa';
+import { shareEventPublic } from '@/lib/visitor-share';
+import { useEventHubAccess } from '@/hooks/useEventHubAccess';
 import type { MockEvent } from '@/lib/invora-mock';
-import {
-  listCoverPackModule,
-  listCoverSourceSync,
-} from '@/lib/perf/list-cover-source';
+import { listCoverPackModule, listCoverSourceSync } from '@/lib/perf/list-cover-source';
 import { resolveEventCoverUri } from '@/lib/resolve-event-cover';
 import type { useExperienceHub } from '@/hooks/useExperienceHub';
 import type { InvoraIconName } from '@/lib/invora-icon-registry';
-import { colors, fonts, gradients, radius, shadows, spacing,
+import {
+  colors,
+  fonts,
+  gradients,
+  radius,
+  shadows,
+  spacing,
   createThemedStyles,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -52,7 +59,13 @@ function ActionTile({
   onPress: () => void;
 }) {
   return (
-    <PressableClean style={styles.tile} onPress={onPress} pressedOpacity={0.92}>
+    <PressableClean
+      style={styles.tile}
+      onPress={onPress}
+      pressedOpacity={0.92}
+      accessibilityRole="button"
+      accessibilityLabel={`${title}. ${subtitle}`}
+    >
       <View style={styles.tileIcon}>
         <InvoraIcon name={icon} size={20} color={colors.accentText} />
       </View>
@@ -64,55 +77,95 @@ function ActionTile({
   );
 }
 
+function SecondaryRow({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: InvoraIconName;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <PressableClean
+      style={styles.secondaryRow}
+      onPress={onPress}
+      pressedOpacity={0.9}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <InvoraIcon name={icon} size={18} color={colors.textSecondary} />
+      <Text style={styles.secondaryTxt}>{label}</Text>
+      <InvoraIcon name="chevron-forward" size={14} color={colors.textMuted} />
+    </PressableClean>
+  );
+}
+
 /**
- * Hub établissement VENDRE — ops directe.
- * Pas de flux INVITER (réglages mariage, invités, distribution Mother Card).
+ * Hub VENDRE — cockpit vente complet :
+ * héros · KPI vente · action · grille vente · terrain · liens.
  */
 export function VendreHubWorkspace({ event, hub }: Props) {
   useTheme();
   const router = useRouter();
+  const access = useEventHubAccess(event.id);
   const eventRecord = hub.event;
   const vendre = hub.vendre;
+  const scanner = hub.scanner;
+
   const ticketTypes = vendre?.ticketTypesCount ?? 0;
   const sold = vendre?.ticketsSold ?? eventRecord?.analytics.ticketsSold ?? 0;
-  const net = vendre?.organizerNetFcfa ?? eventRecord?.analytics.organizerRevenueFcfa ?? 0;
-  const scansToday = hub.scanner?.scansToday ?? event.scansToday ?? 0;
-  const isPublished =
-    eventRecord?.status === 'published' || eventRecord?.status === 'live';
+  const used = vendre?.ticketsUsed ?? 0;
+  const gross = vendre?.grossRevenueFcfa ?? eventRecord?.analytics.revenueFcfa ?? 0;
+  const net = vendre?.organizerNetFcfa ?? 0;
+  const scansToday = scanner?.scansToday ?? event.scansToday ?? 0;
+  const validated = scanner?.validated ?? 0;
+  const denied = scanner?.denied ?? 0;
+  const isPublished = eventRecord?.status === 'published' || eventRecord?.status === 'live';
+  const isLive = eventRecord?.status === 'live';
   const isReadOnly = eventRecord ? isEventReadOnly(eventRecord) : true;
+  const [sharing, setSharing] = useState(false);
 
   const primary = useMemo(() => {
     if (ticketTypes === 0) {
       return {
         title: 'Créer une offre',
-        hint: 'Billet ou pass — prix, stock, validité.',
+        hint: 'Billet ou pass — prix, stock, fenêtre de vente.',
         cta: 'Créer une offre',
         route: 'billets/create',
       };
     }
     if (!isPublished) {
       return {
-        title: 'Publier l’établissement',
-        hint: 'Visible dans Explorer pour que le public achète.',
+        title: 'Publier pour vendre',
+        hint: 'Rendez l’événement visible et ouvrez la billetterie.',
         cta: 'Publier',
         route: 'parametres',
       };
     }
     if (sold === 0) {
       return {
-        title: 'Partager la billetterie',
-        hint: 'Lien / QR d’achat pour vos visiteurs.',
-        cta: 'Ouvrir Communication',
+        title: 'Lancer les ventes',
+        hint: 'Partagez le lien / QR Achat pour que le public achète.',
+        cta: 'Communication & QR Achat',
         route: 'studio',
       };
     }
+    if (isLive || scansToday > 0 || used > 0) {
+      return {
+        title: 'Contrôler le terrain',
+        hint: `${sold} vendu${sold > 1 ? 's' : ''} · ${validated} entrée${validated > 1 ? 's' : ''} · agents Sécurité.`,
+        cta: 'Ouvrir Terrain',
+        route: 'jour-j',
+      };
+    }
     return {
-      title: 'Contrôler les entrées',
-      hint: `${sold} billet${sold > 1 ? 's' : ''} vendu${sold > 1 ? 's' : ''} · scanner les accès.`,
-      cta: 'Ouvrir le scanner',
-      route: 'jour-j',
+      title: 'Suivre les ventes',
+      hint: `${sold} billet${sold > 1 ? 's' : ''} · net ${formatFcfa(net)}.`,
+      cta: 'Voir les ventes',
+      route: 'statistiques',
     };
-  }, [ticketTypes, isPublished, sold]);
+  }, [ticketTypes, isPublished, sold, isLive, scansToday, used, validated, net]);
 
   if (!eventRecord) return null;
 
@@ -124,47 +177,111 @@ export function VendreHubWorkspace({ event, hub }: Props) {
     event.location.split(',')[0]?.trim() ||
     event.location ||
     '—';
+  const when = event.dateLabel && event.dateLabel !== '—' ? event.dateLabel : null;
 
-  const actions: Action[] = [
+  const saleActions: Action[] = [
     {
       id: 'offers',
       icon: 'ticket',
       title: 'Offres',
       subtitle:
         ticketTypes === 0
-          ? 'Aucune offre'
-          : `${ticketTypes} offre${ticketTypes > 1 ? 's' : ''}`,
+          ? 'Créer billets & pass'
+          : `${ticketTypes} offre${ticketTypes > 1 ? 's' : ''} · stock`,
       route: 'billets',
+    },
+    {
+      id: 'communication',
+      icon: 'megaphone',
+      title: 'Communication',
+      subtitle: 'QR Achat · lien · Mother Card',
+      route: 'studio',
+    },
+    {
+      id: 'social',
+      icon: 'image',
+      title: 'Cartes sociales',
+      subtitle: 'Story 9:16 · sans QR',
+      route: 'cartes-sociales',
     },
     {
       id: 'sales',
       icon: 'stats',
       title: 'Ventes',
-      subtitle: sold === 0 ? 'Pas encore de ventes' : `${sold} vendu${sold > 1 ? 's' : ''}`,
+      subtitle: sold === 0 ? 'Aucune vente' : `${sold} vendu${sold > 1 ? 's' : ''} · suivi`,
       route: 'statistiques',
-    },
-    {
-      id: 'scanner',
-      icon: 'scan',
-      title: 'Scanner',
-      subtitle: scansToday > 0 ? `${scansToday} aujourd’hui` : 'Contrôle d’accès',
-      route: 'jour-j',
     },
     {
       id: 'revenue',
       icon: 'wallet',
       title: 'Revenus',
-      subtitle: net > 0 ? formatFcfa(net) : 'Encaissements',
+      subtitle: net > 0 ? `Net ${formatFcfa(net)}` : 'Encaissements & retraits',
       route: 'wallet',
     },
-  ];
+  ].filter((a) => {
+    const mod = hubModuleFromRoute(a.route);
+    return mod != null && access.canAccessModule(mod);
+  });
+
+  const opsActions: Action[] = [
+    {
+      id: 'terrain',
+      icon: 'scan',
+      title: 'Terrain',
+      subtitle:
+        scansToday > 0
+          ? `${scansToday} scan${scansToday > 1 ? 's' : ''} · agents`
+          : 'Live · agents · scanner',
+      route: 'jour-j',
+    },
+    {
+      id: 'supports',
+      icon: 'layers',
+      title: 'Supports',
+      subtitle: 'Billets · cartes · visuels',
+      route: 'supports',
+    },
+    {
+      id: 'activity',
+      icon: 'pulse',
+      title: 'Activité',
+      subtitle: 'Journal des ventes & scans',
+      route: 'activite',
+    },
+    {
+      id: 'settings',
+      icon: 'settings',
+      title: 'Paramètres',
+      subtitle: 'Photo · titre · date · lieu',
+      route: 'parametres',
+    },
+  ].filter((a) => {
+    const mod = hubModuleFromRoute(a.route);
+    return mod != null && access.canAccessModule(mod);
+  });
 
   function open(route: string) {
-    if (route === 'scanner') {
-      router.push(`/(tabs)/evenements/${event.id}/scanner` as never);
-      return;
-    }
     router.push(`/(tabs)/evenements/${event.id}/${route}` as never);
+  }
+
+  async function onShare() {
+    if (sharing) return;
+    setSharing(true);
+    try {
+      const result = await shareEventPublic({
+        eventId: event.id,
+        title: event.title,
+        location: eventRecord.locationAddress || event.location,
+        dateLabel: event.dateLabel,
+        startsAt: eventRecord.startsAt,
+      });
+      if (result === 'shared') feedback.success('Lien partagé.');
+      else if (result === 'blocked' || result === 'unavailable') {
+        feedback.error('Partage impossible pour le moment.');
+      }
+    } finally {
+      setSharing(false);
+    }
   }
 
   return (
@@ -188,13 +305,16 @@ export function VendreHubWorkspace({ event, hub }: Props) {
           />
           <View style={styles.heroTop}>
             <SectionEyebrow mono style={styles.heroEyebrow}>
-              Établissement
+              Hub · Vente
             </SectionEyebrow>
-            <Badge label={isPublished ? 'Publié' : 'Brouillon'} tone={isPublished ? 'pro' : 'warning'} />
+            <Badge
+              label={isLive ? 'En cours' : isPublished ? 'Publié' : 'Brouillon'}
+              tone={isPublished || isLive ? 'pro' : 'warning'}
+            />
           </View>
           <View style={styles.heroBottom}>
             <Text style={styles.heroPlace} numberOfLines={1}>
-              {place}
+              {[when, place].filter(Boolean).join(' · ')}
             </Text>
             <Text style={styles.heroTitle} numberOfLines={2}>
               {event.title}
@@ -204,9 +324,14 @@ export function VendreHubWorkspace({ event, hub }: Props) {
       </View>
 
       <View style={styles.kpiRow}>
-        <Kpi label="Vendus" value={String(sold)} />
-        <Kpi label="Net" value={formatFcfa(net)} featured />
+        <Kpi label="Vendus" value={String(sold)} featured={sold > 0} />
+        <Kpi label="Brut" value={formatFcfa(gross)} />
+        <Kpi label="Net" value={formatFcfa(net)} featured={net > 0} />
+      </View>
+      <View style={styles.kpiRow}>
         <Kpi label="Offres" value={String(ticketTypes)} />
+        <Kpi label="Entrées" value={String(validated || used)} />
+        <Kpi label="Refus" value={String(denied)} />
       </View>
 
       {!isReadOnly ? (
@@ -221,13 +346,17 @@ export function VendreHubWorkspace({ event, hub }: Props) {
             style={styles.primaryCta}
           />
         </SurfaceCard>
-      ) : null}
+      ) : (
+        <View style={styles.readOnlyBanner}>
+          <Text style={styles.readOnlyTxt}>Événement en lecture seule</Text>
+        </View>
+      )}
 
       <SectionEyebrow mono style={styles.gridEyebrow}>
-        Pilotage
+        Vente
       </SectionEyebrow>
       <View style={styles.grid}>
-        {actions.map((a) => (
+        {saleActions.map((a) => (
           <ActionTile
             key={a.id}
             icon={a.icon}
@@ -238,27 +367,60 @@ export function VendreHubWorkspace({ event, hub }: Props) {
         ))}
       </View>
 
-      <PressableClean style={styles.secondaryRow} onPress={() => open('parametres')} pressedOpacity={0.9}>
-        <InvoraIcon name="settings" size={18} color={colors.textSecondary} />
-        <Text style={styles.secondaryTxt}>Infos & publication</Text>
-        <InvoraIcon name="chevron-forward" size={14} color={colors.textMuted} />
-      </PressableClean>
+      {opsActions.length > 0 ? (
+        <>
+          <SectionEyebrow mono style={styles.gridEyebrow}>
+            Terrain & ops
+          </SectionEyebrow>
+          <View style={styles.grid}>
+            {opsActions.map((a) => (
+              <ActionTile
+                key={a.id}
+                icon={a.icon}
+                title={a.title}
+                subtitle={a.subtitle}
+                onPress={() => open(a.route)}
+              />
+            ))}
+          </View>
+        </>
+      ) : null}
+
+      {!isReadOnly && access.canAccessModule('billets') ? (
+        <SecondaryRow
+          icon="add"
+          label="Créer un billet ou un pass"
+          onPress={() => open('billets/create')}
+        />
+      ) : null}
 
       {isPublished ? (
-        <PressableClean
-          style={styles.secondaryRow}
+        <SecondaryRow
+          icon="share"
+          label={sharing ? 'Partage…' : 'Partager la billetterie'}
+          onPress={() => void onShare()}
+        />
+      ) : null}
+
+      {isPublished ? (
+        <SecondaryRow
+          icon="compass"
+          label="Voir comme un visiteur"
           onPress={() =>
             router.push({
               pathname: '/(tabs)/explorer/etablissement/[eventId]' as never,
               params: { eventId: event.id, title: event.title },
             } as never)
           }
-          pressedOpacity={0.9}
-        >
-          <InvoraIcon name="compass" size={18} color={colors.textSecondary} />
-          <Text style={styles.secondaryTxt}>Voir comme un visiteur</Text>
-          <InvoraIcon name="chevron-forward" size={14} color={colors.textMuted} />
-        </PressableClean>
+        />
+      ) : null}
+
+      {access.canAccessModule('collaborateurs') ? (
+        <SecondaryRow
+          icon="briefcase"
+          label="Collaborateurs"
+          onPress={() => open('collaborateurs')}
+        />
       ) : null}
     </View>
   );
@@ -305,7 +467,7 @@ const styles = createThemedStyles(() => ({
     fontSize: 26,
     lineHeight: 30,
     letterSpacing: -0.4,
-    color: colors.textPrimary,
+    color: colors.warmForeground,
   },
   kpiRow: { flexDirection: 'row', gap: spacing.cardGap },
   primaryCard: { gap: spacing.xs },
@@ -323,6 +485,18 @@ const styles = createThemedStyles(() => ({
     color: colors.textSecondary,
   },
   primaryCta: { marginTop: spacing.xs },
+  readOnlyBanner: {
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  readOnlyTxt: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
   gridEyebrow: { marginBottom: -4 },
   grid: {
     flexDirection: 'row',
@@ -330,9 +504,9 @@ const styles = createThemedStyles(() => ({
     gap: spacing.sm,
   },
   tile: {
-    width: '48%',
-    flexGrow: 1,
-    minWidth: '46%',
+    width: '47.5%',
+    flexGrow: 0,
+    flexShrink: 0,
     gap: 4,
     padding: spacing.md,
     borderRadius: radius.lg,

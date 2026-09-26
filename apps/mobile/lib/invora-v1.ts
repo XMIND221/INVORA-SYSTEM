@@ -37,7 +37,7 @@ export const INVORA_V1_INTEGRATIONS = {
   termii: { enabled: true, required: true },
   paytech: { enabled: true, required: true },
   cinetpay: { enabled: false, required: false },
-  whatsappBusiness: { enabled: false, required: false },
+  whatsappBusiness: { enabled: true, required: false },
   googleWallet: { enabled: false, required: false },
   appleWallet: { enabled: false, required: false },
 } as const;

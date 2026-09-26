@@ -1,12 +1,22 @@
-import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { getDevMachineHost, isLocalDevUrl, resolveDevHostUrl } from '@/lib/resolve-dev-host-url';
+
+function readExpoExtra(key: string): string {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const Constants = require('expo-constants').default as {
+      expoConfig?: { extra?: Record<string, string> };
+    };
+    return Constants.expoConfig?.extra?.[key] ?? '';
+  } catch {
+    return '';
+  }
+}
 
 export function readEnvValue(key: string): string {
   const fromProcess = process.env[key];
   if (fromProcess) return fromProcess;
-  const extra = Constants.expoConfig?.extra as Record<string, string> | undefined;
-  return extra?.[key] ?? '';
+  return readExpoExtra(key);
 }
 
 const rawSupabaseUrl = readEnvValue('EXPO_PUBLIC_SUPABASE_URL');

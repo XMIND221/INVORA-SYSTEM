@@ -24,6 +24,7 @@ function mapApplicationRow(row: Record<string, unknown>): ProfessionalApplicatio
     country: String(row.country ?? ''),
     website: (row.website as string | null) ?? null,
     socialLinks: (row.social_links as Record<string, string>) ?? {},
+    logoUrl: (row.logo_url as string | null) ?? null,
     respFirstName: String(row.resp_first_name ?? ''),
     respLastName: String(row.resp_last_name ?? ''),
     respFunction: (row.resp_function as string | null) ?? null,
@@ -89,7 +90,18 @@ export async function submitProfessionalApplication(
     p_resp_function: input.respFunction ?? null,
     p_payout_method: input.payoutMethod ?? null,
     p_payout_contact: input.payoutContact ?? null,
+    p_logo_url: input.logoUrl ?? null,
   });
+
+  if (error) throw error;
+  return mapApplicationRow(data as Record<string, unknown>);
+}
+
+/** Met à jour le logo — dossier approuvé uniquement. */
+export async function updateEstablishmentLogo(logoUrl: string): Promise<ProfessionalApplication> {
+  const { data, error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('update_establishment_logo', { p_logo_url: logoUrl });
 
   if (error) throw error;
   return mapApplicationRow(data as Record<string, unknown>);
@@ -147,6 +159,7 @@ export async function listProfessionalApplicationDocuments(
 export const professionalApplicationService = {
   myApplication: fetchMyProfessionalApplication,
   submit: submitProfessionalApplication,
+  updateLogo: updateEstablishmentLogo,
   uploadDocument: uploadProfessionalApplicationDocument,
   listDocuments: listProfessionalApplicationDocuments,
 };

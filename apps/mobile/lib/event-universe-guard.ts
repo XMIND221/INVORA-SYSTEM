@@ -1,5 +1,6 @@
 import type { OrganizerEventRecord } from '@invora-types/organizer-event';
 import type { MotherCardUniverse } from '@/lib/mother-card';
+import { INVORA_V1 } from '@/lib/invora-v1';
 import {
   canonicalHubRedirect,
   isHubRouteAllowedForUniverse,
@@ -8,6 +9,7 @@ import {
 export function resolveEventUniverse(
   event: Pick<OrganizerEventRecord, 'universe'>,
 ): MotherCardUniverse {
+  if (INVORA_V1.inviterOnly) return 'inviter';
   return event.universe === 'vendre' ? 'vendre' : 'inviter';
 }
 

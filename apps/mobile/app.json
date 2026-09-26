@@ -7,18 +7,14 @@
     "scheme": "invora",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#0C0C0F"
-    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.invora.mobile",
       "buildNumber": "1",
       "infoPlist": {
         "NSCameraUsageDescription": "INVORA utilise la caméra pour scanner les QR d'accès.",
-        "NSPhotoLibraryUsageDescription": "INVORA accède à vos photos pour la couverture d'une expérience.",
+        "NSPhotoLibraryUsageDescription": "INVORA accède à vos photos pour les couvertures et enregistre vos cartes sociales dans la galerie.",
+        "NSPhotoLibraryAddUsageDescription": "INVORA enregistre vos cartes sociales dans votre galerie.",
         "NSContactsUsageDescription": "INVORA accède à vos contacts pour enregistrer des invités rapidement.",
         "NSLocationWhenInUseUsageDescription": "INVORA utilise votre position pour proposer les meilleurs lieux à proximité.",
         "NSCalendarsUsageDescription": "INVORA peut ajouter vos événements à votre calendrier.",
@@ -28,7 +24,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#0C0C0F"
+        "backgroundColor": "#0B0E13"
       },
       "package": "com.invora.mobile",
       "versionCode": 1,
@@ -47,6 +43,15 @@
       "@sentry/react-native",
       "expo-router",
       [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "backgroundColor": "#0B0E13",
+          "resizeMode": "contain",
+          "enableFullScreenImage_legacy": true
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "INVORA a besoin de la caméra pour valider les QR d'accès."
@@ -56,6 +61,14 @@
         "expo-image-picker",
         {
           "photosPermission": "INVORA accède à vos photos pour la couverture d'une expérience."
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "INVORA enregistre vos cartes sociales dans vos photos et peut utiliser une image de couverture.",
+          "savePhotosPermission": "INVORA enregistre vos cartes sociales dans votre galerie.",
+          "isAccessMediaLocationEnabled": false
         }
       ],
       [

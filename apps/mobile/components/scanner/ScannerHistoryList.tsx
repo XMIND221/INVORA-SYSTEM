@@ -58,7 +58,7 @@ export function ScannerHistoryList({ entries }: { entries: ScannerHistoryEntry[]
               key={e.id}
               style={styles.row}
               accessibilityRole="text"
-              accessibilityLabel={`${ok ? 'Validé' : 'Refusé'}. ${e.guestName}. ${statusLabel}. ${e.accessTypeLabel}. Porte ${e.gateCode}.`}
+              accessibilityLabel={`${ok ? 'Validé' : 'Refusé'}. ${e.guestName}. ${statusLabel}. ${e.accessTypeLabel}. Porte ${e.gateCode}. Agent ${e.agentName}.`}
             >
               <View style={styles.rowTop}>
                 <Text
@@ -71,6 +71,7 @@ export function ScannerHistoryList({ entries }: { entries: ScannerHistoryEntry[]
               </View>
               <Text style={styles.meta}>
                 {statusLabel} · {e.accessTypeLabel} · {e.gateCode}
+                {e.deviceLabel ? ` · ${e.deviceLabel}` : ''}
               </Text>
               <Text style={styles.time}>
                 {new Date(e.at).toLocaleTimeString('fr-FR', {
@@ -78,6 +79,7 @@ export function ScannerHistoryList({ entries }: { entries: ScannerHistoryEntry[]
                   minute: '2-digit',
                 })}{' '}
                 · {e.agentName}
+                {e.roleLabel ? ` · ${e.roleLabel}` : ''}
               </Text>
             </View>
           );

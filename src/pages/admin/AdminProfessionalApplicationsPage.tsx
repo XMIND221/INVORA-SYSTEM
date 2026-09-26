@@ -50,7 +50,7 @@ const STATUS_FILTERS: (ProfessionalApplicationStatus | 'all')[] = [
 ];
 
 export default function AdminProfessionalApplicationsPage() {
-  const [filter, setFilter] = useState<ProfessionalApplicationStatus | 'all'>('pending');
+  const [filter, setFilter] = useState<ProfessionalApplicationStatus | 'all'>('all');
   const [rows, setRows] = useState<ProfessionalApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);

@@ -2,14 +2,14 @@
  * Helpers UI Explorer — preview policy + libellés (Phase 5 final).
  */
 
-import type { ExplorerAdvancedUiFilters } from '@/lib/explorer-advanced-filters';
-import { isAdvancedUiConstrained } from '@/lib/explorer-advanced-filters';
+import type { ExplorerAdvancedUiFilters } from './explorer-advanced-filters';
+import { isAdvancedUiConstrained } from './explorer-advanced-filters';
 import {
   EXPLORER_PREVIEW_VENUES,
   filterExplorerPreviewVenues,
   isExplorerPreviewVenueId,
-} from '@/lib/explorer-preview-venues';
-import type { PublishedVenue } from '@/services/venue-discovery.service';
+} from './explorer-preview-venues';
+import type { PublishedVenue } from '../services/venue-discovery.service';
 
 export type ExplorerPreviewGateInput = {
   search: string;

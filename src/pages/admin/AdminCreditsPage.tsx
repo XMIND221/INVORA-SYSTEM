@@ -1,29 +1,56 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import {
   AdminPageHeader,
+  AdminPager,
   AdminPanel,
   AdminTableWrap,
   formatAdminDate,
 } from '@/components/admin/AdminUi';
-import { usePlatformAdminCreditLedger } from '@/hooks/usePlatformAdmin';
+import { usePlatformAdminCreditLedger, usePlatformAdminUserDetail } from '@/hooks/usePlatformAdmin';
 import { platformAdminAdjustCredits } from '@/services/platform-admin.service';
+import { isProtectedAdminAccount, PROTECTED_ACCOUNT_MESSAGE } from '@/lib/admin-protected-accounts';
 
 export default function AdminCreditsPage() {
   const queryClient = useQueryClient();
+  const [searchParams] = useSearchParams();
   const [userId, setUserId] = useState('');
   const [delta, setDelta] = useState('');
   const [reason, setReason] = useState('');
+  const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  const { data, isLoading } = usePlatformAdminCreditLedger(userId || undefined);
+  useEffect(() => {
+    const fromQuery = searchParams.get('user')?.trim();
+    if (fromQuery) setUserId(fromQuery);
+  }, [searchParams]);
+
+  useEffect(() => {
+    setPage(0);
+  }, [userId]);
+
+  const { data, isLoading } = usePlatformAdminCreditLedger(userId || undefined, page);
+  const uuidOk = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    userId.trim(),
+  );
+  const { data: userDetail } = usePlatformAdminUserDetail(uuidOk ? userId.trim() : null);
+  const protectedEmail = userDetail?.email ?? data?.rows[0]?.userEmail ?? null;
+  const isProtected = isProtectedAdminAccount({
+    userId: userId.trim(),
+    email: protectedEmail,
+  });
 
   async function handleAdjust(sign: 1 | -1) {
     const amount = parseInt(delta, 10);
     if (!userId.trim() || !amount || !reason.trim()) {
       setMessage('Utilisateur, montant et motif requis.');
+      return;
+    }
+    if (isProtected) {
+      setMessage(PROTECTED_ACCOUNT_MESSAGE);
       return;
     }
     setBusy(true);
@@ -74,21 +101,24 @@ export default function AdminCreditsPage() {
         <div className="mt-4 flex gap-2">
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || isProtected}
             onClick={() => void handleAdjust(1)}
-            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm text-white"
+            className="rounded-lg bg-emerald-600 px-4 py-2 text-sm text-white disabled:opacity-40"
           >
             Ajouter
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || isProtected}
             onClick={() => void handleAdjust(-1)}
-            className="rounded-lg bg-amber-600 px-4 py-2 text-sm text-white"
+            className="rounded-lg bg-amber-600 px-4 py-2 text-sm text-white disabled:opacity-40"
           >
             Retirer
           </button>
         </div>
+        {isProtected ? (
+          <p className="mt-3 text-sm text-amber-200">{PROTECTED_ACCOUNT_MESSAGE}</p>
+        ) : null}
         {message ? <p className="mt-3 text-sm text-violet-300">{message}</p> : null}
       </AdminPanel>
 
@@ -128,6 +158,7 @@ export default function AdminCreditsPage() {
             </tbody>
           </AdminTableWrap>
         )}
+        <AdminPager page={page} total={data?.total ?? 0} onPageChange={setPage} />
       </AdminPanel>
     </div>
   );

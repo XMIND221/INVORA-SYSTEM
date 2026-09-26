@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import {
   AdminBadge,
   AdminKpiCard,
   AdminPageHeader,
+  AdminPager,
   AdminPanel,
   AdminSearchInput,
   AdminTableWrap,
@@ -14,7 +15,12 @@ import { usePlatformAdminSms } from '@/hooks/usePlatformAdmin';
 export default function AdminSmsPage() {
   const [kind, setKind] = useState('');
   const [search, setSearch] = useState('');
-  const { data, isLoading } = usePlatformAdminSms(kind || undefined, search || undefined);
+  const [page, setPage] = useState(0);
+  const { data, isLoading } = usePlatformAdminSms(kind || undefined, search || undefined, page);
+
+  useEffect(() => {
+    setPage(0);
+  }, [kind, search]);
 
   return (
     <div>
@@ -76,6 +82,7 @@ export default function AdminSmsPage() {
             </tbody>
           </AdminTableWrap>
         )}
+        <AdminPager page={page} total={data?.total ?? 0} onPageChange={setPage} />
       </AdminPanel>
     </div>
   );

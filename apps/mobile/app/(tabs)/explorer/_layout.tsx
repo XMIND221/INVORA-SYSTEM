@@ -8,11 +8,16 @@ export default function ExplorerLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
-        contentStyle: { backgroundColor: colors.background },
+        animation: 'slide_from_right',
+        contentStyle: { backgroundColor: colors.bgBase, flex: 1 },
+        freezeOnBlur: true,
       }}
     >
       <Stack.Screen name="index" />
       <Stack.Screen name="place/[placeId]" />
+      <Stack.Screen name="etablissement/[eventId]" />
+      <Stack.Screen name="etablissement/checkout/index" />
+      <Stack.Screen name="etablissement/checkout/[offerId]" />
     </Stack>
   );
 }

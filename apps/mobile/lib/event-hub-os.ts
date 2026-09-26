@@ -105,7 +105,7 @@ function resolveNextBestAction(
   const isInviter = event.universe === 'inviter';
 
   if (phase === 'draft') {
-    return { label: 'Publier la Mother Card', route: 'publish', kind: 'create_publish' };
+    return { label: 'Publier les invitations', route: 'publish', kind: 'create_publish' };
   }
 
   if (phase === 'post_event') {
@@ -147,7 +147,7 @@ function detectBlockage(
   phase: EventHubPhase,
 ): EventBlockage | null {
   if (phase === 'draft') {
-    return { message: 'Mother Card non publiée — publiez pour débloquer le hub.', route: 'publish' };
+    return { message: 'Invitations non publiées — publiez pour débloquer le hub.', route: 'publish' };
   }
 
   const pending = readiness.checklist.find((c) => !c.done);
@@ -211,9 +211,9 @@ export function buildEventTimeline(
     {
       id: 'team',
       phase: 'before',
-      label: 'Équipe',
+      label: 'Jour J',
       status: stepStatus(teamDone, currentId === 'team'),
-      route: 'equipe',
+      route: 'jour-j',
     },
     {
       id: 'invite',
@@ -262,7 +262,7 @@ export function modeRoutesForPhase(phase: EventHubPhase, universe: MotherCardUni
     case 'draft':
       return ['parametres', distributionRoute];
     case 'preparation':
-      return ['mes-acces', 'equipe', distributionRoute, 'scanner-share', ...(isInviter ? [] : ['wallet'])];
+      return ['mes-acces', 'jour-j', distributionRoute, 'scanner-share', ...(isInviter ? [] : ['wallet'])];
     case 'event_day':
       return isInviter
         ? ['scanner-share', 'mes-acces', 'statistiques']

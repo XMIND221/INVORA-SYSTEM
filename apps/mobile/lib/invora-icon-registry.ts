@@ -4,6 +4,7 @@ import {
   DoorCommunicateGlyph,
   DoorEventDayGlyph,
   DoorPrepareGlyph,
+  KeyboardHideGlyph,
   ScanRingGlyph,
   ShareWhatsappGlyph,
 } from '@/components/ux/icons/InvoraGlyphs';
@@ -48,6 +49,7 @@ export type InvoraIconName =
   | 'trending-up'
   | 'layers'
   | 'settings'
+  | 'pencil'
   | 'chevron-back'
   | 'chevron-forward'
   | 'alert-circle'
@@ -118,6 +120,7 @@ export type InvoraIconName =
   | 'hourglass'
   | 'link'
   | 'logo-tiktok'
+  | 'logo-linkedin'
   | 'logo-whatsapp'
   | 'color-palette'
   | 'paint'
@@ -125,7 +128,8 @@ export type InvoraIconName =
   | 'today'
   | 'eye'
   | 'ellipse'
-  | 'add-circle';
+  | 'add-circle'
+  | 'keyboard-hide';
 
 type IonFallback = {
   outline: string;
@@ -176,6 +180,7 @@ export const INVORA_ICON_REGISTRY: Record<InvoraIconName, IconDef> = {
   'trending-up': { ion: { outline: 'trending-up-outline', filled: 'trending-up' } },
   layers: { ion: { outline: 'layers-outline', filled: 'layers' } },
   settings: { ion: { outline: 'settings-outline', filled: 'settings' } },
+  pencil: { ion: { outline: 'create-outline', filled: 'create' } },
   'chevron-back': { ion: { outline: 'chevron-back-outline', filled: 'chevron-back' } },
   'chevron-forward': { ion: { outline: 'chevron-forward-outline', filled: 'chevron-forward' } },
   'alert-circle': { ion: { outline: 'alert-circle-outline', filled: 'alert-circle' } },
@@ -246,6 +251,7 @@ export const INVORA_ICON_REGISTRY: Record<InvoraIconName, IconDef> = {
   hourglass: { ion: { outline: 'hourglass-outline', filled: 'hourglass' } },
   link: { ion: { outline: 'link-outline', filled: 'link' } },
   'logo-tiktok': { ion: { outline: 'logo-tiktok', filled: 'logo-tiktok' } },
+  'logo-linkedin': { ion: { outline: 'logo-linkedin', filled: 'logo-linkedin' } },
   'logo-whatsapp': { ion: { outline: 'logo-whatsapp', filled: 'logo-whatsapp' } },
   'color-palette': { ion: { outline: 'color-palette-outline', filled: 'color-palette' } },
   paint: { ion: { outline: 'brush-outline', filled: 'brush' } },
@@ -254,6 +260,10 @@ export const INVORA_ICON_REGISTRY: Record<InvoraIconName, IconDef> = {
   eye: { ion: { outline: 'eye-outline', filled: 'eye' } },
   ellipse: { ion: { outline: 'ellipse-outline', filled: 'ellipse' } },
   'add-circle': { ion: { outline: 'add-circle-outline', filled: 'add-circle' } },
+  'keyboard-hide': {
+    ion: { outline: 'keypad-outline', filled: 'keypad' },
+    glyph: KeyboardHideGlyph,
+  },
 };
 
 /** Map hub section id → icône INVORA */
@@ -274,7 +284,7 @@ export const HUB_SECTION_ICON: Record<string, InvoraIconName> = {
   stats: 'stats',
   communication: 'studio',
   supports: 'supports',
-  settings: 'settings',
+  settings: 'pencil',
 };
 
 export function ionNameForIcon(name: InvoraIconName, variant: 'duotone' | 'filled'): string {

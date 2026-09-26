@@ -1,11 +1,26 @@
-import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '0.0.0.0']);
 
+function readConstants(): {
+  expoGoConfig?: { debuggerHost?: string };
+  expoConfig?: { hostUri?: string };
+  manifest2?: { extra?: { expoClient?: { hostUri?: string } } } | null;
+} | null {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('expo-constants').default;
+  } catch {
+    return null;
+  }
+}
+
 /** IP du PC dev (Expo Go) — permet au téléphone d'atteindre Supabase local. */
 export function getDevMachineHost(): string | null {
-  const expoGo = Constants.expoGoConfig as { debuggerHost?: string } | undefined;
+  const Constants = readConstants();
+  if (!Constants) return null;
+
+  const expoGo = Constants.expoGoConfig;
   if (expoGo?.debuggerHost?.trim()) {
     return expoGo.debuggerHost.split(':')[0]?.trim() ?? null;
   }
@@ -15,11 +30,7 @@ export function getDevMachineHost(): string | null {
     return hostUri.split(':')[0]?.trim() ?? null;
   }
 
-  const legacy = Constants.manifest2 as
-    | { extra?: { expoClient?: { hostUri?: string } } }
-    | null
-    | undefined;
-  const clientUri = legacy?.extra?.expoClient?.hostUri;
+  const clientUri = Constants.manifest2?.extra?.expoClient?.hostUri;
   if (clientUri?.trim()) {
     return clientUri.split(':')[0]?.trim() ?? null;
   }

@@ -9,10 +9,24 @@ echo.
 echo ========================================
 echo  DEMARRER EXPO - INVORA MOBILE
 echo ========================================
+echo  Dossier : %CD%
 echo.
 
-if not exist "apps\mobile\node_modules\expo\bin\cli" (
-  echo ERREUR: Lancez d'abord 0-INSTALLER-EXPO.cmd
+echo %CD% | find /I "\System32\INVORA-SYSTEM" >nul
+if not errorlevel 1 (
+  echo ERREUR: mauvais dossier System32. Utilisez C:\Dev\Projects\INVORA SYSTEM
+  pause
+  exit /b 1
+)
+echo %CD% | find /I "\invora-mobile" >nul
+if not errorlevel 1 (
+  echo ERREUR: mauvais dossier companion. Utilisez C:\Dev\Projects\INVORA SYSTEM
+  pause
+  exit /b 1
+)
+if not exist "apps\mobile\app.json" (
+  echo ERREUR: apps\mobile introuvable.
+  echo Placez ce fichier a la racine : C:\Dev\Projects\INVORA SYSTEM
   pause
   exit /b 1
 )
@@ -24,11 +38,27 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo Liberation ports 8081 / 8082...
+if not exist "apps\mobile\node_modules\expo\bin\cli" (
+  echo Expo manquant — installation dans apps\mobile ...
+  echo.
+  call npm install --prefix apps\mobile
+  if errorlevel 1 (
+    echo ERREUR: npm install apps\mobile a echoue. Lancez 0-INSTALLER-EXPO.cmd
+    pause
+    exit /b 1
+  )
+)
+
+echo Liberation ports 8081 / 8082 / 8083...
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\expo-free-ports.ps1"
 echo.
 
-call npm run mobile:sync-env
+if exist "apps\mobile\.env" (
+  echo apps\mobile\.env present — sync ignore (conservation du fichier restaure)
+) else if exist "scripts\sync-mobile-env.mjs" (
+  echo Creation apps\mobile\.env depuis la racine...
+  node "%~dp0scripts\sync-mobile-env.mjs"
+)
 echo.
 
 cd /d "%~dp0apps\mobile"
@@ -51,11 +81,13 @@ echo   exp://%LAN_IP%:%EXPO_PORT%
 echo.
 echo iPhone : MEME Wi-Fi que ce PC. Expo Go → Enter URL.
 echo Ne PAS ouvrir localhost dans Chrome — ca plante Metro (bundle web).
+echo Si Metro affiche un AUTRE port, utilisez ce port-la (pas 8082).
+echo Fermez Expo Go (swipe) avant de rescanner — il garde l'ancien SDK.
 echo.
 echo Metro demarre ci-dessous - NE FERMEZ PAS cette fenetre.
 echo.
 
-node node_modules\expo\bin\cli start --lan --port %EXPO_PORT%
+node node_modules\expo\bin\cli start --lan --port %EXPO_PORT% -c
 set EXIT_CODE=%ERRORLEVEL%
 
 echo.
@@ -69,12 +101,6 @@ if not "%EXIT_CODE%"=="0" (
   echo 4. Telephone : MEME Wi-Fi que le PC ^(pas 4G / VPN^)
   echo 5. Ouvrez Expo Go et scannez le QR
   echo.
-  if "%EXIT_CODE%"=="-1073740791" (
-    echo Code -1073740791 = Node/Metro a plante.
-    echo Essayez ensuite dans CMD :
-    echo   cd apps\mobile
-    echo   npx expo start --lan --port 8082 -c
-  )
 ) else (
   echo Metro arrete normalement.
 )

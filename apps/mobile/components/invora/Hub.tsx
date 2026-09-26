@@ -75,11 +75,11 @@ export function HubThreeDoors({ event }: { event: MockEvent }) {
   const doors = [
     {
       title: 'Préparer',
-      subtitle: isInviter ? 'Accès, invités, équipe' : 'Billets, équipe, supports',
+      subtitle: isInviter ? 'Accès, invités' : 'Billets, supports',
       stat: isInviter ? `${event.totalAccess ?? 0}` : `${event.ticketTypes ?? 0}`,
       statLabel: isInviter ? 'accès' : 'types billets',
       icon: 'send' as const,
-      href: `/(tabs)/evenements/${event.id}/preparer` as Href,
+      href: `/(tabs)/evenements/${event.id}` as Href,
     },
     {
       title: 'Distribution',
@@ -92,8 +92,8 @@ export function HubThreeDoors({ event }: { event: MockEvent }) {
         : (`/(tabs)/evenements/${event.id}/studio` as Href),
     },
     {
-      title: 'Jour J',
-      subtitle: isInviter ? 'Scanner, entrées, live' : 'Scanner, ventes, live',
+      title: 'Terrain',
+      subtitle: 'Live · agents · scanner',
       stat: `${event.scansToday ?? 0}`,
       statLabel: 'scans',
       icon: 'radio' as const,

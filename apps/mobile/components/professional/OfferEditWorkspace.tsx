@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EmptyState } from '@/components/states/EmptyState';
 import { LoadingState } from '@/components/states/LoadingState';
@@ -14,8 +15,10 @@ import { TextField } from '@/components/ux/TextField';
 import { TicketBenefitsEditor } from '@/components/ticket-hub/TicketBenefitsEditor';
 import { TicketSalePeriodEditor } from '@/components/ticket-hub/TicketSalePeriodEditor';
 import { feedback } from '@/lib/feedback';
+import { invalidateVisitorDiscovery } from '@/lib/visitor-discovery-cache';
 import type { TicketBenefit } from '@/lib/ticket-type-presets';
 import { professionalApplicationService } from '@/services/professional-application.service';
+import { ensureProfessionalVenueListed } from '@/services/professional-venue.service';
 import {
   deleteTicketType,
   formatTicketTypeError,
@@ -40,6 +43,7 @@ type Props = {
 export function OfferEditWorkspace({ offerId, eventId: eventIdProp, onDeleted }: Props) {
   useTheme();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [eventId, setEventId] = useState<string | null | undefined>(undefined);
   const [offer, setOffer] = useState<TicketTypeDetail | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -123,6 +127,7 @@ export function OfferEditWorkspace({ offerId, eventId: eventIdProp, onDeleted }:
       });
 
       feedback.success('Offre mise à jour.');
+      if (offer.isActive) await invalidateVisitorDiscovery(queryClient);
       await load();
     } catch (e) {
       setSaveError(formatTicketTypeError(e));
@@ -137,10 +142,17 @@ export function OfferEditWorkspace({ offerId, eventId: eventIdProp, onDeleted }:
     try {
       if (offer.isActive) {
         await unpublishTicketType(eventId, offerId);
+        await invalidateVisitorDiscovery(queryClient);
         feedback.success('Offre dépubliée — elle n’est plus visible des visiteurs.');
       } else {
         await publishTicketType(eventId, offerId);
-        feedback.success('Offre publiée — elle est désormais visible des visiteurs.');
+        const listing = await ensureProfessionalVenueListed(eventId);
+        await invalidateVisitorDiscovery(queryClient);
+        if (listing.listed) {
+          feedback.success('Offre publiée — visible dans Explorer.');
+        } else {
+          feedback.info(listing.reason);
+        }
       }
       await load();
     } catch (e) {
@@ -163,7 +175,8 @@ export function OfferEditWorkspace({ offerId, eventId: eventIdProp, onDeleted }:
         style: 'destructive',
         onPress: () => {
           void deleteTicketType(eventId, offerId)
-            .then(() => {
+            .then(async () => {
+              await invalidateVisitorDiscovery(queryClient);
               feedback.success('Offre supprimée.');
               if (onDeleted) onDeleted();
               else router.replace('/(tabs)/compte/professionnel/etablissement/offres' as never);

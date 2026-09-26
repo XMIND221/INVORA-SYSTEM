@@ -1,10 +1,11 @@
-import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { MobileShell } from '@/components/invora/MobileShell';
 import { ScreenHeader } from '@/components/invora/ScreenHeader';
 import { EmptyState } from '@/components/states/EmptyState';
+import { HubModuleGate } from '@/hooks/useHubModuleGuard';
 import { CtaButton } from '@/components/ux/CtaButton';
-import { colors, spacing } from '@/constants/theme';
+import { spacing } from '@/constants/theme';
 
 function useEventId() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -18,7 +19,8 @@ export function BilletsScreen() {
   const { eventId, ev } = useEventId();
   const router = useRouter();
   return (
-    <MobileShell header={<ScreenHeader back={ev('')} eyebrow="Hub" title="Billets" />}>
+    <MobileShell showTabs header={<ScreenHeader back={ev('')} eyebrow="Hub" title="Billets" />}>
+      <HubModuleGate eventId={eventId} module="billets">
       <View style={styles.pad}>
         <EmptyState
           icon="ticket"
@@ -28,6 +30,7 @@ export function BilletsScreen() {
           onAction={() => router.replace(`/(tabs)/evenements/${eventId}/billets` as Href)}
         />
       </View>
+      </HubModuleGate>
     </MobileShell>
   );
 }
@@ -36,7 +39,7 @@ export function BilletsCreateScreen() {
   const { eventId, ev } = useEventId();
   const router = useRouter();
   return (
-    <MobileShell header={<ScreenHeader back={ev('/billets')} eyebrow="Billets" title="Nouveau billet" />}>
+    <MobileShell showTabs header={<ScreenHeader back={ev('/billets')} eyebrow="Billets" title="Nouveau billet" />}>
       <View style={styles.pad}>
         <EmptyState
           title="Création réelle"
@@ -53,7 +56,7 @@ export function BilletsDetailScreen() {
   const { eventId, ev } = useEventId();
   const router = useRouter();
   return (
-    <MobileShell header={<ScreenHeader back={ev('/billets')} eyebrow="Billets" title="Offre" />}>
+    <MobileShell showTabs header={<ScreenHeader back={ev('/billets')} eyebrow="Billets" title="Offre" />}>
       <View style={styles.pad}>
         <EmptyState
           title="Détail offre"
@@ -68,25 +71,16 @@ export function BilletsDetailScreen() {
 
 export function ParticipantsScreen() {
   const { ev } = useEventId();
-  return (
-    <MobileShell header={<ScreenHeader back={ev('/preparer')} eyebrow="Acheteurs" title="Participants" />}>
-      <View style={styles.pad}>
-        <EmptyState
-          icon="people"
-          title="Participants"
-          description="Aucun listing fictif. Les acheteurs apparaissent dans Ventes / Wallet après des transactions réelles."
-        />
-      </View>
-    </MobileShell>
-  );
+  return <Redirect href={ev('/mes-acces') as never} />;
 }
 
 export function WalletEventScreen() {
-  const { ev } = useEventId();
+  const { eventId, ev } = useEventId();
   const router = useRouter();
   return (
-    <MobileShell header={<ScreenHeader back={ev('')} eyebrow="Hub" title="Revenus" />}>
-      <View style={styles.pad}>
+    <MobileShell showTabs header={<ScreenHeader back={ev('')} eyebrow="Hub" title="Revenus" />}>
+      <HubModuleGate eventId={eventId} module="wallet">
+        <View style={styles.pad}>
         <EmptyState
           icon="wallet"
           title="Revenus événement"
@@ -101,23 +95,14 @@ export function WalletEventScreen() {
           onPress={() => router.push('/(tabs)/finance/transactions' as Href)}
         />
       </View>
+      </HubModuleGate>
     </MobileShell>
   );
 }
 
 export function PartenairesScreen() {
   const { ev } = useEventId();
-  return (
-    <MobileShell header={<ScreenHeader back={ev('/preparer')} eyebrow="Programme" title="Partenaires" />}>
-      <View style={styles.pad}>
-        <EmptyState
-          icon="people"
-          title="Partenaires"
-          description="Les partenaires fictifs ont été retirés. Branchez un partenaire réel depuis le parcours partenaire lorsqu’il est disponible."
-        />
-      </View>
-    </MobileShell>
-  );
+  return <Redirect href={ev('') as never} />;
 }
 
 const styles = StyleSheet.create({

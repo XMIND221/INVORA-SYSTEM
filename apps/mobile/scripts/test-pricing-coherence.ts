@@ -7,9 +7,20 @@ import {
   INVORA_CREDIT_PRICING,
   pricePerCreditForQuantity,
   totalPriceForCredits,
+  FALCON_SCANNER_SEAT_CREDITS,
+  FALCON_SCANNER_SEAT_FCFA,
+  SECURITY_SCANNER_SEAT_CREDITS,
+  SECURITY_SCANNER_SEAT_FCFA,
+  scannerSeatTariff,
+  creditShortfall,
+  creditsRequiredForDistribution,
+  inviterBilledCredits,
+  scannerSeatQuantity,
+  teamBadgeQuantity,
 } from '../lib/invora-credits';
 import {
   PROFESSIONAL_PACK_FCFA,
+  VENDRE_PARTNER_TICKET_FCFA,
   invoraGrossFcfa,
   venueCommissionFcfa,
   venueNetFcfa,
@@ -37,8 +48,8 @@ const INVITER: Array<[number, number, number]> = [
   [300, 650, 195000],
   [301, 550, 165550],
   [500, 550, 275000],
-  [501, 300, 150300],
-  [1000, 300, 300000],
+  [501, 525, 263025],
+  [1000, 525, 525000],
 ];
 
 for (const [qty, unit, total] of INVITER) {
@@ -49,7 +60,7 @@ for (const [qty, unit, total] of INVITER) {
 check('inviter_zero', totalPriceForCredits(0) === 0);
 check('inviter_neg', totalPriceForCredits(-8) === 0);
 check('inviter_grid_950', INVORA_CREDIT_PRICING[0]?.pricePerCreditFcfa === 950);
-check('inviter_grid_300', INVORA_CREDIT_PRICING[6]?.pricePerCreditFcfa === 300);
+check('inviter_grid_525', INVORA_CREDIT_PRICING[6]?.pricePerCreditFcfa === 525);
 check('inviter_no_old_1250', INVORA_CREDIT_PRICING.every((t) => t.pricePerCreditFcfa !== 1250));
 
 function visitorFee(price: number): number {
@@ -97,7 +108,24 @@ for (const [price, fee, total, venue, net, gross] of VENDRE) {
 check('no_float_fee', Number.isInteger(visitorFee(15)));
 check('no_float_venue', Number.isInteger(venueCommission(13)));
 
-check('pack_pro_30k', PROFESSIONAL_PACK_FCFA === 30000);
+check('pack_pro_free', PROFESSIONAL_PACK_FCFA === 0);
+check('partner_ticket_zero', VENDRE_PARTNER_TICKET_FCFA === 0);
+check('sec_seat_1000', SECURITY_SCANNER_SEAT_FCFA === 1000 && SECURITY_SCANNER_SEAT_CREDITS === 1);
+check('falcon_seat_2000', FALCON_SCANNER_SEAT_FCFA === 2000 && FALCON_SCANNER_SEAT_CREDITS === 1);
+check('tariff_event', scannerSeatTariff(false).fcfa === 1000 && scannerSeatTariff(false).credits === 1);
+check('tariff_venue', scannerSeatTariff(true).fcfa === 2000 && scannerSeatTariff(true).credits === 1);
+check('shortfall_ok', creditShortfall(10, 5) === 0);
+check('shortfall_need', creditShortfall(1, 3) === 2);
+check('shortfall_zero_wallet', creditShortfall(0, 2) === 2);
+check('shortfall_falcon_seat', creditShortfall(0, FALCON_SCANNER_SEAT_CREDITS) === 1);
+check('dist_zero', creditsRequiredForDistribution(0) === 0);
+check('dist_four', creditsRequiredForDistribution(4) === 4);
+check('badge_qty_skips_scanner', teamBadgeQuantity([{ code: 'scanner', quantity: 2 }, { code: 'security', quantity: 3 }]) === 3);
+check('scanner_qty', scannerSeatQuantity([{ code: 'scanner', quantity: 2 }, { code: 'security', quantity: 3 }]) === 2);
+check('billed_grid_places_and_badges', inviterBilledCredits({ guestPlaces: 10, badgeQty: 5, scannerQty: 2 }).gridUnits === 15);
+check('billed_wallet_includes_scanner', inviterBilledCredits({ guestPlaces: 10, badgeQty: 5, scannerQty: 2 }).walletCredits === 17);
+check('shortfall_quota_full_seat', creditShortfall(2, FALCON_SCANNER_SEAT_CREDITS) === 0);
+check('shortfall_zero_needed', creditShortfall(0, 0) === 0);
 check('lib_visitor_1000', visitorFeeFcfa(1000) === 100);
 check('lib_venue_1000', venueCommissionFcfa(1000) === 40);
 check('lib_net_1000', venueNetFcfa(1000) === 960);

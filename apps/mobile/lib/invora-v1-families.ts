@@ -440,7 +440,7 @@ const INVORA_V1_FAMILY_DEFS: V1FamilyDef[] = [
   {
     id: 'culture_tradition',
     label: 'Culture & Tradition',
-    hint: 'Tradition · Festival privé · Soirée culturelle · Ressortissants · Patrimoine · Coutume',
+    hint: 'Tradition · Soirée culturelle · Ressortissants · Patrimoine · Coutume',
     image: cultureTraditionFamilyImageUri(),
     styleCatalogSlug: 'evenement_culturel',
     variants: [
@@ -450,13 +450,6 @@ const INVORA_V1_FAMILY_DEFS: V1FamilyDef[] = [
         label: 'Cérémonie traditionnelle',
         description: 'Rites & communauté',
         image: cultureTraditionImageUri('ceremonie-traditionnelle'),
-      },
-      {
-        id: 'ct-festival',
-        slug: 'evenement_culturel',
-        label: 'Festival privé',
-        description: 'Programme culturel restreint',
-        image: cultureTraditionImageUri('festival-prive'),
       },
       {
         id: 'ct-soiree',

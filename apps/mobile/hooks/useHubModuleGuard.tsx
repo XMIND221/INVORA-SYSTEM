@@ -1,5 +1,7 @@
 import { useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { EmptyState } from '@/components/states/EmptyState';
+import { LoadingState } from '@/components/invora/States';
 import { useEventHubAccess } from '@/hooks/useEventHubAccess';
 import { canAccessDistribution, distributionHubModule } from '@/lib/hub-distribution-access';
 import { hubModuleFromRoute } from '@/lib/event-hub-modules';
@@ -44,6 +46,31 @@ export function useHubModuleGuard(
   }, [denied, eventId, router]);
 
   return { loading: access.loading, denied };
+}
+
+export function HubModuleGate({
+  eventId,
+  module,
+  options,
+  children,
+}: {
+  eventId: string;
+  module: HubModuleId | string;
+  options?: Options;
+  children: ReactNode;
+}) {
+  const { loading, denied } = useHubModuleGuard(eventId, module, options);
+  if (loading) return <LoadingState />;
+  if (denied) {
+    return (
+      <EmptyState
+        icon="lock-closed"
+        title="Accès restreint"
+        description="Vous n’avez pas la permission d’accéder à ce module pour cet événement."
+      />
+    );
+  }
+  return <>{children}</>;
 }
 
 export function hubGuardModuleForDistribution(universe: MotherCardUniverse): HubModuleId {

@@ -46,7 +46,7 @@ export function buildPartnerInsights(
   if (bestCategory === 'INVITER (invitations)') {
     recommendations.push('INVITER performe — ciblez mariages et galas.');
   } else if (bestCategory === 'VENDRE (billets)') {
-    recommendations.push('VENDRE performe — ciblez concerts et festivals.');
+    recommendations.push('VENDRE performe — ciblez spectacles et galas.');
   }
   if ((dashboard?.availableFcfa ?? 0) > 50000) {
     recommendations.push('Solde disponible élevé.');

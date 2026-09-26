@@ -46,17 +46,17 @@ export const EMPTY_PRESETS = {
   },
   partenaires: {
     icon: 'diamond',
-    title: 'Aucun partenaire actif',
-    description: 'Invitez des partenaires à promouvoir votre expérience.',
-    actionLabel: 'Programme partenaire',
-    nextAction: 'Partager votre code partenaire',
+    title: 'Espace non ouvert',
+    description: 'Le programme partenaire n’est pas disponible dans cette version.',
+    actionLabel: '',
+    nextAction: '',
   },
   motherCard: {
     icon: 'sparkles',
-    title: 'Aucune Mother Card',
-    description: 'Une Mother Card centralise hub, accès, scanner et revenus.',
-    actionLabel: 'Créer ma première expérience',
-    nextAction: 'Choisir votre univers',
+    title: 'Aucun événement',
+    description: 'Créez une invitation pour centraliser accès, scanner et suivi.',
+    actionLabel: 'Créer ma première invitation',
+    nextAction: 'Choisir le type d’événement',
   },
   guests: {
     icon: 'invites',
@@ -68,14 +68,14 @@ export const EMPTY_PRESETS = {
   ticketsSold: {
     icon: 'billets',
     title: 'Aucun billet vendu',
-    description: 'Activez les ventes et publiez votre Mother Card.',
+    description: 'Activez les ventes et publiez votre événement.',
     actionLabel: 'Activer les ventes',
     nextAction: 'QR Achat · lien billetterie',
   },
   motherCardCover: {
     icon: 'image',
     title: 'Photo de couverture manquante',
-    description: 'Ajoutez une photo pour personnaliser votre Mother Card.',
+    description: 'Ajoutez une photo pour personnaliser votre invitation.',
     actionLabel: 'Ajouter une photo',
     nextAction: 'Paramètres · couverture',
   },
@@ -96,8 +96,8 @@ export const EMPTY_PRESETS = {
   distribution: {
     icon: 'send',
     title: 'Aucune distribution',
-    description: 'Envoyez la Mother Card — jamais les cartes nominatives.',
+    description: 'Envoyez l’invitation WhatsApp — lien et code secret.',
     actionLabel: 'Distribuer',
-    nextAction: 'Mother Card · lien · code secret',
+    nextAction: 'Invitation · lien · code secret',
   },
 } as const satisfies Record<string, EmptyStatePreset>;

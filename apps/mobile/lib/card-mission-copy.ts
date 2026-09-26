@@ -32,7 +32,7 @@ export function buildMissionCardContent(
   const total = s.total;
   const pct = progressPct(current, total);
 
-  const progressLabel = isInviter ? 'Mother Cards distribuées' : 'Billets vendus';
+  const progressLabel = isInviter ? 'Invitations envoyées' : 'Billets vendus';
   const unit = isInviter ? 'accès' : 'billets';
   const progressLine =
     total > 0 ? `${current} / ${total} ${unit}` : `${current} ${unit}`;
@@ -41,7 +41,7 @@ export function buildMissionCardContent(
   if (total > 0 && current < total) {
     const remaining = total - current;
     nextStepHint = isInviter
-      ? `Il reste ${remaining} invités à qui envoyer la Mother Card.`
+      ? `Il reste ${remaining} invités à qui envoyer l’invitation.`
       : `Il reste ${remaining} billet${remaining > 1 ? 's' : ''} à vendre.`;
   } else if (total === 0 && isInviter) {
     nextStepHint = 'Configurez vos accès pour commencer.';
@@ -76,7 +76,7 @@ export function buildSmartHubMission(
     needsDistribution && smart.phase !== 'post_event'
       ? isInviter
         ? 'Distribution'
-        : 'Publier & vendre via la Mother Card'
+        : 'Publier & vendre'
       : smart.currentStep.title;
 
   return {
@@ -113,8 +113,8 @@ function hintForSmartStep(
   }
   if (smart.currentStep.id === 'publish' || smart.currentStep.id === 'share') {
     return isInviter
-      ? 'Envoyez la Mother Card, le lien sécurisé et le code secret — jamais les cartes d\'accès.'
-      : 'Publiez la Mother Card avec QR Achat et lien billetterie.';
+      ? 'Envoyez l’invitation WhatsApp — lien et code secret. Pas les cartes nominatives.'
+      : 'Publiez l’événement avec QR Achat et lien billetterie.';
   }
   return smart.currentStep.subtitle.split('—')[0]?.trim() || smart.currentStep.subtitle;
 }

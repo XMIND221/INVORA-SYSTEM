@@ -1,10 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 import { AccessConfigSection } from '@/components/create/AccessConfigSection';
+import {
+  CreateAccessAddSheet,
+  type AccessCatalogBatchEntry,
+} from '@/components/create/CreateAccessAddSheet';
 import { ParticipantRoleCard } from '@/components/create/ParticipantRoleCard';
 import { HubModuleShell } from '@/components/experience-hub/HubModuleShell';
-import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
 import {
   activeGuestRoles,
@@ -15,14 +18,17 @@ import {
 } from '@/lib/access-types';
 import { guestRolesForCategory } from '@/lib/category-access-profiles';
 import { normalizeCategorySlug, type CreativeCategorySlug } from '@/lib/creative-categories';
+import type { CreateAccessItem } from '@/lib/create-access-flow';
 import { saveEventAccessGroupConfig } from '@/services/experience.service';
-import { reserveEventCredits } from '@/services/credit-reservation.service';
+import {
+  creditHoldSucceeded,
+  creditHoldUserMessage,
+  reserveEventCredits,
+} from '@/services/credit-reservation.service';
 import { fetchHubEventSettings } from '@/services/hub-operations.service';
 import { formatAccessSaveError } from '@/lib/format-access-save-error';
 import { formatCredits } from '@/lib/invora-credits';
-import { colors, fonts, spacing,
-  createThemedStyles,
-} from '@/constants/theme';
+import { colors, fonts, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useRouter } from 'expo-router';
 
@@ -45,8 +51,7 @@ export function GuestCapacityPanel({ eventId, categorySlug, compact, onSaved }: 
   const [roles, setRoles] = useState<AccessTypeItem[]>(() => cloneParticipantRoles());
   const [busy, setBusy] = useState(false);
   const [savedFlash, setSavedFlash] = useState(false);
-  /** Catalogue complet visible — l'organisateur active les types voulus. */
-  const [showCatalog, setShowCatalog] = useState(true);
+  const [addOpen, setAddOpen] = useState(false);
 
   const settingsQuery = useQuery({
     queryKey: ['hub-settings', eventId],
@@ -73,26 +78,42 @@ export function GuestCapacityPanel({ eventId, categorySlug, compact, onSaved }: 
   const configuredGuests = activeGuestRoles(roles);
   const configuredCodes = new Set(configuredGuests.map((r) => r.code));
 
-  const guestRoles = [
-    ...configuredGuests.map((saved) => {
-      const template = allowedGuestTemplates.find((t) => t.code === saved.code);
-      return template ? { ...template, ...saved, group: 'guest' as const } : saved;
-    }),
-    ...(showCatalog
-      ? allowedGuestTemplates
-          .filter((t) => !configuredCodes.has(t.code))
-          .map((template) => {
-            const saved = roles.find((r) => r.code === template.code);
-            return saved ? { ...template, ...saved, group: 'guest' as const } : { ...template };
-          })
-      : []),
-  ];
+  const inactiveTemplates = allowedGuestTemplates.filter((t) => !configuredCodes.has(t.code));
+
+  const batchCatalogItems: CreateAccessItem[] = inactiveTemplates.map((t) => ({
+    code: t.code,
+    name: t.label,
+    custom: false,
+    enabled: false,
+    quota: 0,
+    price: 0,
+  }));
+
+  const guestRoles = configuredGuests.map((saved) => {
+    const template = allowedGuestTemplates.find((t) => t.code === saved.code);
+    return template ? { ...template, ...saved, group: 'guest' as const } : saved;
+  });
 
   const guestTotal = guestRoles.reduce((sum, role) => sum + role.quantity, 0);
   const activeTypes = guestRoles.filter((r) => r.quantity > 0).length;
 
   function updateGuestRole(code: string, patch: { quantity?: number }) {
     setRoles((prev) => patchAccessRole(prev, code, patch));
+  }
+
+  function activateRole(code: string, defaultQty: number) {
+    updateGuestRole(code, { quantity: defaultQty || 1 });
+  }
+
+  function activateBatch(entries: AccessCatalogBatchEntry[], defaultQty: number) {
+    const qty = Math.max(1, defaultQty);
+    setRoles((prev) => {
+      let next = prev;
+      for (const entry of entries) {
+        next = patchAccessRole(next, entry.code, { quantity: qty });
+      }
+      return next;
+    });
   }
 
   async function onSave() {
@@ -115,28 +136,33 @@ export function GuestCapacityPanel({ eventId, categorySlug, compact, onSaved }: 
       setSavedFlash(true);
       setTimeout(() => setSavedFlash(false), 2500);
 
-      if (!reserved.ok && reserved.reason === 'insufficient_credits') {
+      if (!creditHoldSucceeded(reserved)) {
+        const holdError = creditHoldUserMessage(reserved, guestTotal);
         Alert.alert(
-          'Capacités enregistrées',
-          `${guestTotal} place${guestTotal > 1 ? 's' : ''} enregistrée${guestTotal > 1 ? 's' : ''}, mais la réserve crédits est incomplète (manque ${formatCredits(reserved.needed ?? 0)}). Rechargez pour couvrir tous les claims.`,
-          [
-            { text: 'Plus tard', style: 'cancel' },
-            {
-              text: 'Recharger',
-              onPress: () => router.push('/(tabs)/compte/credits' as never),
-            },
-          ],
+          reserved.reason === 'insufficient_credits' ? 'Capacités enregistrées' : 'Crédits non bloqués',
+          reserved.reason === 'insufficient_credits'
+            ? `${guestTotal} place${guestTotal > 1 ? 's' : ''} enregistrée${guestTotal > 1 ? 's' : ''}, mais il manque ${formatCredits(reserved.needed ?? 0)} crédit${(reserved.needed ?? 0) > 1 ? 's' : ''} pour les cartes. Rechargez pour couvrir tous les invités.`
+            : holdError ?? 'Les places sont enregistrées, mais les crédits n’ont pas été bloqués.',
+          reserved.reason === 'insufficient_credits'
+            ? [
+                { text: 'Plus tard', style: 'cancel' },
+                {
+                  text: 'Recharger',
+                  onPress: () => router.push('/(tabs)/compte/credits' as never),
+                },
+              ]
+            : [{ text: 'OK' }],
         );
         return;
       }
 
       const heldNote =
         reserved.held != null
-          ? `\nRéserve : ${formatCredits(reserved.held)} crédit${(reserved.held ?? 0) > 1 ? 's' : ''} en hold.`
+          ? `\nOn bloque ${formatCredits(reserved.held)} crédit${(reserved.held ?? 0) > 1 ? 's' : ''} pour ces places.`
           : '';
       Alert.alert(
         'Capacités enregistrées',
-        `${guestTotal} place${guestTotal > 1 ? 's' : ''} invité${guestTotal > 1 ? 's' : ''} synchronisée${guestTotal > 1 ? 's' : ''} avec la réserve crédits.${heldNote}`,
+        `${guestTotal} place${guestTotal > 1 ? 's' : ''} invité${guestTotal > 1 ? 's' : ''} enregistrée${guestTotal > 1 ? 's' : ''}.${heldNote}`,
       );
     } catch (e) {
       Alert.alert('Erreur', formatSaveError(e));
@@ -147,18 +173,8 @@ export function GuestCapacityPanel({ eventId, categorySlug, compact, onSaved }: 
 
   const loadFailed = rolesQuery.isError;
 
-  return (
-    <HubModuleShell title={compact ? 'Capacités invités' : 'Capacités par accès'} isEmpty={false}>
-      {!compact ? (
-        <Text style={styles.hint}>
-          Définissez le nombre de cartes souhaitées par type, puis appuyez sur Enregistrer.
-          L&apos;équipe terrain se configure dans Équipe &amp; badges.
-        </Text>
-      ) : (
-        <Text style={styles.hint}>
-          Ajustez les quantités puis enregistrez — les changements ne sont pas automatiques.
-        </Text>
-      )}
+  const body = (
+    <>
       {loadFailed ? (
         <Text style={styles.error}>
           Impossible de charger la config actuelle. Réessayez ou vérifiez votre connexion.
@@ -166,46 +182,125 @@ export function GuestCapacityPanel({ eventId, categorySlug, compact, onSaved }: 
       ) : null}
       {savedFlash ? <Text style={styles.saved}>Enregistré</Text> : null}
 
-      <AccessConfigSection
-        title={`Invités · ${guestTotal} place${guestTotal > 1 ? 's' : ''}`}
-        subtitle="Tous les types sont listés — activez ceux que vous voulez (quantité > 0)."
-        count={activeTypes}
-      >
-        {guestRoles.map((role) => (
-          <ParticipantRoleCard
-            key={role.code}
-            role={role}
-            compact={compact}
-            onActivate={() => updateGuestRole(role.code, { quantity: role.defaultQty || 1 })}
-            onIncrement={() => updateGuestRole(role.code, { quantity: role.quantity + 1 })}
-            onDecrement={() => updateGuestRole(role.code, { quantity: Math.max(0, role.quantity - 1) })}
-            onSetQuantity={(quantity) => updateGuestRole(role.code, { quantity })}
-          />
-        ))}
-      </AccessConfigSection>
+      {compact ? (
+        <View style={styles.compactList}>
+          <Text style={styles.compactTotal}>
+            {guestTotal} place{guestTotal > 1 ? 's' : ''}
+            {activeTypes > 0 ? ` · ${activeTypes} type${activeTypes > 1 ? 's' : ''}` : ''}
+          </Text>
 
-      {!showCatalog && allowedGuestTemplates.some((t) => !configuredCodes.has(t.code)) ? (
-        <PressableClean
-          style={styles.catalogLink}
-          onPress={() => setShowCatalog(true)}
-          pressedOpacity={0.85}
-        >
-          <Text style={styles.catalogLinkTxt}>Ajouter un type depuis le catalogue</Text>
-        </PressableClean>
-      ) : null}
+          {guestRoles.map((role) => (
+            <ParticipantRoleCard
+              key={role.code}
+              role={role}
+              compact
+              onActivate={() => activateRole(role.code, role.defaultQty || 1)}
+              onIncrement={() => updateGuestRole(role.code, { quantity: role.quantity + 1 })}
+              onDecrement={() =>
+                updateGuestRole(role.code, { quantity: Math.max(0, role.quantity - 1) })
+              }
+              onSetQuantity={(quantity) => updateGuestRole(role.code, { quantity })}
+            />
+          ))}
+
+          {inactiveTemplates.length > 0 ? (
+            <CtaButton
+              label="Créer un ou plusieurs accès"
+              variant="secondary"
+              onPress={() => setAddOpen(true)}
+              style={{ marginTop: spacing.sm }}
+            />
+          ) : null}
+        </View>
+      ) : (
+        <>
+          <Text style={styles.hint}>
+            Définissez le nombre de cartes souhaitées par type, puis appuyez sur Enregistrer.
+            L&apos;équipe terrain se configure dans Équipe &amp; badges.
+          </Text>
+          <AccessConfigSection
+            title={`Invités · ${guestTotal} place${guestTotal > 1 ? 's' : ''}`}
+            subtitle="Types actifs — ajustez les quantités ou ajoutez d'autres types du catalogue."
+            count={activeTypes}
+          >
+            {guestRoles.map((role) => (
+              <ParticipantRoleCard
+                key={role.code}
+                role={role}
+                compact={compact}
+                onActivate={() => updateGuestRole(role.code, { quantity: role.defaultQty || 1 })}
+                onIncrement={() => updateGuestRole(role.code, { quantity: role.quantity + 1 })}
+                onDecrement={() =>
+                  updateGuestRole(role.code, { quantity: Math.max(0, role.quantity - 1) })
+                }
+                onSetQuantity={(quantity) => updateGuestRole(role.code, { quantity })}
+              />
+            ))}
+          </AccessConfigSection>
+
+          {inactiveTemplates.length > 0 ? (
+            <CtaButton
+              label="Créer un ou plusieurs accès"
+              variant="secondary"
+              onPress={() => setAddOpen(true)}
+            />
+          ) : null}
+        </>
+      )}
 
       <CtaButton
-        label={busy ? 'Enregistrement…' : 'Enregistrer les capacités'}
-        variant={compact ? 'secondary' : 'primary'}
+        label={busy ? 'Enregistrement…' : compact ? 'Enregistrer' : 'Enregistrer les capacités'}
+        variant={compact ? 'braise' : 'primary'}
         onPress={() => void onSave()}
         disabled={busy || rolesQuery.isLoading || loadFailed}
         style={{ marginTop: spacing.sm }}
       />
+
+      <CreateAccessAddSheet
+        visible={addOpen}
+        availableItems={batchCatalogItems}
+        onClose={() => setAddOpen(false)}
+        onAddCatalog={(index, title) => {
+          const item = batchCatalogItems[index];
+          if (item) activateRole(item.code, 1);
+        }}
+        onAddCatalogBatch={activateBatch}
+        onAddCustom={(title) => {
+          const match = allowedGuestTemplates.find(
+            (t) => t.label.trim().toLowerCase() === title.trim().toLowerCase(),
+          );
+          if (match) activateRole(match.code, match.defaultQty || 1);
+        }}
+        showDefaultQty
+        initialDefaultQty={10}
+      />
+    </>
+  );
+
+  if (compact) {
+    return <View style={styles.compactRoot}>{body}</View>;
+  }
+
+  return (
+    <HubModuleShell title="Capacités par accès" isEmpty={false}>
+      {body}
     </HubModuleShell>
   );
 }
 
 const styles = createThemedStyles(() => ({
+  compactRoot: {
+    gap: spacing.sm,
+  },
+  compactList: {
+    gap: spacing.xs,
+  },
+  compactTotal: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 13,
+    color: colors.textSecondary,
+    marginBottom: spacing.xs,
+  },
   hint: {
     fontFamily: fonts.sans,
     fontSize: 13,
@@ -224,11 +319,5 @@ const styles = createThemedStyles(() => ({
     fontSize: 13,
     color: colors.success,
     marginBottom: spacing.xs,
-  },
-  catalogLink: { alignItems: 'center', paddingVertical: spacing.xs },
-  catalogLinkTxt: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    color: colors.mutedForeground,
   },
 }));

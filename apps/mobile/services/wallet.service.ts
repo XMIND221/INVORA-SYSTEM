@@ -1,3 +1,4 @@
+import { composeBuyerHolderName } from '@/lib/buyer-identity';
 import { buildWalletHistory } from '@/lib/wallet-engine';
 import { mapWalletRowToAccess, type WalletUnifiedRow } from '@/lib/wallet-mapper';
 import { isRpcMissing } from '@/lib/supabase-errors';
@@ -9,6 +10,7 @@ import {
 } from '@/lib/visitor/offline-pass-cache';
 import { supabase } from '@/lib/supabase';
 import type { InvoraAccess, WalletHistoryEntry, WalletReconcileResult } from '@invora-types/access';
+import type { EstablishmentType } from '@/types/professional-application';
 import type { WalletAccess } from '@/types/wallet';
 
 async function reconcileWallet(
@@ -57,12 +59,12 @@ async function listViaView(userId: string): Promise<InvoraAccess[]> {
 }
 
 async function enrichAccesses(accesses: InvoraAccess[]): Promise<WalletAccess[]> {
-  const eventIds = [...new Set(accesses.map((a) => a.eventId))];
+  const eventIds = [...new Set(accesses.map((a) => a.eventId).filter(Boolean))];
   if (eventIds.length === 0) return accesses;
 
   const { data: events } = await supabase
     .from('events')
-    .select('id, cover_url, organizer_id')
+    .select('id, cover_url, organizer_id, is_professional_venue, location_address')
     .in('id', eventIds);
 
   const organizerIds = [
@@ -77,21 +79,151 @@ async function enrichAccesses(accesses: InvoraAccess[]): Promise<WalletAccess[]>
     (profiles ?? []).map((p) => [(p as { id: string }).id, (p as { full_name: string | null }).full_name]),
   );
 
-  const meta = new Map<string, { coverUrl?: string; organizerName?: string }>();
+  const meta = new Map<
+    string,
+    {
+      coverUrl?: string;
+      organizerName?: string;
+      organizerId?: string;
+      isProfessionalVenue: boolean;
+      locationAddress?: string;
+    }
+  >();
   for (const row of events ?? []) {
-    const r = row as { id: string; cover_url: string | null; organizer_id: string };
+    const r = row as {
+      id: string;
+      cover_url: string | null;
+      organizer_id: string;
+      is_professional_venue?: boolean | null;
+      location_address?: string | null;
+    };
     meta.set(r.id, {
       coverUrl: r.cover_url ?? undefined,
       organizerName: names.get(r.organizer_id) ?? undefined,
+      organizerId: r.organizer_id || undefined,
+      isProfessionalVenue: Boolean(r.is_professional_venue),
+      locationAddress: r.location_address?.trim() || undefined,
     });
+  }
+
+  const venueIds = [...new Set(
+    accesses.filter((a) => meta.get(a.eventId)?.isProfessionalVenue).map((a) => a.eventId),
+  )];
+  const venueType = new Map<string, EstablishmentType>();
+  const venueLogo = new Map<string, string>();
+  const venuePhone = new Map<string, string>();
+  const venueEmail = new Map<string, string>();
+  const venueWeb = new Map<string, string>();
+  if (venueIds.length > 0) {
+    const { getPublishedVenue } = await import('@/services/venue-discovery.service');
+    const { parseEstablishmentType } = await import('@/lib/venue-visitor-pass/from-wallet');
+    await Promise.all(
+      venueIds.map(async (id) => {
+        try {
+          const venue = await getPublishedVenue(id);
+          if (venue?.establishmentType) {
+            venueType.set(id, parseEstablishmentType(venue.establishmentType));
+          }
+          if (venue?.logoUrl?.trim()) venueLogo.set(id, venue.logoUrl.trim());
+          if (venue?.contactPhone?.trim()) venuePhone.set(id, venue.contactPhone.trim());
+          if (venue?.contactEmail?.trim()) venueEmail.set(id, venue.contactEmail.trim());
+          if (venue?.website?.trim()) venueWeb.set(id, venue.website.trim());
+        } catch {
+          /* lieu retiré d’Explorer : le ticket reste un accès visiteur. */
+        }
+      }),
+    );
+  }
+
+  const ticketIds = accesses.filter((a) => a.passKind === 'ticket').map((a) => a.accessId);
+  const ticketSnap = new Map<
+    string,
+    {
+      holderName?: string;
+      ticketPriceFcfa?: number | null;
+      offerValidFrom?: string | null;
+      offerValidUntil?: string | null;
+      offerConditions?: string | null;
+      seatsCount?: number;
+      offerName?: string | null;
+    }
+  >();
+  if (ticketIds.length > 0) {
+    try {
+      const { data: tickets } = await supabase
+        .from('tickets')
+        .select('id, ticket_type_id, buyer_first_name, buyer_last_name, seats_count')
+        .in('id', ticketIds);
+      const typeIds = [
+        ...new Set(
+          (tickets ?? []).map((row) => String((row as { ticket_type_id: string }).ticket_type_id)),
+        ),
+      ].filter(Boolean);
+      const { data: types } = typeIds.length
+        ? await supabase
+            .from('ticket_types')
+            .select('id, price_cents, valid_from, valid_until, conditions, name')
+            .in('id', typeIds)
+        : { data: [] as Record<string, unknown>[] };
+      const typeMap = new Map(
+        (types ?? []).map((row) => {
+          const r = row as {
+            id: string;
+            price_cents?: number | null;
+            valid_from?: string | null;
+            valid_until?: string | null;
+            conditions?: string | null;
+            name?: string | null;
+          };
+          return [r.id, r] as const;
+        }),
+      );
+      for (const row of tickets ?? []) {
+        const t = row as {
+          id: string;
+          ticket_type_id: string;
+          buyer_first_name?: string | null;
+          buyer_last_name?: string | null;
+          seats_count?: number | null;
+        };
+        const typ = typeMap.get(t.ticket_type_id);
+        ticketSnap.set(t.id, {
+          holderName: composeBuyerHolderName(t.buyer_first_name, t.buyer_last_name),
+          ticketPriceFcfa: typ?.price_cents != null ? Number(typ.price_cents) : null,
+          offerValidFrom: typ?.valid_from ?? null,
+          offerValidUntil: typ?.valid_until ?? null,
+          offerConditions: typ?.conditions?.trim() || null,
+          seatsCount: t.seats_count != null ? Math.max(1, Number(t.seats_count)) : 1,
+          offerName: typ?.name?.trim() || null,
+        });
+      }
+    } catch {
+      /* Wallet reste lisible sans snapshot tarif. */
+    }
   }
 
   return accesses.map((a) => {
     const m = meta.get(a.eventId);
+    const snap = ticketSnap.get(a.accessId);
     return {
       ...a,
+      holderName: snap?.holderName && snap.holderName !== 'Visiteur' ? snap.holderName : a.holderName,
       eventCoverUrl: m?.coverUrl,
       organizerName: m?.organizerName,
+      organizerId: m?.organizerId,
+      isProfessionalVenue: m?.isProfessionalVenue ?? false,
+      establishmentType: venueType.get(a.eventId),
+      venueLogoUri: venueLogo.get(a.eventId) ?? null,
+      venueContactPhone: venuePhone.get(a.eventId) ?? null,
+      venueContactEmail: venueEmail.get(a.eventId) ?? null,
+      venueWebsite: venueWeb.get(a.eventId) ?? null,
+      accessTypeLabel: snap?.offerName?.trim() || a.accessTypeLabel,
+      eventLocation: a.eventLocation || m?.locationAddress,
+      ticketPriceFcfa: snap?.ticketPriceFcfa ?? null,
+      offerValidFrom: snap?.offerValidFrom ?? null,
+      offerValidUntil: snap?.offerValidUntil ?? null,
+      offerConditions: snap?.offerConditions ?? null,
+      seatsCount: snap?.seatsCount ?? 1,
     };
   });
 }

@@ -30,8 +30,8 @@ const styles = createThemedStyles(() => ({
     borderColor: colors.border,
   },
   pillUrgent: {
-    backgroundColor: 'rgba(34, 197, 94, 0.12)',
-    borderColor: 'rgba(34, 197, 94, 0.35)',
+    backgroundColor: colors.successSubtle,
+    borderColor: colors.success,
   },
   text: {
     fontFamily: fonts.sansMedium,
@@ -39,5 +39,5 @@ const styles = createThemedStyles(() => ({
     letterSpacing: 0.5,
     color: colors.mutedForeground,
   },
-  textUrgent: { color: '#16a34a' },
+  textUrgent: { color: colors.success },
 }));

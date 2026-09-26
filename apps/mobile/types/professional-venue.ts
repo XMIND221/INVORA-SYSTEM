@@ -5,6 +5,15 @@
  * colonne devinée : chaque champ correspond à une colonne ou clé JSONB réelle.
  */
 
+/** Interrupteurs légers — venue_profile.venueFlags */
+export type VenueOperatingFlags = {
+  ticketsAtEntry?: boolean;
+  ticketsAtEntryDetail?: string;
+  cashOnSite?: boolean;
+  physicalTicketing?: string;
+  multiStepAccess?: string;
+};
+
 export type VenueProfile = {
   contactPhone?: string;
   contactEmail?: string;
@@ -17,6 +26,11 @@ export type VenueProfile = {
   history?: string;
   accessibility?: string;
   parking?: string;
+  /** Texte obligatoire avant publication — ce que fait l’acheteur avec son QR. */
+  afterPurchaseInvora?: string;
+  /** Ce qui se règle uniquement sur place. */
+  onSiteOnly?: string;
+  venueFlags?: VenueOperatingFlags;
 };
 
 /** Résultat exact de get_professional_venue_checklist. */
@@ -27,6 +41,11 @@ export type VenueChecklist = {
   coverImage: boolean;
   contactPhone: boolean;
   contactEmail: boolean;
+  openingHours: boolean;
+  afterPurchaseInvora: boolean;
+  onSiteOnly: boolean;
+  logo: boolean;
+  hasActiveOffer: boolean;
   applicationApproved: boolean;
   isPublishable: boolean;
 };

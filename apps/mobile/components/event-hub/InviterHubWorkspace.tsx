@@ -14,6 +14,8 @@ import { isEventReadOnly } from '@/lib/archive-system';
 import { accueilStatusLabel } from '@/lib/accueil-home';
 import type { MockEvent } from '@/lib/invora-mock';
 import { INVITER_DISTRIBUTION_ROUTE } from '@/lib/mes-acces-routes';
+import { hubModuleFromRoute } from '@/lib/event-hub-modules';
+import { useEventHubAccess } from '@/hooks/useEventHubAccess';
 import {
   listCoverPackModule,
   listCoverSourceSync,
@@ -73,6 +75,7 @@ function ActionTile({
 export function InviterHubWorkspace({ event, hub }: Props) {
   useTheme();
   const router = useRouter();
+  const access = useEventHubAccess(event.id);
   const eventRecord = hub.event;
   const inviter = hub.inviter;
   const registered = inviter?.created ?? 0;
@@ -97,7 +100,7 @@ export function InviterHubWorkspace({ event, hub }: Props) {
     if (registered === 0) {
       return {
         title: 'Enregistrer les invités',
-        hint: 'Nom, contact — puis distribution de la Mother Card.',
+        hint: 'Nom, WhatsApp ou email — puis envoi de l’invitation.',
         cta: 'Enregistrer les invités',
         route: 'mes-acces',
       };
@@ -105,21 +108,21 @@ export function InviterHubWorkspace({ event, hub }: Props) {
     if (claimed === 0) {
       return {
         title: 'Distribuer les accès',
-        hint: `${registered} enregistré${registered > 1 ? 's' : ''} · envoyer Mother Card & badges.`,
+        hint: `${registered} enregistré${registered > 1 ? 's' : ''} · envoyer l’invitation (WhatsApp ou email).`,
         cta: 'Ouvrir Distribution',
         route: INVITER_DISTRIBUTION_ROUTE,
       };
     }
     if (isLive || isPublished) {
       return {
-        title: 'Contrôler les entrées',
-        hint: `${claimed} réclamé${claimed > 1 ? 's' : ''} · scanner le Jour J.`,
-        cta: 'Ouvrir le scanner',
+        title: 'Contrôler le terrain',
+        hint: `${claimed} ont ouvert leur carte · agents Sécurité & scanner.`,
+        cta: 'Ouvrir Terrain',
         route: 'jour-j',
       };
     }
     return {
-      title: 'Suivre les réclamations',
+      title: 'Suivre les ouvertures',
       hint: `${claimed} ont récupéré leur accès · ${registered} enregistrés.`,
       cta: 'Voir le suivi',
       route: 'statistiques',
@@ -150,14 +153,14 @@ export function InviterHubWorkspace({ event, hub }: Props) {
       id: 'distribute',
       icon: 'megaphone',
       title: 'Distribution',
-      subtitle: claimed > 0 ? `${claimed} réclamés` : 'Mother Card & badges',
+      subtitle: claimed > 0 ? `${claimed} ont ouvert leur carte` : 'Invitation & badges',
       route: INVITER_DISTRIBUTION_ROUTE,
     },
     {
       id: 'scanner',
       icon: 'scan',
-      title: 'Jour J',
-      subtitle: scansToday > 0 ? `${scansToday} aujourd’hui` : 'Scanner les entrées',
+      title: 'Terrain',
+      subtitle: scansToday > 0 ? `${scansToday} aujourd’hui` : 'Live · agents · scanner',
       route: 'jour-j',
     },
     {
@@ -167,13 +170,19 @@ export function InviterHubWorkspace({ event, hub }: Props) {
       subtitle: 'Réclamations · scans',
       route: 'statistiques',
     },
-  ];
+    {
+      id: 'social',
+      icon: 'image',
+      title: 'Cartes sociales',
+      subtitle: 'Story 9:16 · sans QR',
+      route: 'cartes-sociales',
+    },
+  ].filter((a) => {
+    const mod = hubModuleFromRoute(a.route);
+    return mod != null && access.canAccessModule(mod);
+  });
 
   function open(route: string) {
-    if (route === 'scanner') {
-      router.push(`/(tabs)/evenements/${event.id}/scanner` as never);
-      return;
-    }
     router.push(`/(tabs)/evenements/${event.id}/${route}` as never);
   }
 
@@ -204,7 +213,7 @@ export function InviterHubWorkspace({ event, hub }: Props) {
           />
           <View style={styles.heroTop}>
             <SectionEyebrow mono style={styles.heroEyebrow}>
-              Mother Card
+              Invitation
             </SectionEyebrow>
             <Badge
               label={statusLabel}
@@ -222,15 +231,17 @@ export function InviterHubWorkspace({ event, hub }: Props) {
         </View>
       </View>
 
-      {isArchived ? (
+      {isReadOnly ? (
         <View style={styles.archivedBanner}>
-          <Text style={styles.archivedTxt}>Événement archivé — lecture seule</Text>
+          <Text style={styles.archivedTxt}>
+            {isArchived ? 'Événement archivé — lecture seule' : 'Événement clôturé — lecture seule'}
+          </Text>
         </View>
       ) : null}
 
       <View style={styles.kpiRow}>
         <Kpi label="Invités" value={String(registered)} />
-        <Kpi label="Réclamés" value={String(claimed)} featured />
+        <Kpi label="Ouverts" value={String(claimed)} featured />
         <Kpi label="Quota" value={String(total)} />
       </View>
 
@@ -263,17 +274,21 @@ export function InviterHubWorkspace({ event, hub }: Props) {
         ))}
       </View>
 
-      <PressableClean style={styles.secondaryRow} onPress={() => open('equipe')} pressedOpacity={0.9}>
-        <InvoraIcon name="people-circle" size={18} color={colors.textSecondary} />
+      {access.canAccessModule('equipe') || access.canAccessModule('scanner-share') ? (
+      <PressableClean style={styles.secondaryRow} onPress={() => open('jour-j')} pressedOpacity={0.9}>
+        <InvoraIcon name="equipe" size={18} color={colors.textSecondary} />
         <Text style={styles.secondaryTxt}>Équipe terrain</Text>
         <InvoraIcon name="chevron-forward" size={14} color={colors.textMuted} />
       </PressableClean>
+      ) : null}
 
+      {access.canAccessModule('parametres') ? (
       <PressableClean style={styles.secondaryRow} onPress={() => open('parametres')} pressedOpacity={0.9}>
-        <InvoraIcon name="settings" size={18} color={colors.textSecondary} />
-        <Text style={styles.secondaryTxt}>Infos événement</Text>
+        <InvoraIcon name="pencil" size={18} color={colors.textSecondary} />
+        <Text style={styles.secondaryTxt}>Modifier l’événement</Text>
         <InvoraIcon name="chevron-forward" size={14} color={colors.textMuted} />
       </PressableClean>
+      ) : null}
     </View>
   );
 }
@@ -319,7 +334,7 @@ const styles = createThemedStyles(() => ({
     fontSize: 26,
     lineHeight: 30,
     letterSpacing: -0.4,
-    color: colors.textPrimary,
+    color: colors.warmForeground,
   },
   kpiRow: { flexDirection: 'row', gap: spacing.cardGap },
   primaryCard: { gap: spacing.xs },
@@ -344,9 +359,9 @@ const styles = createThemedStyles(() => ({
     gap: spacing.sm,
   },
   tile: {
-    width: '48%',
-    flexGrow: 1,
-    minWidth: '46%',
+    width: '47.5%',
+    flexGrow: 0,
+    flexShrink: 0,
     gap: 4,
     padding: spacing.md,
     borderRadius: radius.lg,

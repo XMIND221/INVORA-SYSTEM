@@ -142,8 +142,10 @@ export function parseTerrainRoleFromLabel(
 ): TerrainScannerRole {
   if (label.startsWith(TERRAIN_ROLE_LABEL_PREFIX)) {
     const id = label.slice(TERRAIN_ROLE_LABEL_PREFIX.length).split('|')[0];
+    if (id === 'falcon') return 'securite';
     if (isTerrainScannerRole(id)) return id;
   }
+  if (/falcon/i.test(label)) return 'securite';
   for (const role of TERRAIN_SCANNER_ROLES) {
     if (label.toLowerCase().includes(role.label.toLowerCase())) return role.id;
   }
@@ -181,7 +183,8 @@ export function gateLabel(code: ScannerGateCode): string {
   return labels[code] ?? code;
 }
 
-export const JOUR_J_TEAM_ROLES: TerrainScannerRole[] = ['accueil', 'vip', 'securite'];
+/** Jour J Équipe terrain = Sécurité uniquement (types d’accès = variantes UI). */
+export const JOUR_J_TEAM_ROLES: TerrainScannerRole[] = ['securite'];
 
 export const JOUR_J_STEPS = [
   { id: 'prepare' as const, label: 'Préparer', hint: 'Checklist opérationnelle' },

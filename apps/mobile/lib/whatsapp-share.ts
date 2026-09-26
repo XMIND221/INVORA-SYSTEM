@@ -98,12 +98,20 @@ export async function openWhatsAppToPhone(phone: string, message: string): Promi
 }
 
 export function whatsAppLinkConfigWarning(claimUrl: string): string | null {
-  if (isWhatsAppLinkSafe(claimUrl)) return null;
+  if (isWhatsAppLinkSafe(claimUrl) && !claimUrl.includes('/functions/v1/claim-open')) return null;
   if (/^invora:\/\//i.test(claimUrl)) {
     return 'Le lien utilise invora:// — non cliquable sur WhatsApp. Configurez EXPO_PUBLIC_PUBLIC_CLAIM_URL en HTTPS public (page /i/…).';
+  }
+  if (claimUrl.includes('/functions/v1/claim-open')) {
+    return 'Le lien Supabase n’ouvre pas une page dans WhatsApp. Configurez EXPO_PUBLIC_PUBLIC_CLAIM_URL (HTTPS public /i/…).';
   }
   if (/^http:\/\//i.test(claimUrl) || PRIVATE_HOST.test(claimUrl)) {
     return 'Lien HTTP ou réseau local — non cliquable pour vos invités. Utilisez une URL HTTPS publique.';
   }
   return 'URL de réclamation non adaptée à WhatsApp. Configurez EXPO_PUBLIC_PUBLIC_CLAIM_URL en HTTPS.';
+}
+
+/** Bloque l’envoi tant que le lien n’est pas une page HTTPS publique. */
+export function whatsAppClaimBlockReason(claimUrl: string): string | null {
+  return whatsAppLinkConfigWarning(claimUrl);
 }

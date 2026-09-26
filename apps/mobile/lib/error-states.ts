@@ -11,11 +11,13 @@ export type ProductErrorCode =
   | 'secret_code_invalid'
   | 'access_expired'
   | 'link_expired'
+  | 'link_invalid'
   | 'invitation_expired'
   | 'ticket_expired'
   | 'access_blocked'
   | 'duplicate_claim'
-  | 'service_unavailable';
+  | 'service_unavailable'
+  | 'insufficient_credits';
 
 export type ProductErrorDef = {
   code: ProductErrorCode;
@@ -62,11 +64,11 @@ export const PRODUCT_ERRORS: Record<ProductErrorCode, ProductErrorDef> = {
   phone_not_found: {
     code: 'phone_not_found',
     icon: 'person',
-    title: 'Numéro introuvable.',
+    title: 'Numéro introuvable',
     message:
-      'Le numéro saisi ne correspond à aucun accès enregistré pour cet événement.\n\nVeuillez contacter l\'organisateur afin de vérifier le numéro WhatsApp associé à votre invitation.',
+      'Ce n’est pas le WhatsApp que l’organisateur a enregistré pour vous. Vous n’avez pas besoin d’un compte INVORA.\n\nDemandez-lui le numéro exact, au format +221…',
     actionLabel: 'Réessayer',
-    actionHint: 'Vérifiez le format international (+221…).',
+    actionHint: 'Même numéro que sur la liste d’invités, format +221.',
   },
   secret_code_invalid: {
     code: 'secret_code_invalid',
@@ -74,7 +76,7 @@ export const PRODUCT_ERRORS: Record<ProductErrorCode, ProductErrorDef> = {
     title: 'Code secret invalide',
     message: 'Le code saisi ne correspond pas à cet événement.',
     actionLabel: 'Réessayer',
-    actionHint: 'Code sur la Mother Card ou le message d\'invitation.',
+    actionHint: 'Le code est dans le message WhatsApp de l\'organisateur.',
   },
   access_expired: {
     code: 'access_expired',
@@ -88,9 +90,17 @@ export const PRODUCT_ERRORS: Record<ProductErrorCode, ProductErrorDef> = {
     code: 'link_expired',
     icon: 'time',
     title: 'Lien expiré',
-    message: 'Ce lien de réclamation n\'est plus actif.',
+    message: 'Ce lien d\'invitation n\'est plus actif.',
     actionLabel: 'Demander un nouveau lien',
     actionHint: 'Contactez l\'organisateur de l\'événement.',
+  },
+  link_invalid: {
+    code: 'link_invalid',
+    icon: 'scanner',
+    title: 'Lien non reconnu',
+    message: 'Ce n’est pas un lien INVORA. Collez le lien reçu, le nom de l’événement, ou un code LIEU.',
+    actionLabel: 'Réessayer',
+    actionHint: 'Le lien ressemble à …/i/nom-de-levenement.',
   },
   invitation_expired: {
     code: 'invitation_expired',
@@ -98,7 +108,7 @@ export const PRODUCT_ERRORS: Record<ProductErrorCode, ProductErrorDef> = {
     title: 'Invitation expirée',
     message: 'Cette invitation n\'est plus valable.',
     actionLabel: 'Demander une nouvelle invitation',
-    actionHint: 'L\'organisateur peut renvoyer la Mother Card.',
+    actionHint: 'L\'organisateur peut renvoyer l\'invitation WhatsApp.',
   },
   ticket_expired: {
     code: 'ticket_expired',
@@ -132,6 +142,15 @@ export const PRODUCT_ERRORS: Record<ProductErrorCode, ProductErrorDef> = {
     actionLabel: 'Réessayer',
     actionHint: 'Vérifiez votre connexion et réessayez.',
   },
+  insufficient_credits: {
+    code: 'insufficient_credits',
+    icon: 'wallet',
+    title: 'Crédits insuffisants',
+    message:
+      'L’organisateur n’a plus de crédits disponibles pour générer cette carte. Demandez-lui de recharger, puis réessayez.',
+    actionLabel: 'Réessayer',
+    actionHint: 'L’organisateur recharge dans Compte → Crédits, puis vous rouvrez le lien.',
+  },
 };
 
 export function getProductError(code: ProductErrorCode): ProductErrorDef {
@@ -149,8 +168,15 @@ export function productErrorFromClaimReason(reason?: string): ProductErrorCode {
       return 'invitation_expired';
     case 'link_expired':
       return 'link_expired';
+    case 'link_invalid':
+    case 'not_found':
+    case 'invalid_reference':
+      return 'link_invalid';
     case 'rate_limited':
+    case 'missing_device_id':
       return 'service_unavailable';
+    case 'insufficient_credits':
+      return 'insufficient_credits';
     case 'not_registered':
     case 'phone_not_found':
     case 'invalid_phone':

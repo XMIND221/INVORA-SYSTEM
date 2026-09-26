@@ -72,10 +72,10 @@ export function InviterGuestsHub({ eventId, data, guestsAdded, onRefresh }: Prop
       <View style={styles.blocked}>
         <Text style={styles.blockedTitle}>Configurez d&apos;abord les accès</Text>
         <Text style={styles.blockedHint}>
-          Définissez Famille, VIP, Standard… dans Mes accès avant d&apos;ajouter des invités.
+          Définissez Famille, VIP, Standard… dans Invités avant d&apos;ajouter des invités.
         </Text>
         <CtaButton
-          label="Ouvrir Mes accès"
+          label="Ouvrir Invités"
           variant="primary"
           onPress={() => router.push(mesAccesHref(eventId, { tab: 'guests' }) as never)}
         />

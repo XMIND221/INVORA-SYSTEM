@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { ADMIN_PAGE_SIZE } from '@/components/admin/AdminUi';
+import { useAuth } from '@/hooks/useAuth';
 import {
   fetchPlatformAdminDashboard,
   fetchSuperAdminPermissions,
@@ -17,9 +19,13 @@ import {
 } from '@/services/platform-admin.service';
 
 export function useSuperAdminAccess() {
+  const { user, isAuthenticated } = useAuth();
+  const userId = user?.id ?? null;
+
   const query = useQuery({
-    queryKey: ['super-admin-permissions'],
+    queryKey: ['super-admin-permissions', userId],
     queryFn: fetchSuperAdminPermissions,
+    enabled: isAuthenticated && !!userId,
     staleTime: 60_000,
     retry: false,
   });
@@ -42,10 +48,11 @@ export function usePlatformAdminDashboard() {
   });
 }
 
-export function usePlatformAdminUsers(search?: string, status?: string) {
+export function usePlatformAdminUsers(search?: string, status?: string, page = 0) {
+  const offset = page * ADMIN_PAGE_SIZE;
   return useQuery({
-    queryKey: ['platform-admin-users', search, status],
-    queryFn: () => listPlatformAdminUsers(search, status),
+    queryKey: ['platform-admin-users', search, status, page],
+    queryFn: () => listPlatformAdminUsers(search, status, ADMIN_PAGE_SIZE, offset),
     staleTime: 15_000,
   });
 }
@@ -58,10 +65,11 @@ export function usePlatformAdminUserDetail(userId: string | null) {
   });
 }
 
-export function usePlatformAdminEvents(search?: string, status?: string) {
+export function usePlatformAdminEvents(search?: string, status?: string, page = 0) {
+  const offset = page * ADMIN_PAGE_SIZE;
   return useQuery({
-    queryKey: ['platform-admin-events', search, status],
-    queryFn: () => listPlatformAdminEvents(search, status),
+    queryKey: ['platform-admin-events', search, status, page],
+    queryFn: () => listPlatformAdminEvents(search, status, ADMIN_PAGE_SIZE, offset),
     staleTime: 15_000,
   });
 }
@@ -74,26 +82,29 @@ export function usePlatformAdminEventDetail(eventId: string | null) {
   });
 }
 
-export function usePlatformAdminCreditLedger(userId?: string) {
+export function usePlatformAdminCreditLedger(userId?: string, page = 0) {
+  const offset = page * ADMIN_PAGE_SIZE;
   return useQuery({
-    queryKey: ['platform-admin-credits', userId],
-    queryFn: () => listPlatformAdminCreditLedger(userId),
+    queryKey: ['platform-admin-credits', userId, page],
+    queryFn: () => listPlatformAdminCreditLedger(userId, ADMIN_PAGE_SIZE, offset),
     staleTime: 15_000,
   });
 }
 
-export function usePlatformAdminPayments(status?: string, search?: string) {
+export function usePlatformAdminPayments(status?: string, search?: string, page = 0) {
+  const offset = page * ADMIN_PAGE_SIZE;
   return useQuery({
-    queryKey: ['platform-admin-payments', status, search],
-    queryFn: () => listPlatformAdminPayments(status, search),
+    queryKey: ['platform-admin-payments', status, search, page],
+    queryFn: () => listPlatformAdminPayments(status, search, ADMIN_PAGE_SIZE, offset),
     staleTime: 15_000,
   });
 }
 
-export function usePlatformAdminSms(kind?: string, search?: string) {
+export function usePlatformAdminSms(kind?: string, search?: string, page = 0) {
+  const offset = page * ADMIN_PAGE_SIZE;
   return useQuery({
-    queryKey: ['platform-admin-sms', kind, search],
-    queryFn: () => listPlatformAdminSms(kind, search),
+    queryKey: ['platform-admin-sms', kind, search, page],
+    queryFn: () => listPlatformAdminSms(kind, search, ADMIN_PAGE_SIZE, offset),
     staleTime: 15_000,
   });
 }
@@ -111,10 +122,13 @@ export function usePlatformAdminSupport(
   category?: string,
   priority?: string,
   search?: string,
+  page = 0,
 ) {
+  const offset = page * ADMIN_PAGE_SIZE;
   return useQuery({
-    queryKey: ['platform-admin-support', status, category, priority, search],
-    queryFn: () => listPlatformAdminSupportTickets(status, category, priority, search),
+    queryKey: ['platform-admin-support', status, category, priority, search, page],
+    queryFn: () =>
+      listPlatformAdminSupportTickets(status, category, priority, search, ADMIN_PAGE_SIZE, offset),
     staleTime: 10_000,
   });
 }
@@ -128,10 +142,11 @@ export function usePlatformAdminSupportDetail(ticketId: string | null) {
   });
 }
 
-export function usePlatformAdminAuditLogs(actionFilter?: string) {
+export function usePlatformAdminAuditLogs(actionFilter?: string, page = 0) {
+  const offset = page * ADMIN_PAGE_SIZE;
   return useQuery({
-    queryKey: ['platform-admin-audit', actionFilter],
-    queryFn: () => listPlatformAdminAuditLogs(actionFilter),
+    queryKey: ['platform-admin-audit', actionFilter, page],
+    queryFn: () => listPlatformAdminAuditLogs(actionFilter, ADMIN_PAGE_SIZE, offset),
     staleTime: 15_000,
   });
 }

@@ -112,7 +112,7 @@ export function MotherCardHubSetupSummary({ eventId, universe }: Props) {
               ? `Collaboratif · ${opsQuery.data?.collaborators.length ?? 0}`
               : managementModeLabel(managementMode)
           }
-          onPress={() => open('collaborateurs')}
+          onPress={() => open('parametres')}
         />
         <SetupRow label="Titre" value={settings.title || '—'} onPress={() => open('parametres')} />
         <SetupRow

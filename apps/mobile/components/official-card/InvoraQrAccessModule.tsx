@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
+import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import { fonts } from '@/constants/theme';
 
 export type QrModuleMode = 'claim' | 'purchase';
@@ -51,18 +51,13 @@ export function InvoraQrAccessModule({
         ◇ {secure}
       </Text>
       <View style={[styles.row, { marginTop: s(10), gap: s(14) }]}>
-        <View
-          style={[
-            styles.qrFrame,
-            {
-              padding: s(8),
-              borderRadius: s(10),
-              borderColor: accent,
-            },
-          ]}
-        >
-          <QRCode value={qrValue} size={Math.round(s(96))} color="#0A0A0A" backgroundColor="#FAFAFA" />
-        </View>
+        <InvoraSealQr
+          value={qrValue}
+          size={Math.round(s(108))}
+          accent={accent}
+          variant="pass"
+          label={false}
+        />
         <View style={styles.copy}>
           <Text style={[styles.title, { color: text, fontSize: s(20) }]}>{title}</Text>
           <Text style={[styles.sub, { color: text, fontSize: s(15), marginTop: s(4), opacity: 0.88 }]}>
@@ -88,10 +83,6 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  qrFrame: {
-    borderWidth: 1.5,
-    backgroundColor: 'rgba(255,255,255,0.96)',
   },
   copy: {
     flex: 1,

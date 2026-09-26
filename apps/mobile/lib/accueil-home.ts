@@ -27,8 +27,17 @@ export function accueilStatusColor(status: EventStatus): string {
   return '#E8C547';
 }
 
+/** Événement de l’espace organisateur — jamais un établissement visiteur. */
+export function isOrganizerSpaceEvent(event: {
+  universe?: string | null;
+  isProfessionalVenue?: boolean;
+}): boolean {
+  if (event.isProfessionalVenue) return false;
+  return event.universe === 'inviter';
+}
+
 export function filterInviterEvents(events: OrganizerEventListItem[]): OrganizerEventListItem[] {
-  return events.filter((e) => e.universe === 'inviter');
+  return events.filter(isOrganizerSpaceEvent);
 }
 
 export function recentInviterEvents(

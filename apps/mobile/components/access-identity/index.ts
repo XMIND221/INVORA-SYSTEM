@@ -1,2 +1,2 @@
 export { AccessPassCoverArt } from './AccessPassCovers';
-export { OfficialAccessPass, type OfficialAccessPassSize } from './OfficialAccessPass';
+export { OfficialAccessPass, ACCESS_PASS_WIDTH, type OfficialAccessPassSize } from './OfficialAccessPass';

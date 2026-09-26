@@ -7,14 +7,19 @@ export interface PlatformAdminDashboard {
   eventsEnded: number;
   creditsSold: number;
   creditsConsumed: number;
+  creditsInWallets?: number;
   paymentsSuccess: number;
   paymentsFailed: number;
   smsSent: number;
   invitationsDistributed: number;
+  scannerSecuritySeats?: number;
+  scannerFalconSeats?: number;
   charts: {
     users: { day: string; count: number }[];
     events: { day: string; count: number }[];
     payments: { day: string; count: number }[];
+    credits?: { day: string; count: number }[];
+    revenue?: { day: string; grossFcfa?: number; commissionFcfa?: number }[];
   };
 }
 
@@ -223,9 +228,11 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
 
 export async function fetchSuperAdminPermissions(): Promise<UserPermissionsPayload | null> {
   const { data, error } = await supabase.rpc('get_user_permissions');
-  if (error) return null;
+  if (error) throw error;
   const payload = data as unknown as UserPermissionsPayload & { permissions?: string[] };
-  if (!payload?.permissions) return null;
+  if (!payload?.permissions) {
+    throw new Error('permissions_missing');
+  }
   return {
     userId: payload.userId,
     primaryRole: payload.primaryRole,
@@ -381,13 +388,13 @@ export async function platformAdminCreateSupportTicket(input: {
 
 export async function platformAdminUpdateSupportTicket(
   ticketId: string,
-  status: string,
-  resolutionNote?: string,
+  options: { status?: string; priority?: string; resolutionNote?: string },
 ) {
   return rpc('platform_admin_update_support_ticket', {
     p_ticket_id: ticketId,
-    p_status: status,
-    p_resolution_note: resolutionNote ?? null,
+    p_status: options.status ?? null,
+    p_resolution_note: options.resolutionNote ?? null,
+    p_priority: options.priority ?? null,
   });
 }
 

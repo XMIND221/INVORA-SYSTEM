@@ -14,7 +14,8 @@ export type ScannerDenialReason =
   | 'already_used'
   | 'cancelled'
   | 'suspended'
-  | 'event_ended';
+  | 'event_ended'
+  | 'offline_queued';
 
 export type ScannerTeamRole = 'chef_scanner' | 'scanner_agent' | 'supervisor';
 
@@ -81,7 +82,7 @@ export interface ScannerValidationDisplay {
   eventTitle: string;
   gateCode: ScannerGateCode;
   gateLabel?: string;
-  passKind?: 'invitation' | 'ticket' | 'universal';
+  passKind?: 'invitation' | 'ticket' | 'universal' | 'team';
   reference?: string;
   validationMs?: number;
   /** Consommation multi-entrées (universal_passes) — présent après Phase 4. */
@@ -102,6 +103,11 @@ export interface ScannerHistoryEntry {
   accessTypeLabel: string;
   passReference: string;
   displayStatus?: ScannerDisplayStatus;
+  deviceLabel?: string;
+  sessionId?: string;
+  teamMemberId?: string;
+  roleLabel?: string;
+  deviceId?: string;
 }
 
 export interface ScannerSearchHit {

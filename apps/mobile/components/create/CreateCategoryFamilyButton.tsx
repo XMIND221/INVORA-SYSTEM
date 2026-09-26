@@ -1,17 +1,13 @@
-import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PressableClean } from '@/components/PressableClean';
-import { ZipCoverCarousel } from '@/components/create/ZipCoverCarousel';
+import { PackCoverPhoto } from '@/components/create/PackCoverPhoto';
 import { ZipCoverThumb } from '@/components/create/ZipCoverThumb';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { createFamilyTheme } from '@/lib/create-family-theme';
 import type { SubcategoryFamily } from '@/lib/event-subcategory-families';
-import { familyHeroCoverModule } from '@/lib/mother-cards/family-hero-covers';
-import {
-  coverModuleForLabel,
-  coverModulesForFamily,
-} from '@/lib/mother-cards/cover-module';
+import { familyHeroCoverModule, FAMILY_HERO_COVER_MODULE } from '@/lib/mother-cards/family-hero-covers';
+import { coverAssetForLabel } from '@/lib/mother-cards/cover-module';
 import { colors, fonts, radius, spacing,
   createThemedStyles,
 } from '@/constants/theme';
@@ -24,17 +20,8 @@ type Props = {
   onPress: () => void;
   /** Tuile compacte pour grille 2 colonnes (tout visible sans scroll). */
   compact?: boolean;
-  /** Index grille — pour déphaser les carrousels. */
   index?: number;
 };
-
-function phaseForFamily(familyId: string, index: number): number {
-  let hash = 0;
-  for (let i = 0; i < familyId.length; i++) {
-    hash = (hash * 31 + familyId.charCodeAt(i)) >>> 0;
-  }
-  return (hash % 900) + index * 220;
-}
 
 export function CreateCategoryFamilyButton({
   family,
@@ -42,22 +29,13 @@ export function CreateCategoryFamilyButton({
   hasSelection,
   onPress,
   compact = false,
-  index = 0,
 }: Props) {
   useTheme();
   const theme = createFamilyTheme(family.id);
   const coverModule =
-    coverModuleForLabel(selectedLabel) ??
+    coverAssetForLabel(selectedLabel) ??
+    FAMILY_HERO_COVER_MODULE[family.id] ??
     familyHeroCoverModule(family.id);
-
-  const carouselModules = useMemo(() => {
-    const variants = coverModulesForFamily(family);
-    const hero = familyHeroCoverModule(family.id);
-    if (hero != null && !variants.includes(hero)) {
-      return [hero, ...variants];
-    }
-    return variants.length > 0 ? variants : hero != null ? [hero] : [];
-  }, [family]);
 
   const subcategories =
     family.hint?.trim() ||
@@ -76,19 +54,11 @@ export function CreateCategoryFamilyButton({
             hasSelection && styles.compactSelected,
           ]}
         >
-          <ZipCoverCarousel
-            modules={carouselModules}
-            accent={theme.accent}
-            accentSoft={theme.accentSoft}
-            icon={theme.icon}
-            fill
-            holdMs={4200}
-            fadeMs={1800}
-            phaseMs={phaseForFamily(family.id, index)}
-          />
+          <PackCoverPhoto assetModule={coverModule} fallbackUri={family.image} />
           <LinearGradient
-            colors={['transparent', 'rgba(8,8,12,0.35)', 'rgba(6,6,10,0.88)', 'rgba(4,4,8,0.96)']}
-            locations={[0.28, 0.5, 0.78, 1]}
+            colors={['transparent', 'rgba(6,6,10,0.2)', 'rgba(4,4,8,0.82)']}
+            locations={[0.45, 0.68, 1]}
+            pointerEvents="none"
             style={styles.compactVeil}
           />
 
@@ -140,6 +110,7 @@ export function CreateCategoryFamilyButton({
       >
         <ZipCoverThumb
           assetModule={coverModule}
+          fallbackUri={family.image}
           accent={theme.accent}
           accentSoft={theme.accentSoft}
           icon={theme.icon}

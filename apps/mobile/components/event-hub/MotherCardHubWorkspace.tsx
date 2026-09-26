@@ -1,5 +1,6 @@
 import { InviterHubWorkspace } from '@/components/event-hub/InviterHubWorkspace';
 import { VendreHubWorkspace } from '@/components/event-hub/VendreHubWorkspace';
+import { isVendreUiEnabled } from '@/lib/invora-v1';
 import type { MockEvent } from '@/lib/invora-mock';
 import type { useExperienceHub } from '@/hooks/useExperienceHub';
 
@@ -12,10 +13,10 @@ type Props = {
 
 /**
  * Point d’entrée hub Mother Card.
- * INVITER et VENDRE ont chacun un pilotage direct (même rythme UX).
+ * V1 : INVITER only. Le cockpit VENDRE one-shot reste hors produit.
  */
 export function MotherCardHubWorkspace({ event, hub }: Props) {
-  if (event.universe === 'vendre') {
+  if (isVendreUiEnabled() && event.universe === 'vendre') {
     return <VendreHubWorkspace event={event} hub={hub} />;
   }
   return <InviterHubWorkspace event={event} hub={hub} />;

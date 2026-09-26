@@ -41,4 +41,4 @@ if (-not $env:NGROK_AUTHTOKEN) {
 
 Write-Host 'Demarrage Expo en mode tunnel (peut prendre 30-60 s)...' -ForegroundColor Cyan
 Set-Location $mobileDir
-& npx expo start --tunnel --port $Port
+& npx expo start --tunnel --port $Port -c

@@ -72,10 +72,10 @@ export async function fetchEventActivityFeed(
 
   for (const scan of scans) {
     items.push({
-      id: `scan-${scan.scannedAt}`,
-      at: scan.scannedAt,
+      id: `scan-${scan.at}`,
+      at: scan.at,
       kind: 'scan',
-      label: `Scan · ${scan.holderName}`,
+      label: `Scan · ${scan.guestName}`,
       detail: scan.displayStatus,
     });
   }

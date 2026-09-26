@@ -19,11 +19,13 @@ type Props = {
   warm?: boolean;
   /** Eyebrow mono Braise (défaut Accueil) */
   monoEyebrow?: boolean;
+  /** Limite de lignes du sous-titre (défaut 3). */
+  subtitleNumberOfLines?: number;
   style?: ViewStyle;
 };
 
 /**
- * En-tête de page chrome INVORA — Bricolage display + Manrope.
+ * En-tête de page chrome INVORA — Space Grotesk display + Manrope.
  * API historique préservée (warm, hero, brand…).
  */
 export function InvoraPageHeader({
@@ -37,6 +39,7 @@ export function InvoraPageHeader({
   size = 'page',
   warm,
   monoEyebrow = false,
+  subtitleNumberOfLines = 3,
   style,
 }: Props) {
   useTheme();
@@ -44,7 +47,13 @@ export function InvoraPageHeader({
     <View style={[styles.wrap, style]}>
       {showBrand ? (
         <View style={styles.topBar}>
-          <InvoraBrandMark variant="lockup" height={42} luminous animated />
+          <InvoraBrandMark
+            variant="symbole"
+            height={size === 'hero' ? 40 : 36}
+            luminous
+            animated
+            chroma
+          />
           {brandActions ? <View style={styles.actions}>{brandActions}</View> : null}
         </View>
       ) : null}
@@ -61,7 +70,7 @@ export function InvoraPageHeader({
         {title}
       </Text>
       {subtitle ? (
-        <Text style={styles.subtitle} numberOfLines={3}>
+        <Text style={styles.subtitle} numberOfLines={subtitleNumberOfLines}>
           {subtitle}
         </Text>
       ) : null}
@@ -71,12 +80,16 @@ export function InvoraPageHeader({
 }
 
 const styles = createThemedStyles(() => ({
-  wrap: { gap: spacing.sm + 2 },
+  wrap: { gap: spacing.sm },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.sm,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: 'rgba(212,175,55,0.22)',
+    marginBottom: 2,
   },
   actions: {
     flexDirection: 'row',
@@ -88,7 +101,7 @@ const styles = createThemedStyles(() => ({
     fontFamily: fonts.displaySemiBold,
     fontSize: 28,
     lineHeight: 32,
-    letterSpacing: -0.5,
+    letterSpacing: 0.25,
     color: colors.textPrimary,
     marginTop: 2,
   },
@@ -96,7 +109,7 @@ const styles = createThemedStyles(() => ({
     fontFamily: fonts.display,
     fontSize: 34,
     lineHeight: 38,
-    letterSpacing: -0.7,
+    letterSpacing: 0.35,
   },
   titleWarm: {
     color: colors.warmForeground,
@@ -105,6 +118,7 @@ const styles = createThemedStyles(() => ({
     fontFamily: fonts.sans,
     fontSize: 13,
     lineHeight: 19,
+    letterSpacing: 0.15,
     color: colors.textSecondary,
   },
 }));

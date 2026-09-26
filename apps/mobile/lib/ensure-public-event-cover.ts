@@ -1,6 +1,36 @@
-import { Asset } from 'expo-asset';
-import * as FileSystem from 'expo-file-system/legacy';
 import { uploadEventCover } from '@/services/cover-upload.service';
+
+type ExpoAssetLike = {
+  localUri?: string | null;
+  uri?: string;
+  downloadAsync: () => Promise<void>;
+};
+
+function assetFromModule(moduleId: number): ExpoAssetLike {
+  // Lazy: a top-level expo-asset import crashes Expo Go ("runtime not ready").
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Asset } = require('expo-asset') as {
+    Asset: { fromModule: (m: number) => ExpoAssetLike };
+  };
+  return Asset.fromModule(moduleId);
+}
+
+function fileSystemLegacy(): {
+  cacheDirectory: string | null;
+  downloadAsync: (
+    uri: string,
+    dest: string,
+  ) => Promise<{ uri?: string; status?: number }>;
+} {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return require('expo-file-system/legacy') as {
+    cacheDirectory: string | null;
+    downloadAsync: (
+      uri: string,
+      dest: string,
+    ) => Promise<{ uri?: string; status?: number }>;
+  };
+}
 
 /** Couverture déjà publique (HTTPS distant) — pas besoin d’upload. */
 export function isPublicCoverUrl(uri: string | null | undefined): boolean {
@@ -31,12 +61,13 @@ export async function materializeCoverLocalUri(uri: string): Promise<string> {
   const moduleId = tagged ? Number(tagged[1]) : /^\d+$/.test(raw) ? Number(raw) : null;
 
   if (moduleId != null && Number.isFinite(moduleId)) {
-    const asset = Asset.fromModule(moduleId);
+    const asset = assetFromModule(moduleId);
     await asset.downloadAsync();
     const local = asset.localUri?.trim() || asset.uri?.trim() || '';
     if (!local) throw new Error('Visuel pack Mother Card indisponible.');
     if (local.startsWith('file://') || local.startsWith('content://')) return local;
     if (local.startsWith('http://') || local.startsWith('https://')) {
+      const FileSystem = fileSystemLegacy();
       if (!FileSystem.cacheDirectory) throw new Error('Cache indisponible pour la couverture.');
       const dest = `${FileSystem.cacheDirectory}invora-cover-${Date.now()}.jpg`;
       const { uri: downloaded, status } = await FileSystem.downloadAsync(local, dest);
@@ -51,6 +82,7 @@ export async function materializeCoverLocalUri(uri: string): Promise<string> {
   if (/^(file:|content:|ph:|blob:|assets-library:)/i.test(raw)) return raw;
 
   if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    const FileSystem = fileSystemLegacy();
     if (!FileSystem.cacheDirectory) throw new Error('Cache indisponible pour la couverture.');
     const ext = raw.toLowerCase().includes('.png') ? 'png' : 'jpg';
     const dest = `${FileSystem.cacheDirectory}invora-cover-${Date.now()}.${ext}`;

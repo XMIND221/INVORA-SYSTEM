@@ -18,6 +18,7 @@ import {
   pickOneDeviceContact,
   type DeviceContact,
 } from '@/lib/device-contacts';
+import { parseGuestListText } from '@/lib/guest-list-import';
 import {
   addEventGuest,
   listGuestAccessTypes,
@@ -59,7 +60,9 @@ export function AddGuestPanel({
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
   const [importBusy, setImportBusy] = useState(false);
-  const [showEmail, setShowEmail] = useState(false);
+  const [showListPaste, setShowListPaste] = useState(false);
+  const [listText, setListText] = useState('');
+  const [listBusy, setListBusy] = useState(false);
   const [types, setTypes] = useState<GuestAccessTypeOption[]>([]);
   const [typeIndex, setTypeIndex] = useState(0);
   const [pickerContacts, setPickerContacts] = useState<DeviceContact[] | null>(null);
@@ -100,7 +103,6 @@ export function AddGuestPanel({
     setPhone(contact.phone);
     if (contact.email) {
       setEmail(contact.email);
-      setShowEmail(true);
     }
     setPickerContacts(null);
     setPickerQuery('');
@@ -140,6 +142,62 @@ export function AddGuestPanel({
     }
   }
 
+  function invalidateGuests() {
+    void queryClient.invalidateQueries({ queryKey: ['hub-invitations', eventId] });
+    void queryClient.invalidateQueries({ queryKey: ['hub-participants', eventId] });
+    void queryClient.invalidateQueries({ queryKey: ['event-guests', eventId] });
+    void queryClient.invalidateQueries({ queryKey: ['distribution-queue', eventId] });
+    void listGuestAccessTypes(eventId).then(setTypes);
+  }
+
+  async function onImportList() {
+    if (!selected) {
+      Alert.alert('Type d\'accès', 'Configurez d\'abord les capacités invités.');
+      return;
+    }
+    const rows = parseGuestListText(listText);
+    if (rows.length === 0) {
+      Alert.alert(
+        'Liste',
+        'Aucune ligne reconnue. Format : Fatou Diop, +221 77 123 45 67 (une personne par ligne).',
+      );
+      return;
+    }
+    setListBusy(true);
+    let ok = 0;
+    let fail = 0;
+    try {
+      for (const row of rows) {
+        const result = await addEventGuest(eventId, {
+          firstName: row.firstName,
+          lastName: row.lastName,
+          phone: row.phone,
+          accessTypeCode: selected.code,
+        });
+        if (result.errors?.length) {
+          fail += 1;
+        } else {
+          ok += 1;
+        }
+      }
+      invalidateGuests();
+      onAdded?.();
+      setListText('');
+      setShowListPaste(false);
+      if (fail > 0 && ok === 0) {
+        Alert.alert('Liste', 'Aucun invité ajouté. Vérifiez les numéros et la capacité.');
+      } else if (fail > 0) {
+        feedback.success(`${ok} ajouté${ok > 1 ? 's' : ''} · ${fail} ignoré${fail > 1 ? 's' : ''}`);
+      } else {
+        feedback.success(`${ok} invité${ok > 1 ? 's' : ''} ajouté${ok > 1 ? 's' : ''}`);
+      }
+    } catch (e) {
+      Alert.alert('Liste', e instanceof Error ? e.message : 'Import impossible');
+    } finally {
+      setListBusy(false);
+    }
+  }
+
   async function onSubmit() {
     if (!selected) {
       Alert.alert('Type d\'accès', 'Configurez d\'abord les capacités invités.');
@@ -162,12 +220,7 @@ export function AddGuestPanel({
       setLastName('');
       setPhone('');
       setEmail('');
-      setShowEmail(false);
-      void queryClient.invalidateQueries({ queryKey: ['hub-invitations', eventId] });
-      void queryClient.invalidateQueries({ queryKey: ['hub-participants', eventId] });
-      void queryClient.invalidateQueries({ queryKey: ['event-guests', eventId] });
-      void listGuestAccessTypes(eventId).then(setTypes);
-      void queryClient.invalidateQueries({ queryKey: ['distribution-queue', eventId] });
+      invalidateGuests();
       onAdded?.();
       const guestName = result.guest?.guestName ?? 'Invité';
       feedback.success(`${guestName} · ${selected.label}`);
@@ -184,21 +237,63 @@ export function AddGuestPanel({
         <Text style={styles.title}>{registerOnly ? 'Enregistrer un invité' : 'Ajouter un invité'}</Text>
       ) : null}
 
+      <View style={[styles.importRow, embedded && styles.importRowEmbedded]}>
       <Pressable
         onPress={() => void onImportContact()}
         disabled={importBusy || quotaFull || types.length === 0}
         style={({ pressed }) => [
-          styles.importBtn,
+          embedded ? styles.importLink : styles.importBtn,
           (importBusy || quotaFull || types.length === 0) && styles.importBtnDisabled,
           pressed && styles.importBtnPressed,
         ]}
         accessibilityRole="button"
         accessibilityLabel="Importer un contact"
       >
-        <Text style={styles.importBtnLabel}>
-          {importBusy ? 'Ouverture…' : 'Importer un contact'}
+        <Text style={embedded ? styles.importLinkLabel : styles.importBtnLabel}>
+          {importBusy ? 'Ouverture…' : 'Contact'}
         </Text>
       </Pressable>
+
+      <Pressable
+        onPress={() => setShowListPaste((v) => !v)}
+        disabled={quotaFull || types.length === 0}
+        style={({ pressed }) => [
+          embedded ? styles.importLink : styles.importBtn,
+          (quotaFull || types.length === 0) && styles.importBtnDisabled,
+          pressed && styles.importBtnPressed,
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel="Coller une liste d’invités"
+      >
+        <Text style={embedded ? styles.importLinkLabel : styles.importBtnLabel}>
+          {showListPaste ? 'Fermer' : 'Coller'}
+        </Text>
+      </Pressable>
+      </View>
+
+      {showListPaste ? (
+        <View style={styles.listPaste}>
+          <Text style={styles.hint}>
+            Une ligne par invité : Fatou Diop, +221 77 123 45 67
+          </Text>
+          <TextInput
+            style={[styles.input, styles.listInput]}
+            placeholder={'Fatou Diop, +221771234567\nMoussa Ndiaye, 781112233'}
+            placeholderTextColor={colors.textMuted}
+            value={listText}
+            onChangeText={setListText}
+            multiline
+            textAlignVertical="top"
+            autoCorrect={false}
+          />
+          <CtaButton
+            label={listBusy ? 'Ajout…' : 'Ajouter la liste'}
+            onPress={() => void onImportList()}
+            disabled={listBusy || quotaFull}
+            loading={listBusy}
+          />
+        </View>
+      ) : null}
 
       {!hideTypeChips ? (
         types.length > 0 ? (
@@ -242,7 +337,7 @@ export function AddGuestPanel({
       {compactForm ? (
         <View style={styles.nameRow}>
           <TextInput
-            style={[styles.input, styles.nameHalf]}
+            style={[styles.input, embedded && styles.inputFlat, styles.nameHalf]}
             placeholder="Prénom"
             placeholderTextColor={colors.textMuted}
             value={firstName}
@@ -254,7 +349,7 @@ export function AddGuestPanel({
           />
           <TextInput
             ref={lastNameRef}
-            style={[styles.input, styles.nameHalf]}
+            style={[styles.input, embedded && styles.inputFlat, styles.nameHalf]}
             placeholder="Nom"
             placeholderTextColor={colors.textMuted}
             value={lastName}
@@ -294,35 +389,30 @@ export function AddGuestPanel({
       )}
       <TextInput
         ref={phoneRef}
-        style={styles.input}
+        style={[styles.input, embedded && styles.inputFlat]}
         placeholder="WhatsApp"
         placeholderTextColor={colors.textMuted}
         value={phone}
         onChangeText={setPhone}
         keyboardType="phone-pad"
         autoComplete="tel"
-        returnKeyType={showEmail ? 'next' : 'done'}
-        onSubmitEditing={() => (showEmail ? emailRef.current?.focus() : void onSubmit())}
+        returnKeyType="next"
+        onSubmitEditing={() => emailRef.current?.focus()}
       />
-      {showEmail ? (
-        <TextInput
-          ref={emailRef}
-          style={styles.input}
-          placeholder="Email"
-          placeholderTextColor={colors.textMuted}
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-          returnKeyType="done"
-          onSubmitEditing={() => void onSubmit()}
-        />
-      ) : (
-        <Pressable onPress={() => setShowEmail(true)} hitSlop={8}>
-          <Text style={styles.emailToggle}>+ Email (optionnel)</Text>
-        </Pressable>
-      )}
+      <TextInput
+        ref={emailRef}
+        style={[styles.input, embedded && styles.inputFlat]}
+        placeholder="Email — l’invitation partira à cette adresse"
+        placeholderTextColor={colors.textMuted}
+        value={email}
+        onChangeText={setEmail}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="email"
+        returnKeyType="done"
+        onSubmitEditing={() => void onSubmit()}
+      />
 
       <CtaButton
         label={busy ? 'Enregistrement…' : registerOnly ? 'Ajouter' : 'Ajouter l\'invité'}
@@ -404,6 +494,7 @@ const styles = createThemedStyles(() => ({
     borderRadius: 0,
     padding: 0,
     marginBottom: 0,
+    gap: spacing.sm,
   },
   wrapCompact: { gap: spacing.xs },
   nameRow: { flexDirection: 'row', gap: spacing.xs },
@@ -412,6 +503,15 @@ const styles = createThemedStyles(() => ({
     fontFamily: fonts.sansSemiBold,
     fontSize: 14,
     color: colors.foreground,
+  },
+  importRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+  },
+  importRowEmbedded: {
+    gap: spacing.md,
+    marginBottom: 2,
   },
   importBtn: {
     alignSelf: 'flex-start',
@@ -422,12 +522,30 @@ const styles = createThemedStyles(() => ({
     paddingVertical: spacing.xs,
     backgroundColor: colors.surface2,
   },
+  importLink: {
+    alignSelf: 'flex-start',
+    paddingVertical: 2,
+  },
   importBtnDisabled: { opacity: 0.45 },
   importBtnPressed: { opacity: 0.85 },
   importBtnLabel: {
     fontFamily: fonts.sansMedium,
     fontSize: 13,
     color: colors.foreground,
+  },
+  importLinkLabel: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  inputFlat: {
+    borderColor: colors.borderStrong,
+    borderRadius: 0,
+    backgroundColor: 'transparent',
+    paddingVertical: 12,
+    paddingHorizontal: 0,
+    borderWidth: 0,
+    borderBottomWidth: StyleSheet.hairlineWidth * 2,
   },
   typeRow: {
     flexDirection: 'row',
@@ -488,12 +606,8 @@ const styles = createThemedStyles(() => ({
     color: colors.foreground,
     backgroundColor: colors.background,
   },
-  emailToggle: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
-    color: colors.mutedForeground,
-    paddingVertical: 2,
-  },
+  listPaste: { gap: spacing.xs },
+  listInput: { minHeight: 120 },
   modalBackdrop: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.45)',

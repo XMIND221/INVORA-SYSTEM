@@ -1,9 +1,13 @@
 import { Share } from 'react-native';
+import { feedback } from '@/lib/feedback';
 import {
   assertPublicShareMessage,
   buildComeWithMeMessage,
   buildEventShareMessage,
   buildVenueShareMessage,
+  COME_WITH_ME_AFTER_SHARE,
+  COME_WITH_ME_NEEDS_APP,
+  comeWithMeNeedsInstalledApp,
   type VisitorShareEventInput,
   type VisitorShareVenueInput,
 } from '@/lib/visitor-share-messages';
@@ -20,9 +24,29 @@ export {
   buildVenueShareMessage,
   buildVisitorDiscoveryUrl,
   formatVisitorShareDate,
+  COME_WITH_ME_AFTER_SHARE,
+  COME_WITH_ME_NEEDS_APP,
+  comeWithMeNeedsInstalledApp,
 } from '@/lib/visitor-share-messages';
 
 export type NativeShareResult = 'shared' | 'dismissed' | 'unavailable' | 'blocked';
+
+export function notifyComeWithMeShare(result: NativeShareResult): void {
+  if (result === 'blocked') {
+    feedback.error('Partage bloqué : données privées détectées.');
+    return;
+  }
+  if (result === 'unavailable') {
+    feedback.error('Partage indisponible sur cet appareil.');
+    return;
+  }
+  if (result !== 'shared') return;
+  feedback.success(
+    comeWithMeNeedsInstalledApp()
+      ? `${COME_WITH_ME_AFTER_SHARE} ${COME_WITH_ME_NEEDS_APP}`
+      : COME_WITH_ME_AFTER_SHARE,
+  );
+}
 
 export async function shareNativeMessage(
   message: string,

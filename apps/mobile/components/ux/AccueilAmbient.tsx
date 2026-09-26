@@ -23,16 +23,16 @@ export function AccueilAmbient({ pulse = true }: { pulse?: boolean }) {
     return () => loop.stop();
   }, [glowPulse, pulse]);
 
-  const braiseRange = isDark ? [0.1, 0.2] : [0.22, 0.38];
-  const goldRange = isDark ? [0.04, 0.08] : [0.16, 0.26];
-  const laguneRange = isDark ? [0.03, 0.06] : [0.1, 0.18];
+  const braiseRange = isDark ? [0.1, 0.2] : [0.04, 0.08];
+  const goldRange = isDark ? [0.04, 0.08] : [0.03, 0.06];
+  const laguneRange = isDark ? [0.03, 0.06] : [0.02, 0.04];
 
   return (
     <View style={styles.ambient} pointerEvents="none">
       {!isDark ? (
         <LinearGradient
-          colors={['#FDEDE3', colors.bgBase, '#F3E4D4']}
-          locations={[0, 0.45, 1]}
+          colors={[colors.bgBase, colors.bgBase, colors.bgSecondary]}
+          locations={[0, 0.55, 1]}
           style={StyleSheet.absoluteFill}
         />
       ) : null}
@@ -46,7 +46,7 @@ export function AccueilAmbient({ pulse = true }: { pulse?: boolean }) {
                   { scale: glowPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.1] }) },
                 ],
               }
-            : { opacity: isDark ? 0.14 : 0.3 },
+            : { opacity: isDark ? 0.14 : 0.06 },
         ]}
       />
       <Animated.View
@@ -56,7 +56,7 @@ export function AccueilAmbient({ pulse = true }: { pulse?: boolean }) {
             ? {
                 opacity: glowPulse.interpolate({ inputRange: [0, 1], outputRange: goldRange }),
               }
-            : { opacity: isDark ? 0.06 : 0.18 },
+            : { opacity: isDark ? 0.06 : 0.05 },
         ]}
       />
       <Animated.View
@@ -66,7 +66,7 @@ export function AccueilAmbient({ pulse = true }: { pulse?: boolean }) {
             ? {
                 opacity: glowPulse.interpolate({ inputRange: [0, 1], outputRange: laguneRange }),
               }
-            : { opacity: isDark ? 0.05 : 0.12 },
+            : { opacity: isDark ? 0.05 : 0.04 },
         ]}
       />
       {isDark ? (

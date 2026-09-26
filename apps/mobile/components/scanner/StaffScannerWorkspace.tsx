@@ -1,14 +1,13 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { PublicScannerField } from '@/components/public/PublicScannerField';
 import { StaffScannerMission } from '@/components/scanner/StaffScannerMission';
-import { BraiseText } from '@/components/ux/BraiseText';
 import { CtaButton } from '@/components/ux/CtaButton';
-import { SectionHeader } from '@/components/ux/SectionHeader';
-import { SurfaceCard } from '@/components/ux/SurfaceCard';
 import { EmptyState } from '@/components/states/EmptyState';
 import { formatScannerError } from '@/lib/format-scanner-error';
+import { SCANNER_BRAND, scannerVariantFromCode } from '@/lib/scanner-post-branding';
 import {
   activateScannerTempSession,
   clearScannerTempSession,
@@ -16,9 +15,7 @@ import {
   refreshScannerTempSession,
   type ScannerTempSession,
 } from '@/services/scanner-temp-session.service';
-import { colors, fonts, radius, spacing,
-  createThemedStyles,
-} from '@/constants/theme';
+import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 type Step = 'loading' | 'code' | 'pending' | 'mission' | 'scan';
@@ -78,7 +75,7 @@ export function StaffScannerWorkspace({ initialCode, title = 'Scanner' }: Props)
   }, [bootstrap]);
 
   useEffect(() => {
-    if (step !== 'pending' || !session) return;
+    if ((step !== 'pending' && step !== 'mission' && step !== 'scan') || !session) return;
 
     const timer = setInterval(() => {
       void (async () => {
@@ -87,12 +84,14 @@ export function StaffScannerWorkspace({ initialCode, title = 'Scanner' }: Props)
           if (!refreshed) return;
           setSession(refreshed);
           if (refreshed.approvalStatus === 'approved') {
-            setStep('mission');
+            if (step === 'pending') setStep('mission');
           } else if (refreshed.approvalStatus === 'rejected') {
             await clearScannerTempSession();
             setSession(null);
             setError("Accès refusé par l'organisateur.");
             setStep('code');
+          } else if (refreshed.approvalStatus === 'pending') {
+            setStep('pending');
           }
         } catch {
           /* ignore transient poll errors */
@@ -135,17 +134,31 @@ export function StaffScannerWorkspace({ initialCode, title = 'Scanner' }: Props)
   }
 
   if (step === 'code') {
+    const codeVariant = scannerVariantFromCode(codeInput);
+    const brand = SCANNER_BRAND[codeVariant];
+    const isFal = codeVariant === 'venue' || codeInput.trim().toUpperCase().startsWith('INV-F');
     return (
       <View style={styles.wrap}>
-        <SectionHeader eyebrow="Scanner" title={title} titleVariant="braise" monoEyebrow />
-        <BraiseText variant="bodySmall" muted>
-          Entrez le code reçu de l'organisateur. Aucun compte requis.
-        </BraiseText>
+        <LinearGradient
+          colors={['rgba(228, 112, 58, 0.18)', 'rgba(42, 160, 150, 0.08)', 'transparent']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.heroCard}
+        >
+          <Text style={styles.heroEyebrow}>
+            {isFal ? 'Terrain · FALCON' : 'Jour J · Sécurité'}
+          </Text>
+          <Text style={styles.heroTitle}>{title}</Text>
+          <Text style={styles.heroHint}>
+            Pas de compte requis. Entrez le code {brand.codeHint} reçu
+            {isFal ? ' de l’établissement' : ' de l’organisateur'}.
+          </Text>
+        </LinearGradient>
         <TextInput
           style={styles.input}
           value={codeInput}
           onChangeText={setCodeInput}
-          placeholder="INV-SCAN-…"
+          placeholder={brand.placeholder}
           placeholderTextColor={colors.textMuted}
           autoCapitalize="characters"
           autoCorrect={false}
@@ -157,7 +170,8 @@ export function StaffScannerWorkspace({ initialCode, title = 'Scanner' }: Props)
           </Text>
         ) : null}
         <CtaButton
-          label={busy ? 'Envoi…' : 'Envoyer la demande'}
+          label={busy ? 'Envoi…' : 'Ouvrir le scanner'}
+          variant="braise"
           onPress={() => void onActivate()}
           disabled={busy || !codeInput.trim()}
         />
@@ -166,18 +180,35 @@ export function StaffScannerWorkspace({ initialCode, title = 'Scanner' }: Props)
   }
 
   if (step === 'pending' && session) {
+    const cutByOrga = session.scannerEnabled === false;
+    const sessBrand = SCANNER_BRAND[
+      scannerVariantFromCode(session.shareCode ?? session.roleLabel ?? codeInput)
+    ];
+    const isFal = sessBrand.id === 'fal';
     return (
       <View style={styles.wrap}>
-        <SurfaceCard elevated hairline style={styles.pendingCard}>
-          <SectionHeader eyebrow="Accès" title="En attente de validation" titleVariant="braise" monoEyebrow />
-          <BraiseText variant="label" muted>
-            {session.eventTitle} · {session.roleLabel ?? 'Accueil'}
-          </BraiseText>
-          <BraiseText variant="bodySmall" muted style={styles.pendingBody}>
-            L'organisateur doit autoriser ce téléphone. Vous pourrez scanner dès confirmation.
-          </BraiseText>
-          <ActivityIndicator color={colors.accent} style={{ marginTop: spacing.md }} />
-        </SurfaceCard>
+        <LinearGradient
+          colors={['rgba(228, 112, 58, 0.18)', 'rgba(42, 160, 150, 0.08)', 'transparent']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={styles.heroCard}
+        >
+          <Text style={styles.heroEyebrow}>{isFal ? 'FALCON' : 'Sécurité'}</Text>
+          <Text style={styles.heroTitle}>{cutByOrga ? 'Scanner coupé' : 'En attente'}</Text>
+          <Text style={styles.heroMeta}>
+            {session.eventTitle} · {session.roleLabel ?? (isFal ? 'FALCON' : 'Sécurité')}
+          </Text>
+          <Text style={styles.heroHint}>
+            {cutByOrga
+              ? isFal
+                ? "L'établissement a désactivé votre scanner. Cette page se met à jour automatiquement."
+                : "L'organisateur a désactivé votre scanner. Cette page se met à jour automatiquement."
+              : isFal
+                ? "Code reconnu. Dès que l'établissement active votre scanner, vous pourrez scanner."
+                : "Code reconnu. Dès que l'organisateur active votre scanner, vous pourrez scanner."}
+          </Text>
+          <ActivityIndicator color={colors.accent} style={{ marginTop: spacing.sm }} />
+        </LinearGradient>
         <CtaButton label="Annuler" variant="ghost" onPress={() => void onDisconnect()} />
       </View>
     );
@@ -222,8 +253,41 @@ const styles = createThemedStyles(() => ({
     paddingBottom: spacing.xl,
   },
   center: { alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.xl },
-  input: {
+  heroCard: {
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(228, 112, 58, 0.28)',
+    padding: spacing.md,
+    gap: spacing.xs,
+    overflow: 'hidden',
+  },
+  heroEyebrow: {
+    fontFamily: fonts.monoSemiBold,
+    fontSize: 10,
+    letterSpacing: 1.6,
+    textTransform: 'uppercase',
+    color: colors.accentText,
+  },
+  heroTitle: {
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 24,
+    lineHeight: 28,
+    letterSpacing: -0.3,
+    color: colors.textPrimary,
+  },
+  heroMeta: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 13,
+    color: colors.accentSecondary,
+  },
+  heroHint: {
     marginTop: spacing.xs,
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.textSecondary,
+  },
+  input: {
     minHeight: 52,
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -237,12 +301,4 @@ const styles = createThemedStyles(() => ({
     letterSpacing: 0.5,
   },
   error: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.destructive },
-  pendingCard: {
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  pendingBody: {
-    textAlign: 'center',
-    marginTop: spacing.xs,
-  },
 }));

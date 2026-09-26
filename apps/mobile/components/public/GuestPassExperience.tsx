@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Alert, Modal, Platform, Pressable, Share, Text, View } from 'react-native';
 import * as Sharing from 'expo-sharing';
-import QRCode from 'react-native-qrcode-svg';
+import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import { OpeningReveal, resolveOpeningFamily } from '@/components/pass-story/MariageReveal';
 import { PassStoryExperience } from '@/components/pass-story/PassStoryExperience';
 import type { PassReadyAccessHandle } from '@/components/pass-story/PassReadyAccess';
@@ -40,7 +40,7 @@ async function shareImageFile(uri: string, title: string): Promise<void> {
 
 export function GuestPassExperience({
   pass,
-  redirectPath = '/(tabs)/wallet',
+  redirectPath = '/public/passes',
   onContinueWithoutAccount,
   pendingNotice,
 }: Props) {
@@ -124,7 +124,7 @@ export function GuestPassExperience({
             <CtaButton
               label="Ajouter au Wallet"
               variant="secondary"
-              onPress={() => router.push('/public/passes' as never)}
+              onPress={() => router.push(redirectPath as never)}
             />
             <OptionalAccountPrompt
               redirectPath={redirectPath}
@@ -148,11 +148,11 @@ export function GuestPassExperience({
             <Text style={styles.qrTitle}>{holderName}</Text>
             <Text style={styles.qrSub}>{pass.accessTypeLabel}</Text>
             <View style={styles.qrBox}>
-              <QRCode
+              <InvoraSealQr
                 value={toScannableQr(pass.qrPayload) ?? pass.qrPayload}
-                size={240}
-                backgroundColor="#fff"
-                color="#000"
+                size={248}
+                variant="pass"
+                label={false}
               />
             </View>
             <Text style={styles.qrHint}>Présentez ce QR à l&apos;entrée</Text>
@@ -215,9 +215,9 @@ const styles = createThemedStyles(() => ({
     color: colors.mutedForeground,
   },
   qrBox: {
-    padding: spacing.md,
+    padding: spacing.sm,
     borderRadius: radius.lg,
-    backgroundColor: '#fff',
+    backgroundColor: 'rgba(8,6,10,0.55)',
   },
   qrHint: {
     fontFamily: fonts.sans,

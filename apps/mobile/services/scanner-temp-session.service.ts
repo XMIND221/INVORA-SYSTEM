@@ -26,6 +26,8 @@ export type ScannerTempSession = {
   shareCode?: string;
   roleLabel?: string;
   approvalStatus: ScannerSessionApprovalStatus;
+  /** Orga a coupé le scan de cet agent Sécurité. */
+  scannerEnabled?: boolean;
   stats?: {
     scansToday: number;
     denied: number;
@@ -68,6 +70,8 @@ function mapSession(row: Record<string, unknown>, sessionToken?: string): Scanne
     shareCode,
     roleLabel,
     approvalStatus: mapApprovalStatus(row.approvalStatus),
+    scannerEnabled:
+      row.scannerEnabled == null ? undefined : Boolean(row.scannerEnabled),
     stats: row.stats
       ? {
           scansToday: Number((row.stats as Record<string, unknown>).scansToday ?? 0),
@@ -84,32 +88,43 @@ function mapSession(row: Record<string, unknown>, sessionToken?: string): Scanne
 export async function activateScannerTempSession(code: string): Promise<ScannerTempSession> {
   const deviceId = await getDeviceId();
   const appVersion = Constants.expoConfig?.version ?? null;
+  const trimmed = code.trim();
+  const isSecurityCode = /^INV-SEC-/i.test(trimmed);
+
   const { data, error } = await (
     supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
-  )('activate_scanner_temp_session', {
-    p_code: code.trim(),
+  )(isSecurityCode ? 'activate_security_jour_j_code' : 'activate_scanner_temp_session', {
+    p_code: trimmed,
     p_device_id: deviceId,
     p_device_fingerprint: null,
-    p_device_label: 'Scanner INVORA',
+    p_device_label: isSecurityCode ? 'Sécurité INVORA' : 'Scanner INVORA',
     p_app_version: appVersion,
   });
 
   if (error) throw error;
   let session = mapSession((data ?? {}) as Record<string, unknown>);
 
-  try {
-    const { listScannerShares } = await import('@/services/event-scanner-share.service');
-    const shares = await listScannerShares(session.eventId);
-    const share = shares.find((s) => s.code.toUpperCase() === code.trim().toUpperCase());
-    if (share) {
-      session = {
-        ...session,
-        terrainRole: share.terrainRole,
-        permissions: permissionsForTerrainRole(share.terrainRole),
-      };
+  if (isSecurityCode) {
+    session = {
+      ...session,
+      terrainRole: 'securite',
+      permissions: permissionsForTerrainRole('securite'),
+    };
+  } else {
+    try {
+      const { listScannerShares } = await import('@/services/event-scanner-share.service');
+      const shares = await listScannerShares(session.eventId);
+      const share = shares.find((s) => s.code.toUpperCase() === trimmed.toUpperCase());
+      if (share) {
+        session = {
+          ...session,
+          terrainRole: share.terrainRole,
+          permissions: permissionsForTerrainRole(share.terrainRole),
+        };
+      }
+    } catch {
+      /* garde le rôle dérivé du scanLevel */
     }
-  } catch {
-    /* garde le rôle dérivé du scanLevel */
   }
 
   await setSecureItem(SESSION_TOKEN_KEY, session.sessionToken);

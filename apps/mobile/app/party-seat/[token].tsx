@@ -5,6 +5,7 @@ import { MobileShell } from '@/components/invora/MobileShell';
 import { ScreenHeader } from '@/components/invora/ScreenHeader';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { useAuth } from '@/contexts/AuthContext';
+import { savePostAuthParams } from '@/lib/post-auth-route';
 import { packShareTokenFromRef } from '@/lib/visitor-party';
 import { claimTicketPartySeat } from '@/services/ticket-party.service';
 import { feedback } from '@/lib/feedback';
@@ -26,18 +27,21 @@ export default function PartySeatClaimScreen() {
       return;
     }
     if (!session) {
+      await savePostAuthParams({
+        redirect: `/party-seat/${encodeURIComponent(String(raw ?? shareToken))}`,
+      });
       router.push('/auth/enter' as never);
       return;
     }
     setBusy(true);
     try {
       await claimTicketPartySeat(shareToken);
-      feedback.success('Place ajoutée à Mes Pass.');
+      feedback.success('Place ajoutée à Mes accès.');
       router.replace('/(tabs)/wallet' as never);
     } catch (error) {
       const msg = error instanceof Error ? error.message : '';
       if (/pack_own_seat/i.test(msg)) {
-        feedback.info('C’est ta propre carte.');
+        feedback.info('C’est votre propre carte.');
       } else if (/party_insufficient_seats|pack_not_found/i.test(msg)) {
         feedback.error('Plus de place sur ce paquet.');
       } else {
@@ -51,9 +55,9 @@ export default function PartySeatClaimScreen() {
   return (
     <MobileShell header={<ScreenHeader back="/(tabs)/accueil" title="Une place" />}>
       <View style={styles.body}>
-        <Text style={styles.title}>Quelqu’un te file une place</Text>
+        <Text style={styles.title}>Quelqu’un vous file une place</Text>
         <Text style={styles.bodyTxt}>
-          Si tu as INVORA, elle arrive dans Mes Pass. Sinon, va à la porte avec
+          Si vous avez INVORA, elle arrive dans Mes accès. Sinon, allez à la porte avec
           l’acheteur : un QR, le nombre de personnes.
         </Text>
         <CtaButton

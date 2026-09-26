@@ -23,9 +23,23 @@ Deno.serve(async (req) => {
       });
     }
 
-    const body = (await req.json()) as { packId?: string };
-    if (!body.packId) {
-      return new Response(JSON.stringify({ error: 'pack_id_required' }), {
+    const body = (await req.json()) as {
+      packId?: string;
+      quantity?: number;
+      referralCode?: string;
+    };
+    const quantity =
+      typeof body.quantity === 'number' && Number.isFinite(body.quantity)
+        ? Math.floor(body.quantity)
+        : null;
+    const packId = typeof body.packId === 'string' && body.packId.length > 0 ? body.packId : null;
+    const referralCode =
+      typeof body.referralCode === 'string' && body.referralCode.trim().length > 0
+        ? body.referralCode.trim()
+        : null;
+
+    if (!packId && (quantity == null || quantity < 1)) {
+      return new Response(JSON.stringify({ error: 'pack_id_or_quantity_required' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -45,10 +59,17 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { data: purchase, error: purchaseError } = await supabaseUser.rpc(
-      'create_credit_purchase',
-      { p_pack_id: body.packId },
-    );
+    const purchaseRpc = packId
+      ? supabaseUser.rpc('create_credit_purchase', {
+          p_pack_id: packId,
+          p_referral_code: referralCode,
+        })
+      : supabaseUser.rpc('create_credit_purchase_by_quantity', {
+          p_quantity: quantity,
+          p_referral_code: referralCode,
+        });
+
+    const { data: purchase, error: purchaseError } = await purchaseRpc;
 
     if (purchaseError || !purchase) {
       return new Response(JSON.stringify({ error: purchaseError?.message ?? 'purchase_failed' }), {

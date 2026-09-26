@@ -13,6 +13,7 @@ import {
   loadCreateDraft,
   saveCreateDraft,
 } from '@/services/create-draft-storage.service';
+import { INVORA_V1, defaultCreateUniverse } from '@/lib/invora-v1';
 import { EMPTY_EXPERIENCE_DRAFT, type ExperienceCreateDraft } from '@/types/experience-create';
 
 type ExperienceCreateContextValue = {
@@ -20,6 +21,8 @@ type ExperienceCreateContextValue = {
   expressMode: boolean;
   draftSavedAt: number | null;
   updateDraft: (patch: Partial<ExperienceCreateDraft>) => void;
+  /** Écrit le brouillon tout de suite (avant navigation étape 6). */
+  commitDraft: (patch: Partial<ExperienceCreateDraft>) => Promise<ExperienceCreateDraft>;
   resetDraft: () => void;
   setExpressMode: (value: boolean) => void;
 };
@@ -34,13 +37,17 @@ export function ExperienceCreateProvider({ children }: { children: ReactNode }) 
   const [draftSavedAt, setDraftSavedAt] = useState<number | null>(null);
   const hydratedRef = useRef(false);
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
 
   useEffect(() => {
     let active = true;
     void loadCreateDraft().then((stored) => {
       if (!active || !stored || hydratedRef.current) return;
       hydratedRef.current = true;
-      setDraft(stored);
+      setDraft(
+        INVORA_V1.inviterOnly ? { ...stored, universe: defaultCreateUniverse() } : stored,
+      );
     });
     return () => {
       active = false;
@@ -58,6 +65,7 @@ export function ExperienceCreateProvider({ children }: { children: ReactNode }) 
     (patch: Partial<ExperienceCreateDraft>) => {
       setDraft((prev) => {
         const next = { ...prev, ...patch };
+        draftRef.current = next;
         persistDraft(next);
         return next;
       });
@@ -65,9 +73,21 @@ export function ExperienceCreateProvider({ children }: { children: ReactNode }) 
     [persistDraft],
   );
 
-  const resetDraft = useCallback(() => {
+  const commitDraft = useCallback(async (patch: Partial<ExperienceCreateDraft>) => {
+    const next = { ...draftRef.current, ...patch };
+    draftRef.current = next;
+    hydratedRef.current = true;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    setDraft(EMPTY_EXPERIENCE_DRAFT);
+    setDraft(next);
+    await saveCreateDraft(next);
+    setDraftSavedAt(Date.now());
+    return next;
+  }, []);
+
+  const resetDraft = useCallback(() => {
+    hydratedRef.current = true;
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    setDraft({ ...EMPTY_EXPERIENCE_DRAFT, universe: defaultCreateUniverse() });
     setExpressMode(true);
     setDraftSavedAt(null);
     void clearCreateDraft();
@@ -81,8 +101,8 @@ export function ExperienceCreateProvider({ children }: { children: ReactNode }) 
   );
 
   const value = useMemo(
-    () => ({ draft, expressMode, draftSavedAt, updateDraft, resetDraft, setExpressMode }),
-    [draft, expressMode, draftSavedAt, updateDraft, resetDraft],
+    () => ({ draft, expressMode, draftSavedAt, updateDraft, commitDraft, resetDraft, setExpressMode }),
+    [draft, expressMode, draftSavedAt, updateDraft, commitDraft, resetDraft],
   );
 
   return (

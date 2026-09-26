@@ -34,6 +34,7 @@ export default function EventIdLayout() {
       <Stack.Screen name="statistiques" />
       <Stack.Screen name="parametres" />
       <Stack.Screen name="studio" />
+      <Stack.Screen name="cartes-sociales" />
       <Stack.Screen name="supports" />
     </Stack>
     </>

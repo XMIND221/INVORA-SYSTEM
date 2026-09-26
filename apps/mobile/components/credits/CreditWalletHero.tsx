@@ -1,10 +1,6 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { ProgressRing } from '@/components/invora/Primitives';
+import { Text, View } from 'react-native';
 import { CreditUsageBar } from '@/components/credits/CreditUsageBar';
-import { Badge } from '@/components/ux/Badge';
-import { colors, fonts, radius, spacing,
-  createThemedStyles,
-} from '@/constants/theme';
+import { colors, fonts, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import {
   creditHealthMessage,
@@ -18,41 +14,23 @@ type Props = {
   loading?: boolean;
 };
 
+/** Solde portefeuille — lecture pro, métriques complètes. */
 export function CreditWalletHero({ balance, loading }: Props) {
   useTheme();
   const stats = getCreditUsageStats(balance);
   const healthMsg = creditHealthMessage(stats.health);
 
   if (loading) {
-    return <View style={[styles.shell, styles.skeleton]} />;
+    return <View style={[styles.root, styles.skeleton]} />;
   }
 
   return (
-    <View style={styles.shell}>
-      <View style={styles.headerRow}>
-        <Text style={styles.eyebrow}>Portefeuille INVORA</Text>
-        <Badge label="Live" tone="success" />
-      </View>
-
-      <View style={styles.mainRow}>
-        <View style={styles.balanceBlock}>
-          <Text style={styles.balanceLabel}>Solde disponible</Text>
-          <View style={styles.balanceRow}>
-            <Text style={styles.balanceValue}>{formatCredits(balance.remaining)}</Text>
-            <View style={styles.creditChip}>
-              <Text style={styles.creditChipText}>CR</Text>
-            </View>
-          </View>
-          <Text style={styles.balanceUnit}>crédits restants</Text>
-        </View>
-        <ProgressRing
-          value={balance.used}
-          max={stats.total || 1}
-          size={100}
-          label={`${stats.usedPct}%`}
-          sublabel="utilisés"
-          universe="inviter"
-        />
+    <View style={styles.root}>
+      <Text style={styles.eyebrow}>Portefeuille crédits</Text>
+      <Text style={styles.label}>Disponible</Text>
+      <View style={styles.balanceRow}>
+        <Text style={styles.balance}>{formatCredits(balance.remaining)}</Text>
+        <Text style={styles.unit}>crédits</Text>
       </View>
 
       <CreditUsageBar
@@ -62,168 +40,119 @@ export function CreditWalletHero({ balance, loading }: Props) {
         remaining={balance.remaining}
       />
 
-      <View style={styles.statsRow}>
+      <View style={styles.metrics}>
         {[
-          { label: 'Achetés', value: balance.purchased, accent: colors.textPrimary },
-          { label: 'Réservés', value: balance.reserved, accent: colors.gold },
-          { label: 'Consommés', value: balance.used, accent: colors.accentSecondary },
-          { label: 'Dispo', value: balance.remaining, accent: colors.accent },
-        ].map((stat) => (
-          <View key={stat.label} style={styles.statPill}>
-            <Text style={styles.statPillLabel} numberOfLines={1}>
-              {stat.label}
-            </Text>
-            <Text style={[styles.statPillValue, { color: stat.accent }]} numberOfLines={1}>
-              {formatCredits(stat.value)}
-            </Text>
+          { label: 'Achetés', value: balance.purchased },
+          { label: 'Réservés', value: balance.reserved },
+          { label: 'Consommés', value: balance.used },
+          { label: 'Dispo', value: balance.remaining },
+        ].map((m) => (
+          <View key={m.label} style={styles.metric}>
+            <Text style={styles.metricValue}>{formatCredits(m.value)}</Text>
+            <Text style={styles.metricLabel}>{m.label}</Text>
           </View>
         ))}
       </View>
 
       {healthMsg ? (
-        <View
+        <Text
           style={[
-            styles.alert,
-            stats.health === 'empty' || stats.health === 'low' ? styles.alertUrgent : styles.alertWarn,
+            styles.health,
+            stats.health === 'empty' || stats.health === 'low'
+              ? styles.healthUrgent
+              : styles.healthSoft,
           ]}
         >
-          <Text style={styles.alertText}>{healthMsg}</Text>
-        </View>
-      ) : null}
-
-      <Text style={styles.hint}>
-        1 claim = 1 crédit · À la publication, les places sont réservées (hold) jusqu’à la
-        réclamation
-      </Text>
+          {healthMsg}
+        </Text>
+      ) : (
+        <Text style={styles.rule}>
+          1 crédit = 1 accès · réservé à la distribution, débité à l’ouverture de la carte
+        </Text>
+      )}
     </View>
   );
 }
 
 const styles = createThemedStyles(() => ({
-  shell: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceElevated,
-    padding: spacing.cardPaddingLarge,
-    overflow: 'hidden',
-    gap: spacing.md,
+  root: {
+    gap: spacing.sm,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.md,
   },
   skeleton: {
-    height: 260,
+    height: 200,
     backgroundColor: colors.surfaceElevated,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    opacity: 0.55,
   },
   eyebrow: {
-    fontFamily: fonts.mono,
+    fontFamily: fonts.sansMedium,
     fontSize: 11,
-    letterSpacing: 1.4,
+    letterSpacing: 1.6,
     textTransform: 'uppercase',
-    color: colors.textSecondary,
+    color: colors.accentText,
   },
-  mainRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  balanceBlock: {
-    flex: 1,
-    minWidth: 0,
-  },
-  balanceLabel: {
-    fontFamily: fonts.sans,
+  label: {
+    fontFamily: fonts.sansMedium,
     fontSize: 13,
     color: colors.textSecondary,
   },
   balanceRow: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 8,
-    marginTop: 4,
+    alignItems: 'baseline',
+    gap: 10,
   },
-  balanceValue: {
-    fontFamily: fonts.monoSemiBold,
-    fontSize: 40,
-    lineHeight: 44,
-    color: colors.accent,
-    letterSpacing: -0.5,
+  balance: {
+    fontFamily: fonts.display,
+    fontSize: 56,
+    lineHeight: 60,
+    letterSpacing: -1.5,
+    color: colors.textPrimary,
   },
-  creditChip: {
-    marginBottom: 6,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: radius.packageSm,
-    borderWidth: 1,
-    borderColor: colors.borderAccent,
-    backgroundColor: colors.accentSubtle,
+  unit: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 16,
+    color: colors.textSecondary,
+    paddingBottom: 6,
   },
-  creditChipText: {
-    fontFamily: fonts.monoSemiBold,
-    fontSize: 10,
-    letterSpacing: 1,
-    color: colors.accentText,
+  metrics: {
+    flexDirection: 'row',
+    marginTop: spacing.xs,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderStrong,
   },
-  balanceUnit: {
+  metric: {
+    flex: 1,
+    gap: 2,
+  },
+  metricValue: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+  metricLabel: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 11,
+    color: colors.textSecondary,
+  },
+  rule: {
     fontFamily: fonts.sans,
     fontSize: 13,
+    lineHeight: 18,
     color: colors.textSecondary,
     marginTop: 2,
   },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 8,
+  health: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 2,
   },
-  statPill: {
-    flex: 1,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    paddingVertical: 10,
-    paddingHorizontal: 8,
-    minWidth: 0,
+  healthUrgent: {
+    color: colors.warning,
   },
-  statPillLabel: {
-    fontFamily: fonts.sans,
-    fontSize: 9,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+  healthSoft: {
     color: colors.textSecondary,
-  },
-  statPillValue: {
-    marginTop: 4,
-    fontFamily: fonts.monoSemiBold,
-    fontSize: 15,
-  },
-  alert: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  alertUrgent: {
-    borderColor: colors.warning,
-    backgroundColor: colors.warningSubtle,
-  },
-  alertWarn: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accentSubtle,
-  },
-  alertText: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    lineHeight: 17,
-    color: colors.textPrimary,
-  },
-  hint: {
-    fontFamily: fonts.sans,
-    fontSize: 11,
-    lineHeight: 16,
-    color: colors.textMuted,
   },
 }));

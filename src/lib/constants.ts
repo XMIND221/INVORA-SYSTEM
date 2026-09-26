@@ -70,6 +70,7 @@ export const ADMIN_ROUTES = {
   settings: '/admin/parametres',
   payouts: '/admin/retraits',
   professionalApplications: '/admin/professionnels',
+  referralApplications: '/admin/parrainage',
   financeOverview: '/admin/finances',
   venues: '/admin/lieux',
   transactions: '/admin/transactions',

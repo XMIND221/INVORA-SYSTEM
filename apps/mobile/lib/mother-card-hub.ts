@@ -1,5 +1,5 @@
 import type { Router } from 'expo-router';
-import { inviterDistributionHref, mesAccesHref } from '@/lib/mes-acces-routes';
+import { inviterDistributionHref, mesAccesHref } from './mes-acces-routes';
 
 /** Route canonique Hub Mother Card — onglet Événements. */
 export function motherCardHubRoute(eventId: string): `/(tabs)/evenements/${string}` {

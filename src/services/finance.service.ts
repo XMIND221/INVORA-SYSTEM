@@ -234,6 +234,15 @@ export async function setOrganizerProfessionalPlan(planCode: 'pro' = 'pro'): Pro
   if (error) throw error;
 }
 
+export type AdminFinanceDay = {
+  day: string;
+  volume: number;
+  grossFcfa: number;
+  commissionFcfa: number;
+  venueFcfa: number;
+  paytechFcfa: number;
+};
+
 export type AdminFinanceOverview = {
   periodFrom: string;
   periodTo: string;
@@ -249,6 +258,7 @@ export type AdminFinanceOverview = {
   pendingCount: number;
   failedCount: number;
   currency: string;
+  series?: AdminFinanceDay[];
 };
 
 export type AdminFinanceFilters = {
@@ -291,6 +301,16 @@ export async function fetchAdminFinanceOverview(
     pendingCount: Number(row.pendingCount ?? 0),
     failedCount: Number(row.failedCount ?? 0),
     currency: String(row.currency ?? 'XOF'),
+    series: Array.isArray(row.series)
+      ? (row.series as Record<string, unknown>[]).map((s) => ({
+          day: String(s.day ?? ''),
+          volume: Number(s.volume ?? 0),
+          grossFcfa: Number(s.grossFcfa ?? 0),
+          commissionFcfa: Number(s.commissionFcfa ?? 0),
+          venueFcfa: Number(s.venueFcfa ?? 0),
+          paytechFcfa: Number(s.paytechFcfa ?? 0),
+        }))
+      : [],
   };
 }
 
@@ -323,6 +343,7 @@ export async function setOrganizerSubscriptionStatus(
 export type AdminTransactionRow = {
   settlementId: string;
   transactionId: string;
+  paymentId: string | null;
   referenceCode: string | null;
   buyerName: string | null;
   organizerId: string;
@@ -378,6 +399,7 @@ export async function fetchTransactionsAdmin(
   return ((data ?? []) as Record<string, unknown>[]).map((row) => ({
     settlementId: String(row.settlement_id),
     transactionId: String(row.transaction_id),
+    paymentId: row.payment_id != null ? String(row.payment_id) : null,
     referenceCode: (row.reference_code as string | null) ?? null,
     buyerName: (row.buyer_name as string | null) ?? null,
     organizerId: String(row.organizer_id),

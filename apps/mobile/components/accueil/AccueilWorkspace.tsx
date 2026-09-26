@@ -7,14 +7,17 @@ import { AccueilHomeSkeleton } from '@/components/accueil/AccueilHomeSkeleton';
 import { CachedCoverImage } from '@/components/media/CachedCoverImage';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
-import { SectionHeader } from '@/components/ux/SectionHeader';
+import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCreateExperience } from '@/hooks/useCreateExperience';
+import { useInvoraCredits } from '@/hooks/useInvoraCredits';
 import { useOrganizerEvents } from '@/hooks/useOrganizerEvents';
 import { useUniversalProfile } from '@/hooks/useUniversalProfile';
+import { formatCredits } from '@/lib/invora-credits';
 import {
   accueilStatusLabel,
   buildAccueilActivity,
+  filterInviterEvents,
   pickDynamicMessage,
   primaryEventForShortcuts,
   type AccueilActivityItem,
@@ -65,7 +68,12 @@ export function AccueilWorkspace() {
   const router = useRouter();
   const { user, profile } = useAuth();
   const { goToCreate } = useCreateExperience();
-  const { data: events, isLoading, isRefetching, refetch } = useOrganizerEvents();
+  const { data: rawEvents, isLoading, isRefetching, refetch } = useOrganizerEvents();
+  const events = useMemo(() => filterInviterEvents(rawEvents ?? []), [rawEvents]);
+  const { balance: credits, isLoading: creditsLoading } = useInvoraCredits();
+  const creditsUnderCreateLabel = creditsLoading
+    ? 'Recharger des crédits'
+    : `Recharger · ${formatCredits(credits.remaining)} cr`;
   const { profile: identity } = useUniversalProfile(user?.id, {
     fullName: profile?.full_name,
     email: profile?.email ?? user?.email,
@@ -169,82 +177,66 @@ export function AccueilWorkspace() {
       >
         <Animated.View style={enterStyle(headerAnim)}>
           <AccueilHeader firstName={firstName} subtitle={subtitle} />
-          <PressableClean
-            style={styles.vitrineLink}
-            onPress={() => router.push('/(tabs)/explorer' as never)}
-            pressedOpacity={0.88}
-            accessibilityRole="button"
-            accessibilityLabel="Voir la vitrine"
-          >
-            <InvoraIcon name="compass" size={16} color={colors.accentText} />
-            <Text style={styles.vitrineLinkTxt}>Voir la vitrine</Text>
-            <InvoraIcon name="chevron-forward" size={13} color={colors.accentText} />
-          </PressableClean>
         </Animated.View>
 
-        {/* Créer une expérience — au-dessus de Mes événements */}
+        {/* Créer un événement */}
         <Animated.View style={enterStyle(createAnim)}>
-          <SectionHeader
-            eyebrow="Prochaine action"
-            title="Créer une expérience"
-            titleVariant="braise"
-            monoEyebrow
-            style={styles.sectionRow}
-            action={<InvoraIcon name="sparkles" size={16} color={colors.textMuted} />}
-          />
           <Animated.View style={[styles.createCardShadow, { transform: [{ scale: createScale }] }]}>
             <TourTarget id="accueil-create">
-            <SurfaceCard elevated hairline style={styles.createCard}>
-              <View style={styles.createTopRow}>
-                <Text style={styles.createTitle}>
-                  Donnez une forme précise à votre prochain moment.
-                </Text>
-                <PressableClean
-                  style={styles.createIconBtn}
+            <View style={styles.createBlock}>
+              <SectionEyebrow mono style={styles.createEyebrow}>
+                Prochaine action
+              </SectionEyebrow>
+              <Text style={styles.createTitle}>Créer un événement</Text>
+              <Text style={styles.createHint} numberOfLines={2}>
+                Invités, accès et scanner réunis au même endroit.
+              </Text>
+              <View style={styles.createActions}>
+                <CtaButton
+                  label="Commencer"
                   onPress={() => void goToCreate()}
+                  variant="primary"
+                  size="md"
+                  style={styles.createCta}
+                />
+                <PressableClean
+                  onPress={() => router.push('/(tabs)/compte/credits' as never)}
                   pressedOpacity={0.85}
-                  {...pressScale(createScale)}
+                  accessibilityRole="button"
+                  accessibilityLabel={creditsUnderCreateLabel}
+                  style={styles.creditsLink}
                 >
-                  <InvoraIcon name="add" size={18} color={colors.accentText} />
+                  <Text style={styles.creditsLinkTxt}>{creditsUnderCreateLabel}</Text>
+                  <InvoraIcon name="chevron-forward" size={12} color={colors.accentText} />
                 </PressableClean>
               </View>
-              <Text style={styles.createHint}>
-                Lieu, invités, équipe et déroulé réunis au même endroit.
-              </Text>
-              <CtaButton
-                label="Commencer"
-                onPress={() => void goToCreate()}
-                variant="primary"
-                size="md"
-                style={styles.createCta}
-              />
-            </SurfaceCard>
+            </View>
             </TourTarget>
           </Animated.View>
         </Animated.View>
 
-        {/* Mes événements — carte héros avec le prochain événement réel */}
+        {/* Mes événements */}
         <Animated.View style={enterStyle(heroAnim)}>
-          <SectionHeader
-            eyebrow="À l'affiche"
-            title="Mes événements"
-            titleVariant="braise"
-            monoEyebrow
-            style={styles.sectionRow}
-            action={
-              <PressableClean
-                style={styles.seeAll}
-                onPress={() => router.push('/(tabs)/evenements' as never)}
-                pressedOpacity={0.7}
-              >
-                <Text style={styles.seeAllText}>Tout voir</Text>
-                <InvoraIcon name="chevron-forward" size={13} color={colors.accentText} />
-              </PressableClean>
-            }
-          />
+          <View style={styles.sectionRow}>
+            <SectionEyebrow mono>Mes événements</SectionEyebrow>
+            <PressableClean
+              style={styles.seeAll}
+              onPress={() => router.push('/(tabs)/evenements' as never)}
+              pressedOpacity={0.7}
+            >
+              <Text style={styles.seeAllText}>Tout voir</Text>
+              <InvoraIcon name="chevron-forward" size={13} color={colors.accentText} />
+            </PressableClean>
+          </View>
 
           {featuredEvent ? (
             <Animated.View style={[styles.heroCardShadow, { transform: [{ scale: heroScale }] }]}>
+              <LinearGradient
+                colors={['#F4E4B8', '#E3AB55', '#C9A227', '#E8C06A']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.heroLuxeRing}
+              >
               <PressableClean
                 style={styles.heroCard}
                 onPress={() => router.push('/(tabs)/evenements' as never)}
@@ -286,6 +278,7 @@ export function AccueilWorkspace() {
                   ) : null}
                 </View>
               </PressableClean>
+              </LinearGradient>
             </Animated.View>
           ) : (
             <View style={styles.heroEmpty}>
@@ -304,13 +297,9 @@ export function AccueilWorkspace() {
         {/* Activité récente — dérivée des vraies métriques événements */}
         {activity.length > 0 ? (
           <Animated.View style={enterStyle(activityAnim)}>
-            <SectionHeader
-              eyebrow="Les derniers signaux"
-              title="Activité récente"
-              titleVariant="braise"
-              monoEyebrow
-              style={styles.sectionRow}
-            />
+            <SectionEyebrow mono style={styles.sectionRow}>
+              Activité récente
+            </SectionEyebrow>
             <SurfaceCard flat style={styles.activityList}>
               {activity.map((item, index) => {
                 const icon = activityIcon(item.id);
@@ -341,31 +330,29 @@ export function AccueilWorkspace() {
   );
 }
 
+const archRadius = {
+  borderTopLeftRadius: radius.arch.topLeft,
+  borderTopRightRadius: radius.arch.topRight,
+  borderBottomLeftRadius: radius.arch.bottomLeft,
+  borderBottomRightRadius: radius.arch.bottomRight,
+} as const;
+
 const styles = createThemedStyles(() => ({
   root: { flex: 1, backgroundColor: 'transparent' },
   scroll: { flex: 1 },
   body: {
     flexGrow: 1,
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    paddingTop: spacing.sm,
     paddingBottom: spacing.lg,
-    gap: spacing.lg,
+    gap: spacing.md,
     justifyContent: 'flex-start',
   },
   sectionRow: {
-    marginBottom: spacing.sm,
-  },
-  vitrineLink: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    marginTop: spacing.sm,
-    alignSelf: 'flex-start',
-  },
-  vitrineLinkTxt: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
-    color: colors.accentText,
+    justifyContent: 'space-between',
+    marginBottom: spacing.xs,
   },
   seeAll: {
     flexDirection: 'row',
@@ -378,18 +365,16 @@ const styles = createThemedStyles(() => ({
     color: colors.accentText,
   },
   heroCardShadow: {
-    borderTopLeftRadius: radius.arch.topLeft,
-    borderTopRightRadius: radius.arch.topRight,
-    borderBottomLeftRadius: radius.arch.bottomLeft,
-    borderBottomRightRadius: radius.arch.bottomRight,
+    ...archRadius,
     ...shadows.e2,
   },
+  heroLuxeRing: {
+    padding: 1.5,
+    ...archRadius,
+  },
   heroCard: {
-    height: 220,
-    borderTopLeftRadius: radius.arch.topLeft,
-    borderTopRightRadius: radius.arch.topRight,
-    borderBottomLeftRadius: radius.arch.bottomLeft,
-    borderBottomRightRadius: radius.arch.bottomRight,
+    height: 196,
+    ...archRadius,
     overflow: 'hidden',
     justifyContent: 'space-between',
     padding: spacing.md,
@@ -401,15 +386,15 @@ const styles = createThemedStyles(() => ({
   heroMeta: {
     fontFamily: fonts.monoMedium,
     fontSize: 12,
-    color: colors.textPrimary,
+    color: colors.warmForeground,
     opacity: 0.8,
   },
   heroTitle: {
     fontFamily: fonts.displaySemiBold,
-    fontSize: 24,
-    lineHeight: 28,
-    letterSpacing: -0.4,
-    color: colors.textPrimary,
+    fontSize: 22,
+    lineHeight: 26,
+    letterSpacing: -0.3,
+    color: colors.warmForeground,
   },
   heroLocation: {
     fontFamily: fonts.sans,
@@ -435,40 +420,50 @@ const styles = createThemedStyles(() => ({
     gap: spacing.cardGap,
   },
   createCardShadow: {},
-  createCard: {
-    gap: 6,
+  createBlock: {
+    gap: 4,
   },
-  createTopRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
+  createEyebrow: {
+    marginBottom: 2,
   },
   createTitle: {
-    flex: 1,
     fontFamily: fonts.displaySemiBold,
-    fontSize: 18,
-    lineHeight: 23,
+    fontSize: 20,
+    lineHeight: 24,
     letterSpacing: -0.1,
     color: colors.textPrimary,
-  },
-  createIconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.accentSubtle,
   },
   createHint: {
     fontFamily: fonts.sans,
     fontSize: 13,
     lineHeight: 18,
     color: colors.textSecondary,
+    marginTop: 2,
+  },
+  createActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
   },
   createCta: {
-    alignSelf: 'flex-start',
-    marginTop: spacing.xs,
+    flexShrink: 0,
+  },
+  creditsLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    flexShrink: 1,
+    minWidth: 0,
+    paddingVertical: 6,
+    paddingHorizontal: 2,
+  },
+  creditsLinkTxt: {
+    flexShrink: 1,
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: colors.accentText,
   },
   activityList: {
     padding: 0,
@@ -479,8 +474,8 @@ const styles = createThemedStyles(() => ({
     alignItems: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.sm + 2,
-    minHeight: 52,
+    paddingVertical: spacing.sm,
+    minHeight: 48,
   },
   activityIcon: {
     width: 32,

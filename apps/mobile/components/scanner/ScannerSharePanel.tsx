@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Share, StyleSheet, Text, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
+import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
 import { TerrainRolePicker } from '@/components/scanner/TerrainRolePicker';
@@ -133,7 +133,7 @@ export function ScannerSharePanel({ eventId, onRefresh, guided = true }: Props) 
               : '24 h'}
           </Text>
           <View style={styles.qr}>
-            <QRCode value={latest.shareLink || latest.code} size={140} />
+            <InvoraSealQr value={latest.shareLink || latest.code} size={156} variant="pass" label={false} />
           </View>
           <View style={styles.row}>
             <CtaButton label="Copier code" variant="secondary" onPress={() => void onCopy(latest.code)} />
@@ -190,7 +190,7 @@ const styles = createThemedStyles(() => ({
     color: colors.foreground,
   },
   meta: { marginTop: spacing.xs, fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, textAlign: 'center' },
-  qr: { marginTop: spacing.md, padding: spacing.md, backgroundColor: '#fff', borderRadius: radius.md },
+  qr: { marginTop: spacing.md, alignItems: 'center' },
   row: { marginTop: spacing.md, width: '100%', gap: spacing.xs },
   activeBlock: { marginTop: spacing.lg, gap: spacing.xs },
   shareRow: {

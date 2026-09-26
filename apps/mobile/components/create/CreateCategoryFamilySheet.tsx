@@ -16,7 +16,7 @@ import { prefetchFamilyCoverModules } from '@/components/create/ZipCoverThumb';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { createFamilyTheme } from '@/lib/create-family-theme';
 import type { SubcategoryFamily, SubcategoryVariant } from '@/lib/event-subcategory-families';
-import { coverModuleForLabel } from '@/lib/mother-cards/cover-module';
+import { coverAssetForLabel } from '@/lib/mother-cards/cover-module';
 import { hapticLight } from '@/lib/haptics';
 import { colors, fonts, radius, spacing,
   createThemedStyles,
@@ -54,7 +54,7 @@ export function CreateCategoryFamilySheet({
   useEffect(() => {
     if (visible && family) {
       prefetchFamilyCoverModules(
-        family.variants.map((v) => coverModuleForLabel(v.label)),
+        family.variants.map((v) => coverAssetForLabel(v.label)),
       );
     }
   }, [visible, family]);

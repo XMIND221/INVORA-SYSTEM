@@ -1,19 +1,34 @@
-# INVORA — Brand assets (kit officiel)
+# INVORA — Brand assets (pack Braise)
 
-| Fichier | Usage |
+Recolorisation du master aigle vers la palette **APP INVORA Braise**.
+Aucun trait redessiné — hash = ZIP `invora-brand-pack-braise`.
+
+## Règle charte
+
+1. **`invora-icone-app` / `icon.png` / `splash.png`** → store, splash, opening card uniquement.
+2. **Jamais** l’icône (fond `#0B0E13`) sur Accès ni chrome pages.
+3. Pages / headers → **`invora-logo-lockup`**.
+4. Mother Cards / pass / QR → **`invora-logo-lockup-card`** · **`invora-symbole-card`**.
+5. Mot INVORA = image fournie, jamais une police retapée.
+
+## Hex appliqués (pack)
+
+| Rôle | Hex |
 |---|---|
-| `invora-logo-lockup.png` | **Marque dans l’app** (pages, headers, Mother Cards, Accès) |
-| `invora-icone-app.png` | **Icône app + splash + opening card uniquement** |
-| `invora-icone-app-1024.png` | Variante 1024 de l’icône app |
-| `invora-icone-master.png` | Alias master = même icône app |
-| `invora-icone-lockup-1024.png` | Carré dérivé du lockup (legacy) |
-| `invora-symbole-transparent.png` | Symbole ∞ seul |
-| `invora-typographie-transparent.png` | Mot-symbole seul |
-| `invora-icone-sceau.png` | Sceau (legacy / QR) |
+| Fond icône / splash | `#0B0E13` |
+| Ombre logo | `#74341A` |
+| Accent profond | `#C2562A` |
+| Accent | `#E4703A` |
+| Highlight | `#EE8F5F` |
+| Reflet | `#FAD5C0` |
+| Œil (or) | `#D4AF37` → cœur `#FFF8EE` |
 
-## Règle charte (stricte)
+Absents : navy `#031045`, royal `#0057FC`, cyan `#18E1FF`.
 
-1. **`invora-icone-app`** → icône store, splash Expo, **opening card** uniquement.
-2. **Jamais** `invora-icone-app` sur les cartes Accès ni le chrome des pages (Accueil, headers…).
-3. Pages / Accès / Mother Card → **`invora-logo-lockup`** (transparent, sans plaque noire).
-4. Le mot INVORA reste toujours l’image fournie, jamais une police retapée.
+## Expo
+
+`app.json` : `splash.backgroundColor` et `android.adaptiveIcon.backgroundColor` = `#0B0E13`.
+
+## Legacy encore présents
+
+`invora-symbole-blanc.png`, `invora-symbole-noir.png`, `invora-typographie-transparent.png`, `invora-icone-sceau.png` — non livrés dans ce ZIP ; conservés pour compat. À remplacer au prochain pack si besoin.

@@ -24,6 +24,8 @@ export async function readPreferredExperience(
   if (peek) return peek;
   try {
     const raw = await AsyncStorage.getItem(`${STORAGE_KEY}:${userId}`);
+    const latest = memoryByUser.get(userId);
+    if (latest) return latest;
     if (raw === 'organisateur' || raw === 'visiteur') {
       memoryByUser.set(userId, raw);
       return raw;
@@ -31,7 +33,7 @@ export async function readPreferredExperience(
   } catch {
     /* ignore */
   }
-  return null;
+  return memoryByUser.get(userId) ?? null;
 }
 
 export async function writePreferredExperience(
@@ -52,4 +54,53 @@ export function experienceToBackendRole(experience: InvoraExperienceId): AppRole
 
 export function experienceHomeRoute(experience: InvoraExperienceId): string {
   return experience === 'organisateur' ? '/(tabs)/accueil' : '/(tabs)/accueil';
+}
+
+/**
+ * Routes interdites dans un espace — l’orbe ne `replace` Accueil que dans ces cas.
+ * `compte/professionnel` reste autorisé en visiteur (entrée depuis le Profil).
+ */
+export function isRouteForbiddenForExperience(
+  routeKey: string,
+  experience: InvoraExperienceId,
+): boolean {
+  const key = routeKey.trim();
+  if (!key) return false;
+  if (experience === 'visiteur') {
+    return (
+      key.startsWith('evenements') ||
+      key.startsWith('invitations') ||
+      key.startsWith('statistiques') ||
+      key.startsWith('scanner') ||
+      key.startsWith('finance') ||
+      key.startsWith('compte/credits') ||
+      key.startsWith('compte/admin')
+    );
+  }
+  return key.startsWith('explorer');
+}
+
+/**
+ * Destination après bascule d’espace — Accès reste Accès, sinon Accueil si interdit.
+ * `null` = rester sur l’écran.
+ */
+export function resolveExperienceSwitchHref(
+  routeKey: string,
+  next: InvoraExperienceId,
+  opts?: { navigate?: boolean },
+): string | null {
+  if (opts?.navigate === false) return null;
+  if (opts?.navigate === true) return experienceHomeRoute(next);
+
+  const key = routeKey.trim();
+  if (next === 'organisateur' && (key === 'wallet' || key.startsWith('wallet/'))) {
+    return '/(tabs)/invitations';
+  }
+  if (next === 'visiteur' && (key === 'invitations' || key.startsWith('invitations/'))) {
+    return '/(tabs)/accueil';
+  }
+  if (isRouteForbiddenForExperience(key, next)) {
+    return experienceHomeRoute(next);
+  }
+  return null;
 }

@@ -24,6 +24,8 @@ export function AppLandingScreen() {
       />
 
       <View style={[styles.actions, { paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.md }]}>
+        <Text style={styles.tagline}>Invitations privées · Établissements</Text>
+
         <PressableClean
           style={styles.primaryBtn}
           onPress={() => router.push('/auth/enter' as never)}
@@ -44,21 +46,28 @@ export function AppLandingScreen() {
           <BlurView intensity={42} tint="light" style={styles.guestBlur}>
             <PressableClean
               style={styles.guestBtn}
-              onPress={() => router.push('/(tabs)/explorer' as never)}
+              onPress={() => router.push('/public/claim' as never)}
               pressedOpacity={0.9}
             >
-              <Text style={styles.guestLabel}>Mode Invité</Text>
+              <Text style={styles.guestLabel}>J’ai reçu un lien</Text>
             </PressableClean>
           </BlurView>
         ) : (
           <PressableClean
             style={styles.guestBtnAndroid}
-            onPress={() => router.push('/(tabs)/explorer' as never)}
+            onPress={() => router.push('/public/claim' as never)}
             pressedOpacity={0.9}
           >
-              <Text style={styles.guestLabel}>Mode Invité</Text>
+              <Text style={styles.guestLabel}>J’ai reçu un lien</Text>
           </PressableClean>
         )}
+
+        <PressableClean
+          onPress={() => router.push('/(tabs)/explorer' as never)}
+          pressedOpacity={0.85}
+        >
+          <Text style={styles.explorerLink}>Explorer les lieux</Text>
+        </PressableClean>
       </View>
     </View>
   );
@@ -79,6 +88,21 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     paddingHorizontal: spacing.xl,
     gap: spacing.md,
+  },
+  tagline: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 15,
+    lineHeight: 20,
+    color: 'rgba(255,255,255,0.88)',
+    textAlign: 'center',
+    marginBottom: spacing.xs,
+  },
+  explorerLink: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.72)',
+    textAlign: 'center',
+    paddingVertical: 6,
   },
   primaryBtn: {
     backgroundColor: LANDING_PRIMARY_GREEN,

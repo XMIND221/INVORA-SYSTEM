@@ -245,6 +245,11 @@ export async function fetchScannerHistory(
       accessTypeLabel: String(row.accessTypeLabel ?? row.access_type_label ?? '—'),
       passReference: String(row.passReference ?? row.pass_reference ?? ''),
       displayStatus: row.displayStatus as ScannerHistoryEntry['displayStatus'],
+      deviceLabel: row.deviceLabel != null ? String(row.deviceLabel) : undefined,
+      sessionId: row.sessionId != null ? String(row.sessionId) : undefined,
+      teamMemberId: row.teamMemberId != null ? String(row.teamMemberId) : undefined,
+      roleLabel: row.roleLabel != null ? String(row.roleLabel) : undefined,
+      deviceId: row.deviceId != null ? String(row.deviceId) : undefined,
     };
   });
 }

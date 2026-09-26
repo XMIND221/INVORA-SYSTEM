@@ -88,22 +88,54 @@ export function accessPassLiveFromDraft(
     | 'locationAddress'
     | 'packThemeColor'
     | 'organizer'
+    | 'coverUri'
+    | 'coverUrl'
   >,
   access: { name: string; code: string },
 ): AccessPassLiveFields {
   const location =
     draft.location?.trim() || draft.locationAddress?.trim() || '';
+  const coverUri = draft.coverUri?.trim() || draft.coverUrl?.trim() || null;
   return {
     eventTitle: draft.title?.trim() || draft.categoryLabel?.trim() || 'Événement',
     accessTypeLabel: access.name,
-    holderName: draft.organizer?.trim() || 'Titulaire',
+    holderName: draft.organizer?.trim() || 'Invité',
     holderRole: access.name,
     reference: `PREVIEW-${access.code.toUpperCase()}`,
     dateLabel: formatDraftDate(draft.date),
     timeLabel: draft.time?.trim() || '',
     location,
-    coverUri: null,
+    coverUri,
     qrValue: `INVORA:PREVIEW:${access.code}`,
     themeAccent: draft.packThemeColor,
+  };
+}
+
+/** Type d’accès vitrine — entrée payante = participant, pas invité. */
+export function accessPassTypeForVenueOffer(name: string): PassType {
+  const resolved = accessPassTypeFromLabel(name);
+  return resolved === 'invite' ? 'participant' : resolved;
+}
+
+/** Aperçu après publication d’un accès — QR de démo, jamais un secret ticket. */
+export function accessPassLiveFromPublishedOffer(input: {
+  hostTitle: string;
+  offerName: string;
+  location?: string;
+  priceLabel: string;
+  kind: 'billet' | 'pass';
+}): AccessPassLiveFields {
+  return {
+    eventTitle: input.hostTitle.trim() || 'INVORA',
+    accessTypeLabel: input.offerName.trim() || (input.kind === 'pass' ? 'Pass' : 'Accès'),
+    holderName: 'Visiteur',
+    holderRole: input.kind === 'pass' ? 'Pass' : 'Accès d’entrée',
+    reference: 'APERÇU',
+    dateLabel: 'Publié',
+    timeLabel: '',
+    location: input.location?.trim() || '',
+    extras: [{ label: 'TARIF', value: input.priceLabel }],
+    coverUri: null,
+    qrValue: 'INVORA:PREVIEW:OFFER',
   };
 }

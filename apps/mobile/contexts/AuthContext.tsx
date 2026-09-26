@@ -27,6 +27,14 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const DEV_AUTH_FALLBACK: AuthContextValue = {
+  session: null,
+  user: null,
+  profile: null,
+  loading: true,
+  refreshProfile: async () => {},
+};
+
 function deferNonCritical(work: () => void) {
   InteractionManager.runAfterInteractions(() => {
     work();
@@ -127,6 +135,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
-  return ctx;
+  if (ctx) return ctx;
+  if (__DEV__) return DEV_AUTH_FALLBACK;
+  throw new Error('useAuth must be used within AuthProvider');
 }

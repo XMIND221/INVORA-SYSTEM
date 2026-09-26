@@ -9,6 +9,10 @@ import {
   sortGuestPassesForHome,
 } from '../lib/visitor-accueil';
 import {
+  isVisitorSpaceGuestPass,
+  isVisitorSpaceWalletAccess,
+} from '../lib/visitor-space-access';
+import {
   assertPublicShareMessage,
   buildComeWithMeMessage,
 } from '../lib/visitor-share-messages';
@@ -119,18 +123,98 @@ const wallet2: WalletAccess[] = [
 ];
 cases.push(['two live cards', listVisitorHomeCards(wallet2, []).length === 2]);
 cases.push(['live hides sim', listVisitorAccueilCards(wallet, []).every((c) => !c.isSimulation)]);
-cases.push(['accueil groups events', listVisitorAccueilCards(wallet2, []).length === 2]);
+cases.push(['accueil hides invite', listVisitorAccueilCards(wallet, []).length === 0]);
+cases.push(['accueil hides invite pair', listVisitorAccueilCards(wallet2, []).length === 0]);
 
 const sameEvent: WalletAccess[] = [
   wallet[0]!,
   { ...wallet[0]!, accessId: 'w3', eventId: 'e1' } as WalletAccess,
 ];
-cases.push(['same event one card', listVisitorAccueilCards(sameEvent, []).length === 1]);
-cases.push(['same event 2 seats', listVisitorAccueilCards(sameEvent, [])[0]?.remainingSeats === 2]);
 cases.push(
   ['group helper', groupVisitorHomeCardsByEvent(listVisitorHomeCards(sameEvent, [])).length === 1],
 );
+
+const venueWallet: WalletAccess[] = [
+  {
+    ...wallet[0]!,
+    accessId: 'vt1',
+    eventId: 'venue1',
+    passKind: 'ticket',
+    isProfessionalVenue: true,
+    establishmentType: 'musee',
+    qrCode: 'QR-VENUE-1',
+    accessCode: 'VENUE1',
+    eventTitle: 'Musée',
+  } as WalletAccess,
+];
+const venueCard = listVisitorAccueilCards(venueWallet, [])[0];
+cases.push(['accueil venue live', venueCard?.venueLive?.establishmentType === 'musee']);
+cases.push(['accueil venue not invite', venueCard?.invitationLive == null]);
+cases.push(['accueil hides vip invite', listVisitorAccueilCards(wallet, []).length === 0]);
+cases.push(['home invite live', listVisitorHomeCards(wallet, [])[0]?.invitationLive != null]);
+const venuePair: WalletAccess[] = [
+  venueWallet[0]!,
+  { ...venueWallet[0]!, accessId: 'vt2', eventId: 'venue2' } as WalletAccess,
+];
+cases.push(['accueil groups tickets', listVisitorAccueilCards(venuePair, []).length === 2]);
+const sameVenue: WalletAccess[] = [
+  venueWallet[0]!,
+  { ...venueWallet[0]!, accessId: 'vt3' } as WalletAccess,
+];
+cases.push(['same venue one card', listVisitorAccueilCards(sameVenue, []).length === 1]);
+cases.push(['same venue 2 seats', listVisitorAccueilCards(sameVenue, [])[0]?.remainingSeats === 2]);
 cases.push(['sim seats', buildVisitorSimulationCards()[0]?.remainingSeats === 4]);
+
+const staffWallet: WalletAccess = {
+  ...wallet[0]!,
+  accessId: 'staff-1',
+  eventId: 'orga-event',
+  accessType: 'staff',
+  accessTypeLabel: 'Staff',
+} as WalletAccess;
+
+cases.push([
+  'staff not visitor space',
+  isVisitorSpaceWalletAccess(staffWallet) === false,
+]);
+cases.push([
+  'vip invite is visitor space',
+  isVisitorSpaceWalletAccess(wallet[0]!) === true,
+]);
+cases.push([
+  'own event invite hidden',
+  listVisitorAccueilCards(wallet, [], { ownedEventIds: new Set(['e1']) }).length === 0,
+]);
+cases.push([
+  'staff hidden on accueil',
+  listVisitorAccueilCards([staffWallet], []).length === 0,
+]);
+cases.push([
+  'venue ticket kept on own venue',
+  listVisitorAccueilCards(venueWallet, [], { ownedEventIds: new Set(['venue1']) }).length === 1,
+]);
+cases.push([
+  'guest staff hidden',
+  isVisitorSpaceGuestPass({
+    ...guest[0]!,
+    passType: 'STAFF',
+    accessTypeLabel: 'Staff',
+  }) === false,
+]);
+cases.push(['guest invite kept', isVisitorSpaceGuestPass(guest[0]!) === true]);
+cases.push([
+  'own via organizerId',
+  isVisitorSpaceWalletAccess({ ...wallet[0]!, organizerId: 'me' } as WalletAccess, new Set(), 'me') ===
+    false,
+]);
+cases.push([
+  'other organizer vip',
+  isVisitorSpaceWalletAccess(
+    { ...wallet[0]!, organizerId: 'other' } as WalletAccess,
+    new Set(),
+    'me',
+  ) === true,
+]);
 
 const later: DigitalPass = {
   ...guest[0]!,

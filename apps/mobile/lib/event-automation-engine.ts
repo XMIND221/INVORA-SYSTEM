@@ -1,5 +1,5 @@
 import type { OrganizerEventListItem } from '@/services/events.service';
-import { mesAccesHref } from '@/lib/mes-acces-routes';
+import { mesAccesHref } from './mes-acces-routes';
 import type {
   InviterHubSummary,
   PartnerHubSummary,
@@ -20,7 +20,7 @@ export type AutomationInput = {
 };
 
 export function detectMissingSetup(input: AutomationInput): EventAutomationItem[] {
-  const { event, inviter, vendre, scanner, partners, teamCount, badgeCount, hasCreativeKit } = input;
+  const { event, inviter, vendre, scanner, teamCount, badgeCount, hasCreativeKit } = input;
   const items: EventAutomationItem[] = [];
   const eventId = event.id;
   const isInviter = event.universe === 'inviter';
@@ -29,7 +29,7 @@ export function detectMissingSetup(input: AutomationInput): EventAutomationItem[
     items.push({
       id: 'publish',
       severity: 'high',
-      label: 'Publier la Mother Card',
+      label: 'Publier les invitations',
       detail: 'L\'événement est encore en brouillon.',
       route: `/(tabs)/evenements/${eventId}`,
     });
@@ -39,10 +39,10 @@ export function detectMissingSetup(input: AutomationInput): EventAutomationItem[
     items.push({
       id: 'supports',
       severity: 'medium',
-      label: 'Mother Card à finaliser',
+      label: 'Invitation à finaliser',
       detail: isInviter
-        ? 'Finalisez votre Mother Card Signature en Distribution.'
-        : 'Finalisez votre Mother Card Signature en Communication.',
+        ? 'Finalisez votre invitation en Distribution.'
+        : 'Finalisez votre événement en Communication.',
       route: isInviter
         ? mesAccesHref(eventId, { tab: 'distribute' })
         : `/(tabs)/evenements/${eventId}/studio`,
@@ -58,7 +58,7 @@ export function detectMissingSetup(input: AutomationInput): EventAutomationItem[
         teamCount > 0
           ? 'Les badges seront émis à l\'invitation staff.'
           : 'Invitez l\'équipe pour émettre les badges.',
-      route: `/(tabs)/evenements/${eventId}/equipe`,
+      route: `/(tabs)/evenements/${eventId}/jour-j`,
     });
   }
 
@@ -66,9 +66,11 @@ export function detectMissingSetup(input: AutomationInput): EventAutomationItem[
     items.push({
       id: 'team',
       severity: 'high',
-      label: 'Équipe manquante',
-      detail: 'Invitez staff et scanners.',
-      route: `/(tabs)/evenements/${eventId}/equipe`,
+      label: event.isProfessionalVenue ? 'Équipe FALCON manquante' : 'Équipe Sécurité manquante',
+      detail: event.isProfessionalVenue
+        ? 'Ajoutez des agents FALCON depuis Jour J (2 000 FCFA / siège scanner).'
+        : 'Ajoutez des agents Sécurité depuis Jour J (1 000 FCFA / siège scanner).',
+      route: `/(tabs)/evenements/${eventId}/jour-j`,
     });
   }
 
@@ -77,7 +79,7 @@ export function detectMissingSetup(input: AutomationInput): EventAutomationItem[
       id: 'invitations',
       severity: 'high',
       label: 'Distribution en attente',
-      detail: 'Envoyez la Mother Card, le lien sécurisé et le code secret à vos invités.',
+      detail: 'Envoyez l’invitation WhatsApp — lien et code secret.',
       route: mesAccesHref(eventId, { tab: 'distribute' }),
     });
   }
@@ -87,7 +89,7 @@ export function detectMissingSetup(input: AutomationInput): EventAutomationItem[
       id: 'tickets',
       severity: 'high',
       label: 'Aucune vente',
-      detail: 'Partagez la Mother Card avec QR Achat et lien billetterie.',
+      detail: 'Partagez l’événement avec QR Achat et lien billetterie.',
       route: mesAccesHref(eventId),
     });
   }
@@ -99,16 +101,6 @@ export function detectMissingSetup(input: AutomationInput): EventAutomationItem[
       label: 'Scanner inactif',
       detail: 'Aucun scan enregistré aujourd\'hui.',
       route: '/(tabs)/scanner',
-    });
-  }
-
-  if (partners && partners.activePartners === 0 && event.status !== 'draft') {
-    items.push({
-      id: 'partners',
-      severity: 'low',
-      label: 'Partenaires absents',
-      detail: 'Activez des campagnes partenaires.',
-      route: `/(tabs)/evenements/${eventId}/partenaires`,
     });
   }
 

@@ -45,7 +45,7 @@ export function CreateUniversePicker({
 }) {
   return (
     <View style={styles.wrap}>
-      {OPTIONS.map((opt) => {
+      {OPTIONS.filter((opt) => opt.id !== 'vendre').map((opt) => {
         const selected = value === opt.id;
         return (
           <PressableClean

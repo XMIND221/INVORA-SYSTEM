@@ -8,44 +8,37 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { AccesIntelligentHub } from '@/components/acces/AccesIntelligentHub';
 import { ParametresWorkspace } from '@/components/event-hub/ParametresWorkspace';
-import { PreparerWorkspace } from '@/components/event-hub/PreparerWorkspace';
-import { CollaboratorsHubPanel } from '@/components/event-hub/CollaboratorsHubPanel';
 import { CommunicationWorkspace } from '@/components/event-hub/CommunicationWorkspace';
+import { EventSocialCardsBlock } from '@/components/event-hub/EventSocialCardsBlock';
 import { DistributionCenter } from '@/components/distribution/DistributionCenter';
-import { InviterSuiviWorkspace } from '@/components/distribution/InviterSuiviWorkspace';
-import { SupportGenerationCenter } from '@/components/supports/SupportGenerationCenter';
+import { InviterSuiviWorkspace, VendreBilanWorkspace } from '@/components/distribution/InviterSuiviWorkspace';
 import { JourJWorkspace } from '@/components/event-hub/JourJWorkspace';
 import { OrganizerEventScannerWorkspace } from '@/components/scanner/OrganizerEventScannerWorkspace';
-import { EquipeWorkspace } from '@/components/team/EquipeWorkspace';
 import { MesAccesInviterDetail } from '@/components/mes-acces/MesAccesInviterDetail';
 import { MobileShell } from '@/components/invora/MobileShell';
-import { ModuleScreen } from '@/components/invora/ModuleScreen';
 import { ScreenHeader } from '@/components/invora/ScreenHeader';
 import { ErrorState, LoadingState } from '@/components/invora/States';
 import { EmptyState } from '@/components/states/EmptyState';
-import { Kpi } from '@/components/ux/Kpi';
 import { colors, fonts,
   createThemedStyles,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { loadParticipantRolesFromEvent } from '@/lib/access-types';
-import { fcfa } from '@/lib/invora-mock';
 import { mesAccesRowsInviter } from '@/lib/mes-acces-hub';
 import { useExperienceHub } from '@/hooks/useExperienceHub';
-import { useHubModuleGuard } from '@/hooks/useHubModuleGuard';
+import { useHubModuleGuard, HubModuleGate } from '@/hooks/useHubModuleGuard';
+import { isEventReadOnly } from '@/lib/archive-system';
 import { useAuth } from '@/contexts/AuthContext';
 import { useInvoraEventView } from '@/hooks/useInvoraEventView';
 import { studioHubModuleLabel } from '@/lib/hub-module-copy';
 import { invoraCardPropsFromLive } from '@/lib/invora-card/build-props-from-live';
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import { INVITER_DISTRIBUTION_ROUTE } from '@/lib/mes-acces-routes';
-import { fetchHubEventSettings, fetchHubInvitationsSafe } from '@/services/hub-operations.service';
+import { fetchHubInvitationsSafe } from '@/services/hub-operations.service';
 import { fetchInviterDistributionStats, fetchInviterCardRecoveries } from '@/services/inviter-distribution-stats.service';
-import { loadEventOperations } from '@/services/event-collaborators.service';
-import { parseEventCreateMetadata } from '@/lib/event-create-metadata';
 
 export {
   BilletsCreateScreen,
@@ -88,74 +81,36 @@ function EventUnavailable({
 }) {
   if (isLoading) {
     return (
-      <MobileShell>
+      <MobileShell showTabs>
         <LoadingState variant="hub" />
       </MobileShell>
     );
   }
   return (
-    <MobileShell>
-      <ErrorState message="Ã‰vÃ©nement introuvable ou accÃ¨s refusÃ©." onRetry={() => void refetch()} />
+    <MobileShell showTabs>
+      <ErrorState message="Événement introuvable ou accès refusé." onRetry={() => void refetch()} />
     </MobileShell>
   );
 }
 
 export function PreparerScreen() {
   useTheme();
-  const { eventId, event, ev, isLoading, refetch } = useEventParams();
-  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
-  const isInviter = event.universe === 'inviter';
-
-  const opsQuery = useQuery({
-    queryKey: ['event-operations', eventId],
-    queryFn: () => loadEventOperations(eventId),
-    enabled: !!eventId,
-  });
-
-  const settingsQuery = useQuery({
-    queryKey: ['hub-settings', eventId],
-    queryFn: () => fetchHubEventSettings(eventId),
-    enabled: !!eventId,
-  });
-
-  const createMeta = useMemo(
-    () => parseEventCreateMetadata(settingsQuery.data?.description),
-    [settingsQuery.data?.description],
-  );
-
-  const managementMode = opsQuery.data?.managementMode ?? createMeta.managementMode ?? 'solo';
-  const isCollaborative = managementMode === 'collaborative';
-  const collaboratorCount = opsQuery.data?.collaborators.length ?? 0;
-  const hub = useExperienceHub(eventId);
-
-  return (
-    <MobileShell
-      bg={isInviter ? 'inviter' : 'vendre'}
-      header={<ScreenHeader back={ev('')} eyebrow="Hub" title="Préparer" />}
-    >
-      <PreparerWorkspace
-        event={event}
-        eventRecord={hub.event}
-        hub={hub}
-        ev={ev}
-        isCollaborative={isCollaborative}
-        collaboratorCount={collaboratorCount}
-      />
-    </MobileShell>
-  );
+  const { ev } = useEventParams();
+  /** Ancienne porte « Préparer » — le hub Mother Card pilote directement. */
+  return <Redirect href={ev('') as never} />;
 }
 
 export function JourJScreen() {
   useTheme();
   const { event, eventId, ev, isLoading, refetch } = useEventParams();
-  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
   const hub = useExperienceHub(eventId);
+  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
   const isInviter = event.universe === 'inviter';
 
   return (
-    <MobileShell
+    <MobileShell showTabs
       bg={isInviter ? 'inviter' : 'vendre'}
-      header={<ScreenHeader back={ev('')} eyebrow="Hub" title="Jour J" />}
+      header={<ScreenHeader back={ev('')} eyebrow="Hub" title="Terrain" />}
     >
       <ScrollView
         contentContainerStyle={styles.mesAccesBody}
@@ -164,12 +119,14 @@ export function JourJScreen() {
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
       >
-        <JourJWorkspace
-          event={event}
-          eventRecord={hub.event}
-          scanner={hub.scanner}
-          onRefresh={refetch}
-        />
+        <HubModuleGate eventId={eventId} module="jour-j">
+          <JourJWorkspace
+            event={event}
+            eventRecord={hub.event}
+            scanner={hub.scanner}
+            onRefresh={refetch}
+          />
+        </HubModuleGate>
       </ScrollView>
     </MobileShell>
   );
@@ -178,16 +135,24 @@ export function JourJScreen() {
 export function EventScannerScreen() {
   useTheme();
   const { event, eventId, ev, isLoading, refetch } = useEventParams();
+  const hub = useExperienceHub(eventId);
   if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
   const isInviter = event.universe === 'inviter';
+  const readOnly = hub.event ? isEventReadOnly(hub.event) : false;
 
   return (
-    <MobileShell
+    <MobileShell showTabs
       bg={isInviter ? 'inviter' : 'vendre'}
-      header={<ScreenHeader back={ev('/jour-j')} eyebrow="Jour J" title="Scanner" />}
+      header={<ScreenHeader back={ev('/jour-j')} eyebrow="Terrain" title="Scanner" />}
       scroll={false}
     >
-      <OrganizerEventScannerWorkspace eventId={eventId} eventTitle={event.title} />
+      <HubModuleGate eventId={eventId} module="scanner">
+        <OrganizerEventScannerWorkspace
+          eventId={eventId}
+          eventTitle={event.title}
+          readOnly={readOnly}
+        />
+      </HubModuleGate>
     </MobileShell>
   );
 }
@@ -205,7 +170,7 @@ export function StudioScreen() {
   }
 
   return (
-    <MobileShell
+    <MobileShell showTabs
       bg={isInviter ? 'inviter' : 'vendre'}
       header={
         <ScreenHeader
@@ -222,72 +187,55 @@ export function StudioScreen() {
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
       >
-        <CommunicationWorkspace
-          event={event}
-          eventSlug={hub.event?.slug}
-          organizer={user?.user_metadata?.full_name as string | undefined}
-        />
+        <HubModuleGate eventId={eventId} module="studio">
+          <CommunicationWorkspace
+            event={event}
+            eventSlug={hub.event?.slug}
+            organizer={user?.user_metadata?.full_name as string | undefined}
+          />
+        </HubModuleGate>
       </ScrollView>
+    </MobileShell>
+  );
+}
+
+export function EventSocialCardsScreen() {
+  useTheme();
+  const { event, eventId, ev, isLoading, refetch } = useEventParams();
+  const hub = useExperienceHub(eventId);
+  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
+  const isInviter = event.universe === 'inviter';
+
+  return (
+    <MobileShell
+      showTabs
+      bg={isInviter ? 'inviter' : 'vendre'}
+      header={<ScreenHeader back={ev('')} eyebrow="Hub" title="Cartes sociales" />}
+      style={styles.mesAccesBody}
+    >
+      <HubModuleGate eventId={eventId} module="studio">
+        <EventSocialCardsBlock
+          event={event}
+          coverUri={hub.event?.coverUrl ?? event.coverUrl}
+          eventSlug={hub.event?.slug}
+          categorySlug={event.category}
+        />
+      </HubModuleGate>
     </MobileShell>
   );
 }
 
 export function SupportsScreen() {
   useTheme();
-  const { event, eventId, ev , isLoading, refetch } = useEventParams();
-  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
-  const hub = useExperienceHub(eventId);
-  const { user } = useAuth();
-  const isInviter = event.universe === 'inviter';
-
-  const settingsQuery = useQuery({
-    queryKey: ['hub-settings', eventId],
-    queryFn: () => fetchHubEventSettings(eventId),
-    enabled: !!eventId,
-  });
-
-  const categorySlug = (event.category || settingsQuery.data?.creativeCategory || 'gala') as CreativeCategorySlug;
-
-  return (
-    <MobileShell
-      bg={isInviter ? 'inviter' : 'vendre'}
-      header={<ScreenHeader back={ev('')} eyebrow="Hub" title="Supports" />}
-    >
-      <ScrollView
-        contentContainerStyle={styles.mesAccesBody}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        automaticallyAdjustKeyboardInsets
-      >
-        <SupportGenerationCenter
-          event={{
-            id: eventId,
-            slug: hub.event?.slug,
-            title: event.title,
-            description: settingsQuery.data?.description,
-            startsAt: hub.event?.startsAt,
-            location: event.location,
-            locationAddress: settingsQuery.data?.locationAddress ?? undefined,
-            coverUrl: event.coverUrl ?? hub.event?.coverUrl ?? settingsQuery.data?.coverUrl ?? null,
-            categorySlug,
-          }}
-          coverUri={event.coverUrl ?? hub.event?.coverUrl ?? settingsQuery.data?.coverUrl ?? null}
-          universe={isInviter ? 'inviter' : 'vendre'}
-          organizer={(user?.user_metadata?.full_name as string | undefined) ?? undefined}
-          dateLabel={event.dateLabel}
-          categorySlug={categorySlug}
-        />
-      </ScrollView>
-    </MobileShell>
-  );
+  const { ev } = useEventParams();
+  /** Ancienne tuile Organisation · Préparer — hors hub Mother Card. */
+  return <Redirect href={ev('') as never} />;
 }
 
 export function StatistiquesScreen() {
   useTheme();
   const { event, eventId, ev, isLoading, refetch } = useEventParams();
-  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
-  const isInviter = event.universe === 'inviter';
+  const isInviter = event?.universe === 'inviter';
 
   const statsQuery = useQuery({
     queryKey: ['inviter-distribution-stats', eventId],
@@ -302,8 +250,10 @@ export function StatistiquesScreen() {
     staleTime: 30_000,
   });
 
+  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
+
   return (
-    <MobileShell
+    <MobileShell showTabs
       bg={isInviter ? 'inviter' : 'vendre'}
       header={
         <ScreenHeader
@@ -314,25 +264,28 @@ export function StatistiquesScreen() {
       }
       style={styles.mesAccesBody}
     >
+      <HubModuleGate eventId={eventId} module="statistiques">
       {isInviter ? (
         <InviterSuiviWorkspace
           stats={statsQuery.data}
           recoveries={recoveriesQuery.data ?? []}
           loading={statsQuery.isLoading}
+          eventId={eventId}
+          eventTitle={event.title}
           onResetDone={() => {
             void recoveriesQuery.refetch();
           }}
         />
       ) : (
-        <View style={styles.kpiRow}>
-          <Kpi label="Vendus" value={String(event.ticketsSold ?? 0)} featured />
-          <Kpi label="Scans" value={String(event.scansToday ?? 0)} />
-          <Kpi
-            label="Revenus"
-            value={fcfa(event.grossRevenueFcfa ?? 0).replace(' FCFA', '')}
-          />
-        </View>
+        <VendreBilanWorkspace
+          eventId={eventId}
+          eventTitle={event.title}
+          ticketsSold={event.ticketsSold ?? 0}
+          scans={event.scansToday ?? 0}
+          revenueFcfa={event.grossRevenueFcfa ?? 0}
+        />
       )}
+      </HubModuleGate>
     </MobileShell>
   );
 }
@@ -352,14 +305,14 @@ export function ActiviteScreen() {
 export function ParametresScreen() {
   useTheme();
   const { eventId, event, ev, isLoading, refetch } = useEventParams();
-  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
   const { user } = useAuth();
-  const back = event.universe === 'vendre' ? ev('') : ev('/preparer');
+  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
+  const back = ev('');
 
   return (
-    <MobileShell
+    <MobileShell showTabs
       bg={event.universe === 'inviter' ? 'inviter' : 'vendre'}
-      header={<ScreenHeader back={back} eyebrow="Paramètres" title="Paramètres" />}
+      header={<ScreenHeader back={back} eyebrow="Hub" title="Modifier l’événement" />}
     >
       <ScrollView
         contentContainerStyle={styles.mesAccesBody}
@@ -368,11 +321,13 @@ export function ParametresScreen() {
         keyboardDismissMode="on-drag"
         automaticallyAdjustKeyboardInsets
       >
+        <HubModuleGate eventId={eventId} module="parametres">
         <ParametresWorkspace
           eventId={eventId}
           organizerId={user?.id}
           onRefresh={refetch}
         />
+        </HubModuleGate>
       </ScrollView>
     </MobileShell>
   );
@@ -380,58 +335,9 @@ export function ParametresScreen() {
 
 export function CollaborateursScreen() {
   useTheme();
-  const { eventId, event, ev, isLoading, refetch } = useEventParams();
-  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-  const isInviter = event.universe === 'inviter';
-
-  const opsQuery = useQuery({
-    queryKey: ['event-operations', eventId],
-    queryFn: () => loadEventOperations(eventId),
-    enabled: !!eventId,
-  });
-
-  const collaborators = opsQuery.data?.collaborators ?? [];
-  const organizerName =
-    (user?.user_metadata?.full_name as string | undefined)?.trim() || 'Organisateur';
-
-  function onRefresh() {
-    refetch();
-    void opsQuery.refetch();
-    void queryClient.invalidateQueries({ queryKey: ['event-operations', eventId] });
-  }
-
-  return (
-    <MobileShell
-      bg={isInviter ? 'inviter' : 'vendre'}
-      header={<ScreenHeader back={ev('')} eyebrow="Hub" title="Collaborateurs" />}
-    >
-      <ScrollView
-        contentContainerStyle={styles.mesAccesBody}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        automaticallyAdjustKeyboardInsets
-      >
-        <Text style={styles.collabIntro}>
-          Co-organisateurs back-office â€” permissions limitÃ©es Ã  leur mission. L&apos;Ã©quipe terrain
-          (scanners, accueil) se gÃ¨re dans Ã‰quipe.
-        </Text>
-        {opsQuery.isLoading ? (
-          <LoadingState />
-        ) : (
-          <CollaboratorsHubPanel
-            eventId={eventId}
-            collaborators={collaborators}
-            organizerName={organizerName}
-            onRefresh={onRefresh}
-            accent={colors.gold}
-          />
-        )}
-      </ScrollView>
-    </MobileShell>
-  );
+  const { ev } = useEventParams();
+  /** Co-organisateurs gérés dans Modifier l’événement — plus de page Organisation isolée. */
+  return <Redirect href={ev('/parametres') as never} />;
 }
 
 export function MesAccesScreen() {
@@ -484,19 +390,22 @@ export function MesAccesScreen() {
   }
 
   return (
-    <MobileShell
+    <MobileShell showTabs
       bg="inviter"
       keyboard
       header={<ScreenHeader back={ev('')} eyebrow="Hub" title="Invités" />}
       style={styles.mesAccesBody}
     >
+        <HubModuleGate eventId={eventId} module="mes-acces">
         <AccesIntelligentHub
           eventId={eventId}
           eventTitle={event.title || 'Événement'}
           rows={rows}
           categorySlug={event.category}
+          readOnly={hub.event ? isEventReadOnly(hub.event) : false}
           onRefresh={onRefresh}
         />
+        </HubModuleGate>
     </MobileShell>
   );
 }
@@ -508,7 +417,6 @@ function normAccessCode(code: string): string {
 export function MesAccesDetailScreen() {
   useTheme();
   const { eventId, event, code, ev, isLoading, refetch } = useEventParams();
-  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
   const hub = useExperienceHub(eventId);
 
   const rolesQuery = useQuery({
@@ -537,6 +445,8 @@ export function MesAccesDetailScreen() {
     hub.refetch();
   }
 
+  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
+
   if (!row) {
     return (
       <MobileShell bg="inviter" header={<ScreenHeader back={ev('/mes-acces')} eyebrow="Invités" title="Invités" />}>
@@ -546,7 +456,7 @@ export function MesAccesDetailScreen() {
   }
 
   return (
-    <MobileShell
+    <MobileShell showTabs
       bg="inviter"
       keyboard
       header={<ScreenHeader back={ev('/mes-acces')} eyebrow="Invités" title={row.label} />}
@@ -557,7 +467,7 @@ export function MesAccesDetailScreen() {
   );
 }
 
-/** Ancien Ã©cran InvitÃ©s â†’ hub AccÃ¨s unifiÃ© (types + enregistrement + liste). */
+/** Ancien écran Invités → hub Accès unifié (types + enregistrement + liste). */
 export function InvitesScreen() {
   useTheme();
   const { ev } = useEventParams();
@@ -567,8 +477,8 @@ export function InvitesScreen() {
 function StatusPill({ status }: { status: 'claimed' | 'sent' | 'pending' }) {
   useTheme();
   const map = {
-    claimed: { bg: 'rgba(34,197,94,0.15)', color: colors.success, label: 'RÃ©clamÃ©' },
-    sent: { bg: 'rgba(59,130,246,0.15)', color: colors.vendreSoft, label: 'EnvoyÃ©' },
+    claimed: { bg: 'rgba(34,197,94,0.15)', color: colors.success, label: 'Réclamé' },
+    sent: { bg: 'rgba(59,130,246,0.15)', color: colors.vendreSoft, label: 'Envoyé' },
     pending: { bg: 'rgba(255,255,255,0.1)', color: colors.mutedForeground, label: 'En attente' },
   } as const;
   const s = map[status];
@@ -601,113 +511,76 @@ export function PassDigitauxScreen() {
 
 export function EquipeScreen() {
   useTheme();
-  const { eventId, event, ev, isLoading, refetch } = useEventParams();
+  const { event, ev, isLoading, refetch } = useEventParams();
   if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
-  const isInviter = event.universe === 'inviter';
-
-  return (
-    <MobileShell
-      bg={isInviter ? 'inviter' : 'vendre'}
-      keyboard
-      header={
-        <ScreenHeader
-          back={ev('')}
-          eyebrow="Hub"
-          title="Équipe"
-        />
-      }
-      style={styles.mesAccesBody}
-    >
-      <EquipeWorkspace eventId={eventId} categorySlug={event.category} onRefresh={refetch} />
-    </MobileShell>
-  );
+  /** Équipe terrain = Sécurité dans Jour J (plus de hub multi-rôles). */
+  return <Redirect href={ev('/jour-j') as never} />;
 }
 
 export function EquipeMembersScreen() {
   useTheme();
   const { ev } = useEventParams();
-  return <Redirect href={ev('/equipe') as never} />;
+  return <Redirect href={ev('/jour-j') as never} />;
 }
 
 export function EquipeRolesScreen() {
   useTheme();
   const { ev } = useEventParams();
-  return <Redirect href={ev('/equipe') as never} />;
+  return <Redirect href={ev('/jour-j') as never} />;
 }
 
 export function EquipeJournalScreen() {
   useTheme();
   const { ev } = useEventParams();
-  return <Redirect href={ev('/equipe') as never} />;
+  return <Redirect href={ev('/jour-j') as never} />;
 }
 
 export function EquipeDistributeScreen() {
   useTheme();
   const { ev } = useEventParams();
-  return <Redirect href={ev('/equipe') as never} />;
+  return <Redirect href={ev('/jour-j') as never} />;
 }
 
 export function BadgesScreen() {
   useTheme();
-  const { event, ev , isLoading, refetch } = useEventParams();
-  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
-
-  return (
-    <ModuleScreen
-      title="Badges"
-      back={ev('/preparer')}
-      eyebrow="Configuration"
-      intro="Badges staff et participants."
-      rows={[
-        {
-          icon: 'badge',
-          title: 'Badge staff',
-          subtitle: 'ModÃ¨le officiel',
-          href: ev('/badges'),
-        },
-        { icon: 'badge', title: 'Badge VIP', subtitle: 'DorÃ©', href: ev('/badges') },
-        {
-          icon: 'badge',
-          title: 'Badge participant',
-          subtitle: 'Standard',
-          href: ev('/badges'),
-        },
-      ]}
-    />
-  );
+  const { ev } = useEventParams();
+  return <Redirect href={ev('/jour-j') as never} />;
 }
 
 export function DistributionScreen() {
   useTheme();
   const { eventId, event, ev, code, isLoading, refetch } = useEventParams();
-  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
-  const isVendre = event.universe === 'vendre';
+  const isVendre = event?.universe === 'vendre';
   const { loading: guardLoading, denied } = useHubModuleGuard(eventId, 'invitations', {
     universe: 'inviter',
     distribution: true,
   });
   const hub = useExperienceHub(eventId);
   const { user } = useAuth();
-  const categorySlug = (event.category || 'gala') as CreativeCategorySlug;
+  const categorySlug = (event?.category || 'gala') as CreativeCategorySlug;
 
   const card = useMemo(
     () =>
-      invoraCardPropsFromLive({
-        title: event.title,
-        dateLabel: event.dateLabel,
-        location: event.location,
-        coverUri: event.coverUrl,
-        coverUrl: event.coverUrl,
-        categorySlug,
-        categoryLabel: event.category,
-        universe: 'inviter',
-        mode: 'communication',
-        eventId: event.id,
-        eventSlug: hub.event?.slug ?? event.id,
-        organizer: user?.user_metadata?.full_name as string | undefined,
-      }),
+      event
+        ? invoraCardPropsFromLive({
+            title: event.title,
+            dateLabel: event.dateLabel,
+            location: event.location,
+            coverUri: event.coverUrl,
+            coverUrl: event.coverUrl,
+            categorySlug,
+            categoryLabel: event.category,
+            universe: 'inviter',
+            mode: 'communication',
+            eventId: event.id,
+            eventSlug: hub.event?.slug ?? event.id,
+            organizer: user?.user_metadata?.full_name as string | undefined,
+          })
+        : undefined,
     [event, categorySlug, hub.event?.slug, user?.user_metadata?.full_name],
   );
+
+  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
 
   if (isVendre) {
     return <Redirect href={ev('/studio') as never} />;
@@ -734,7 +607,7 @@ export function DistributionScreen() {
   }
 
   return (
-    <MobileShell
+    <MobileShell showTabs
       bg="inviter"
       header={<ScreenHeader back={ev('')} eyebrow="Hub" title="Distribution" />}
       style={styles.mesAccesBody}
@@ -746,6 +619,7 @@ export function DistributionScreen() {
         eventSlug={hub.event?.slug}
         coverUri={event.coverUrl}
         card={card}
+        readOnly={hub.event ? isEventReadOnly(hub.event) : false}
         onRefresh={refetch}
       />
     </MobileShell>
@@ -789,14 +663,8 @@ const styles = createThemedStyles(() => ({
     marginTop: 3,
   },
   preparerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  mesAccesBody: { padding: PAD, paddingBottom: 40, gap: 12 },
+  mesAccesBody: { padding: PAD, paddingBottom: 56, gap: 12 },
   kpiRow: { flexDirection: 'row', gap: 12 },
-  collabIntro: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.mutedForeground,
-  },
   invitesListSection: { marginTop: 8, gap: 8 },
   activityCard: { paddingVertical: 12 },
   activityRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },

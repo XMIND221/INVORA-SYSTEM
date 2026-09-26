@@ -71,13 +71,11 @@ const VENDRE_MACRO_FAMILIES: MacroFamilyDef[] = [
   {
     id: 'billetterie_publique',
     label: 'Billetterie publique',
-    hint: 'Concert · Spectacle · Festival · Sport · Gala',
+    hint: 'Spectacle · Sport · Gala',
     image: IMG('photo-1470229722913-7c0e2dbbafd3'),
-    styleCatalogSlug: 'concert',
+    styleCatalogSlug: 'spectacle',
     slugs: [
-      'concert',
       'spectacle',
-      'festival',
       'showcase',
       'gala',
       'sport',

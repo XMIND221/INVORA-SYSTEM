@@ -61,9 +61,9 @@ export function checkoutPurchaseCtaLabel(input: {
   if (input.submitting) return 'Préparation…';
   const q = Math.max(1, Math.trunc(input.quantity));
   if (input.free) {
-    return q === 1 ? 'Obtenir mon billet' : `Obtenir ${q} billets`;
+    return q === 1 ? 'Obtenir ma carte' : `Obtenir ${q} cartes`;
   }
-  return q === 1 ? 'Acheter 1 billet' : `Acheter ${q} billets`;
+  return q === 1 ? 'Acheter 1 carte' : `Acheter ${q} cartes`;
 }
 
 export function purchaseSuccessCopy(input: {
@@ -77,19 +77,19 @@ export function purchaseSuccessCopy(input: {
     return {
       title: 'Confirmation en cours',
       body: plural
-        ? 'Si votre paiement PayTech est confirmé, vos billets seront émis automatiquement sous quelques secondes.'
-        : 'Si votre paiement PayTech est confirmé, votre billet sera émis automatiquement sous quelques secondes.',
+        ? 'Si votre paiement PayTech est confirmé, vos cartes seront émises automatiquement sous quelques secondes.'
+        : 'Si votre paiement PayTech est confirmé, votre carte sera émise automatiquement sous quelques secondes.',
     };
   }
   return {
     title: 'Paiement confirmé',
     body: plural
       ? input.hasToken
-        ? `Vos ${q} billets sont prêts — retrouvez-les individuellement dans votre Wallet.`
-        : `Votre achat de ${q} billets est confirmé — ils apparaîtront dans votre Wallet sous quelques secondes.`
+        ? `Vos ${q} cartes sont prêtes — une par type d’accès, dans Mes accès.`
+        : `Votre achat de ${q} cartes est confirmé — elles apparaîtront dans Mes accès sous quelques secondes.`
       : input.hasToken
-        ? 'Votre billet est prêt — retrouvez-le dans votre Wallet.'
-        : 'Votre paiement est confirmé — votre billet apparaîtra dans votre Wallet sous quelques secondes.',
+        ? 'Votre carte est prête — retrouvez-la dans Mes accès.'
+        : 'Votre paiement est confirmé — votre carte apparaîtra dans Mes accès sous quelques secondes.',
   };
 }
 

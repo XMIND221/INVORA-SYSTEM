@@ -1,8 +1,17 @@
 import { supabase } from '@/lib/supabase';
 import { getSupabaseMessage } from '@/lib/supabase-errors';
+import {
+  isPublicVenueListingStatus,
+  venueListingGap,
+} from '@/lib/venue-visitor-listing';
 import { getOrganizerEventById } from '@/services/events.service';
 import type { OrganizerEventListItem } from '@/services/events.service';
+import { venueFlagsToJson } from '@/lib/venue-readiness-playbook';
 import type { VenueBasicsInput, VenueChecklist, VenueProfileInput } from '@/types/professional-venue';
+
+export type VenueListedResult =
+  | { listed: true }
+  | { listed: false; reason: string };
 
 /** Codes exacts levés par RAISE EXCEPTION côté backend (20260808000002_professional_journey.sql)
  * — traduits ici pour l'affichage, jamais masqués (le code brut reste dans e.message si non reconnu). */
@@ -17,6 +26,7 @@ const ERROR_LABELS: Record<string, string> = {
     "Votre dossier professionnel n'est plus approuvé — la publication est bloquée.",
   professional_venue_profile_incomplete_or_unauthorized:
     'Le profil établissement est incomplet — complétez tous les champs requis avant de publier.',
+  logo_required: 'Le logo de l’établissement est obligatoire.',
   invalid_coordinates: 'Coordonnées GPS invalides.',
 };
 
@@ -79,11 +89,53 @@ export async function updateVenueProfile(
     p_gallery_urls: input.galleryUrls ?? null,
     p_accessibility: input.accessibility ?? null,
     p_parking: input.parking ?? null,
+    p_after_purchase_invora: input.afterPurchaseInvora ?? null,
+    p_on_site_only: input.onSiteOnly ?? null,
+    p_venue_flags: input.venueFlags ? venueFlagsToJson(input.venueFlags) : null,
   });
 }
 
 export async function publishProfessionalVenue(eventId: string): Promise<void> {
   await rpc('publish_professional_venue', { p_event_id: eventId });
+}
+
+/**
+ * Un accès actif n’est visible dans l’espace visiteur que si le lieu est
+ * public. Publie l’établissement si le profil le permet.
+ */
+export async function ensureProfessionalVenueListed(
+  eventId: string,
+): Promise<VenueListedResult> {
+  try {
+    const { data, error } = await supabase
+      .from('events')
+      .select('status, visibility, is_professional_venue')
+      .eq('id', eventId)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) {
+      return { listed: false, reason: 'Établissement introuvable.' };
+    }
+    if (!data.is_professional_venue) {
+      return { listed: true };
+    }
+    if (isPublicVenueListingStatus(String(data.status ?? ''), String(data.visibility ?? ''))) {
+      return { listed: true };
+    }
+
+    const checklist = await getVenueChecklist(eventId);
+    const gap = venueListingGap(checklist);
+    if (gap) return { listed: false, reason: gap };
+
+    await publishProfessionalVenue(eventId);
+    return { listed: true };
+  } catch (e) {
+    const raw = getSupabaseMessage(e).trim();
+    return {
+      listed: false,
+      reason: ERROR_LABELS[raw] ?? (raw || "La publication de l’établissement a échoué."),
+    };
+  }
 }
 
 export async function unpublishProfessionalVenue(eventId: string): Promise<void> {
@@ -109,6 +161,7 @@ export const professionalVenueService = {
   updateProfile: updateVenueProfile,
   publish: publishProfessionalVenue,
   unpublish: unpublishProfessionalVenue,
+  ensureListed: ensureProfessionalVenueListed,
   checklist: getVenueChecklist,
   get: getMyVenue,
 };

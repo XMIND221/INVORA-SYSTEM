@@ -1,5 +1,6 @@
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
@@ -36,6 +37,8 @@ import { useTheme } from '@/hooks/useTheme';
 
 type AuthMode = 'login' | 'signup';
 
+const REMEMBER_KEY = 'invora.auth.remember_identifier';
+
 export function AuthIdentifierScreen() {
   useTheme();
   const router = useRouter();
@@ -54,13 +57,24 @@ export function AuthIdentifierScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [remember, setRemember] = useState(false);
+  const [remember, setRemember] = useState(true);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const isSignup = mode === 'signup';
   const title = isSignup ? "S'inscrire" : "S'identifier";
+  const parsedId = useMemo(() => parseAuthIdentifier(email), [email]);
+  const isPhone = parsedId?.kind === 'phone';
+
+  useEffect(() => {
+    void AsyncStorage.getItem(REMEMBER_KEY).then((saved) => {
+      if (saved?.trim()) {
+        setEmail(saved);
+        setRemember(true);
+      }
+    });
+  }, []);
 
   useEffect(() => {
     void savePostAuthParams({
@@ -88,10 +102,36 @@ export function AuthIdentifierScreen() {
     }
   }
 
+  async function persistRemember() {
+    if (remember && email.trim()) {
+      await AsyncStorage.setItem(REMEMBER_KEY, email.trim());
+    } else {
+      await AsyncStorage.removeItem(REMEMBER_KEY);
+    }
+  }
+
+  async function startPhoneOtp() {
+    if (!parsedId || parsedId.kind !== 'phone') {
+      notify('Numéro', 'Entrez un WhatsApp au format international (+221…).');
+      return;
+    }
+    const { error } = await sendOtp(parsedId);
+    if (error) {
+      notify('Code', error);
+      return;
+    }
+    setPendingAuthIdentifier(parsedId.kind, parsedId.identifier);
+    router.push('/auth/verify');
+  }
+
   async function onSubmit() {
     setFormError(null);
-    if (!email.trim() || !password.trim()) {
-      notify('Champs requis', 'Email et mot de passe sont obligatoires.');
+    if (!email.trim()) {
+      notify('Champs requis', 'Email ou WhatsApp (+221) est obligatoire.');
+      return;
+    }
+    if (!isPhone && !password.trim()) {
+      notify('Champs requis', 'Le mot de passe est obligatoire pour un email.');
       return;
     }
     if (!acceptedTerms) {
@@ -101,6 +141,11 @@ export function AuthIdentifierScreen() {
 
     setBusy(true);
     try {
+      await persistRemember();
+      if (isPhone) {
+        await startPhoneOtp();
+        return;
+      }
       if (isSignup) {
         const { data, error } = await signUpWithEmail(email, password, {
           // Valeur réelle de l'enum public.user_role côté backend (français) —
@@ -151,6 +196,9 @@ export function AuthIdentifierScreen() {
       if (data.user) {
         await finishSession('password');
       }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Erreur réseau';
+      notify(isSignup ? 'Inscription' : 'Connexion', mapAuthPasswordError(msg));
     } finally {
       setBusy(false);
     }
@@ -159,7 +207,7 @@ export function AuthIdentifierScreen() {
   async function onOtpLink() {
     const parsed = parseAuthIdentifier(email);
     if (!parsed) {
-      notify('Email', 'Entrez une adresse email valide pour recevoir le code.');
+      notify('Identifiant', 'Entrez un email ou un WhatsApp (+221…) pour recevoir le code.');
       return;
     }
     setBusy(true);
@@ -206,8 +254,8 @@ export function AuthIdentifierScreen() {
           title={title}
           subtitle={
             isSignup
-              ? 'Créez votre compte organisateur INVORA.'
-              : 'Accédez à votre espace INVORA.'
+              ? 'WhatsApp ou email — pour envoyer vos invitations.'
+              : 'WhatsApp ou email pour retrouver votre espace.'
           }
         />
 
@@ -232,30 +280,23 @@ export function AuthIdentifierScreen() {
           </PressableClean>
         </View>
 
-        <View style={styles.field}>
-          <View style={styles.fieldRow}>
-            <Text style={styles.fieldValue}>Sénégal</Text>
-            <View style={styles.recommended}>
-              <Text style={styles.recommendedTxt}>Recommandé</Text>
-            </View>
-            <InvoraIcon name="compass" size={18} color={colors.textMuted} />
-          </View>
-        </View>
+        <Text style={styles.snHint}>Sénégal · WhatsApp au format +221 77 123 45 67</Text>
 
         <View style={styles.field}>
           <TextInput
             style={styles.input}
             value={email}
             onChangeText={setEmail}
-            keyboardType="email-address"
+            keyboardType={isPhone || /^\+?\d/.test(email) ? 'phone-pad' : 'email-address'}
             autoCapitalize="none"
-            autoComplete="email"
-            placeholder="Email"
+            autoComplete={isPhone ? 'tel' : 'email'}
+            placeholder="WhatsApp (+221…) ou email"
             placeholderTextColor={colors.textMuted}
           />
           <InvoraIcon name="person" size={18} color={colors.textMuted} style={styles.fieldIcon} />
         </View>
 
+        {!isPhone ? (
         <View style={styles.field}>
           <TextInput
             style={styles.input}
@@ -275,6 +316,9 @@ export function AuthIdentifierScreen() {
             <InvoraIcon name="eye" size={18} color={colors.textMuted} />
           </Pressable>
         </View>
+        ) : (
+          <Text style={styles.snHint}>Un code arrive par SMS sur ce numéro. WhatsApp sert à envoyer les invitations.</Text>
+        )}
 
         <View style={styles.optionsRow}>
           <Pressable style={styles.checkRow} onPress={() => setRemember((v) => !v)}>
@@ -326,12 +370,26 @@ export function AuthIdentifierScreen() {
         {formError ? <Text style={styles.formError}>{formError}</Text> : null}
 
         <CtaButton
-          label={isSignup ? 'Créer mon compte organisateur' : 'Se connecter à mon compte'}
+          label={
+            isPhone
+              ? 'Recevoir le code SMS'
+              : isSignup
+                ? 'Créer mon compte'
+                : 'Se connecter'
+          }
           onPress={() => void onSubmit()}
           disabled={busy}
           loading={busy}
           style={styles.submitBtn}
         />
+
+        {isSignup ? (
+          <Pressable onPress={() => router.push('/public/claim' as never)}>
+            <Text style={styles.guestClaimLink}>
+              On vous a invité ? Ouvrez le lien WhatsApp — pas besoin de compte.
+            </Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -358,6 +416,12 @@ const styles = createThemedStyles(() => ({
     paddingHorizontal: spacing.xl,
     paddingTop: spacing.md,
     gap: spacing.md,
+  },
+  snHint: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textSecondary,
   },
   modeRow: {
     flexDirection: 'row',
@@ -518,5 +582,14 @@ const styles = createThemedStyles(() => ({
   },
   submitBtn: {
     marginTop: spacing.md,
+  },
+  guestClaimLink: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textSecondary,
+    textAlign: 'center',
+    textDecorationLine: 'underline',
+    marginTop: spacing.sm,
   },
 }));

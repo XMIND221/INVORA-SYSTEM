@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useState } from 'react';
 import { Alert, Share, StyleSheet, Text, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
+import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { env } from '@/lib/env';
@@ -84,7 +84,7 @@ export function PartnerSharePanel({ partnerCode, campaigns = [], clicks = 0, con
       ) : null}
 
       <View style={styles.qrWrap}>
-        <QRCode value={shareLink} size={120} backgroundColor="#fff" color="#080808" />
+        <InvoraSealQr value={shareLink} size={140} variant="pass" label={false} />
         <Text style={styles.qrHint}>QR lien traçable</Text>
       </View>
 

@@ -7,12 +7,16 @@ import { Badge } from '@/components/ux/Badge';
 import { BraiseText } from '@/components/ux/BraiseText';
 import { SectionHeader } from '@/components/ux/SectionHeader';
 import { SurfaceCard } from '@/components/ux/SurfaceCard';
+import { useMemo, useState } from 'react';
 import { useNotifications } from '@/hooks/useNotifications';
 import {
   formatNotificationAge,
   isUnread,
+  NOTIFICATION_INBOX_TABS,
+  notificationInboxTab,
   resolveNotificationRoute,
   type InboxNotification,
+  type NotificationInboxTab,
 } from '@/lib/notification-types';
 import { colors, fonts, radius, spacing,
   createThemedStyles,
@@ -74,6 +78,14 @@ export function NotificationsWorkspace() {
     refresh,
     markAsRead,
   } = useNotifications();
+  const [tab, setTab] = useState<NotificationInboxTab>('all');
+  const visible = useMemo(
+    () =>
+      tab === 'all'
+        ? notifications
+        : notifications.filter((item) => notificationInboxTab(item.type) === tab),
+    [notifications, tab],
+  );
 
   if (isLoading && notifications.length === 0) {
     return <LoadingState message="Chargement des notifications…" />;
@@ -97,15 +109,40 @@ export function NotificationsWorkspace() {
         }
       />
 
+      <View style={styles.tabs} accessibilityRole="tablist">
+        {NOTIFICATION_INBOX_TABS.map((item) => {
+          const on = item.id === tab;
+          return (
+            <PressableClean
+              key={item.id}
+              style={[styles.tab, on && styles.tabOn]}
+              onPress={() => setTab(item.id)}
+              pressedOpacity={0.9}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={item.label}
+            >
+              <Text style={[styles.tabLabel, on && styles.tabLabelOn]}>{item.label}</Text>
+            </PressableClean>
+          );
+        })}
+      </View>
+
       {notifications.length === 0 ? (
         <EmptyState
           icon="notifications"
           title="Aucune notification"
           description="Vous retrouverez ici les confirmations, rappels et informations importantes concernant vos événements."
         />
+      ) : visible.length === 0 ? (
+        <EmptyState
+          icon="notifications"
+          title="Rien dans cet onglet"
+          description="Passe à un autre onglet pour voir le reste de tes notifications."
+        />
       ) : (
         <SurfaceCard flat style={styles.list}>
-          {notifications.map((item, index) => (
+          {visible.map((item, index) => (
             <View key={item.id}>
               {index > 0 ? <View style={styles.sep} /> : null}
               <NotificationRow
@@ -128,6 +165,32 @@ const styles = createThemedStyles(() => ({
     paddingHorizontal: spacing.md,
     paddingBottom: spacing.xxl,
     gap: spacing.md,
+  },
+  tabs: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  tab: {
+    minHeight: 36,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    justifyContent: 'center',
+  },
+  tabOn: {
+    borderColor: colors.accent,
+    backgroundColor: colors.accentSubtle,
+  },
+  tabLabel: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  tabLabelOn: {
+    color: colors.accentText,
   },
   list: {
     paddingVertical: spacing.xs,

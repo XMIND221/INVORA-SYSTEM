@@ -18,6 +18,7 @@ import {
   toggleQuickToday,
   toggleQuickWeekend,
   uiSortToRpcSort,
+  type ExplorerAdvancedUiFilters,
 } from '../lib/explorer-advanced-filters';
 import { resolveExplorerDateBounds } from '../lib/explorer-date-presets';
 import {
@@ -170,11 +171,11 @@ const fixedNow = new Date(2026, 7, 12, 15, 0, 0); // mercredi 12 août 2026 loca
 
 // Chips remove
 {
-  let ui = {
+  let ui: ExplorerAdvancedUiFilters = {
     ...createDefaultAdvancedUiFilters(),
     city: 'Dakar',
     availableOnly: true,
-    sort: 'price_asc' as const,
+    sort: 'price_asc',
   };
   const chips = buildExplorerActiveChips(ui);
   check('chips', chips.some((c) => c.id === 'city') && chips.some((c) => c.id === 'available'));
@@ -218,6 +219,7 @@ const fixedNow = new Date(2026, 7, 12, 15, 0, 0); // mercredi 12 août 2026 loca
   const live: PublishedVenueMapped = {
     id: '11111111-1111-1111-1111-111111111111',
     slug: 'r',
+    discoveryCode: null,
     title: 'Réel',
     description: null,
     coverUrl: null,

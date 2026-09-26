@@ -69,7 +69,7 @@ export function AuthVerifyScreen() {
 
   async function onValidate() {
     if (!identifier) {
-      Alert.alert('Session', 'Retournez à l\'écran précédent et saisissez votre email.');
+      Alert.alert('Session', 'Retournez à l\'écran précédent et saisissez votre WhatsApp ou email.');
       router.replace('/auth/enter');
       return;
     }
@@ -103,7 +103,7 @@ export function AuthVerifyScreen() {
       <View style={styles.verify}>
         <Text style={styles.title}>Entrez votre code</Text>
         <Text style={styles.sub}>
-          Code à 6 chiffres envoyé à {identifier || 'votre email'}.
+          Code à 6 chiffres envoyé à {identifier || (kind === 'phone' ? 'votre téléphone' : 'votre email')}.
         </Text>
         <View style={styles.otpRow}>
           {code.map((c, i) => (

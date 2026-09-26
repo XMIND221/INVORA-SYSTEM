@@ -1,12 +1,20 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useIsFocused } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import {
   ScannerFullScreenResult,
   type ScanFlashState,
 } from '@/components/ScannerFullScreenResult';
+import { InvoraScannerDeviceShell } from '@/components/scanner/InvoraScannerDeviceShell';
+import { ScannerReticleLogo } from '@/components/scanner/ScannerReticleLogo';
 import { CtaButton } from '@/components/ux/CtaButton';
-import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
 import { EmptyState } from '@/components/states/EmptyState';
 import { passReferenceFromScan } from '@/lib/qr-payload';
 import { formatUserError } from '@/lib/user-error';
@@ -15,9 +23,7 @@ import {
   validateAccessScanTemp,
 } from '@/services/scanner-temp-session.service';
 import type { ScannerValidationDisplay } from '@invora-types/scanner';
-import { colors, fonts, radius, spacing,
-  createThemedStyles,
-} from '@/constants/theme';
+import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
@@ -25,9 +31,10 @@ type Props = {
   onEnd: () => void;
 };
 
-/** Scanner staff temporaire — logique validateAccessScanTemp inchangée. */
+/** Scanner staff temporaire — coque appareil INVORA, logique validateAccessScanTemp inchangée. */
 export function PublicScannerField({ session, onEnd }: Props) {
   useTheme();
+  const focused = useIsFocused();
   const [permission, requestPermission] = useCameraPermissions();
   const [result, setResult] = useState<ScannerValidationDisplay | null>(null);
   const [flashState, setFlashState] = useState<ScanFlashState>('idle');
@@ -53,7 +60,9 @@ export function PublicScannerField({ session, onEnd }: Props) {
         });
         setResult(display);
         const ok = display.displayStatus === 'VALID';
-        setFlashState(ok ? 'success' : 'denied');
+        setFlashState(
+          display.denialReason === 'offline_queued' ? 'offline' : ok ? 'success' : 'denied',
+        );
       } catch (e) {
         const msg = formatUserError(e, 'scanner');
         setResult({
@@ -101,42 +110,48 @@ export function PublicScannerField({ session, onEnd }: Props) {
   }
 
   const canScan = !busy && flashState === 'idle';
+  const statusLabel = busy
+    ? 'Validation…'
+    : flashState !== 'idle'
+      ? 'Résultat'
+      : 'Prêt à scanner';
 
   return (
     <View style={styles.wrap}>
-      <SectionEyebrow mono>Session terrain</SectionEyebrow>
-      <Text style={styles.eventTitle}>{session.eventTitle}</Text>
-      <Text style={styles.meta}>
-        Porte {session.gateCode} · Session temporaire
-      </Text>
-
-      <View
-        style={styles.cameraWrap}
-        accessibilityLabel="Zone de scan QR"
-        accessibilityHint="Cadrez le QR code dans la caméra"
+      <InvoraScannerDeviceShell
+        statusLabel={statusLabel}
+        liveLine={`Porte ${session.gateCode} · ${session.eventTitle}`}
       >
-        <CameraView
-          style={styles.camera}
-          facing="back"
-          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-          onBarcodeScanned={
-            canScan && !scannedRef.current
-              ? ({ data }) => void runScan(data)
-              : undefined
-          }
-        />
-        <View style={styles.frame} pointerEvents="none" />
-        {busy ? (
-          <View
-            style={styles.overlay}
-            accessibilityRole="progressbar"
-            accessibilityLabel="Validation du billet en cours"
-          >
-            <ActivityIndicator color={colors.textPrimary} size="large" />
-            <Text style={styles.busyText}>Validation…</Text>
+        <View
+          style={styles.cameraWrap}
+          accessibilityLabel="Zone de scan QR"
+          accessibilityHint="Cadrez le QR code dans la caméra"
+        >
+          <CameraView
+            style={styles.camera}
+            facing="back"
+            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+            onBarcodeScanned={
+              canScan && !scannedRef.current
+                ? ({ data }) => void runScan(data)
+                : undefined
+            }
+          />
+          <View style={styles.frame} pointerEvents="none">
+            <ScannerReticleLogo size={64} />
           </View>
-        ) : null}
-      </View>
+          {busy ? (
+            <View
+              style={styles.overlay}
+              accessibilityRole="progressbar"
+              accessibilityLabel="Validation du billet en cours"
+            >
+              <ActivityIndicator color={colors.textPrimary} size="large" />
+              <Text style={styles.busyText}>Validation…</Text>
+            </View>
+          ) : null}
+        </View>
+      </InvoraScannerDeviceShell>
 
       <Text style={styles.hint} accessibilityLiveRegion="polite">
         {busy
@@ -185,25 +200,10 @@ const styles = createThemedStyles(() => ({
     paddingVertical: spacing.xl,
     minHeight: 120,
   },
-  eventTitle: {
-    fontFamily: fonts.displaySemiBold,
-    fontSize: 22,
-    letterSpacing: -0.3,
-    color: colors.textPrimary,
-  },
-  meta: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
   cameraWrap: {
-    marginTop: spacing.xs,
-    borderRadius: radius.lg,
     overflow: 'hidden',
     height: 280,
     backgroundColor: '#000000',
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
   },
   camera: { flex: 1 },
   frame: {
@@ -213,9 +213,11 @@ const styles = createThemedStyles(() => ({
     right: '15%',
     bottom: '18%',
     borderWidth: 3,
-    borderColor: colors.textPrimary,
+    borderColor: colors.scannerValidInk,
     borderRadius: 8,
     opacity: 0.85,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,

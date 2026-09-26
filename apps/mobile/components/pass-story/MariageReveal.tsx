@@ -91,6 +91,43 @@ type Props = {
   guestLabel?: string | null;
 };
 
+const CHROMA_PALETTE = [
+  '#F6DE8B',
+  '#EE8F5F',
+  '#E4703A',
+  '#D4AF37',
+  '#C9A0E8',
+  '#7AB8E8',
+  '#6EE7C5',
+  '#F6DE8B',
+] as const;
+
+function hexToRgb(hex: string): [number, number, number] {
+  const h = hex.replace('#', '');
+  return [
+    Number.parseInt(h.slice(0, 2), 16),
+    Number.parseInt(h.slice(2, 4), 16),
+    Number.parseInt(h.slice(4, 6), 16),
+  ];
+}
+
+function mixHex(a: string, b: string, t: number): string {
+  const [ar, ag, ab] = hexToRgb(a);
+  const [br, bg, bb] = hexToRgb(b);
+  const u = Math.max(0, Math.min(1, t));
+  const r = Math.round(ar + (br - ar) * u);
+  const g = Math.round(ag + (bg - ag) * u);
+  const bl = Math.round(ab + (bb - ab) * u);
+  return `#${[r, g, bl].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+}
+
+function chromaAt(progress: number): string {
+  const n = CHROMA_PALETTE.length - 1;
+  const scaled = ((progress % 1) + 1) % 1 * n;
+  const i = Math.min(n - 1, Math.floor(scaled));
+  return mixHex(CHROMA_PALETTE[i]!, CHROMA_PALETTE[i + 1]!, scaled - i);
+}
+
 /**
  * Opening cinématique — image d’abord, sceau ensuite.
  */
@@ -106,14 +143,27 @@ export function OpeningReveal({ family, onComplete, guestLabel }: Props) {
   const uiOpacity = useRef(new Animated.Value(0)).current;
   const uiTranslate = useRef(new Animated.Value(28)).current;
   const orbit = useRef(new Animated.Value(0)).current;
+  const chroma = useRef(new Animated.Value(0)).current;
   const [leaving, setLeaving] = useState(false);
   const [ctaReady, setCtaReady] = useState(false);
+  const [sealTint, setSealTint] = useState<string>(CHROMA_PALETTE[0]);
 
   const pack = OPENING_PACKS[family];
   const source = useMemo(
     () => pack[Math.floor(Math.random() * pack.length)]!,
     [pack],
   );
+
+  const guestParts = useMemo(() => {
+    if (!guestLabel) return null;
+    if (guestLabel.startsWith('Bienvenue ')) {
+      return {
+        kicker: 'Bienvenue',
+        name: guestLabel.slice('Bienvenue '.length),
+      };
+    }
+    return { kicker: null as string | null, name: guestLabel };
+  }, [guestLabel]);
 
   useEffect(() => {
     Animated.parallel([
@@ -200,13 +250,29 @@ export function OpeningReveal({ family, onComplete, guestLabel }: Props) {
     );
     orbitLoop.start();
 
+    const chromaListener = chroma.addListener(({ value }) => {
+      setSealTint(chromaAt(value));
+    });
+    const chromaLoop = Animated.loop(
+      Animated.timing(chroma, {
+        toValue: 1,
+        duration: 7500,
+        easing: Easing.inOut(Easing.sin),
+        useNativeDriver: false,
+      }),
+    );
+    chromaLoop.start();
+
     return () => {
       clearTimeout(ctaTimer);
       orbitLoop.stop();
+      chromaLoop.stop();
+      chroma.removeListener(chromaListener);
     };
   }, [
     artOpacity,
     artScale,
+    chroma,
     flareOpacity,
     flareScale,
     orbit,
@@ -268,13 +334,6 @@ export function OpeningReveal({ family, onComplete, guestLabel }: Props) {
     outputRange: ['0deg', '360deg'],
   });
 
-  const sealAccent =
-    family === 'bapteme'
-      ? 'rgba(168,191,164,0.45)'
-      : family === 'education'
-        ? 'rgba(58,143,208,0.45)'
-        : `${INVORA_BRAND_COLORS.orSignature}73`;
-
   return (
     <Animated.View style={[styles.root, { opacity: rootOpacity }]}>
       <Animated.View
@@ -300,14 +359,14 @@ export function OpeningReveal({ family, onComplete, guestLabel }: Props) {
           {
             opacity: flareOpacity,
             transform: [{ scale: flareScale }],
-            backgroundColor: sealAccent,
+            backgroundColor: `${sealTint}73`,
           },
         ]}
       />
 
       <LinearGradient
-        colors={['transparent', 'rgba(12,12,15,0.22)', 'rgba(12,12,15,0.78)']}
-        locations={[0.48, 0.7, 1]}
+        colors={['transparent', 'rgba(12,12,15,0.35)', 'rgba(12,12,15,0.88)']}
+        locations={[0.42, 0.68, 1]}
         style={styles.vignette}
         pointerEvents="none"
       />
@@ -328,7 +387,14 @@ export function OpeningReveal({ family, onComplete, guestLabel }: Props) {
         ]}
         pointerEvents={ctaReady && !leaving ? 'auto' : 'none'}
       >
-        {guestLabel ? <Text style={styles.guest}>{guestLabel}</Text> : null}
+        {guestParts ? (
+          <View style={styles.guestBlock}>
+            {guestParts.kicker ? (
+              <Text style={styles.guestKicker}>{guestParts.kicker}</Text>
+            ) : null}
+            <Text style={styles.guestName}>{guestParts.name}</Text>
+          </View>
+        ) : null}
 
         <Pressable
           onPress={finish}
@@ -340,12 +406,15 @@ export function OpeningReveal({ family, onComplete, guestLabel }: Props) {
           <Animated.View
             style={[
               styles.sealOrbit,
-              { borderColor: sealAccent, transform: [{ rotate: orbitRotate }] },
+              {
+                borderColor: `${sealTint}99`,
+                transform: [{ rotate: orbitRotate }],
+              },
             ]}
           />
           <Image
-            source={INVORA_BRAND.iconeApp}
-            style={styles.sealMark}
+            source={INVORA_BRAND.symboleNoir}
+            style={[styles.sealMark, { tintColor: sealTint }]}
             contentFit="contain"
             cachePolicy="memory-disk"
             priority="high"
@@ -461,25 +530,49 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 40,
     alignItems: 'center',
-    gap: 12,
+    gap: 14,
   },
-  guest: {
+  guestBlock: {
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 2,
+  },
+  guestKicker: {
     fontFamily: fonts.sans,
-    fontSize: 14,
-    letterSpacing: 0.8,
-    color: INVORA_BRAND_COLORS.ivoire,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 3.2,
+    textTransform: 'uppercase',
+    color: 'rgba(255,248,238,0.78)',
     textAlign: 'center',
-    textShadowColor: 'rgba(0,0,0,0.55)',
+    textShadowColor: 'rgba(0,0,0,0.75)',
     textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 10,
+    textShadowRadius: 12,
+  },
+  guestName: {
+    fontFamily: fonts.sans,
+    fontSize: 28,
+    fontWeight: '700',
+    letterSpacing: 0.4,
+    color: '#FFF8EE',
+    textAlign: 'center',
+    textShadowColor: 'rgba(0,0,0,0.85)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 16,
   },
   hint: {
     fontFamily: fonts.sans,
-    fontSize: 11,
-    letterSpacing: 1.4,
+    fontSize: 12,
+    fontWeight: '600',
+    letterSpacing: 1.8,
+    lineHeight: 18,
     textTransform: 'uppercase',
-    color: 'rgba(233,230,222,0.55)',
+    color: 'rgba(255,248,238,0.94)',
     textAlign: 'center',
+    maxWidth: 260,
+    textShadowColor: 'rgba(0,0,0,0.9)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 12,
   },
   sealPress: {
     width: 118,
@@ -490,11 +583,11 @@ const styles = StyleSheet.create({
   sealOrbit: {
     ...StyleSheet.absoluteFillObject,
     borderRadius: 999,
-    borderWidth: 1,
+    borderWidth: 1.5,
   },
   sealMark: {
-    width: 104,
-    height: 104,
-    borderRadius: 24,
+    width: 96,
+    height: 96,
+    backgroundColor: 'transparent',
   },
 });

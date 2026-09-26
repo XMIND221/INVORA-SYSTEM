@@ -10,6 +10,9 @@ const scripts = [
   'scripts/test-explorer-gallery.ts',
   'scripts/test-explorer-ui.ts',
   'scripts/test-visitor-share.ts',
+  'scripts/test-invite-entry.ts',
+  'scripts/test-claim-ref.ts',
+  'scripts/test-signup-tutorial.ts',
 ];
 
 for (const rel of scripts) {

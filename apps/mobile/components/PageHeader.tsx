@@ -1,12 +1,15 @@
 import { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
-import { colors, fonts, spacing, typography,
+import { colors, fonts, spacing,
   createThemedStyles,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
-/** Header page — langage Accueil (eyebrow + titre serif). */
+/**
+ * Header section inline — Space Grotesk (chrome Braise).
+ * @deprecated Préférer InvoraPageHeader pour les pages branded.
+ */
 export function PageHeader({
   eyebrow,
   title,
@@ -42,9 +45,11 @@ const styles = createThemedStyles(() => ({
   main: { flex: 1, minWidth: 0 },
   eyebrow: { marginBottom: 2 },
   title: {
-    ...typography.sectionTitle,
+    fontFamily: fonts.displaySemiBold,
     fontSize: 26,
     lineHeight: 30,
+    letterSpacing: 0.15,
+    color: colors.textPrimary,
   },
   description: {
     marginTop: spacing.sm,

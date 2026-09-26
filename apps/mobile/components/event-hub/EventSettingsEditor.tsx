@@ -10,6 +10,7 @@ import { colors, fonts, radius, spacing,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import type { EventStatus } from '@invora-types/event';
+import { isVendreUiEnabled } from '@/lib/invora-v1';
 import { formatEventStatus, formatUniverseLabel } from '@/lib/format-event-status';
 import { isoToDateTimeParts, toStartsAtIso } from '@/lib/experience-validation';
 import { uploadEventCover } from '@/services/cover-upload.service';
@@ -192,14 +193,16 @@ export function EventSettingsEditor({ eventId, settings, organizerId, onSaved }:
 
       <HubModuleShell title="Référence" isEmpty={false}>
         <ReadOnlyRow label="Statut" value={formatEventStatus(settings.status as EventStatus)} />
-        <ReadOnlyRow
-          label="Univers"
-          value={formatUniverseLabel(settings.universe as 'inviter' | 'vendre')}
-        />
+        {isVendreUiEnabled() ? (
+          <ReadOnlyRow
+            label="Univers"
+            value={formatUniverseLabel(settings.universe as 'inviter' | 'vendre')}
+          />
+        ) : null}
         <ReadOnlyRow label="Catégorie" value={settings.creativeCategory ?? '—'} />
         <ReadOnlyRow label="Style" value={settings.selectedVariant ?? '—'} />
         <ReadOnlyRow
-          label="Mother Card"
+          label="Invitation"
           value={settings.motherCardReady ? 'Provisionnée' : 'En cours'}
         />
       </HubModuleShell>

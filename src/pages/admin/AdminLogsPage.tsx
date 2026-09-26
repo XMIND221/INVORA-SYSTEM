@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import {
   AdminPageHeader,
+  AdminPager,
   AdminPanel,
   AdminSearchInput,
   AdminTableWrap,
@@ -11,7 +12,12 @@ import { usePlatformAdminAuditLogs } from '@/hooks/usePlatformAdmin';
 
 export default function AdminLogsPage() {
   const [actionFilter, setActionFilter] = useState('');
-  const { data, isLoading } = usePlatformAdminAuditLogs(actionFilter || undefined);
+  const [page, setPage] = useState(0);
+  const { data, isLoading } = usePlatformAdminAuditLogs(actionFilter || undefined, page);
+
+  useEffect(() => {
+    setPage(0);
+  }, [actionFilter]);
 
   return (
     <div>
@@ -71,7 +77,7 @@ export default function AdminLogsPage() {
             </tbody>
           </AdminTableWrap>
         )}
-        <p className="mt-3 text-xs text-zinc-600">{data?.total ?? 0} entrée(s)</p>
+        <AdminPager page={page} total={data?.total ?? 0} onPageChange={setPage} />
       </AdminPanel>
     </div>
   );

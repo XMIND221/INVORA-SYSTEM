@@ -1,7 +1,8 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import type { SmartWalletHomeStats } from '@/lib/wallet-premium';
-import { fonts, radius, spacing } from '@/constants/theme';
+import { colors, fonts, gradients, radius, spacing, createThemedStyles } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   stats: SmartWalletHomeStats;
@@ -9,8 +10,9 @@ type Props = {
 };
 
 export function SmartWalletHero({ stats, holderName }: Props) {
+  useTheme();
   return (
-    <LinearGradient colors={['#141414', '#0a0a0a', '#050505']} style={styles.card}>
+    <LinearGradient colors={[...gradients.hero]} style={styles.card}>
       <Text style={styles.eyebrow}>INVORA WALLET</Text>
       <Text style={styles.title}>
         {holderName ? `Bonjour, ${holderName.split(' ')[0]}` : 'Vos expériences'}
@@ -38,31 +40,31 @@ function Metric({ label, value }: { label: string; value: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   card: {
     borderRadius: radius.xl,
     padding: spacing.lg,
     marginBottom: spacing.md,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
+    borderColor: colors.border,
   },
   eyebrow: {
     fontFamily: fonts.sansMedium,
     fontSize: 10,
     letterSpacing: 2.5,
-    color: 'rgba(255,255,255,0.45)',
+    color: colors.textMuted,
   },
   title: {
     marginTop: spacing.xs,
-    fontFamily: fonts.serif,
+    fontFamily: fonts.displaySemiBold,
     fontSize: 26,
-    color: '#fff',
+    color: colors.textPrimary,
   },
   sub: {
     marginTop: spacing.xs,
     fontFamily: fonts.sans,
     fontSize: 13,
-    color: 'rgba(255,255,255,0.6)',
+    color: colors.textSecondary,
     lineHeight: 18,
   },
   grid: {
@@ -77,12 +79,12 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(255,255,255,0.05)',
+    backgroundColor: colors.surfaceElevated,
   },
   metricValue: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 18,
-    color: '#fff',
+    color: colors.textPrimary,
   },
   metricLabel: {
     marginTop: 2,
@@ -90,6 +92,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.45)',
+    color: colors.textMuted,
   },
-});
+}));

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { EmptyState } from '@/components/states/EmptyState';
@@ -20,12 +20,11 @@ import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import {
   formatOrganizerEventStatus,
   organizerEventAnalyticsHref,
-  organizerManageEventHref,
-  organizerPublicProfileHref,
   organizerStatusTone,
 } from '@/lib/organizer-dashboard';
 import { resolveEventCoverUri } from '@/lib/resolve-event-cover';
-import type { OrganizerEventListItem } from '@/services/events.service';
+import { venueDiscoveryKey } from '@/lib/venue-discovery-key';
+
 import type { ProfessionalApplication } from '@/types/professional-application';
 import { ESTABLISHMENT_TYPE_LABEL } from '@/types/professional-application';
 import { colors, fonts, gradients, radius, shadows, spacing,
@@ -80,79 +79,6 @@ const PRO_STATUS: Record<ProfessionalApplication['status'], { label: string; ton
   suspended: { label: 'Suspendu', tone: 'error' },
 };
 
-function EventRow({
-  event,
-  venueEventId,
-  onManage,
-  onPublic,
-  onAnalytics,
-}: {
-  event: OrganizerEventListItem;
-  venueEventId: string | null;
-  onManage: () => void;
-  onPublic?: () => void;
-  onAnalytics: () => void;
-}) {
-  const cover = resolveEventCoverUri(event.coverUrl);
-  const isVenue = venueEventId === event.id || event.isProfessionalVenue;
-  const status = formatOrganizerEventStatus(event.status);
-  const sold = event.analytics?.ticketsSold ?? event.metrics?.tickets ?? 0;
-  const cap = event.metrics?.ticketsMax ?? 0;
-
-  return (
-    <SurfaceCard elevated style={styles.eventCard}>
-      <View style={styles.eventRow}>
-        {cover ? (
-          <Image
-            source={{ uri: cover }}
-            style={styles.eventCover}
-            accessibilityLabel={`Couverture de ${event.title}`}
-          />
-        ) : (
-          <View style={styles.eventCoverFallback} accessibilityLabel={`${event.title}, sans photo`}>
-            <InvoraIcon name="image" size={18} color={colors.textMuted} />
-          </View>
-        )}
-        <View style={styles.eventCopy}>
-          <Text style={styles.eventTitle} numberOfLines={2}>
-            {event.title}
-          </Text>
-          <Text style={styles.eventMeta} numberOfLines={1}>
-            {[event.dateLabel !== '—' ? event.dateLabel : null, event.locationAddress || event.location]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
-          <View style={styles.badgeRow}>
-            <Badge label={status} tone={organizerStatusTone(event.status)} />
-            {isVenue ? <Badge label="Établissement" tone="accent" /> : null}
-            {sold > 0 ? <Badge label={`${sold} vendu${sold > 1 ? 's' : ''}`} tone="neutral" /> : null}
-            {cap > 0 ? <Badge label={`Capacité ${cap}`} tone="neutral" /> : null}
-          </View>
-        </View>
-      </View>
-      <View style={styles.eventActions}>
-        <CtaButton label="Gérer" variant="pro" size="sm" onPress={onManage} style={styles.eventCta} />
-        <CtaButton
-          label="Analytics"
-          variant="secondary"
-          size="sm"
-          onPress={onAnalytics}
-          style={styles.eventCta}
-        />
-        {onPublic ? (
-          <CtaButton
-            label="Voir le profil public"
-            variant="secondary"
-            size="sm"
-            onPress={onPublic}
-            style={styles.eventCta}
-          />
-        ) : null}
-      </View>
-    </SurfaceCard>
-  );
-}
-
 /** Espace établissement — dashboard pro (Phase 9). */
 export function VenueDashboardWorkspace() {
   useTheme();
@@ -180,7 +106,6 @@ export function VenueDashboardWorkspace() {
   const isPublished = snapshot.venueIsPublished || venue?.status === 'published' || venue?.status === 'live';
   const activeOffers = offers.filter((o) => o.isActive).length;
   const sold = snapshot.ticketsSold;
-  const remaining = snapshot.ticketsRemaining;
   const net = summary?.organizerNetFcfa;
   const showNet = typeof net === 'number' && Number.isFinite(net);
 
@@ -203,7 +128,7 @@ export function VenueDashboardWorkspace() {
         title: 'Créer une offre',
         hint: 'Billet ou pass — prix, stock, validité.',
         cta: 'Créer une offre',
-        href: `${BASE}/offres/creer`,
+        href: `${BASE}/offres/lot`,
       };
     }
     if (!isPublished) {
@@ -214,18 +139,11 @@ export function VenueDashboardWorkspace() {
         href: `${BASE}/modifier`,
       };
     }
-    if (sold === 0) {
-      return {
-        title: 'Voir le profil public',
-        hint: 'Partagez votre établissement pour lancer les ventes.',
-        cta: 'Voir le profil public',
-        href: 'preview',
-      };
-    }
+    if (sold === 0) return null;
     return {
-      title: 'Contrôler les entrées',
-      hint: `${sold} billet${sold > 1 ? 's' : ''} vendu${sold > 1 ? 's' : ''} · scanner les accès.`,
-      cta: 'Ouvrir le scanner',
+      title: 'Contrôler les accès',
+      hint: `${sold} billet${sold > 1 ? 's' : ''} vendu${sold > 1 ? 's' : ''} · scanner à l’entrée.`,
+      cta: 'Ouvrir Scanner',
       href: `${BASE}/scanner`,
     };
   }, [venue, offers.length, isPublished, sold]);
@@ -273,14 +191,11 @@ export function VenueDashboardWorkspace() {
 
   const actions: Action[] = [
     {
-      id: 'offers',
-      icon: 'ticket',
-      title: 'Offres',
-      subtitle:
-        offers.length === 0
-          ? 'Aucune offre'
-          : `${offers.length} · ${activeOffers} active${activeOffers > 1 ? 's' : ''}`,
-      href: `${BASE}/offres`,
+      id: 'profile',
+      icon: 'settings',
+      title: 'Profil',
+      subtitle: isPublished ? 'Infos · horaires · galerie' : 'Compléter & publier',
+      href: `${BASE}/modifier`,
     },
     {
       id: 'sales',
@@ -290,18 +205,18 @@ export function VenueDashboardWorkspace() {
       href: `${BASE}/ventes`,
     },
     {
-      id: 'scanner',
-      icon: 'scan',
-      title: 'Scanner',
-      subtitle: 'Contrôle d’accès',
-      href: `${BASE}/scanner`,
+      id: 'revenue',
+      icon: 'wallet',
+      title: 'Revenus',
+      subtitle: showNet ? formatFcfa(net!) : 'Suivi des encaissements',
+      href: `${BASE}/revenus`,
     },
     {
-      id: 'profile',
-      icon: 'settings',
-      title: 'Profil public',
-      subtitle: 'Infos, horaires, galerie',
-      href: `${BASE}/modifier`,
+      id: 'social',
+      icon: 'share',
+      title: 'Cartes sociales',
+      subtitle: isPublished ? 'Invitation · offre à poster' : 'Publiez pour composer',
+      href: `${BASE}/partager`,
     },
   ];
 
@@ -309,14 +224,19 @@ export function VenueDashboardWorkspace() {
     if (href === 'preview' && venueId) {
       router.push({
         pathname: '/(tabs)/explorer/etablissement/[eventId]' as never,
-        params: { eventId: venueId, title: venueTitle },
+        params: {
+          eventId: venueDiscoveryKey({
+            eventId: venueId,
+            slug: venue?.slug,
+            discoveryCode: venue?.venueDiscoveryCode,
+          }),
+          title: venueTitle,
+        },
       } as never);
       return;
     }
     router.push(href as never);
   }
-
-  const listedEvents = dash.events.slice(0, 8);
 
   return (
     <ScrollView
@@ -327,7 +247,9 @@ export function VenueDashboardWorkspace() {
       <View style={styles.identity}>
         <SectionEyebrow mono>Espace établissement</SectionEyebrow>
         <Text style={styles.identityName}>{organizerName}</Text>
-        <Text style={styles.identityHint}>Pilotez vos établissements, événements et offres.</Text>
+        <Text style={styles.identityHint}>
+          Gérez le profil, les accès, le scanner et les ventes de votre lieu.
+        </Text>
       </View>
 
       {venue || snapshot.venueEventId ? (
@@ -374,6 +296,11 @@ export function VenueDashboardWorkspace() {
               <Text style={styles.heroTitle} numberOfLines={2}>
                 {venueTitle}
               </Text>
+              {venue?.venueDiscoveryCode ? (
+                <Text style={styles.heroCode} numberOfLines={1}>
+                  {venue.venueDiscoveryCode}
+                </Text>
+              ) : null}
             </View>
           </View>
         </View>
@@ -386,25 +313,27 @@ export function VenueDashboardWorkspace() {
       </View>
       <View style={styles.kpiRow}>
         <Kpi label="Vendus" value={String(sold)} />
-        {remaining > 0 ? <Kpi label="Restants" value={String(remaining)} /> : <Kpi label="Offres" value={String(snapshot.offersActive || activeOffers)} />}
+        <Kpi label="Offres" value={String(snapshot.offersActive || activeOffers)} />
         {showNet ? <Kpi label="Net" value={formatFcfa(net)} featured /> : <Kpi label="Événements" value={String(snapshot.eventsTotal)} />}
       </View>
 
-      <SurfaceCard elevated hairline style={styles.primaryCard}>
-        <SectionEyebrow mono>À faire maintenant</SectionEyebrow>
-        <Text style={styles.primaryTitle}>{primary.title}</Text>
-        <Text style={styles.primaryHint}>{primary.hint}</Text>
-        <CtaButton
-          label={primary.cta}
-          variant="pro"
-          onPress={() => open(primary.href)}
-          style={styles.primaryCta}
-        />
-      </SurfaceCard>
+      {primary ? (
+        <SurfaceCard elevated hairline style={styles.primaryCard}>
+          <SectionEyebrow mono>À faire maintenant</SectionEyebrow>
+          <Text style={styles.primaryTitle}>{primary.title}</Text>
+          <Text style={styles.primaryHint}>{primary.hint}</Text>
+          <CtaButton
+            label={primary.cta}
+            variant="pro"
+            onPress={() => open(primary.href)}
+            style={styles.primaryCta}
+          />
+        </SurfaceCard>
+      ) : null}
 
       <SectionHeader
-        eyebrow="Lieux"
-        title="Mes établissements"
+        eyebrow="Lieu"
+        title="Mon établissement"
         titleVariant="braise"
         monoEyebrow
       />
@@ -421,33 +350,24 @@ export function VenueDashboardWorkspace() {
             />
             {isPublished ? <Badge label="Visible dans Explorer" tone="success" /> : null}
           </View>
-          <View style={styles.eventActions}>
-            <CtaButton
-              label="Gérer"
-              variant="pro"
-              size="sm"
-              onPress={() => open(`${BASE}/modifier`)}
-              style={styles.eventCta}
-            />
-            {venueId ? (
+          {venueId ? (
+            <View style={styles.eventActions}>
               <CtaButton
-                label="Analytics"
-                variant="secondary"
-                size="sm"
-                onPress={() => open(organizerEventAnalyticsHref(venueId))}
-                style={styles.eventCta}
-              />
-            ) : null}
-            {isPublished && venueId ? (
-              <CtaButton
-                label="Voir le profil public"
+                label="Profil public"
                 variant="secondary"
                 size="sm"
                 onPress={() => open('preview')}
                 style={styles.eventCta}
               />
-            ) : null}
-          </View>
+              <CtaButton
+                label="Analytics"
+                variant="pro"
+                size="sm"
+                onPress={() => open(organizerEventAnalyticsHref(venueId))}
+                style={styles.eventCta}
+              />
+            </View>
+          ) : null}
         </SurfaceCard>
       ) : (
         <EmptyState
@@ -460,59 +380,13 @@ export function VenueDashboardWorkspace() {
       )}
 
       <SectionHeader
-        eyebrow="Programme"
-        title="Mes événements"
+        eyebrow="Pilotage"
+        title="Gérer mon établissement"
         titleVariant="braise"
         monoEyebrow
       />
-      {listedEvents.length === 0 ? (
-        <EmptyState
-          icon="calendar"
-          title="Aucun événement"
-          description="Vos événements apparaîtront ici dès qu’ils seront créés."
-          actionLabel="Créer un événement"
-          onAction={() => router.push('/(tabs)/evenements/create' as never)}
-        />
-      ) : (
-        <View style={styles.list}>
-          {listedEvents.map((ev) => {
-            const published =
-              ev.status === 'published' || ev.status === 'live';
-            const isThisVenue = (venueId && ev.id === venueId) || ev.isProfessionalVenue;
-            return (
-              <EventRow
-                key={ev.id}
-                event={ev}
-                venueEventId={venueId}
-                onManage={() =>
-                  router.push(
-                    organizerManageEventHref({
-                      id: ev.id,
-                      isProfessionalVenue: ev.isProfessionalVenue,
-                      venueEventId: venueId,
-                    }) as never,
-                  )
-                }
-                onPublic={
-                  published && isThisVenue
-                    ? () =>
-                        router.push({
-                          pathname: organizerPublicProfileHref(ev.id) as never,
-                          params: { eventId: ev.id, title: ev.title },
-                        } as never)
-                    : undefined
-                }
-                onAnalytics={() =>
-                  router.push(organizerEventAnalyticsHref(ev.id) as never)
-                }
-              />
-            );
-          })}
-        </View>
-      )}
-
       <SectionEyebrow mono style={styles.gridEyebrow}>
-        Actions rapides
+        Profil · publications · terrain · ventes · revenus · cartes
       </SectionEyebrow>
       <View style={styles.grid}>
         {actions.map((a) => (
@@ -526,57 +400,6 @@ export function VenueDashboardWorkspace() {
         ))}
       </View>
 
-      <PressableClean
-        style={styles.secondaryRow}
-        onPress={() => open(`${BASE}/equipe`)}
-        pressedOpacity={0.9}
-        accessibilityRole="button"
-        accessibilityLabel="Équipe terrain"
-      >
-        <InvoraIcon name="people-circle" size={18} color={colors.textSecondary} />
-        <Text style={styles.secondaryTxt}>Équipe terrain</Text>
-        <InvoraIcon name="chevron-forward" size={14} color={colors.textMuted} />
-      </PressableClean>
-
-      {showNet ? (
-        <PressableClean
-          style={styles.secondaryRow}
-          onPress={() => open(`${BASE}/revenus`)}
-          pressedOpacity={0.9}
-          accessibilityRole="button"
-          accessibilityLabel="Revenus"
-        >
-          <InvoraIcon name="wallet" size={18} color={colors.textSecondary} />
-          <Text style={styles.secondaryTxt}>Revenus</Text>
-          <InvoraIcon name="chevron-forward" size={14} color={colors.textMuted} />
-        </PressableClean>
-      ) : null}
-
-      <PressableClean
-        style={styles.secondaryRow}
-        onPress={() => router.push('/(tabs)/evenements/create' as never)}
-        pressedOpacity={0.9}
-        accessibilityRole="button"
-        accessibilityLabel="Créer un événement"
-      >
-        <InvoraIcon name="add" size={18} color={colors.textSecondary} />
-        <Text style={styles.secondaryTxt}>Créer un événement</Text>
-        <InvoraIcon name="chevron-forward" size={14} color={colors.textMuted} />
-      </PressableClean>
-
-      {isPublished && venueId ? (
-        <PressableClean
-          style={styles.secondaryRow}
-          onPress={() => open('preview')}
-          pressedOpacity={0.9}
-          accessibilityRole="button"
-          accessibilityLabel="Voir le profil public"
-        >
-          <InvoraIcon name="compass" size={18} color={colors.textSecondary} />
-          <Text style={styles.secondaryTxt}>Voir le profil public</Text>
-          <InvoraIcon name="chevron-forward" size={14} color={colors.textMuted} />
-        </PressableClean>
-      ) : null}
     </ScrollView>
   );
 }
@@ -638,7 +461,14 @@ const styles = createThemedStyles(() => ({
     fontSize: 26,
     lineHeight: 30,
     letterSpacing: -0.4,
-    color: colors.textPrimary,
+    color: colors.warmForeground,
+  },
+  heroCode: {
+    marginTop: 4,
+    fontFamily: fonts.monoMedium,
+    fontSize: 12,
+    letterSpacing: 1.2,
+    color: colors.gold,
   },
   kpiRow: { flexDirection: 'row', gap: spacing.cardGap },
   primaryCard: { gap: spacing.xs },
@@ -656,27 +486,7 @@ const styles = createThemedStyles(() => ({
     color: colors.textSecondary,
   },
   primaryCta: { marginTop: spacing.xs },
-  list: { gap: spacing.sm },
   estabCard: { gap: 8 },
-  eventCard: { gap: spacing.sm },
-  eventRow: { flexDirection: 'row', gap: spacing.sm },
-  eventCover: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceElevated,
-  },
-  eventCoverFallback: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceElevated,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  eventCopy: { flex: 1, minWidth: 0, gap: 4 },
   eventTitle: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 16,
@@ -726,23 +536,5 @@ const styles = createThemedStyles(() => ({
     fontSize: 12,
     color: colors.textMuted,
     lineHeight: 16,
-  },
-  secondaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    minHeight: 44,
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  secondaryTxt: {
-    flex: 1,
-    fontFamily: fonts.sansMedium,
-    fontSize: 14,
-    color: colors.textPrimary,
   },
 }));

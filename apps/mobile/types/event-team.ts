@@ -61,9 +61,22 @@ export type TeamInviteResult = {
   inviteToken: string;
   inviteLink: string;
   badgeReference: string;
+  /** QR identité terrain scannable au Jour J (`invora://badge/…`). */
+  badgeQr: string;
   mission: TeamMission;
   missionLabel: string;
   zoneAccess: string[];
+  /** Siège scanner (Sécurité 1000 FCFA / 1 crédit ; FALCON 2000 FCFA / 1 crédit). */
+  seatId?: string;
+  amountFcfa?: number;
+  creditsCharged?: number;
+  /** Code Jour J à saisir dans l’app Scanner (sans parcours orga). */
+  jourJCode?: string;
+  jourJCodeId?: string;
+  jourJShareLink?: string;
+  accessTypeCode?: string;
+  accessTypeLabel?: string;
+  expiresAt?: string;
 };
 
 export type TeamDashboard = {

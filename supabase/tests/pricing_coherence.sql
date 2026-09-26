@@ -17,8 +17,8 @@ inviter_cases(qty, unit, total) AS (
     (300, 650, 195000),
     (301, 550, 165550),
     (500, 550, 275000),
-    (501, 300, 150300),
-    (1000, 300, 300000)
+    (501, 525, 263025),
+    (1000, 525, 525000)
 ),
 inviter_got AS (
   SELECT
@@ -85,7 +85,7 @@ plan_row AS (
     'PLAN_PRO_ONLY'::text AS test_id,
     EXISTS (
       SELECT 1 FROM public.professional_plans
-      WHERE code = 'pro' AND is_active AND monthly_price_fcfa = 30000 AND commission_rate = 0.0400
+      WHERE code = 'pro' AND is_active AND monthly_price_fcfa = 0 AND commission_rate = 0.0400
     )
     AND EXISTS (
       SELECT 1 FROM public.professional_plans
@@ -119,6 +119,35 @@ partner_untouched AS (
     )
     AS ok
 ),
+partner_vendre_zero AS (
+  SELECT
+    'PARTNER_VENDRE_ZERO'::text AS test_id,
+    public.calculate_partner_commission_vendre(8000) = 0
+      AND public.calculate_partner_commission_vendre(10000) = 0
+      AND public.calculate_partner_commission_vendre(100000) = 0
+      AND COALESCE((public.calculate_vendre_commission_breakdown(10000, NULL)->>'partnerFcfa')::INTEGER, -1) = 0
+      AND COALESCE((public.get_pricing_constants()->>'partnerTicketFcfa')::INTEGER, -1) = 0
+      AND pg_get_functiondef('public.attribute_partner_vendre_sale(uuid, text, integer)'::regprocedure)
+        LIKE '%RETURN NULL%'
+      AND pg_get_functiondef('public.freeze_finance_settlement(uuid)'::regprocedure)
+        LIKE '%referral-credits-v1%'
+      AND pg_get_functiondef('public.freeze_finance_settlement(uuid)'::regprocedure)
+        NOT LIKE '%attribute_partner_vendre_sale%'
+    AS ok
+),
+test_account_qa_only AS (
+  SELECT
+    'TEST_ACCOUNT_QA_ONLY'::text AS test_id,
+    pg_get_functiondef('public.is_invora_test_account(uuid)'::regprocedure)
+      LIKE '%@invora.test%'
+    AND pg_get_functiondef('public.is_invora_test_account(uuid)'::regprocedure)
+      NOT LIKE '%gmail%'
+    AND pg_get_functiondef('public.is_invora_test_account(uuid)'::regprocedure)
+      NOT LIKE '%admin@invora.sn%'
+    AND pg_get_functiondef('public.is_invora_test_account(uuid)'::regprocedure)
+      NOT LIKE '%jobcorsor%'
+    AS ok
+),
 approval_plan AS (
   SELECT
     'APPROVAL_PRO_PLAN'::text AS test_id,
@@ -131,6 +160,27 @@ approval_plan AS (
     )
     AS ok
 ),
+scanner_seats AS (
+  SELECT
+    'SCANNER_SEAT_TARIFF'::text AS test_id,
+    EXISTS (
+      SELECT 1 FROM public.scanner_seat_tariff(FALSE) t
+      WHERE t.amount_fcfa = 1000 AND t.credits = 1
+    )
+    AND EXISTS (
+      SELECT 1 FROM public.scanner_seat_tariff(TRUE) t
+      WHERE t.amount_fcfa = 2000 AND t.credits = 1
+    )
+    AS ok
+),
+scanner_rpc AS (
+  SELECT
+    'SCANNER_RPC_USES_TARIFF'::text AS test_id,
+    pg_get_functiondef(
+      'public.register_security_member(uuid, text, text, text, text, text, integer)'::regprocedure
+    ) LIKE '%scanner_seat_tariff%'
+    AS ok
+),
 all_tests AS (
   SELECT * FROM inviter_got
   UNION ALL SELECT * FROM inviter_zero
@@ -139,7 +189,11 @@ all_tests AS (
   UNION ALL SELECT * FROM plan_row
   UNION ALL SELECT * FROM versions
   UNION ALL SELECT * FROM partner_untouched
+  UNION ALL SELECT * FROM partner_vendre_zero
+  UNION ALL SELECT * FROM test_account_qa_only
   UNION ALL SELECT * FROM approval_plan
+  UNION ALL SELECT * FROM scanner_seats
+  UNION ALL SELECT * FROM scanner_rpc
 )
 SELECT test_id, ok FROM all_tests ORDER BY test_id;
 

@@ -1,16 +1,13 @@
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
 import { SurfaceCard } from '@/components/ux/SurfaceCard';
+import { VenueStaticMap } from '@/components/ux/VenueStaticMap';
 import type { GeoPoint } from '@/lib/geo-distance';
 import { distanceLabelBetween, isValidGeoPoint } from '@/lib/geo-distance';
-import {
-  openAddressInMaps,
-  openDirectionsTo,
-  staticMapImageUrl,
-} from '@/lib/open-directions';
+import { openAddressInMaps, openDirectionsTo } from '@/lib/open-directions';
 import { feedback } from '@/lib/feedback';
 import { colors, fonts, radius, spacing,
   createThemedStyles,
@@ -83,9 +80,10 @@ export function VenueLocationSection({
           accessibilityLabel={`Carte de ${title}. S’y rendre`}
         >
           <View style={[styles.mapFrame, compact && styles.mapFrameCompact]}>
-            <Image
-              source={{ uri: staticMapImageUrl(point) }}
-              style={[styles.map, compact && styles.mapCompact]}
+            <VenueStaticMap
+              lat={point.lat}
+              lng={point.lng}
+              height={compact ? 112 : 160}
               accessibilityLabel={`Carte de ${title}`}
             />
           </View>
@@ -157,14 +155,6 @@ const styles = createThemedStyles(() => ({
   },
   mapFrameCompact: {
     borderRadius: radius.md,
-  },
-  map: {
-    width: '100%',
-    height: 160,
-    backgroundColor: colors.surfaceElevated,
-  },
-  mapCompact: {
-    height: 112,
   },
   copy: { gap: spacing.xs },
   addrRow: {

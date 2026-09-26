@@ -71,3 +71,6 @@ verify_jwt = false
 
 [functions.account-delete]
 verify_jwt = true
+
+[functions.invite-distribute]
+verify_jwt = true

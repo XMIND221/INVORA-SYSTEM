@@ -1,11 +1,10 @@
 import { Link } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { CreatePlusButton } from '@/components/ux/CreatePlusButton';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { InvoraPageHeader } from '@/components/ux/InvoraPageHeader';
-import { InvoraSpaceModeBadge } from '@/components/visitor/InvoraSpaceModeBadge';
-import { colors, fonts, spacing,
+import { colors, fonts,
   createThemedStyles,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -43,9 +42,10 @@ export function AccueilHeader({ firstName, subtitle }: Props) {
 
   return (
     <InvoraPageHeader
-      size="hero"
-      title={`Bonjour, ${firstName}.`}
+      size="page"
+      title={`Bonjour, ${firstName}`}
       subtitle={subtitle}
+      subtitleNumberOfLines={1}
       monoEyebrow
       eyebrow={undefined}
       brandActions={
@@ -73,7 +73,6 @@ export function AccueilHeader({ firstName, subtitle }: Props) {
           <Text style={styles.dateText}>{liveDateLabel(now)}</Text>
         </View>
       }
-      footer={<InvoraSpaceModeBadge tourId="space-switch" />}
     />
   );
 }
@@ -84,13 +83,14 @@ const styles = createThemedStyles(() => ({
     gap: 8,
   },
   iconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: colors.border,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.surfaceElevated,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
   },
   dateRow: {
     flexDirection: 'row',
@@ -106,7 +106,7 @@ const styles = createThemedStyles(() => ({
   dateText: {
     fontFamily: fonts.sansMedium,
     fontSize: 11,
-    letterSpacing: 0.6,
+    letterSpacing: 1.2,
     textTransform: 'uppercase',
     color: colors.mutedForeground,
   },

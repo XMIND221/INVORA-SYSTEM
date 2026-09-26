@@ -18,7 +18,7 @@ const DAY_ACTIONS = [
   { id: 'scanner', label: 'Scanner', icon: 'scan' as const, routeSuffix: 'scanner' },
   { id: 'entries', label: 'Entrées', icon: 'people' as const, routeSuffix: 'statistiques' },
   { id: 'stats', label: 'Live', icon: 'pulse' as const, routeSuffix: 'statistiques' },
-  { id: 'passes', label: 'Mes accès', icon: 'key' as const, routeSuffix: 'mes-acces' },
+  { id: 'passes', label: 'Invités', icon: 'key' as const, routeSuffix: 'mes-acces' },
 ];
 
 export function EventDayPanel({ eventId, scanner, passesUsed = 0 }: Props) {

@@ -1,45 +1,50 @@
-import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
-import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { useMemo } from 'react';
+import { Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import type { AccessTypeItem } from '@/lib/access-types';
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import { accessRoleMeta } from '@/lib/access-role-meta';
-import { hapticLight } from '@/lib/haptics';
+import { formatFcfa } from '@/lib/invora-credits';
+import { hapticLight, hapticSelection } from '@/lib/haptics';
 import {
-  teamPanelTitleForCategory,
   teamQuickPacksForCategory,
   teamRoleGroupsForCategory,
   teamRoleLabelForCategory,
 } from '@/lib/team-presets';
-import { colors, fonts, radius, spacing,
-  createThemedStyles,
-} from '@/constants/theme';
+import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-
-const PURPLE = '#8B5CF6';
 
 type Props = {
   roles: AccessTypeItem[];
   categorySlug?: CreativeCategorySlug | string;
   onUpdate: (code: string, quantity: number) => void;
+  unitPriceFcfa?: number;
 };
 
-export function AccessTeamPanel({ roles, categorySlug, onUpdate }: Props) {
+export function AccessTeamPanel({ roles, categorySlug, onUpdate, unitPriceFcfa = 0 }: Props) {
   useTheme();
-  const [showAllRoles, setShowAllRoles] = useState(false);
   const roleGroups = useMemo(() => teamRoleGroupsForCategory(categorySlug), [categorySlug]);
-  const quickPacks = useMemo(() => teamQuickPacksForCategory(categorySlug), [categorySlug]);
-  const panelTitle = teamPanelTitleForCategory(categorySlug);
   const byCode = useMemo(() => new Map(roles.map((r) => [r.code, r])), [roles]);
   const teamTotal = roles.reduce((sum, r) => sum + r.quantity, 0);
   const activeRoles = roles.filter((r) => r.quantity > 0);
-  const visibleRoles = showAllRoles ? roles : activeRoles;
+  const groupedCodes = useMemo(
+    () => new Set(roleGroups.flatMap((group) => group.codes)),
+    [roleGroups],
+  );
+  const leftoverRoles = roles.filter((r) => !groupedCodes.has(r.code));
+  const packs = useMemo(() => {
+    return teamQuickPacksForCategory(categorySlug).filter((pack) => {
+      if (pack.id === 'full') {
+        return roles.some((r) => r.quantity === 0);
+      }
+      return Object.keys(pack.quantities).some((code) => byCode.has(code));
+    });
+  }, [byCode, categorySlug, roles]);
 
   function applyPack(packId: string) {
     hapticLight();
-    const pack = quickPacks.find((p) => p.id === packId);
+    const pack = packs.find((p) => p.id === packId);
     if (!pack) return;
 
     if (pack.id === 'full') {
@@ -63,95 +68,75 @@ export function AccessTeamPanel({ roles, categorySlug, onUpdate }: Props) {
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.summary}>
-        <View style={[styles.summaryIcon, teamTotal > 0 && styles.summaryIconActive]}>
-          <InvoraIcon name="id-card" size={18} color={teamTotal > 0 ? PURPLE : colors.mutedForeground} />
-        </View>
-        <View style={styles.summaryCopy}>
-          <Text style={styles.summaryTitle}>
-            {teamTotal > 0 ? `${teamTotal} badge${teamTotal > 1 ? 's' : ''}` : panelTitle}
+      {teamTotal > 0 ? (
+        <View style={styles.toolbar}>
+          <Text style={styles.toolbarMeta}>
+            {teamTotal} badge{teamTotal > 1 ? 's' : ''} · {activeRoles.length} rôle
+            {activeRoles.length > 1 ? 's' : ''}
           </Text>
-          <Text style={styles.summaryHint} numberOfLines={1}>
-            {teamTotal > 0
-              ? `${activeRoles.length} rôle${activeRoles.length > 1 ? 's' : ''} actif${activeRoles.length > 1 ? 's' : ''}`
-              : 'Packs rapides ou ajustement fin ci-dessous'}
-          </Text>
+          <PressableClean onPress={clearAll} pressedOpacity={0.85} hitSlop={8}>
+            <Text style={styles.clearTxt}>Tout retirer</Text>
+          </PressableClean>
         </View>
-        {teamTotal > 0 ? (
-          <PressableClean onPress={clearAll} pressedOpacity={0.85}>
-            <Text style={styles.clearTxt}>Effacer</Text>
-          </PressableClean>
-        ) : null}
-      </View>
+      ) : null}
 
-      <View style={styles.packRow}>
-        {quickPacks.map((pack) => (
-          <PressableClean
-            key={pack.id}
-            style={styles.packChip}
-            onPress={() => applyPack(pack.id)}
-            pressedOpacity={0.92}
-          >
-            <Text style={styles.packChipTitle}>{pack.label}</Text>
-          </PressableClean>
-        ))}
-      </View>
+      {packs.length > 0 ? (
+        <View style={styles.packRow}>
+          {packs.map((pack) => (
+            <PressableClean
+              key={pack.id}
+              style={styles.packChip}
+              onPress={() => applyPack(pack.id)}
+              pressedOpacity={0.92}
+            >
+              <Text style={styles.packChipTitle}>{pack.label}</Text>
+            </PressableClean>
+          ))}
+        </View>
+      ) : null}
 
-      {visibleRoles.length > 0 ? (
-        <View style={styles.list}>
-          {showAllRoles
-            ? roleGroups.map((group) => {
-                const groupRoles = group.codes
-                  .map((code) => byCode.get(code))
-                  .filter((r): r is AccessTypeItem => !!r);
-                if (groupRoles.length === 0) return null;
+      <View style={styles.list}>
+        {roleGroups.map((group) => {
+          const groupRoles = group.codes
+            .map((code) => byCode.get(code))
+            .filter((r): r is AccessTypeItem => !!r);
+          if (groupRoles.length === 0) return null;
 
-                return (
-                  <View key={group.id} style={styles.group}>
-                    <Text style={styles.groupTitle}>{group.label}</Text>
-                    <View style={styles.groupList}>
-                      {groupRoles.map((role) => (
-                        <TeamRoleRow
-                          key={role.code}
-                          role={role}
-                          categorySlug={categorySlug}
-                          onUpdate={onUpdate}
-                          compact
-                        />
-                      ))}
-                    </View>
-                  </View>
-                );
-              })
-            : activeRoles.map((role) => (
+          return (
+            <View key={group.id} style={styles.group}>
+              <Text style={styles.groupTitle}>{group.label}</Text>
+              <View style={styles.groupList}>
+                {groupRoles.map((role) => (
+                  <TeamRoleRow
+                    key={role.code}
+                    role={role}
+                    categorySlug={categorySlug}
+                    onUpdate={onUpdate}
+                    unitPriceFcfa={unitPriceFcfa}
+                  />
+                ))}
+              </View>
+            </View>
+          );
+        })}
+
+        {leftoverRoles.length > 0 ? (
+          <View style={styles.group}>
+            <Text style={styles.groupTitle}>Autres</Text>
+            <View style={styles.groupList}>
+              {leftoverRoles.map((role) => (
                 <TeamRoleRow
                   key={role.code}
                   role={role}
                   categorySlug={categorySlug}
                   onUpdate={onUpdate}
-                  compact
+                  unitPriceFcfa={unitPriceFcfa}
                 />
               ))}
-        </View>
-      ) : null}
-
-      <PressableClean
-        style={styles.toggleBtn}
-        onPress={() => {
-          hapticLight();
-          setShowAllRoles((v) => !v);
-        }}
-        pressedOpacity={0.9}
-      >
-        <Text style={styles.toggleTxt}>
-          {showAllRoles ? 'Masquer les rôles' : teamTotal > 0 ? 'Ajuster tous les rôles' : 'Choisir les rôles'}
-        </Text>
-        <InvoraIcon
-          name={showAllRoles ? 'chevron-back' : 'chevron-forward'}
-          size={16}
-          color={colors.mutedForeground}
-        />
-      </PressableClean>
+            </View>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -160,184 +145,245 @@ function TeamRoleRow({
   role,
   categorySlug,
   onUpdate,
-  compact,
+  unitPriceFcfa = 0,
 }: {
   role: AccessTypeItem;
   categorySlug?: CreativeCategorySlug | string;
   onUpdate: (code: string, quantity: number) => void;
-  compact?: boolean;
+  unitPriceFcfa?: number;
 }) {
   const active = role.quantity > 0;
   const meta = accessRoleMeta(role.code);
   const label = teamRoleLabelForCategory(role.code, categorySlug, role.label);
 
-  return (
-    <View style={[styles.row, compact && styles.rowCompact, active && { borderColor: `${meta.accent}55`, backgroundColor: `${meta.accent}08` }]}>
-      <View style={[styles.rowIcon, compact && styles.rowIconCompact, { backgroundColor: meta.soft }]}>
-        <InvoraIcon
-          name={role.icon}
-          size={compact ? 16 : 18}
-          color={active ? meta.accent : colors.mutedForeground}
-        />
-      </View>
-
-      <View style={styles.rowCopy}>
-        <Text style={[styles.rowLabel, active && styles.rowLabelActive]} numberOfLines={1}>
-          {label}
-        </Text>
-        {!compact ? (
+  if (!active) {
+    return (
+      <PressableClean
+        style={styles.idleCard}
+        onPress={() => {
+          hapticLight();
+          onUpdate(role.code, role.defaultQty || 1);
+        }}
+        pressedOpacity={0.92}
+      >
+        <View style={[styles.dot, { backgroundColor: meta.accent }]} />
+        <View style={styles.rowCopy}>
+          <Text style={styles.idleLabel} numberOfLines={1}>
+            {label}
+          </Text>
           <Text style={styles.rowDesc} numberOfLines={1}>
             {meta.description}
           </Text>
-        ) : null}
-      </View>
+        </View>
+        <View style={styles.activatePill}>
+          <Text style={styles.activateTxt}>Activer</Text>
+        </View>
+      </PressableClean>
+    );
+  }
 
-      {active ? (
+  return (
+    <View style={styles.activeCard}>
+      <View style={styles.activeRow}>
+        <View style={[styles.dot, { backgroundColor: meta.accent }]} />
+        <View style={styles.rowCopy}>
+          <Text style={styles.activeLabel} numberOfLines={1}>
+            {label}
+          </Text>
+          <Text style={styles.rowDesc} numberOfLines={1}>
+            {meta.description}
+          </Text>
+        </View>
         <View style={styles.stepper}>
           <PressableClean
-            style={[styles.stepBtn, compact && styles.stepBtnCompact]}
+            style={styles.stepBtn}
             onPress={() => {
-              hapticLight();
+              hapticSelection();
               onUpdate(role.code, Math.max(0, role.quantity - 1));
             }}
           >
-            <Text style={styles.stepBtnTxt}>−</Text>
+            <Text style={styles.stepGlyph}>−</Text>
           </PressableClean>
-          <Text style={[styles.stepVal, { color: meta.accent }]}>{role.quantity}</Text>
+          <Text style={styles.stepVal}>{role.quantity}</Text>
           <PressableClean
-            style={[styles.stepBtn, styles.stepBtnPlus, compact && styles.stepBtnCompact, { backgroundColor: meta.accent }]}
+            style={styles.stepBtn}
             onPress={() => {
-              hapticLight();
+              hapticSelection();
               onUpdate(role.code, role.quantity + 1);
             }}
           >
-            <Text style={[styles.stepBtnTxt, styles.stepBtnTxtOn]}>+</Text>
+            <Text style={styles.stepGlyph}>+</Text>
           </PressableClean>
         </View>
-      ) : (
         <PressableClean
-          style={[styles.activate, compact && styles.activateCompact, { borderColor: `${meta.accent}44` }]}
           onPress={() => {
             hapticLight();
-            onUpdate(role.code, role.defaultQty || 1);
+            onUpdate(role.code, 0);
           }}
-          pressedOpacity={0.9}
+          pressedOpacity={0.85}
+          style={styles.closeBtn}
+          hitSlop={8}
         >
-          <Text style={[styles.activateTxt, { color: meta.accent }]}>+</Text>
+          <InvoraIcon name="close" size={14} color={colors.mutedForeground} />
         </PressableClean>
-      )}
+      </View>
+      {role.quantity > 0 && unitPriceFcfa > 0 ? (
+        <Text style={styles.lineTotalLive} numberOfLines={1}>
+          {role.quantity} × {formatFcfa(unitPriceFcfa)} = {formatFcfa(role.quantity * unitPriceFcfa)}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
 const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.sm },
-  summary: {
+  toolbar: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: spacing.sm,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: `${PURPLE}10`,
-    borderWidth: 1,
-    borderColor: `${PURPLE}22`,
   },
-  summaryIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  summaryIconActive: { backgroundColor: `${PURPLE}18` },
-  summaryCopy: { flex: 1, minWidth: 0 },
-  summaryTitle: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.foreground },
-  summaryHint: { fontFamily: fonts.sans, fontSize: 11, lineHeight: 14, color: colors.mutedForeground, marginTop: 1 },
-  clearTxt: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.mutedForeground },
-  packRow: { flexDirection: 'row', gap: spacing.xs },
-  packChip: {
+  toolbarMeta: {
     flex: 1,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.xs,
-    borderRadius: radius.md,
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.textMuted,
+  },
+  clearTxt: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  packRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  packChip: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.background,
-    alignItems: 'center',
+    backgroundColor: colors.surface,
   },
-  packChipTitle: { fontFamily: fonts.sansSemiBold, fontSize: 12, color: colors.foreground },
-  list: { gap: spacing.xs },
+  packChipTitle: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  list: { gap: spacing.md },
   group: { gap: spacing.xs },
   groupTitle: {
     fontFamily: fonts.sansMedium,
     fontSize: 10,
-    letterSpacing: 1,
+    letterSpacing: 1.2,
     textTransform: 'uppercase',
-    color: colors.mutedForeground,
+    color: colors.textMuted,
   },
   groupList: { gap: spacing.xs },
-  row: {
+  idleCard: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    padding: spacing.sm,
+    minHeight: 44,
+    paddingVertical: 8,
+    paddingHorizontal: spacing.sm + 2,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.background,
+    borderStyle: 'dashed',
+    backgroundColor: colors.surface,
   },
-  rowCompact: { paddingVertical: 8, paddingHorizontal: spacing.sm },
-  rowIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: radius.sm,
-    alignItems: 'center',
-    justifyContent: 'center',
+  idleLabel: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 14,
+    color: colors.foreground,
   },
-  rowIconCompact: { width: 30, height: 30 },
-  rowCopy: { flex: 1, minWidth: 0 },
-  rowLabel: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.mutedForeground },
-  rowLabelActive: { color: colors.foreground },
-  rowDesc: { fontFamily: fonts.sans, fontSize: 10, color: colors.mutedForeground, marginTop: 1 },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  stepBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+  activatePill: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderColor: `${colors.gold}66`,
+    backgroundColor: `${colors.gold}18`,
   },
-  stepBtnCompact: { width: 28, height: 28, borderRadius: 14 },
-  stepBtnPlus: { borderWidth: 0 },
-  stepBtnTxt: { fontFamily: fonts.sansSemiBold, fontSize: 16, color: colors.foreground },
-  stepBtnTxtOn: { color: '#0A0A0A' },
-  stepVal: { fontFamily: fonts.sansSemiBold, fontSize: 14, minWidth: 22, textAlign: 'center' },
-  activate: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+  activateTxt: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 11,
+    color: colors.goldSoft,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    flexShrink: 0,
+  },
+  activeCard: {
+    paddingVertical: 8,
+    paddingHorizontal: spacing.sm + 2,
+    borderRadius: radius.md,
     borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.card,
+    borderColor: `${colors.gold}55`,
+    backgroundColor: colors.surface,
   },
-  activateCompact: { width: 30, height: 30, borderRadius: 15 },
-  activateTxt: { fontFamily: fonts.sansSemiBold, fontSize: 20, marginTop: -1 },
-  toggleBtn: {
+  activeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 8,
+  },
+  rowCopy: { flex: 1, minWidth: 0, gap: 1 },
+  activeLabel: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 14,
+    color: colors.foreground,
+  },
+  rowDesc: {
+    fontFamily: fonts.sans,
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 4,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
+    flexShrink: 0,
+  },
+  stepBtn: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.background,
+    backgroundColor: colors.bgBase,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  toggleTxt: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.mutedForeground },
+  stepGlyph: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 16,
+    lineHeight: 18,
+    color: colors.foreground,
+  },
+  stepVal: {
+    minWidth: 22,
+    textAlign: 'center',
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 14,
+    color: colors.goldSoft,
+  },
+  closeBtn: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lineTotalLive: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: colors.goldSoft,
+    paddingLeft: 16,
+    paddingTop: 4,
+  },
 }));

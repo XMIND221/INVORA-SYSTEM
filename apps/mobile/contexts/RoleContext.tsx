@@ -24,6 +24,7 @@ import {
   type UserPermissionsPayload,
 } from '@/services/permissions.service';
 import { ensureOrganizerRoleForMobileSession } from '@/services/organizer-role.service';
+import { invalidateVisitorDiscovery } from '@/lib/visitor-discovery-cache';
 
 type RoleContextValue = {
   loading: boolean;
@@ -81,6 +82,9 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         if (upgraded) {
           await queryClient.invalidateQueries({ queryKey: ['user-permissions', user.id] });
         }
+      }
+      if (role === 'participant') {
+        await invalidateVisitorDiscovery(queryClient);
       }
       if (availableRoles.includes(role) && activeRole !== role && !isAdmin) {
         await switchRole(role);

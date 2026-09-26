@@ -1,9 +1,9 @@
 import { colors } from './colors';
 
 /**
- * Typographie INVORA Braise.
- * Display = Bricolage Grotesque · UI = Manrope · Mono = IBM Plex Mono.
- * Playfair / Inter restent chargés pour ADN Mother Cards et alias legacy.
+ * Typographie INVORA Braise — écho léger du wordmark logo.
+ * Display = Space Grotesk (géométrique, large comme INVORA) · UI = Manrope · Mono = IBM Plex.
+ * Playfair / Inter restent pour ADN Mother Cards et alias legacy.
  */
 export const fonts = {
   /** UI (Manrope) — alias Event OS `sans*` */
@@ -16,10 +16,10 @@ export const fonts = {
   uiSemiBold: 'Manrope_600SemiBold',
   uiBold: 'Manrope_700Bold',
 
-  /** Display (Bricolage Grotesque) */
-  display: 'BricolageGrotesque_700Bold',
-  displaySemiBold: 'BricolageGrotesque_600SemiBold',
-  displayMedium: 'BricolageGrotesque_500Medium',
+  /** Display — Space Grotesk (même famille géométrique que le logo) */
+  display: 'SpaceGrotesk_700Bold',
+  displaySemiBold: 'SpaceGrotesk_600SemiBold',
+  displayMedium: 'SpaceGrotesk_400Regular',
 
   /** Mono (IBM Plex Mono) — donnée officielle */
   mono: 'IBMPlexMono_400Regular',
@@ -39,65 +39,68 @@ export const fonts = {
   interSemiBold: 'Inter_600SemiBold',
 } as const;
 
-/** Échelle sémantique package invora-theme */
+/** Échelle sémantique — tracking légèrement ouvert (wordmark INVORA). */
 export const typeScale = {
   display: {
     fontSize: 34,
     lineHeight: 38,
-    letterSpacing: -0.7,
+    letterSpacing: 0.35,
     fontFamily: fonts.display,
     color: colors.textPrimary,
   },
   h1: {
     fontSize: 28,
     lineHeight: 32,
-    letterSpacing: -0.5,
+    letterSpacing: 0.2,
     fontFamily: fonts.displaySemiBold,
     color: colors.textPrimary,
   },
   h2: {
     fontSize: 22,
     lineHeight: 27,
-    letterSpacing: -0.25,
+    letterSpacing: 0.15,
     fontFamily: fonts.uiSemiBold,
     color: colors.textPrimary,
   },
   h3: {
     fontSize: 18,
     lineHeight: 23,
-    letterSpacing: -0.1,
+    letterSpacing: 0.1,
     fontFamily: fonts.uiSemiBold,
     color: colors.textPrimary,
   },
   body: {
     fontSize: 15,
     lineHeight: 22,
+    letterSpacing: 0.15,
     fontFamily: fonts.ui,
     color: colors.textPrimary,
   },
   bodySmall: {
     fontSize: 13,
     lineHeight: 19,
+    letterSpacing: 0.12,
     fontFamily: fonts.ui,
     color: colors.textSecondary,
   },
   label: {
     fontSize: 13,
     lineHeight: 16,
+    letterSpacing: 0.35,
     fontFamily: fonts.uiSemiBold,
     color: colors.textSecondary,
   },
   caption: {
     fontSize: 11,
     lineHeight: 15,
-    letterSpacing: 0.2,
+    letterSpacing: 0.4,
     fontFamily: fonts.uiMedium,
     color: colors.textMuted,
   },
   overline: {
     fontSize: 11,
     lineHeight: 12,
-    letterSpacing: 1.3,
+    letterSpacing: 1.8,
     textTransform: 'uppercase' as const,
     fontFamily: fonts.monoSemiBold,
     color: colors.textMuted,
@@ -105,7 +108,7 @@ export const typeScale = {
   price: {
     fontSize: 20,
     lineHeight: 24,
-    letterSpacing: -0.2,
+    letterSpacing: 0.1,
     fontFamily: fonts.monoSemiBold,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'] as ('tabular-nums')[],
@@ -113,6 +116,7 @@ export const typeScale = {
   priceSmall: {
     fontSize: 14,
     lineHeight: 18,
+    letterSpacing: 0.1,
     fontFamily: fonts.monoMedium,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'] as ('tabular-nums')[],
@@ -120,7 +124,7 @@ export const typeScale = {
   kpi: {
     fontSize: 30,
     lineHeight: 32,
-    letterSpacing: -0.6,
+    letterSpacing: 0.2,
     fontFamily: fonts.display,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'] as ('tabular-nums')[],
@@ -128,21 +132,21 @@ export const typeScale = {
   ticketTitle: {
     fontSize: 20,
     lineHeight: 24,
-    letterSpacing: -0.3,
+    letterSpacing: 0.25,
     fontFamily: fonts.displaySemiBold,
     color: colors.textPrimary,
   },
   accessCode: {
     fontSize: 13,
     lineHeight: 18,
-    letterSpacing: 2.2,
+    letterSpacing: 2.4,
     fontFamily: fonts.monoMedium,
     color: colors.textPrimary,
   },
   verdict: {
     fontSize: 40,
     lineHeight: 42,
-    letterSpacing: -0.8,
+    letterSpacing: 0.6,
     textTransform: 'uppercase' as const,
     fontFamily: fonts.display,
     color: colors.textPrimary,
@@ -150,14 +154,14 @@ export const typeScale = {
 };
 
 /**
- * Styles Event OS existants — branchés sur Manrope/Braise quand c’est du chrome UI,
+ * Styles Event OS — chrome UI Manrope / display Space Grotesk,
  * Playfair conservé pour serifTitle / sectionTitle (ADN contenu).
  */
 export const typography = {
   ...typeScale,
   eyebrow: {
     fontSize: 10,
-    letterSpacing: 1.6,
+    letterSpacing: 2,
     textTransform: 'uppercase' as const,
     fontFamily: fonts.sansMedium,
     color: colors.mutedForeground,
@@ -165,7 +169,7 @@ export const typography = {
   pageTitle: {
     fontSize: 28,
     lineHeight: 32,
-    letterSpacing: -0.4,
+    letterSpacing: 0.25,
     fontFamily: fonts.displaySemiBold,
     color: colors.foreground,
   },
@@ -179,12 +183,13 @@ export const typography = {
   caption: {
     fontSize: 13,
     lineHeight: 18,
+    letterSpacing: 0.15,
     fontFamily: fonts.sans,
     color: colors.mutedForeground,
   },
   label: {
     fontSize: 11,
-    letterSpacing: 0.4,
+    letterSpacing: 0.6,
     fontFamily: fonts.sansMedium,
     color: colors.mutedForeground,
   },
@@ -193,7 +198,7 @@ export const typography = {
     lineHeight: 32,
     fontFamily: fonts.displaySemiBold,
     color: colors.foreground,
-    letterSpacing: -0.5,
+    letterSpacing: 0.2,
   },
   /** Titre de section Accueil — Playfair italic (ADN Event OS / contenu) */
   sectionTitle: {
@@ -211,27 +216,46 @@ export function rebuildTypography(): void {
   const fg = colors.foreground;
   const mutedFg = colors.mutedForeground;
 
-  typeScale.display.color = ink;
-  typeScale.h1.color = ink;
-  typeScale.h2.color = ink;
-  typeScale.h3.color = ink;
-  typeScale.body.color = ink;
-  typeScale.bodySmall.color = secondary;
-  typeScale.label.color = secondary;
-  typeScale.caption.color = muted;
-  typeScale.overline.color = muted;
-  typeScale.price.color = ink;
-  typeScale.priceSmall.color = ink;
-  typeScale.kpi.color = ink;
-  typeScale.ticketTitle.color = ink;
-  typeScale.accessCode.color = ink;
-  typeScale.verdict.color = ink;
+  /** Remplace l’entrée (évite mutation d’objets StyleSheet frozen en dev). */
+  const recolor = <T extends { color?: string }>(style: T, color: string): T => ({
+    ...style,
+    color,
+  });
 
-  typography.eyebrow.color = mutedFg;
-  typography.pageTitle.color = fg;
-  typography.serifTitle.color = fg;
-  typography.caption.color = mutedFg;
-  typography.label.color = mutedFg;
-  typography.displayNumber.color = fg;
-  typography.sectionTitle.color = fg;
+  typeScale.display = recolor(typeScale.display, ink);
+  typeScale.h1 = recolor(typeScale.h1, ink);
+  typeScale.h2 = recolor(typeScale.h2, ink);
+  typeScale.h3 = recolor(typeScale.h3, ink);
+  typeScale.body = recolor(typeScale.body, ink);
+  typeScale.bodySmall = recolor(typeScale.bodySmall, secondary);
+  typeScale.label = recolor(typeScale.label, secondary);
+  typeScale.caption = recolor(typeScale.caption, muted);
+  typeScale.overline = recolor(typeScale.overline, muted);
+  typeScale.price = recolor(typeScale.price, ink);
+  typeScale.priceSmall = recolor(typeScale.priceSmall, ink);
+  typeScale.kpi = recolor(typeScale.kpi, ink);
+  typeScale.ticketTitle = recolor(typeScale.ticketTitle, ink);
+  typeScale.accessCode = recolor(typeScale.accessCode, ink);
+  typeScale.verdict = recolor(typeScale.verdict, ink);
+
+  typography.display = typeScale.display;
+  typography.h1 = typeScale.h1;
+  typography.h2 = typeScale.h2;
+  typography.h3 = typeScale.h3;
+  typography.body = typeScale.body;
+  typography.bodySmall = typeScale.bodySmall;
+  typography.caption = recolor(typography.caption, mutedFg);
+  typography.label = recolor(typography.label, mutedFg);
+  typography.overline = typeScale.overline;
+  typography.price = typeScale.price;
+  typography.priceSmall = typeScale.priceSmall;
+  typography.kpi = typeScale.kpi;
+  typography.ticketTitle = typeScale.ticketTitle;
+  typography.accessCode = typeScale.accessCode;
+  typography.verdict = typeScale.verdict;
+  typography.eyebrow = recolor(typography.eyebrow, mutedFg);
+  typography.pageTitle = recolor(typography.pageTitle, fg);
+  typography.serifTitle = recolor(typography.serifTitle, fg);
+  typography.displayNumber = recolor(typography.displayNumber, fg);
+  typography.sectionTitle = recolor(typography.sectionTitle, fg);
 }

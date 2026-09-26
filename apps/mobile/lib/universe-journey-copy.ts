@@ -19,7 +19,7 @@ const CREATE_INVITER: Record<CreateFlowStepKey, CreateStepCopy> = {
     stepLabel: 'Univers',
     title: 'Choisir votre univers',
     subtitle: 'Quel type d\'événement organisez-vous ?',
-    whyHint: 'Chaque sous-catégorie possède sa Mother Card Signature.',
+    whyHint: 'Chaque type d’événement a sa carte d’invitation officielle.',
   },
   gestion: {
     stepLabel: 'Gestion',
@@ -30,8 +30,8 @@ const CREATE_INVITER: Record<CreateFlowStepKey, CreateStepCopy> = {
   essentiel: {
     stepLabel: 'Événement',
     title: 'Votre événement',
-    subtitle: 'Titre, date, lieu et photo — l\'identité de votre Mother Card.',
-    whyHint: 'Ces informations apparaissent sur la Mother Card que vous distribuerez.',
+    subtitle: 'Titre, date, lieu et photo — l\'identité de votre invitation.',
+    whyHint: 'Ces informations apparaissent sur la carte que vous enverrez sur WhatsApp.',
   },
   participants: {
     stepLabel: 'Accès',
@@ -51,8 +51,8 @@ const CREATE_VENDRE: Record<CreateFlowStepKey, CreateStepCopy> = {
   intent: {
     stepLabel: 'Univers',
     title: 'Choisir votre univers',
-    subtitle: 'Concert, festival, gala… — choisissez votre billetterie.',
-    whyHint: 'Chaque sous-catégorie possède sa Mother Card Signature.',
+    subtitle: 'Spectacle, gala, sport… — choisissez votre billetterie.',
+    whyHint: 'Chaque type d’événement a sa carte d’invitation officielle.',
   },
   gestion: {
     stepLabel: 'Gestion',
@@ -73,8 +73,8 @@ const CREATE_VENDRE: Record<CreateFlowStepKey, CreateStepCopy> = {
     whyHint: 'Standard d\'abord, puis VIP, Loge… Chaque type a son prix et son stock.',
   },
   publish: {
-    stepLabel: 'Mother Card & vente',
-    title: 'Mother Card & vente',
+    stepLabel: 'Publication & vente',
+    title: 'Publication & vente',
     subtitle: 'Publiez et activez le QR Achat + lien billetterie.',
     whyHint: 'Le public achète en ligne — chaque acheteur reçoit son billet numérique.',
   },

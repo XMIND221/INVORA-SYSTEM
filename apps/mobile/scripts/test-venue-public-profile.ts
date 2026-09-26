@@ -5,6 +5,7 @@
 import { writeFileSync } from 'node:fs';
 import { mapPublishedVenueRow } from '../lib/explorer-venue-map';
 import { distanceLabelBetween } from '../lib/geo-distance';
+import { cartoDarkTileUrl, clampTileY, latLngToTile, wrapTileX } from '../lib/web-mercator';
 import { formatExplorerMinPrice } from '../lib/explorer-advanced-filters';
 import {
   assertPublicShareMessage,
@@ -240,7 +241,7 @@ check(
 // Infos pratiques / about truncate
 check(
   'practical_yes',
-  venueHasPracticalInfo({ openingHours: '10h', socialCount: 0 }),
+  venueHasPracticalInfo({ openingHours: '10h' }),
 );
 check(
   'practical_no',
@@ -269,6 +270,16 @@ const listRow = mapPublishedVenueRow({
 check('list_compat_hours', listRow.openingHours == null);
 check('list_compat_gallery', (listRow.galleryUrls ?? []).length === 0);
 check('list_compat_distance', listRow.distanceKm === 1.2);
+
+const dakar = latLngToTile(14.6937, -17.4441, 15);
+check('mercator_finite', Number.isFinite(dakar.x) && Number.isFinite(dakar.y) && dakar.n === 32768);
+check('mercator_wrap', wrapTileX(-1, 8) === 7);
+check('mercator_clamp', clampTileY(-3, 8) === 0 && clampTileY(99, 8) === 7);
+check(
+  'carto_tile',
+  cartoDarkTileUrl(15, 1, 2).includes('dark_all') &&
+    !cartoDarkTileUrl(15, 1, 2).includes('staticmap.openstreetmap.de'),
+);
 
 const failed = cases.filter(([, ok]) => !ok);
 writeFileSync(

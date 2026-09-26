@@ -1,6 +1,7 @@
 import type { User } from '@supabase/supabase-js';
 import { ensureInvoraId } from '@/services/ecosystem-identity.service';
 import { linkGuestAccessesToUser } from '@/services/guest-access.service';
+import { reconcileUserInvitations } from '@/services/in-app-invite.service';
 import { logAuthSession, type OtpChannel } from '@/services/passwordless-auth.service';
 import { upsertDeviceSession } from '@/services/device-session.service';
 import { supabase } from '@/lib/supabase';
@@ -38,6 +39,11 @@ export async function bootstrapAuthenticatedSession(
     /* identity provisioning best-effort */
   }
   await linkGuestAccessesToUser();
+  try {
+    await reconcileUserInvitations();
+  } catch {
+    /* invitations reconcile best-effort */
+  }
   await reconcileWallet(user);
   await logAuthSession({ userId: user.id, channel, isNewUser });
   return roleUpgraded;

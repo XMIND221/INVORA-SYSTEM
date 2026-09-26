@@ -50,9 +50,17 @@ export function validateGuestInput(input: InviterGuestInput): { valid: boolean; 
   const errors: string[] = [];
   if (!input.firstName?.trim()) errors.push('Prénom requis');
   if (!input.lastName?.trim()) errors.push('Nom requis');
-  if (!input.phone?.trim()) errors.push('Téléphone requis');
+  const phone = input.phone?.trim() ?? '';
+  const email = input.email?.trim() ?? '';
+  if (!phone && !email) errors.push('WhatsApp ou email requis');
+  if (email && !isGuestEmail(email)) errors.push('Email invalide');
   if (!input.accessTypeCode?.trim()) errors.push('Type d\'accès requis');
   return { valid: errors.length === 0, errors };
+}
+
+export function isGuestEmail(value: string | null | undefined): boolean {
+  const email = value?.trim() ?? '';
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
 export function generateUniqueAccessCode(eventId: string): string {

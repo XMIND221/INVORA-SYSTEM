@@ -1,13 +1,19 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
-  Animated,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  ScrollView,
   Text,
   View,
   useWindowDimensions,
 } from 'react-native';
-import { OfficialAccessPass } from '@/components/access-identity/OfficialAccessPass';
+import {
+  ACCESS_PASS_WIDTH,
+  OfficialAccessPass,
+  type OfficialAccessPassSize,
+} from '@/components/access-identity/OfficialAccessPass';
+import { PressableClean } from '@/components/PressableClean';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import {
   accessPassLiveFromDraft,
   accessPassTypeFromLabel,
@@ -18,179 +24,214 @@ import type { ExperienceCreateDraft } from '@/types/experience-create';
 import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
+const PASS_ASPECT = 340 / 580;
+
 type Props = {
   draft: ExperienceCreateDraft;
   enabledGuestTypes: AccessTypeItem[];
   totalAccess: number;
+  enabledTeamTypes?: AccessTypeItem[];
 };
 
 /**
- * Étape 6 — aperçu des cartes d’accès, balayage latéral haut de gamme.
+ * Étape 6 — aperçu des cartes d’accès, balayage latéral.
+ * Les visuels pack / OfficialAccessPass ne sont pas redessinés — seulement le chrome.
  */
 export function CreateAccessPreviewWorkspace({
   draft,
   enabledGuestTypes,
   totalAccess,
+  enabledTeamTypes = [],
 }: Props) {
   useTheme();
   const { width: winW } = useWindowDimensions();
-  const scrollX = useRef(new Animated.Value(0)).current;
+  const trackRef = useRef<ScrollView>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const previewCards = [...enabledGuestTypes, ...enabledTeamTypes];
+  const teamQty = enabledTeamTypes.reduce((s, r) => s + r.quantity, 0);
 
-  const cardW = Math.min(280, Math.round(winW * 0.72));
-  const gap = 20;
+  const passSize: OfficialAccessPassSize = winW < 340 ? 'md' : 'lg';
+  const nativeW = ACCESS_PASS_WIDTH[passSize];
+  const nativeH = Math.round(nativeW / PASS_ASPECT);
+  const cardW = Math.min(winW - 16, Math.max(nativeW, Math.round(winW * 0.94)));
+  const scale = cardW / nativeW;
+  const cardH = Math.round(nativeH * scale);
+  const gap = 16;
   const snap = cardW + gap;
-  const side = Math.max(20, Math.round((winW - cardW) / 2) - spacing.lg);
-  const passSize = cardW < 230 ? 'sm' : 'md';
+  const side = Math.max(8, Math.round((winW - cardW) / 2));
 
-  const ranges = useMemo(
-    () =>
-      enabledGuestTypes.map((_, i) => ({
-        input: [(i - 1) * snap, i * snap, (i + 1) * snap] as const,
-      })),
-    [enabledGuestTypes, snap],
-  );
+  const focusRole = previewCards[activeIndex] ?? previewCards[0] ?? null;
 
-  const focusRole = enabledGuestTypes[activeIndex] ?? enabledGuestTypes[0] ?? null;
-
-  function onMomentumEnd(e: NativeSyntheticEvent<NativeScrollEvent>) {
-    const x = e.nativeEvent.contentOffset.x;
-    const next = Math.round(x / snap);
-    const clamped = Math.max(0, Math.min(enabledGuestTypes.length - 1, next));
+  function goTo(index: number) {
+    const clamped = Math.max(0, Math.min(previewCards.length - 1, index));
+    trackRef.current?.scrollTo({ x: clamped * snap, animated: true });
     if (clamped !== activeIndex) {
       hapticSelection();
       setActiveIndex(clamped);
     }
   }
 
-  if (!enabledGuestTypes.length || !focusRole) {
+  function onMomentumEnd(e: NativeSyntheticEvent<NativeScrollEvent>) {
+    const next = Math.round(e.nativeEvent.contentOffset.x / snap);
+    const clamped = Math.max(0, Math.min(previewCards.length - 1, next));
+    if (clamped !== activeIndex) {
+      hapticSelection();
+      setActiveIndex(clamped);
+    }
+  }
+
+  if (!previewCards.length || !focusRole) {
     return (
       <View style={styles.wrap}>
-        <Text style={styles.stepTitle}>Aperçu des accès</Text>
+        <Text style={styles.stepTitle}>Aperçu</Text>
         <Text style={styles.stepSub}>
-          Aucun type configuré. Revenez à l’étape Accès pour activer au moins un type et son
-          nombre de places.
+          Aucun type configuré. Revenez à Accès pour activer au moins un type.
         </Text>
       </View>
     );
   }
 
+  const focusQty = focusRole.quantity;
+  const focusKind = focusRole.group === 'team' ? (focusQty > 1 ? 'badges' : 'badge') : focusQty > 1 ? 'places' : 'place';
+  const hasMore = previewCards.length > 1;
+  const canPrev = hasMore && activeIndex > 0;
+  const canNext = hasMore && activeIndex < previewCards.length - 1;
+
   return (
     <View style={styles.wrap}>
       <View style={styles.head}>
-        <Text style={styles.stepTitle}>Aperçu des accès</Text>
-        <Text style={styles.stepSub}>
-          Balayez pour parcourir vos {enabledGuestTypes.length} carte
-          {enabledGuestTypes.length > 1 ? 's' : ''} · {totalAccess} place
-          {totalAccess > 1 ? 's' : ''}.
+        <Text style={styles.stepTitle}>Aperçu</Text>
+        <Text style={styles.stepSub} numberOfLines={2}>
+          {focusRole.label} · {focusQty} {focusKind}
+          {totalAccess > 0 ? ` · ${totalAccess} place${totalAccess > 1 ? 's' : ''}` : ''}
+          {teamQty > 0 ? ` · ${teamQty} badge${teamQty > 1 ? 's' : ''}` : ''}
         </Text>
       </View>
 
       <View style={styles.carouselShell}>
-        <Animated.ScrollView
+        <ScrollView
+          ref={trackRef}
           horizontal
           showsHorizontalScrollIndicator={false}
-          decelerationRate={0.88}
+          decelerationRate="fast"
           snapToInterval={snap}
           snapToAlignment="start"
           disableIntervalMomentum
           nestedScrollEnabled
           directionalLockEnabled
           bounces
-          scrollEventThrottle={16}
           contentContainerStyle={[styles.track, { paddingHorizontal: side }]}
-          onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: scrollX } } }], {
-            useNativeDriver: true,
-          })}
           onMomentumScrollEnd={onMomentumEnd}
         >
-          {enabledGuestTypes.map((role, i) => {
-            const pass = {
-              type: accessPassTypeFromLabel(role.code || role.label),
-              live: accessPassLiveFromDraft(draft, {
-                name: role.label,
-                code: role.code || 'invite',
-              }),
-            };
-            const scale = scrollX.interpolate({
-              inputRange: [...ranges[i]!.input],
-              outputRange: [0.86, 1, 0.86],
-              extrapolate: 'clamp',
-            });
-            const opacity = scrollX.interpolate({
-              inputRange: [...ranges[i]!.input],
-              outputRange: [0.38, 1, 0.38],
-              extrapolate: 'clamp',
-            });
-            const translateY = scrollX.interpolate({
-              inputRange: [...ranges[i]!.input],
-              outputRange: [28, 0, 28],
-              extrapolate: 'clamp',
-            });
-            const rotate = scrollX.interpolate({
-              inputRange: [...ranges[i]!.input],
-              outputRange: ['-4deg', '0deg', '4deg'],
-              extrapolate: 'clamp',
+          {previewCards.map((role, i) => {
+            const passType = accessPassTypeFromLabel(
+              role.code?.startsWith('custom_')
+                ? `${role.label} ${role.code}`
+                : role.code || role.label,
+            );
+            const live = accessPassLiveFromDraft(draft, {
+              name: role.label,
+              code: role.code || passType,
             });
 
             return (
-              <Animated.View
-                key={role.code}
+              <View
+                key={`${role.code}-${i}`}
                 style={[
                   styles.slide,
                   {
                     width: cardW,
-                    marginRight: i === enabledGuestTypes.length - 1 ? 0 : gap,
-                    opacity,
-                    transform: [{ translateY }, { scale }, { rotate }],
+                    marginRight: i === previewCards.length - 1 ? 0 : gap,
                   },
                 ]}
               >
-                <OfficialAccessPass type={pass.type} live={pass.live} size={passSize} />
-                <Text style={styles.slideMeta} numberOfLines={1}>
-                  {role.label} · {role.quantity} place{role.quantity > 1 ? 's' : ''}
-                </Text>
-              </Animated.View>
+                <View style={[styles.passFrame, { width: cardW, height: cardH }]}>
+                  <View
+                    collapsable={false}
+                    style={{
+                      width: nativeW,
+                      height: nativeH,
+                      transform: [{ scale }],
+                      position: 'absolute',
+                      left: (cardW - nativeW) / 2,
+                      top: (cardH - nativeH) / 2,
+                    }}
+                  >
+                    <OfficialAccessPass type={passType} live={live} size={passSize} />
+                  </View>
+                </View>
+              </View>
             );
           })}
-        </Animated.ScrollView>
-      </View>
-
-      <View style={styles.dots}>
-        {enabledGuestTypes.map((role, i) => (
-          <View
-            key={role.code}
-            style={[styles.dot, i === activeIndex && styles.dotActive]}
-          />
-        ))}
-      </View>
-
-      <View style={styles.list}>
-        <Text style={styles.listLabel}>Récapitulatif</Text>
-        {enabledGuestTypes.map((role, i) => (
-          <View
-            key={role.code}
-            style={[styles.listRow, i === activeIndex && styles.listRowActive]}
+        </ScrollView>
+        {canPrev ? (
+          <PressableClean
+            style={[styles.peekBtn, styles.peekLeft]}
+            onPress={() => goTo(activeIndex - 1)}
+            accessibilityLabel="Accès précédent"
+            pressedOpacity={0.85}
           >
-            <Text style={styles.listName} numberOfLines={1}>
-              {role.label}
-            </Text>
-            <Text style={styles.listQty}>
-              {role.quantity} place{role.quantity > 1 ? 's' : ''}
-            </Text>
-          </View>
-        ))}
+            <InvoraIcon name="chevron-back" size={16} color={colors.goldSoft} />
+          </PressableClean>
+        ) : null}
+        {canNext ? (
+          <PressableClean
+            style={[styles.peekBtn, styles.peekRight]}
+            onPress={() => goTo(activeIndex + 1)}
+            accessibilityLabel="Accès suivant"
+            pressedOpacity={0.85}
+          >
+            <InvoraIcon name="chevron-forward" size={16} color={colors.goldSoft} />
+          </PressableClean>
+        ) : null}
       </View>
+
+      {hasMore ? (
+        <View style={styles.swipeHint} accessibilityLabel="Glisser pour voir les autres accès">
+          <InvoraIcon name="chevron-back" size={12} color={colors.textMuted} />
+          <Text style={styles.swipeHintTxt}>
+            Glisser · {activeIndex + 1} / {previewCards.length}
+          </Text>
+          <InvoraIcon name="chevron-forward" size={12} color={colors.textMuted} />
+        </View>
+      ) : null}
+
+      <Text style={styles.disclaimer}>QR d’aperçu — non scannable à l’entrée.</Text>
+
+      {previewCards.length > 1 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipRow}
+        >
+          {previewCards.map((role, i) => {
+            const on = i === activeIndex;
+            return (
+              <PressableClean
+                key={`${role.code}-chip-${i}`}
+                style={[styles.chip, on && styles.chipOn]}
+                onPress={() => goTo(i)}
+                pressedOpacity={0.9}
+              >
+                <Text style={[styles.chipTxt, on && styles.chipTxtOn]} numberOfLines={1}>
+                  {role.label}
+                </Text>
+                <Text style={[styles.chipQty, on && styles.chipQtyOn]}>{String(role.quantity)}</Text>
+              </PressableClean>
+            );
+          })}
+        </ScrollView>
+      ) : null}
     </View>
   );
 }
 
 const styles = createThemedStyles(() => ({
   wrap: {
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   head: {
-    gap: 6,
+    gap: 4,
   },
   stepTitle: {
     fontFamily: fonts.displaySemiBold,
@@ -206,74 +247,96 @@ const styles = createThemedStyles(() => ({
     color: colors.textSecondary,
   },
   carouselShell: {
-    marginHorizontal: -spacing.lg,
+    marginHorizontal: -spacing.screenGutter,
+    overflow: 'visible',
+    position: 'relative',
+  },
+  peekBtn: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: -20,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: `${colors.gold}55`,
+    backgroundColor: colors.surface,
+    zIndex: 4,
+  },
+  peekLeft: {
+    left: 6,
+  },
+  peekRight: {
+    right: 6,
+  },
+  swipeHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  swipeHintTxt: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.textMuted,
   },
   track: {
-    alignItems: 'center',
-    paddingVertical: spacing.md,
+    alignItems: 'flex-start',
+    paddingVertical: 4,
   },
   slide: {
     alignItems: 'center',
-    gap: spacing.sm,
+    overflow: 'visible',
   },
-  slideMeta: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
-    color: colors.textSecondary,
+  passFrame: {
+    overflow: 'visible',
+  },
+  disclaimer: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.textMuted,
     textAlign: 'center',
-    maxWidth: '100%',
   },
-  dots: {
+  chipRow: {
     flexDirection: 'row',
-    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 2,
+  },
+  chip: {
+    flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-  },
-  dot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: colors.border,
-  },
-  dotActive: {
-    width: 18,
-    backgroundColor: colors.goldSoft,
-  },
-  list: {
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.lg,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  listLabel: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 11,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    color: colors.textMuted,
-  },
-  listRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: 4,
-    paddingHorizontal: 6,
-    borderRadius: radius.md,
-  },
-  listRowActive: {
+  chipOn: {
+    borderColor: `${colors.gold}66`,
     backgroundColor: colors.accentSubtle,
   },
-  listName: {
-    flex: 1,
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 14,
-    color: colors.foreground,
-  },
-  listQty: {
+  chipTxt: {
     fontFamily: fonts.sansMedium,
     fontSize: 13,
     color: colors.textSecondary,
+    maxWidth: 140,
+  },
+  chipTxtOn: {
+    fontFamily: fonts.sansSemiBold,
+    color: colors.foreground,
+  },
+  chipQty: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 12,
+    color: colors.textMuted,
+  },
+  chipQtyOn: {
+    color: colors.goldSoft,
   },
 }));

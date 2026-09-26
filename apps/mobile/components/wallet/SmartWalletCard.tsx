@@ -1,17 +1,15 @@
-import { memo, useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { memo } from 'react';
+import { Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
-import { OfficialAccessPass } from '@/components/access-identity/OfficialAccessPass';
+import { BuyerPassView } from '@/components/wallet/BuyerPassView';
 import { EventCountdown } from '@/components/wallet/EventCountdown';
 import { WalletStatusBadge } from '@/components/wallet/WalletStatusBadge';
-import {
-  accessPassLiveFromWallet,
-  accessPassTypeFromLabel,
-} from '@/lib/access-identity/from-pass';
+import { isVenueVisitorAccess } from '@/lib/venue-visitor-pass/from-wallet';
 import { getSmartWalletStatus, inferPassVisualType, PASS_THEMES } from '@/lib/wallet-premium';
 import type { StyleKit } from '@/lib/style-kits/types';
 import type { WalletAccess } from '@/types/wallet';
-import { fonts, radius, spacing } from '@/constants/theme';
+import { fonts, radius, spacing, colors, createThemedStyles } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 
 export const SmartWalletCard = memo(function SmartWalletCard({
@@ -20,39 +18,52 @@ export const SmartWalletCard = memo(function SmartWalletCard({
   variant = 'compact',
   featured = false,
   styleKit: _styleKit,
+  qrOverride,
+  startFlipped,
 }: {
   access: WalletAccess;
   onPress?: () => void;
   variant?: 'compact' | 'full' | 'hero';
   featured?: boolean;
   styleKit?: StyleKit;
+  qrOverride?: string | null;
+  startFlipped?: boolean;
 }) {
-  const passType = accessPassTypeFromLabel(access.accessTypeLabel || access.accessType || '');
+  useTheme();
   const visualHint = inferPassVisualType(access);
   const theme = PASS_THEMES[visualHint];
   const smartStatus = getSmartWalletStatus(access);
-  const live = useMemo(() => accessPassLiveFromWallet(access), [access]);
+  const venue = isVenueVisitorAccess(access);
+  const size = variant === 'hero' ? 'lg' : variant === 'full' ? 'md' : 'sm';
+  const pass = (
+    <BuyerPassView
+      access={access}
+      size={size}
+      qrOverride={qrOverride}
+      startFlipped={startFlipped}
+    />
+  );
 
   if (variant === 'full' || variant === 'hero') {
     return (
       <View style={[styles.fullWrap, featured && styles.heroWrap]}>
-        <OfficialAccessPass
-          type={passType}
-          live={live}
-          size={variant === 'hero' ? 'lg' : 'md'}
-        />
+        {pass}
         <View style={styles.fullMeta}>
           <View style={styles.fullHeader}>
             <View style={styles.typeRow}>
               <InvoraIcon name={theme.icon} size={14} color={theme.accent} />
-              <Text style={[styles.typeBadge, { color: theme.accent }]}>{theme.badge}</Text>
+              <Text style={[styles.typeBadge, { color: theme.accent }]}>
+                {venue ? 'Accès visiteur' : theme.badge}
+              </Text>
             </View>
             <WalletStatusBadge status={smartStatus} />
           </View>
           <EventCountdown eventDate={access.eventDate} />
           <Text style={styles.code}>{access.accessCode}</Text>
           {access.organizerName ? (
-            <Text style={styles.organizer}>Organisateur · {access.organizerName}</Text>
+            <Text style={styles.organizer}>
+              {venue ? 'Établissement' : 'Organisateur'} · {access.organizerName}
+            </Text>
           ) : null}
         </View>
       </View>
@@ -61,7 +72,7 @@ export const SmartWalletCard = memo(function SmartWalletCard({
 
   const content = (
     <View style={styles.compactShell}>
-      <OfficialAccessPass type={passType} live={live} size="sm" />
+      {pass}
       <View style={styles.compactFooter}>
         <WalletStatusBadge status={smartStatus} />
         <Text style={styles.accessCode}>{access.accessCode}</Text>
@@ -80,15 +91,15 @@ export const SmartWalletCard = memo(function SmartWalletCard({
   return content;
 });
 
-const styles = StyleSheet.create({
+const styles = createThemedStyles(() => ({
   pressable: { marginBottom: spacing.sm },
   compactShell: {
     borderRadius: radius.lg,
     overflow: 'hidden',
     marginBottom: spacing.sm,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    backgroundColor: '#0A0A0A',
+    borderColor: colors.border,
+    backgroundColor: colors.bgBase,
     alignItems: 'center',
     paddingTop: spacing.sm,
   },
@@ -104,7 +115,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sansMedium,
     fontSize: 11,
     letterSpacing: 1,
-    color: 'rgba(255,255,255,0.55)',
+    color: colors.textMuted,
   },
   fullWrap: {
     alignItems: 'center',
@@ -134,11 +145,11 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sansSemiBold,
     fontSize: 13,
     letterSpacing: 1.4,
-    color: 'rgba(255,255,255,0.75)',
+    color: colors.textSecondary,
   },
   organizer: {
     fontFamily: fonts.sans,
     fontSize: 12,
-    color: 'rgba(255,255,255,0.5)',
+    color: colors.textMuted,
   },
-});
+}));

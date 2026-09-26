@@ -196,24 +196,6 @@ export const EVENT_SUBCATEGORIES: EventSubcategory[] = [
 
   // ─── VENDRE · Culture & Divertissement ───
   sub(
-    'ven-concert',
-    'concert',
-    'Concert',
-    'Billets · scène live',
-    'vendre',
-    'culture_divertissement',
-    IMG('photo-1470229722913-7c0e2dbbafd3'),
-  ),
-  sub(
-    'ven-festival',
-    'festival',
-    'Festival',
-    'Pass multi-jours',
-    'vendre',
-    'culture_divertissement',
-    IMG('photo-1459747756638-4f3f0e0b5b0b'),
-  ),
-  sub(
     'ven-spectacle',
     'spectacle',
     'Spectacle',

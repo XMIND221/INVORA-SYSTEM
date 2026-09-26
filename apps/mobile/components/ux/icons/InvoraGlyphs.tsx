@@ -55,6 +55,21 @@ export function ShareWhatsappGlyph({ color = '#25D366', width = 24, height = 24,
   );
 }
 
+export function KeyboardHideGlyph({ color = '#D4AF37', width = 24, height = 24, ...rest }: SvgProps & { color?: string }) {
+  return (
+    <Svg width={width} height={height} viewBox="0 0 24 24" fill="none" {...rest}>
+      <Rect x="3" y="2.5" width="18" height="13" rx="2.2" stroke={color} strokeWidth="1.6" />
+      <Path
+        d="M6.5 6h1.6M10.2 6h1.6M14 6h3.5M6.5 9h2.4M11.2 9h2.4M16 9h1.5M8 12h8"
+        stroke={color}
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+      <Path d="M8 19l4 3 4-3" stroke={color} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
 export function ScanRingGlyph({ color = '#D4AF37', width = 24, height = 24, ...rest }: SvgProps & { color?: string }) {
   return (
     <Svg width={width} height={height} viewBox="0 0 24 24" fill="none" {...rest}>

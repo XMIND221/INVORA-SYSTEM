@@ -9,8 +9,19 @@ function check(id: string, ok: boolean) {
 check('landing', isUnauthenticatedRouteAllowed([]));
 check('auth', isUnauthenticatedRouteAllowed(['auth', 'enter']));
 check('public', isUnauthenticatedRouteAllowed(['public', 'ticket']));
+check('public_scanner', isUnauthenticatedRouteAllowed(['public', 'scanner']));
+check('party_seat', isUnauthenticatedRouteAllowed(['party-seat', 'tok']));
 check('i', isUnauthenticatedRouteAllowed(['i', 'abc']));
+check('r', isUnauthenticatedRouteAllowed(['r', 'ABC12']));
 check('credits_denied', !isUnauthenticatedRouteAllowed(['credits']));
+check(
+  'credits_purchase_success',
+  isUnauthenticatedRouteAllowed(['credits', 'purchase', 'success']),
+);
+check(
+  'credits_purchase_cancel',
+  isUnauthenticatedRouteAllowed(['credits', 'purchase', 'cancel']),
+);
 check('admin_denied', !isUnauthenticatedRouteAllowed(['admin']));
 check('tabs_accueil', isUnauthenticatedRouteAllowed(['(tabs)', 'accueil']));
 check('tabs_explorer', isUnauthenticatedRouteAllowed(['(tabs)', 'explorer']));

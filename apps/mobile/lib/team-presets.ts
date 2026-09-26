@@ -1,5 +1,7 @@
+import type { AccessTypeItem } from '@/lib/access-types';
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import { normalizeCategorySlug } from '@/lib/creative-categories';
+import { formatFcfa, FALCON_SCANNER_SEAT_FCFA, SECURITY_SCANNER_SEAT_FCFA } from '@/lib/invora-credits';
 import type { TeamMission } from '@/types/event-team';
 import type { TeamQuickPack, TeamRoleGroup } from '@/lib/team-role-groups';
 import { TEAM_QUICK_PACKS, TEAM_ROLE_GROUPS } from '@/lib/team-role-groups';
@@ -10,6 +12,123 @@ export type TeamMissionOption = {
   label: string;
   hint: string;
 };
+
+/** Poste Sécurité calé 1:1 sur un type d’accès invité de l’événement. */
+export type SecurityTerrainOption = {
+  accessTypeCode: string;
+  accessTypeLabel: string;
+  label: string;
+  hint: string;
+  mission: 'securite';
+};
+
+/** Libellé poste : « Sécurité » ou « Sécurité VIP », etc. */
+export function securityLabelForAccessType(accessTypeLabel: string, accessTypeCode: string): string {
+  const raw = (accessTypeLabel || accessTypeCode || '').trim();
+  if (!raw) return 'Sécurité';
+  const lower = raw.toLowerCase();
+  if (lower === 'invité' || lower === 'invite' || lower === 'standard') return 'Sécurité';
+  if (lower.startsWith('sécurité') || lower.startsWith('securite')) return raw;
+  return `Sécurité ${raw}`;
+}
+
+/**
+ * Options Équipe terrain = Sécurité only.
+ * Un type d’accès invité → un poste Sécurité (tous les types, pas seulement qty > 0).
+ * Les types configurés (enabled / qty) apparaissent en tête.
+ */
+export function securityTerrainOptionsFromAccessTypes(
+  roles: AccessTypeItem[],
+): SecurityTerrainOption[] {
+  const priceHint = formatFcfa(SECURITY_SCANNER_SEAT_FCFA);
+  const guests = roles.filter((r) => r.group === 'guest');
+  const seen = new Set<string>();
+  const ordered: AccessTypeItem[] = [];
+
+  const push = (r: AccessTypeItem) => {
+    const code = r.code.toLowerCase();
+    if (seen.has(code)) return;
+    seen.add(code);
+    ordered.push(r);
+  };
+
+  // Configurés d’abord (actifs sur l’événement)
+  for (const r of guests) {
+    if (r.enabled || r.quantity > 0) push(r);
+  }
+  // Puis le reste du catalogue invité
+  for (const r of guests) push(r);
+
+  if (ordered.length === 0) {
+    return [
+      {
+        accessTypeCode: 'standard',
+        accessTypeLabel: 'Standard',
+        label: 'Sécurité',
+        hint: `Contrôle d’accès Jour J · ${priceHint}`,
+        mission: 'securite',
+      },
+    ];
+  }
+
+  return ordered.map((r) => ({
+    accessTypeCode: r.code,
+    accessTypeLabel: r.label,
+    label: securityLabelForAccessType(r.label, r.code),
+    hint: `Poste ${r.label} · ${priceHint}`,
+    mission: 'securite' as const,
+  }));
+}
+
+/** Fusionne les postes déjà quotés (codes absents du catalogue). */
+export function mergeSecurityOptionsWithQuotas(
+  options: SecurityTerrainOption[],
+  quotas: { accessTypeCode: string; accessTypeLabel: string }[],
+): SecurityTerrainOption[] {
+  const seen = new Set(options.map((o) => o.accessTypeCode.toLowerCase()));
+  const extra: SecurityTerrainOption[] = [];
+  for (const q of quotas) {
+    const code = q.accessTypeCode.toLowerCase();
+    if (!code || seen.has(code)) continue;
+    seen.add(code);
+    const isFal = code.startsWith('fal-');
+    const falMatch = code.match(/^fal-0*(\d+)$/);
+    const label = isFal
+      ? falMatch
+        ? `FALCON-${String(Number(falMatch[1])).padStart(2, '0')}`
+        : q.accessTypeLabel || code.toUpperCase()
+      : securityLabelForAccessType(q.accessTypeLabel, q.accessTypeCode);
+    const priceHint = formatFcfa(isFal ? FALCON_SCANNER_SEAT_FCFA : SECURITY_SCANNER_SEAT_FCFA);
+    extra.push({
+      accessTypeCode: q.accessTypeCode,
+      accessTypeLabel: q.accessTypeLabel || q.accessTypeCode,
+      label,
+      hint: isFal
+        ? `Poste scanner établissement · ${priceHint}`
+        : `Poste ${q.accessTypeLabel || q.accessTypeCode} · ${priceHint}`,
+      mission: 'securite',
+    });
+  }
+  return [...options, ...extra];
+}
+
+/** Postes établissement = FALCON-01 … FALCON-N (pas calés sur les tarifs). */
+export function falconTerrainOptions(count = 5): SecurityTerrainOption[] {
+  const priceHint = formatFcfa(FALCON_SCANNER_SEAT_FCFA);
+  const n = Math.max(1, Math.min(20, count));
+  return Array.from({ length: n }, (_, i) => {
+    const index = i + 1;
+    const code = `fal-${String(index).padStart(2, '0')}`;
+    const label = `FALCON-${String(index).padStart(2, '0')}`;
+    return {
+      accessTypeCode: code,
+      accessTypeLabel: label,
+      label,
+      hint: `Poste scanner établissement · ${priceHint}`,
+      mission: 'securite' as const,
+    };
+  });
+}
 
 /** Célébrations privées — mariage, baptême, anniversaire… */
 const PRIVATE_SLUGS = new Set<CreativeCategorySlug>([
@@ -44,57 +163,72 @@ const BUSINESS_SLUGS = new Set<CreativeCategorySlug>([
   'gala',
 ]);
 
-const PRIVATE_TEAM_CODES = ['organization', 'photographer', 'videographer', 'volunteer'] as const;
-
 const MARIAGE_MISSION_OPTIONS: TeamMissionOption[] = [
-  { mission: 'coordination', label: 'Organisation', hint: 'Wedding planner, familles, coordinateurs' },
-  { mission: 'accueil', label: 'Accueil jour J', hint: 'Recevoir et guider les invités' },
+  { mission: 'scanner', label: 'Scanner', hint: 'Contrôle des accès au Jour J' },
+  { mission: 'accueil', label: 'Accueil', hint: 'Recevoir et guider les invités' },
+  { mission: 'coordination', label: 'Coordination', hint: 'Wedding planner, familles, pilotage' },
   { mission: 'media', label: 'Photo & vidéo', hint: 'Photographe, vidéaste' },
   { mission: 'logistique', label: 'Prestataires', hint: 'Traiteur, décorateur, DJ…' },
 ];
 
 const PRIVATE_MISSION_OPTIONS: TeamMissionOption[] = [
-  { mission: 'coordination', label: 'Organisation', hint: 'Comité, familles, coordination' },
+  { mission: 'scanner', label: 'Scanner', hint: 'Contrôle des accès au Jour J' },
   { mission: 'accueil', label: 'Accueil', hint: 'Recevoir les invités' },
+  { mission: 'coordination', label: 'Coordination', hint: 'Comité, familles, pilotage' },
   { mission: 'media', label: 'Photo & vidéo', hint: 'Captation du moment' },
   { mission: 'logistique', label: 'Prestataires', hint: 'Traiteur, technique, aide' },
-  { mission: 'custom', label: 'Autre', hint: 'Rôle libre' },
 ];
 
 const SHOW_MISSION_OPTIONS: TeamMissionOption[] = [
-  { mission: 'coordination', label: 'Production', hint: 'Régie et coordination' },
-  { mission: 'accueil', label: 'Accueil public', hint: 'Entrées et orientation' },
-  { mission: 'scanner', label: 'Poste scanner', hint: 'Device Jour J · scan billets (≠ membre équipe)' },
+  { mission: 'scanner', label: 'Scanner', hint: 'Scan des billets au Jour J' },
+  { mission: 'accueil', label: 'Accueil', hint: 'Entrées et orientation' },
+  { mission: 'coordination', label: 'Coordination', hint: 'Régie et pilotage' },
   { mission: 'securite', label: 'Sécurité', hint: 'Site et flux' },
   { mission: 'backstage', label: 'Backstage', hint: 'Artistes et loges' },
   { mission: 'media', label: 'Médias', hint: 'Presse et captation' },
 ];
 
 const BUSINESS_MISSION_OPTIONS: TeamMissionOption[] = [
-  { mission: 'coordination', label: 'Organisation', hint: 'Comité et pilotage' },
+  { mission: 'scanner', label: 'Scanner', hint: 'Scan des badges au Jour J' },
   { mission: 'accueil', label: 'Accueil', hint: 'Inscription et orientation' },
-  { mission: 'scanner', label: 'Poste scanner', hint: 'Device Jour J · scan badges (≠ membre équipe)' },
+  { mission: 'coordination', label: 'Coordination', hint: 'Comité et pilotage' },
+  { mission: 'securite', label: 'Sécurité', hint: 'Site et flux' },
   { mission: 'media', label: 'Presse & com', hint: 'Relations presse' },
   { mission: 'logistique', label: 'Logistique', hint: 'Technique et salle' },
 ];
 
 const SPORT_MISSION_OPTIONS: TeamMissionOption[] = [
-  { mission: 'coordination', label: 'Organisation', hint: 'Direction de l\'événement' },
+  { mission: 'scanner', label: 'Scanner', hint: 'Entrées et tribunes' },
   { mission: 'accueil', label: 'Accueil', hint: 'Public et accès' },
-  { mission: 'scanner', label: 'Contrôle accès', hint: 'Entrées et tribunes' },
+  { mission: 'coordination', label: 'Coordination', hint: 'Direction de l\'événement' },
   { mission: 'securite', label: 'Sécurité', hint: 'Stewards et flux' },
   { mission: 'logistique', label: 'Terrain', hint: 'Matériel et logistique' },
 ];
 
 const DEFAULT_MISSION_OPTIONS: TeamMissionOption[] = [
-  { mission: 'coordination', label: 'Coordination', hint: 'Pilotage global' },
+  { mission: 'scanner', label: 'Scanner', hint: 'Scan des accès au Jour J' },
   { mission: 'accueil', label: 'Accueil', hint: 'Entrées et orientation' },
-  { mission: 'scanner', label: 'Contrôle accès', hint: 'Scan des badges' },
+  { mission: 'coordination', label: 'Coordination', hint: 'Pilotage global' },
   { mission: 'securite', label: 'Sécurité', hint: 'Surveillance et flux' },
   { mission: 'media', label: 'Médias', hint: 'Presse et captation' },
   { mission: 'logistique', label: 'Logistique', hint: 'Technique et terrain' },
-  { mission: 'custom', label: 'Autre', hint: 'Rôle personnalisé' },
 ];
+
+/**
+ * Hub Équipe terrain = Sécurité uniquement.
+ * Les postes typés (VIP, Presse…) viennent de `securityTerrainOptionsFromAccessTypes`.
+ */
+export function equipeHubMissionOptions(
+  _categorySlug?: CreativeCategorySlug | string,
+): TeamMissionOption[] {
+  return [
+    {
+      mission: 'securite',
+      label: 'Sécurité',
+      hint: `Contrôle d’accès Jour J · ${formatFcfa(SECURITY_SCANNER_SEAT_FCFA)}`,
+    },
+  ];
+}
 
 const PRIVATE_QUICK_PACKS: TeamQuickPack[] = [
   {

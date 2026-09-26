@@ -121,7 +121,7 @@ export function StyleAtelierGallery({
     variant: active,
     previewKind: 'official',
     isRecommended,
-    formatLabel: 'Mother Card',
+    formatLabel: 'Invitation',
     onPrev: () => stepKit(-1),
     onNext: () => stepKit(1),
     title: eventTitle,
@@ -155,7 +155,7 @@ export function StyleAtelierGallery({
     return (
       <View style={styles.wideSplit}>
         <View style={styles.consoleWide}>
-          <Text style={styles.consoleHint}>{displayKits.length} ambiances · Mother Card Signature</Text>
+          <Text style={styles.consoleHint}>{displayKits.length} ambiances · carte officielle</Text>
           {controlDeck}
           {rail}
         </View>
@@ -176,8 +176,8 @@ export function StyleAtelierGallery({
         {mode === 'full' ? (
           <Text style={styles.consoleHint}>
             {displayKits.some((k) => hasSignatureCanvas(k))
-              ? 'Mother Card Signature · une identité par sous-catégorie'
-              : `${displayKits.length} ambiances · Mother Card Signature`}
+              ? 'Carte officielle · une identité par type d’événement'
+              : `${displayKits.length} ambiances · carte officielle`}
           </Text>
         ) : null}
         {rail}

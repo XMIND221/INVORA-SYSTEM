@@ -114,13 +114,10 @@ async function shareToWhatsAppCardFirst(
   const configWarning = urls.map(whatsAppLinkConfigWarning).find(Boolean) ?? null;
 
   if (configWarning) {
-    const proceed = await new Promise<boolean>((resolve) => {
-      Alert.alert('Lien de récupération', configWarning, [
-        { text: 'Annuler', style: 'cancel', onPress: () => resolve(false) },
-        { text: 'Continuer', onPress: () => resolve(true) },
-      ]);
+    await new Promise<void>((resolve) => {
+      Alert.alert('Lien invité', configWarning, [{ text: 'OK', onPress: () => resolve() }]);
     });
-    if (!proceed) return;
+    return;
   }
 
   if (await Sharing.isAvailableAsync()) {

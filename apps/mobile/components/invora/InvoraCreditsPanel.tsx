@@ -73,7 +73,7 @@ export function InvoraCreditsPanel({ balance, compact, showPricingHint, walletLa
         <StatBadge value={formatCredits(balance.remaining)} label={remainingLabel} accent="inviter" />
       </View>
 
-      <Text style={styles.rule}>1 crédit = 1 claim · réserve à la publication</Text>
+      <Text style={styles.rule}>1 crédit = 1 carte · bloqué à la publication, retiré à l’ouverture</Text>
 
       {showPricingHint ? (
         <View style={styles.pricing}>

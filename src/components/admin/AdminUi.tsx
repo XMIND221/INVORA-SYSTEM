@@ -160,3 +160,51 @@ export function formatAdminDate(iso: string | null | undefined): string {
     timeStyle: 'short',
   }).format(new Date(iso));
 }
+
+export const ADMIN_PAGE_SIZE = 50;
+
+/** Pagination listes admin (offset = page * pageSize). */
+export function AdminPager({
+  page,
+  pageSize = ADMIN_PAGE_SIZE,
+  total,
+  onPageChange,
+}: {
+  page: number;
+  pageSize?: number;
+  total: number;
+  onPageChange: (page: number) => void;
+}) {
+  const totalPages = Math.max(1, Math.ceil(Math.max(0, total) / pageSize));
+  if (total <= pageSize && page === 0) return null;
+  const from = total === 0 ? 0 : page * pageSize + 1;
+  const to = Math.min(total, (page + 1) * pageSize);
+  return (
+    <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-zinc-500">
+      <p>
+        {from}–{to} sur {total}
+      </p>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          disabled={page <= 0}
+          onClick={() => onPageChange(page - 1)}
+          className="rounded-lg border border-white/10 px-3 py-1.5 disabled:opacity-40 hover:bg-white/[0.04]"
+        >
+          Précédent
+        </button>
+        <span className="px-2 py-1.5 tabular-nums">
+          {page + 1} / {totalPages}
+        </span>
+        <button
+          type="button"
+          disabled={page + 1 >= totalPages}
+          onClick={() => onPageChange(page + 1)}
+          className="rounded-lg border border-white/10 px-3 py-1.5 disabled:opacity-40 hover:bg-white/[0.04]"
+        >
+          Suivant
+        </button>
+      </div>
+    </div>
+  );
+}

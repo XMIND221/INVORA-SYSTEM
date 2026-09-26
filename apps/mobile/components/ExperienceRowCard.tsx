@@ -35,7 +35,7 @@ export function ExperienceRowCard({
       )}
       <View style={styles.body}>
         <View style={styles.topLine}>
-          <Text style={styles.type}>{isInviter ? 'INVITER' : 'VENDRE'}</Text>
+          <Text style={styles.type}>{isInviter ? 'Invitation' : 'Billet'}</Text>
           <Text style={styles.status}>{event.status}</Text>
         </View>
         <Text style={styles.title} numberOfLines={1}>

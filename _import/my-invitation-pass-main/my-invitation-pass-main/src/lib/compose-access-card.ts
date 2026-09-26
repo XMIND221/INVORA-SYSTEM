@@ -1,5 +1,6 @@
 import QRCode from "qrcode";
 import { PASS_CONFIG, resolveAccessPassType, type AccessPassConfig } from "@/lib/access-pass-config";
+import { accessChromeCompletPath } from "@/lib/access-chrome-logos";
 
 const W = 720;
 const H = Math.round(720 / 0.62);
@@ -43,6 +44,24 @@ function wrapLine(ctx: CanvasRenderingContext2D, text: string, maxWidth: number)
   return `${out}…`;
 }
 
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
 export function qrToDataUrl(payload: string, width = 280): Promise<string> {
   return new Promise((resolve, reject) => {
     QRCode.toDataURL(
@@ -65,7 +84,7 @@ function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("qr_image"));
+    img.onerror = () => reject(new Error(`image_load:${src}`));
     img.src = src;
   });
 }
@@ -101,7 +120,12 @@ export async function composeAccessCardBlob(input: AccessCardInput): Promise<Blo
   if (!ctx) throw new Error("canvas");
 
   const qrUrl = await qrToDataUrl(input.qrPayload, 260);
-  const qrImg = await loadImage(qrUrl);
+  const [qrImg, logoImg] = await Promise.all([
+    loadImage(qrUrl),
+    loadImage(accessChromeCompletPath(type)).catch(() =>
+      loadImage("/brand/invora-logo-complet-blanc.png"),
+    ),
+  ]);
 
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, cfg.bgColors[0] ?? "#0B0E13");
@@ -127,11 +151,9 @@ export async function composeAccessCardBlob(input: AccessCardInput): Promise<Blo
   ctx.fillRect(0, 0, W, coverH);
 
   ctx.textBaseline = "middle";
-  ctx.fillStyle = cfg.accent;
-  ctx.fillRect(28, 28, 24, 24);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "700 18px sans-serif";
-  ctx.fillText("INVORA", 60, 40);
+  const logoH = 64;
+  const logoW = Math.round(logoH * (logoImg.width / Math.max(1, logoImg.height)));
+  ctx.drawImage(logoImg, 28, 22, logoW, logoH);
 
   ctx.font = "600 13px sans-serif";
   const chip = cfg.tier;
@@ -178,12 +200,52 @@ export async function composeAccessCardBlob(input: AccessCardInput): Promise<Blo
   ctx.font = "500 15px sans-serif";
   ctx.fillText(wrapLine(ctx, input.accessTypeLabel || cfg.label, W - 130), 92, bodyY + 54);
 
-  const qrSize = 210;
+  const qrSize = 168;
+  const qrPad = Math.max(4, Math.round(qrSize * 0.075));
+  const qrInner = qrSize - qrPad * 2;
   const qrX = 28;
   const qrY = bodyY + 84;
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(qrX - 8, qrY - 8, qrSize + 16, qrSize + 16);
-  ctx.drawImage(qrImg, qrX, qrY, qrSize, qrSize);
+  const accent = cfg.accent;
+  // Cadre sceau — aligné InvoraSealQr app
+  ctx.fillStyle = "rgba(8,6,10,0.88)";
+  roundRect(ctx, qrX - 4, qrY - 4, qrSize + 8, qrSize + 8, 14);
+  ctx.fill();
+  ctx.strokeStyle = hexAlpha(accent, 0.92);
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  const plateX = qrX;
+  const plateY = qrY;
+  const sealGrad = ctx.createLinearGradient(plateX, plateY, plateX + qrSize, plateY + qrSize);
+  sealGrad.addColorStop(0, hexAlpha(accent, 0.38));
+  sealGrad.addColorStop(0.55, hexAlpha(accent, 0.08));
+  sealGrad.addColorStop(1, "rgba(8,6,10,0.55)");
+  ctx.fillStyle = sealGrad;
+  roundRect(ctx, plateX, plateY, qrSize, qrSize, 11);
+  ctx.fill();
+  ctx.strokeStyle = hexAlpha(accent, 0.42);
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = "#0C0A12";
+  roundRect(ctx, plateX + qrPad, plateY + qrPad, qrInner, qrInner, 6);
+  ctx.fill();
+  ctx.drawImage(qrImg, plateX + qrPad, plateY + qrPad, qrInner, qrInner);
+  try {
+    const mark = await loadImage("/brand/invora-symbole-card.png");
+    const logoSize = Math.round(qrInner * 0.2);
+    const well = logoSize + 6;
+    const cx = plateX + qrPad + qrInner / 2;
+    const cy = plateY + qrPad + qrInner / 2;
+    ctx.fillStyle = "rgba(12,10,18,0.82)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, well / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = hexAlpha(accent, 0.7);
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.drawImage(mark, cx - logoSize / 2, cy - logoSize / 2, logoSize, logoSize);
+  } catch {
+    /* mark optional */
+  }
 
   const infoX = qrX + qrSize + 28;
   const infoW = W - 28 - infoX;

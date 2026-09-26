@@ -1,5 +1,6 @@
 import { env } from '@/lib/env';
 import { buildShareableClaimUrl } from '@/lib/public-claim-url';
+import { venueDiscoveryKey } from '@/lib/venue-discovery-key';
 
 /**
  * Builders d’URL publiques — jamais de hardcode invora.app / localhost.
@@ -15,18 +16,27 @@ export function buildEventPublicShareUrl(eventId: string, slug?: string | null):
 }
 
 /** Fiche établissement Explorer (path app ; deep link si base absente). */
-export function buildVenueExplorerPath(eventId: string): string {
-  return `/(tabs)/explorer/etablissement/${encodeURIComponent(eventId)}`;
+export function buildVenueExplorerPath(
+  eventId: string,
+  slug?: string | null,
+  discoveryCode?: string | null,
+): string {
+  const key = venueDiscoveryKey({ eventId, slug, discoveryCode });
+  return `/(tabs)/explorer/etablissement/${encodeURIComponent(key)}`;
 }
 
 /**
  * Deep link / URL HTTPS de découverte publique (établissement = événement Explorer).
- * Format : `{EXPO_PUBLIC_APP_URL}/explorer/etablissement/{id}` ou `invora:/…`
- * Fallback store : non défini — documenter si App Store / Play URL absents.
+ * Format : `{EXPO_PUBLIC_APP_URL}/explorer/etablissement/{LIEU|slug|id}` ou `invora:/…`
  */
-export function buildVenueExplorerUrl(eventId: string): string {
+export function buildVenueExplorerUrl(
+  eventId: string,
+  slug?: string | null,
+  discoveryCode?: string | null,
+): string {
   const base = publicWebBase();
-  const path = `/explorer/etablissement/${encodeURIComponent(eventId)}`;
+  const key = venueDiscoveryKey({ eventId, slug, discoveryCode });
+  const path = `/explorer/etablissement/${encodeURIComponent(key)}`;
   if (base) return `${base}${path}`;
   return `invora:/${path}`;
 }

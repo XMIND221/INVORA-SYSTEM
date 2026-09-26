@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import {
   AdminBadge,
   AdminKpiCard,
   AdminPageHeader,
+  AdminPager,
   AdminPanel,
   AdminSearchInput,
   AdminTableWrap,
@@ -16,8 +17,17 @@ import { formatFcfa } from '@/services/credit-purchase.service';
 export default function AdminPaymentsPage() {
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(0);
   const { data: paytechStats, isLoading: statsLoading } = usePaytechCreditAdminDashboard();
-  const { data, isLoading } = usePlatformAdminPayments(status || undefined, search || undefined);
+  const { data, isLoading } = usePlatformAdminPayments(
+    status || undefined,
+    search || undefined,
+    page,
+  );
+
+  useEffect(() => {
+    setPage(0);
+  }, [status, search]);
 
   const statusTone = (s: string) => {
     if (s === 'completed') return 'success' as const;
@@ -91,6 +101,7 @@ export default function AdminPaymentsPage() {
             </tbody>
           </AdminTableWrap>
         )}
+        <AdminPager page={page} total={data?.total ?? 0} onPageChange={setPage} />
       </AdminPanel>
     </div>
   );

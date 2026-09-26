@@ -12,6 +12,7 @@ function check(id: string, ok: boolean) {
 const real: PublishedVenue = {
   id: '11111111-1111-1111-1111-111111111111',
   slug: 'real',
+  discoveryCode: null,
   title: 'Lieu réel',
   description: null,
   coverUrl: 'https://cdn.example/cover.jpg',

@@ -1,12 +1,9 @@
-import { Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { useFocusEffect } from '@react-navigation/native';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import {
-  StyleSheet,
   Text,
   View,
 } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
 import { CompteAppearanceWorkspace } from '@/components/compte/CompteAppearanceWorkspace';
 import { CompteIdentiteWorkspace } from '@/components/compte/CompteIdentiteWorkspace';
 import { CompteSecuriteWorkspace } from '@/components/compte/CompteSecuriteWorkspace';
@@ -16,13 +13,13 @@ import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { InvoraPageHeader } from '@/components/ux/InvoraPageHeader';
-import { AccessCode, TicketDocument, TicketMeta, TicketTitle } from '@/components/ux/TicketDocument';
 import { Badge } from '@/components/ux/Badge';
-import { QRFrame } from '@/components/ux/QRFrame';
 import { MobileShell } from '@/components/invora/MobileShell';
 import { SurfaceCard } from '@/components/ux/SurfaceCard';
 import { ScreenHeader } from '@/components/invora/ScreenHeader';
 import { EmptyState } from '@/components/invora/States';
+import { SmartWalletCard } from '@/components/wallet/SmartWalletCard';
+import { BuyerPassView } from '@/components/wallet/BuyerPassView';
 import { FavoriteToggleButton } from '@/components/visitor/FavoriteToggleButton';
 import { VisitorShareActions } from '@/components/visitor/VisitorShareActions';
 import { NotificationsWorkspace } from '@/components/visitor/NotificationsWorkspace';
@@ -34,14 +31,12 @@ import { useGuestPasses } from '@/hooks/useGuestPasses';
 import { useWalletHistory } from '@/hooks/useWalletHistory';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useAuth } from '@/contexts/AuthContext';
-import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
 import {
   VISITOR_PASS_BUCKET_LABELS,
   type VisitorPassBucket,
 } from '@/lib/visitor/pass-buckets';
 import { formatAccessStatus } from '@/lib/wallet-engine';
 import { formatVisitorShareDate } from '@/lib/visitor-share';
-import { toScannableQr } from '@/lib/qr-payload';
 import {
   guestPassBucket,
   guestPassesNotInWallet,
@@ -51,6 +46,18 @@ import {
   annotateWalletTicketIndexes,
   formatWalletTicketBadge,
 } from '@/lib/ticket-quantity';
+import { useOwnedEventIds } from '@/hooks/useOwnedEventIds';
+import {
+  isVenueVisitorAccess,
+  isVenueVisitorGuest,
+  partitionBuyerAccesses,
+} from '@/lib/venue-visitor-pass/from-wallet';
+import {
+  MES_ACCES_SPACE_LABELS,
+  isVisitorSpaceGuestPass,
+  isVisitorSpaceWalletAccess,
+  type MesAccesSpace,
+} from '@/lib/visitor-space-access';
 import { colors, fonts, radius, spacing,
   createThemedStyles,
 } from '@/constants/theme';
@@ -96,7 +103,18 @@ export function WalletIndexScreen() {
   const { session } = useAuth();
   const { data: accesses, isLoading, isOffline, refetch } = useWalletWithOfflineFallback();
   const guestQuery = useGuestPasses();
-  const { isVisitor } = useInvoraExperience();
+  const ownedQuery = useOwnedEventIds();
+  const viewerUserId = session?.user?.id;
+  const ownedEventIds = useMemo(() => {
+    const ids = new Set(ownedQuery.data ?? []);
+    if (viewerUserId) {
+      for (const access of accesses ?? []) {
+        if (access.organizerId === viewerUserId && access.eventId) ids.add(access.eventId);
+      }
+    }
+    return ids;
+  }, [ownedQuery.data, accesses, viewerUserId]);
+  const [space, setSpace] = useState<MesAccesSpace>('all');
   const [bucket, setBucket] = useState<VisitorPassBucket>('upcoming');
 
   const refetchGuests = guestQuery.refetch;
@@ -114,34 +132,63 @@ export function WalletIndexScreen() {
 
   const filtered = useMemo(() => {
     const list = accesses ?? [];
-    const scoped = !isVisitor
-      ? list
-      : list.filter((a) => {
-          const tab = a.walletTab;
-          if (bucket === 'today') return tab === 'today';
-          if (bucket === 'upcoming') return tab === 'upcoming';
-          if (bucket === 'used')
-            return tab === 'used' || tab === 'cancelled' || a.status === 'used' || a.status === 'scanned';
-          if (bucket === 'expired') return tab === 'expired' || a.status === 'expired';
-          return true;
-        });
-    return annotateWalletTicketIndexes(scoped);
-  }, [accesses, bucket, isVisitor]);
+    const scoped = list.filter((a) => {
+      const tab = a.walletTab;
+      if (bucket === 'today') return tab === 'today';
+      if (bucket === 'upcoming') return tab === 'upcoming';
+      if (bucket === 'used')
+        return tab === 'used' || tab === 'cancelled' || a.status === 'used' || a.status === 'scanned';
+      if (bucket === 'expired') return tab === 'expired' || a.status === 'expired';
+      return true;
+    });
+    const annotated = annotateWalletTicketIndexes(scoped);
+    if (space === 'all') return annotated;
+    if (space === 'visitor') {
+      return annotated.filter((a) => isVisitorSpaceWalletAccess(a, ownedEventIds, viewerUserId));
+    }
+    return annotated.filter((a) => !isVisitorSpaceWalletAccess(a, ownedEventIds, viewerUserId));
+  }, [accesses, bucket, space, ownedEventIds, viewerUserId]);
 
   const guestRows = useMemo(() => {
-    if (!isVisitor) return extraGuests;
-    return extraGuests.filter((pass) => guestPassBucket(pass) === bucket);
-  }, [extraGuests, bucket, isVisitor]);
+    const rows = extraGuests.filter((pass) => guestPassBucket(pass) === bucket);
+    if (space === 'all') return rows;
+    if (space === 'visitor') {
+      return rows.filter((pass) => isVisitorSpaceGuestPass(pass, ownedEventIds));
+    }
+    return rows.filter((pass) => !isVisitorSpaceGuestPass(pass, ownedEventIds));
+  }, [extraGuests, bucket, space, ownedEventIds]);
 
   const showLoading = !!session && isLoading && !accesses?.length && extraGuests.length === 0;
   const isEmpty = filtered.length === 0 && guestRows.length === 0;
+  const cardsTitle = 'Mes accès';
+  const cardsEyebrow = 'Profil';
+  const cardsSubtitle =
+    space === 'all'
+      ? 'Tous tes accès — visiteur et organisateur'
+      : space === 'visitor'
+        ? 'Billets achetés et invitations reçues'
+        : 'Passes d’équipe et accès de tes événements';
+  const grouped = useMemo(() => partitionBuyerAccesses(filtered), [filtered]);
+  const venueEventIds = useMemo(
+    () => new Set(filtered.filter(isVenueVisitorAccess).map((a) => a.eventId)),
+    [filtered],
+  );
+  const guestVisitor = useMemo(
+    () => guestRows.filter((pass) => isVenueVisitorGuest(pass, venueEventIds)),
+    [guestRows, venueEventIds],
+  );
+  const guestInvites = useMemo(
+    () => guestRows.filter((pass) => !isVenueVisitorGuest(pass, venueEventIds)),
+    [guestRows, venueEventIds],
+  );
 
   return (
     <MobileShell showTabs>
       <View style={styles.walletHeader}>
         <InvoraPageHeader
-          eyebrow="Portefeuille"
-          title={isVisitor ? 'Mes Pass' : 'Mes accès'}
+          eyebrow={cardsEyebrow}
+          title={cardsTitle}
+          subtitle={cardsSubtitle}
           monoEyebrow
           style={styles.walletTitleBlock}
           brandActions={
@@ -155,44 +202,65 @@ export function WalletIndexScreen() {
         />
       </View>
       {isOffline ? (
-        <Text style={styles.offlineHint}>Hors ligne — Pass enregistrés sur cet appareil.</Text>
+        <Text style={styles.offlineHint}>Hors ligne — cartes enregistrées sur cet appareil.</Text>
       ) : null}
-      {isVisitor ? (
-        <View style={styles.bucketRow}>
-          {(Object.keys(VISITOR_PASS_BUCKET_LABELS) as VisitorPassBucket[]).map((key) => (
+      <View style={styles.spaceRow}>
+        {(Object.keys(MES_ACCES_SPACE_LABELS) as MesAccesSpace[]).map((key) => {
+          const on = key === space;
+          return (
             <PressableClean
               key={key}
-              onPress={() => setBucket(key)}
-              style={[styles.bucketChip, bucket === key && styles.bucketChipActive]}
+              onPress={() => setSpace(key)}
+              style={[styles.spaceChip, on && styles.spaceChipActive]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={MES_ACCES_SPACE_LABELS[key]}
             >
-              <Text style={[styles.bucketTxt, bucket === key && styles.bucketTxtActive]}>
-                {VISITOR_PASS_BUCKET_LABELS[key]}
+              <Text style={[styles.spaceTxt, on && styles.spaceTxtActive]}>
+                {MES_ACCES_SPACE_LABELS[key]}
               </Text>
             </PressableClean>
-          ))}
-        </View>
-      ) : null}
+          );
+        })}
+      </View>
+      <View style={styles.bucketRow}>
+        {(Object.keys(VISITOR_PASS_BUCKET_LABELS) as VisitorPassBucket[]).map((key) => (
+          <PressableClean
+            key={key}
+            onPress={() => setBucket(key)}
+            style={[styles.bucketChip, bucket === key && styles.bucketChipActive]}
+          >
+            <Text style={[styles.bucketTxt, bucket === key && styles.bucketTxtActive]}>
+              {VISITOR_PASS_BUCKET_LABELS[key]}
+            </Text>
+          </PressableClean>
+        ))}
+      </View>
       <View style={styles.listBody}>
         {showLoading ? (
           <Text style={styles.seeAll}>Chargement…</Text>
         ) : isEmpty ? (
           <EmptyState
-            title={isVisitor ? 'Aucun Pass' : 'Aucun accès'}
+            title="Aucune carte"
             hint={
-              isVisitor
-                ? 'Colle le lien WhatsApp pour récupérer ta carte — elle reste sur cet appareil.'
-                : 'Vos accès reçus apparaîtront ici.'
+              space === 'organizer'
+                ? 'Passes staff, scanner et invitations de tes événements.'
+                : 'Achète un billet, ouvre une invitation, ou bascule d’onglet.'
             }
             action={
+              space === 'visitor' ? (
               <View style={styles.emptyActions}>
                 <CtaButton
-                  label={isVisitor ? 'J’ai une invitation' : 'Réclamer un accès'}
-                  onPress={() =>
-                    router.push((isVisitor ? VISITOR_CLAIM_HREF : '/public/claim') as Href)
-                  }
+                  label="Explorer les lieux"
+                  onPress={() => router.push('/(tabs)/explorer' as Href)}
                   variant="primary"
                 />
-                {isVisitor && !session ? (
+                <CtaButton
+                  label="J’ai une invitation"
+                  onPress={() => router.push(VISITOR_CLAIM_HREF as Href)}
+                  variant="secondary"
+                />
+                {!session ? (
                   <CtaButton
                     label="J’ai un compte"
                     variant="secondary"
@@ -200,48 +268,51 @@ export function WalletIndexScreen() {
                   />
                 ) : null}
               </View>
+              ) : undefined
             }
           />
         ) : (
           <>
-          {filtered.map((access) => {
-            const statusTone =
-              access.status === 'used' || access.status === 'scanned'
-                ? 'neutral'
-                : access.status === 'expired'
-                  ? 'error'
-                  : 'success';
-            const statusLabel =
-              access.status === 'used' || access.status === 'scanned'
-                ? 'Utilisé'
-                : access.status === 'expired'
-                  ? 'Expiré'
-                  : 'Valide';
-            const sibling = formatWalletTicketBadge(access.ticketIndex, access.ticketCount);
-            return (
-              <PressableClean
-                key={access.accessId}
-                style={styles.listCard}
-                onPress={() => router.push(`/(tabs)/wallet/${access.accessId}` as Href)}
-                accessibilityRole="button"
-                accessibilityLabel={`${access.eventTitle}${sibling ? `, ${sibling}` : ''}`}
-              >
-                <TicketDocument perforated>
-                  <View style={styles.walletCardTop}>
-                    <Badge label={access.accessTypeLabel} tone="neutral" />
-                    {sibling ? <Badge label={sibling} tone="accent" /> : null}
-                    <Badge label={statusLabel} tone={statusTone} />
-                  </View>
-                  <TicketTitle>{access.eventTitle}</TicketTitle>
-                  <TicketMeta
-                    text={[access.eventLocation, access.eventDate].filter(Boolean).join(' · ') || '—'}
-                  />
-                  <AccessCode code={access.accessCode} />
-                </TicketDocument>
-              </PressableClean>
-            );
-          })}
-          {guestRows.map((pass) => (
+          {grouped.visitor.length > 0 || guestVisitor.length > 0 ? (
+            <Text style={styles.walletGroupTitle}>
+              {space === 'visitor' ? 'Billets' : 'Accès visiteur'}
+            </Text>
+          ) : null}
+          {grouped.visitor.map((access) => (
+            <SmartWalletCard
+              key={access.accessId}
+              access={access}
+              variant="compact"
+              onPress={() => router.push(`/(tabs)/wallet/${access.accessId}` as Href)}
+            />
+          ))}
+          {guestVisitor.map((pass) => (
+            <PressableClean
+              key={pass.passId}
+              style={styles.listCard}
+              onPress={() =>
+                router.push(
+                  `/public/pass?code=${encodeURIComponent(pass.reference)}` as Href,
+                )
+              }
+            >
+              <BuyerPassView guest={pass} venueEventIds={venueEventIds} size="sm" />
+            </PressableClean>
+          ))}
+          {grouped.invitations.length > 0 || guestInvites.length > 0 ? (
+            <Text style={styles.walletGroupTitle}>
+              {space === 'visitor' ? 'Invitations reçues' : 'Accès d’équipe'}
+            </Text>
+          ) : null}
+          {grouped.invitations.map((access) => (
+            <SmartWalletCard
+              key={access.accessId}
+              access={access}
+              variant="compact"
+              onPress={() => router.push(`/(tabs)/wallet/${access.accessId}` as Href)}
+            />
+          ))}
+          {guestInvites.map((pass) => (
             <PressableClean
               key={pass.passId}
               style={styles.listCard}
@@ -253,20 +324,7 @@ export function WalletIndexScreen() {
               accessibilityRole="button"
               accessibilityLabel={pass.event.title}
             >
-              <TicketDocument perforated>
-                <View style={styles.walletCardTop}>
-                  <Badge label={pass.accessTypeLabel} tone="neutral" />
-                  <Badge
-                    label={pass.status === 'used' ? 'Utilisé' : 'Valide'}
-                    tone={pass.status === 'used' ? 'neutral' : 'success'}
-                  />
-                </View>
-                <TicketTitle>{pass.event.title}</TicketTitle>
-                <TicketMeta
-                  text={[pass.event.location, pass.holderName].filter(Boolean).join(' · ') || '—'}
-                />
-                <AccessCode code={pass.reference} />
-              </TicketDocument>
+              <BuyerPassView guest={pass} venueEventIds={venueEventIds} size="sm" />
             </PressableClean>
           ))}
           </>
@@ -318,39 +376,36 @@ export function WalletDetailScreen() {
         ? 'Expiré'
         : 'Valide';
 
+  const venue = isVenueVisitorAccess(access);
+
   return (
-    <MobileShell header={<ScreenHeader back="/(tabs)/wallet" eyebrow="Wallet" title="Mon pass" />}>
+    <MobileShell
+      header={
+        <ScreenHeader
+          back="/(tabs)/wallet"
+          eyebrow="Mes accès"
+          title={venue ? 'Accès visiteur' : 'Invitation'}
+        />
+      }
+    >
       {isOffline ? (
         <Text style={styles.offlineHint}>Hors ligne — QR enregistré sur cet appareil.</Text>
       ) : null}
       <View style={styles.sectionPad}>
-        <TicketDocument perforated={false}>
-          <View style={styles.walletCardTop}>
-            <Badge label={access.accessTypeLabel} tone="neutral" />
-            <View style={styles.walletCardTopRight}>
-              {sibling ? <Badge label={sibling} tone="accent" /> : null}
-              <Badge label={statusLabel} tone={statusTone} />
-              {access.eventId ? (
-                <FavoriteToggleButton eventId={access.eventId} title={access.eventTitle} />
-              ) : null}
-            </View>
+        <View style={styles.walletCardTop}>
+          <Badge label={venue ? 'Accès visiteur' : access.accessTypeLabel} tone="neutral" />
+          <View style={styles.walletCardTopRight}>
+            {sibling ? <Badge label={sibling} tone="accent" /> : null}
+            <Badge label={statusLabel} tone={statusTone} />
+            {access.eventId ? (
+              <FavoriteToggleButton eventId={access.eventId} title={access.eventTitle} />
+            ) : null}
           </View>
-          <TicketTitle>{access.eventTitle}</TicketTitle>
-          <TicketMeta
-            text={[access.eventLocation, access.eventDate].filter(Boolean).join(' · ') || '—'}
-          />
-          <AccessCode code={access.accessCode} />
-          <QRFrame size={260} glow>
-            <QRCode
-              value={toScannableQr(access.accessCode) ?? access.accessCode}
-              size={220}
-              backgroundColor={colors.qrCanvas}
-              color="#0B0E13"
-              ecl="M"
-              quietZone={6}
-            />
-          </QRFrame>
-        </TicketDocument>
+        </View>
+        <SmartWalletCard access={access} variant="full" />
+        {venue ? (
+          <Text style={styles.shareHint}>Touchez le ticket pour révéler le QR au verso.</Text>
+        ) : null}
         <SurfaceCard flat style={styles.accessRow}>
           <Text style={styles.accessLabel}>Type d'accès</Text>
           <Text style={styles.accessValue}>{access.accessTypeLabel}</Text>
@@ -441,7 +496,8 @@ export function CompteCreditsScreen() {
   useTheme();
   return (
     <MobileShell
-      header={<ScreenHeader back="/(tabs)/compte" eyebrow="Compte" title="Mon portefeuille" />}
+      header={<ScreenHeader back="/(tabs)/compte" title="Crédits" />}
+      scroll={false}
     >
       <CreditWalletWorkspace />
     </MobileShell>
@@ -646,6 +702,15 @@ const styles = createThemedStyles(() => ({
   filterText: { fontSize: 13, color: colors.mutedForeground },
   filterTextActive: { color: colors.background },
   listBody: { paddingHorizontal: spacing.lg, paddingTop: 20, paddingBottom: 24, gap: 16 },
+  walletGroupTitle: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 11,
+    letterSpacing: 1.6,
+    textTransform: 'uppercase',
+    color: colors.textMuted,
+    marginTop: 8,
+    marginBottom: 4,
+  },
   emptyActions: { gap: 10, width: '100%' },
   listCard: { marginBottom: 4 },
   bucketRow: {
@@ -653,8 +718,38 @@ const styles = createThemedStyles(() => ({
     flexWrap: 'wrap',
     gap: 8,
     paddingHorizontal: spacing.lg,
-    paddingTop: 12,
+    paddingTop: 8,
     paddingBottom: 4,
+  },
+  spaceRow: {
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: spacing.lg,
+    paddingTop: 12,
+  },
+  spaceChip: {
+    flex: 1,
+    minHeight: 44,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.sm,
+  },
+  spaceChipActive: {
+    borderColor: colors.accent,
+    backgroundColor: colors.accentSubtle,
+  },
+  spaceTxt: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    color: colors.textMuted,
+    textAlign: 'center',
+  },
+  spaceTxtActive: {
+    color: colors.accentText,
   },
   bucketChip: {
     paddingHorizontal: 12,
@@ -689,6 +784,10 @@ const styles = createThemedStyles(() => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+  },
+  walletQr: {
+    alignSelf: 'center',
+    marginTop: 12,
   },
   accessRow: {
     marginTop: 16,

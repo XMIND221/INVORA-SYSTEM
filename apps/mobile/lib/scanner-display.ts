@@ -24,6 +24,8 @@ export function formatDenialLabel(
       return 'Accès bloqué';
     case 'invalid_qr':
       return 'Introuvable';
+    case 'offline_queued':
+      return 'En attente serveur';
     case 'event_ended':
       return 'Événement terminé';
     default:

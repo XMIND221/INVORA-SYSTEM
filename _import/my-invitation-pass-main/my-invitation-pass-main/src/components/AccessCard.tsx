@@ -1,4 +1,6 @@
 import { type CSSProperties, useMemo } from "react";
+import { InvoraSealQr } from "@/components/InvoraSealQr";
+import { accessChromeCompletPath } from "@/lib/access-chrome-logos";
 
 // ───────────────────────────────────────────────────────────────
 // Deterministic pseudo QR pattern (visual only)
@@ -507,70 +509,16 @@ function HolderAvatar({ photo, initials, accent, textOnAccent }: {
 }) {
   return (
     <div style={{
-      width: 56, height: 56, borderRadius: 999, overflow: "hidden", flexShrink: 0,
-      background: photo ? "#000" : `linear-gradient(135deg, ${accent}, ${accent}aa)`,
+      width: 42, height: 42, borderRadius: 999, overflow: "hidden", flexShrink: 0,
+      background: photo ? "#000" : accent,
       color: textOnAccent,
       display: "grid", placeItems: "center",
-      fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 20,
-      border: `2px solid ${accent}`,
+      fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 14,
+      border: `1px solid ${accent}`,
     }}>
       {photo
         ? <img src={photo} alt={initials} style={{ width: "100%", height: "100%", objectFit: "cover", maxWidth: "none" }} />
         : initials}
-    </div>
-  );
-}
-
-// ───────────────────────────────────────────────────────────────
-// Premium QR module: flat, export-safe frame with a clear scan area
-// ───────────────────────────────────────────────────────────────
-function PremiumQR({ serial, accent, qrFg, qrBg, qrDataUrl }: {
-  serial: string; accent: string; qrFg: string; qrBg: string; qrDataUrl?: string | null;
-}) {
-  const size = 126;
-  return (
-    <div style={{
-      position: "relative", width: 166, height: 166, flexShrink: 0,
-      display: "grid", placeItems: "center",
-    }}>
-      {/* Solid frame: no blur / halo — export matches preview. */}
-      <div style={{
-        padding: 7, borderRadius: 16,
-        background: accent,
-        border: `2px solid ${accent}`,
-      }}>
-        <div style={{
-          background: qrBg, borderRadius: 10, padding: 7,
-        }}>
-          {qrDataUrl ? (
-            <img
-              src={qrDataUrl}
-              alt=""
-              draggable={false}
-              width={size}
-              height={size}
-              style={{ display: "block", width: size, height: size, maxWidth: "none", pointerEvents: "none", userSelect: "none" }}
-            />
-          ) : (
-            <QRBlock seed={serial} size={size} fg={qrFg} bg={qrBg} />
-          )}
-        </div>
-      </div>
-      {[
-        { top: 2, left: 2, b: "tl" }, { top: 2, right: 2, b: "tr" },
-        { bottom: 2, left: 2, b: "bl" }, { bottom: 2, right: 2, b: "br" },
-      ].map((c, i) => (
-        <span key={i} style={{
-          position: "absolute", width: 13, height: 13,
-          ...("top" in c ? { top: c.top } : { bottom: c.bottom }),
-          ...("left" in c ? { left: c.left } : { right: c.right }),
-          borderTop: c.b.startsWith("t") ? `2px solid ${accent}` : "none",
-          borderBottom: c.b.startsWith("b") ? `2px solid ${accent}` : "none",
-          borderLeft: c.b.endsWith("l") ? `2px solid ${accent}` : "none",
-          borderRight: c.b.endsWith("r") ? `2px solid ${accent}` : "none",
-          borderRadius: 2,
-        }} />
-      ))}
     </div>
   );
 }
@@ -647,143 +595,218 @@ export function AccessCard({
         }} />
       </div>
 
-      {/* Accès : pas de photo — couverture réservée à la Mother Card */}
+      {/* Logo chrome centré — même proportion que OfficialAccessPass (création) */}
+      <div
+        style={{
+          position: "relative",
+          zIndex: 4,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          paddingTop: 12,
+          paddingBottom: 6,
+          pointerEvents: "none",
+        }}
+      >
+        <img
+          src={accessChromeCompletPath(tier)}
+          alt="INVORA"
+          style={{
+            width: Math.round(340 * 0.72),
+            height: Math.round(580 * 0.155),
+            objectFit: "contain",
+          }}
+        />
+      </div>
 
-      {/* Header: INVORA + privilege badge — aligné OfficialAccessPass (création) */}
-      <header style={{ position: "relative", zIndex: 4, padding: "14px 20px 4px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <img
-            src="/brand/invora-logo-lockup.png"
-            alt="INVORA"
+      {/* Signature + privilege — aligné création */}
+      <header
+        style={{
+          position: "relative",
+          zIndex: 4,
+          padding: "2px 20px 4px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          gap: 8,
+        }}
+      >
+        <div style={{ flex: 1, minWidth: 0, paddingRight: 8 }}>
+          <div
             style={{
-              height: 40,
-              width: "auto",
-              maxWidth: 100,
-              objectFit: "contain",
-              filter: "drop-shadow(0 0 8px rgba(255,240,184,0.4))",
+              fontSize: 7.5,
+              letterSpacing: "0.16em",
+              color: t.accent,
+              fontFamily: "var(--font-mono)",
+              fontWeight: 600,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
             }}
-          />
+          >
+            {signatureLabel}
+          </div>
+          <div
+            style={{
+              fontSize: 7,
+              marginTop: 2,
+              color: "rgba(255,255,255,.5)",
+              fontFamily: "var(--font-mono)",
+            }}
+          >
+            v1.0
+          </div>
         </div>
-        <div style={{
-          display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4, maxWidth: "48%",
-        }}>
-          <div style={{
-            padding: "4px 8px", borderRadius: 6,
-            background: t.accentSoft,
-            border: `1px solid ${t.accent}55`,
-            fontSize: 7.5, letterSpacing: "0.16em", color: t.accent,
-            fontFamily: "var(--font-mono)", fontWeight: 600,
-            whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%",
-          }}>
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-end",
+            gap: 3,
+            maxWidth: "48%",
+          }}
+        >
+          <div
+            style={{
+              padding: "4px 8px",
+              borderRadius: 6,
+              background: t.accentSoft,
+              border: `1px solid ${t.accent}55`,
+              fontSize: 7.5,
+              letterSpacing: "0.16em",
+              color: t.accent,
+              fontFamily: "var(--font-mono)",
+              fontWeight: 600,
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              maxWidth: "100%",
+            }}
+          >
             {t.privilege}
           </div>
-          <div style={{
-            fontSize: 7, letterSpacing: "0.18em", color: "rgba(255,255,255,.55)",
-            fontFamily: "var(--font-mono)",
-          }}>
+          <div
+            style={{
+              fontSize: 7,
+              letterSpacing: "0.18em",
+              color: "rgba(255,255,255,.55)",
+              fontFamily: "var(--font-mono)",
+            }}
+          >
             {t.zone}
           </div>
         </div>
       </header>
 
       {/* Tier hero with emblem — même libellé que l’aperçu création */}
-      <div style={{ position: "relative", zIndex: 4, padding: "18px 20px 8px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+      <div style={{ position: "relative", zIndex: 4, padding: "6px 20px 8px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <div style={{
-            width: 34, height: 34, borderRadius: 10,
+            width: 30, height: 30, borderRadius: 9,
             background: `linear-gradient(135deg, ${t.accent}30, ${t.accent}05)`,
             border: `1px solid ${t.accent}40`,
             display: "grid", placeItems: "center", flexShrink: 0,
           }}>
-            <EmblemIcon kind={t.emblem} color={t.accent} size={18} />
+            <EmblemIcon kind={t.emblem} color={t.accent} size={16} />
           </div>
           <h2 style={{
             margin: 0,
             fontFamily: "var(--font-display)",
             fontWeight: 700,
-            fontSize: (role || t.label).length > 10 ? 20 : 26,
+            fontSize: (role || t.label).length > 10 ? 14 : 18,
             letterSpacing: "-0.01em",
             color: t.accent,
             lineHeight: 1.1,
             overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+            flex: 1,
+            minWidth: 0,
           }}>
             {(role?.trim() || t.label).toUpperCase()}
           </h2>
         </div>
-        <div style={{ marginTop: 8 }}>
+        <div style={{ marginTop: 4 }}>
           <LevelMeter level={t.level} color={t.accent} />
         </div>
       </div>
 
       {/* Event name strip */}
       <div style={{
-        position: "relative", zIndex: 4, margin: "10px 20px 0",
-        padding: "10px 12px", borderRadius: 10,
+        position: "relative", zIndex: 4, margin: "6px 20px 0",
+        padding: "8px 12px", borderRadius: 10,
         background: "rgba(0,0,0,.28)",
         border: `1px solid ${t.accent}22`,
       }}>
-        <div style={{ fontSize: 8, letterSpacing: "0.28em", color: "rgba(255,255,255,.5)", fontFamily: "var(--font-mono)" }}>
+        <div style={{ fontSize: 7.5, letterSpacing: "0.28em", color: "rgba(255,255,255,.5)", fontFamily: "var(--font-mono)" }}>
           ÉVÉNEMENT
         </div>
         <div style={{
-          fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 14,
+          fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 12,
           color: "#fff", marginTop: 2,
           whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
         }}>
           {eventName}
         </div>
         {eventDate && (
-          <div style={{ fontSize: 9, color: "rgba(255,255,255,.55)", marginTop: 1, fontFamily: "var(--font-mono)", letterSpacing: "0.15em" }}>
+          <div style={{ fontSize: 8, color: "rgba(255,255,255,.55)", marginTop: 2, fontFamily: "var(--font-mono)", letterSpacing: "0.15em" }}>
             {eventDate}
           </div>
         )}
       </div>
 
       {/* Holder identity */}
-      <div style={{ position: "relative", zIndex: 4, padding: "14px 20px 0", display: "flex", gap: 12, alignItems: "center" }}>
+      <div style={{ position: "relative", zIndex: 4, padding: "8px 20px 0", display: "flex", gap: 10, alignItems: "center" }}>
         <HolderAvatar photo={photo} initials={initials} accent={t.accent} textOnAccent={t.textOnAccent} />
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 8, letterSpacing: "0.28em", color: "rgba(255,255,255,.5)", fontFamily: "var(--font-mono)" }}>HOLDER</div>
-          <div style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 16, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{name}</div>
-          {role && <div style={{ fontSize: 10.5, color: "rgba(255,255,255,.65)", marginTop: 1 }}>{role}</div>}
+          <div style={{ fontSize: 7.5, letterSpacing: "0.28em", color: "rgba(255,255,255,.5)", fontFamily: "var(--font-mono)" }}>HOLDER</div>
+          <div style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 14, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{name}</div>
+          {role && <div style={{ fontSize: 10, color: "rgba(255,255,255,.65)", marginTop: 1 }}>{role}</div>}
         </div>
       </div>
 
       {/* Divider */}
-      <div style={{ position: "relative", zIndex: 4, margin: "12px 20px 8px", height: 1, background: `linear-gradient(90deg,transparent,${t.accent}60,transparent)` }} />
+      <div style={{ position: "relative", zIndex: 4, margin: "10px 20px 8px", height: 1, background: `linear-gradient(90deg,transparent,${t.accent}99,transparent)` }} />
 
-      {/* Premium QR + meta */}
-      <div style={{ position: "relative", zIndex: 4, padding: "0 16px", display: "flex", gap: 8, alignItems: "center" }}>
-        <PremiumQR serial={serial} accent={t.accent} qrFg={t.qrFg} qrBg={t.qrBg} qrDataUrl={qrDataUrl} />
-        <div style={{ flex: 1, fontFamily: "var(--font-mono)", fontSize: 9.5, lineHeight: 1.55, color: "rgba(255,255,255,.78)" }}>
-          <div style={{ color: "rgba(255,255,255,.45)", fontSize: 8, letterSpacing: "0.22em" }}>SERIAL</div>
-          <div style={{ color: t.accent, fontWeight: 600, fontSize: 10, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{serial}</div>
-          <div style={{ marginTop: 6, color: "rgba(255,255,255,.45)", fontSize: 8, letterSpacing: "0.22em" }}>STATUT</div>
+      {/* Sceau QR officiel (même chrome que OfficialAccessPass / InvoraSealQr app) */}
+      <div style={{ position: "relative", zIndex: 4, padding: "0 16px", display: "flex", gap: 10, alignItems: "center" }}>
+        <InvoraSealQr src={qrDataUrl} size={96} accent={t.accent} label={false} />
+        <div style={{ flex: 1, fontFamily: "var(--font-mono)", fontSize: 9, lineHeight: 1.55, color: "rgba(255,255,255,.78)" }}>
+          <div style={{ color: "rgba(255,255,255,.45)", fontSize: 7.5, letterSpacing: "0.22em" }}>SERIAL</div>
+          <div style={{ color: t.accent, fontWeight: 600, fontSize: 9, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{serial}</div>
+          <div style={{ marginTop: 6, color: "rgba(255,255,255,.45)", fontSize: 7.5, letterSpacing: "0.22em" }}>STATUT</div>
           <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
             <span style={{ width: 7, height: 7, borderRadius: 99, background: t.accent }} />
             <span style={{ color: "#fff" }}>ACTIF · LIVE</span>
           </div>
-          <div style={{ marginTop: 6, color: "rgba(255,255,255,.45)", fontSize: 8, letterSpacing: "0.22em" }}>SÉCURITÉ</div>
+          <div style={{ marginTop: 6, color: "rgba(255,255,255,.45)", fontSize: 7.5, letterSpacing: "0.22em" }}>SÉCURITÉ</div>
           <div>QR · APPAREIL</div>
         </div>
       </div>
 
-      {/* Footer signature */}
+      {/* Footer — tagline bas centre, typo logo, couleur de l’accès */}
       <div style={{
         position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 4,
-        padding: "10px 18px 12px",
-        background: "linear-gradient(0deg, rgba(0,0,0,.7), transparent)",
-        display: "flex", justifyContent: "space-between", alignItems: "center",
-        fontFamily: "var(--font-mono)", fontSize: 8.5, letterSpacing: "0.22em",
+        padding: "8px 14px 12px",
+        display: "flex", justifyContent: "center", alignItems: "center",
       }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <svg width="11" height="11" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6z" stroke={t.accent} strokeWidth="1.6" />
-            <path d="M9 12l2 2 4-4" stroke={t.accent} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-          <span style={{ color: t.accent, fontWeight: 700 }}>{signatureLabel}</span>
-        </div>
-        <span style={{ color: "rgba(255,255,255,.45)" }}>v1.0</span>
+        <span
+          style={{
+            fontFamily: "var(--font-display)",
+            fontWeight: 500,
+            fontSize: 8.5,
+            lineHeight: 1.2,
+            letterSpacing: "0.28em",
+            textTransform: "uppercase",
+            textAlign: "center",
+            color: t.accent,
+            opacity: 0.88,
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            maxWidth: "100%",
+          }}
+        >
+          Invora the new era of access
+        </span>
       </div>
 
       {/* Subtle shine overlay — opacity only, no mix-blend (export-safe) */}

@@ -7,14 +7,21 @@ import { colors, fonts, spacing,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
-export function PublicBackLink({ label = 'Retour' }: { label?: string }) {
+export function PublicBackLink({
+  label = 'Retour',
+  fallback = '/public',
+}: {
+  label?: string;
+  /** Destination si aucun historique fiable. */
+  fallback?: string;
+}) {
   useTheme();
   const router = useRouter();
 
   return (
     <PressableClean
       style={styles.wrap}
-      onPress={() => (router.canGoBack() ? router.back() : router.replace('/public' as never))}
+      onPress={() => router.replace(fallback as never)}
       pressedOpacity={0.8}
     >
       <InvoraIcon name="chevron-back" size={18} color={colors.mutedForeground} />

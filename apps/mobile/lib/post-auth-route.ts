@@ -27,7 +27,9 @@ export function resolvePostAuthRoute(params: PostAuthParams & { defaultHome?: st
       return redirect;
     }
   }
-  if (intent === 'partner' || role === 'partenaire') return '/(tabs)/accueil';
+  if (intent === 'referral') return '/(tabs)/compte/credits';
+  if (intent === 'parrainage') return '/(tabs)/compte/parrainage';
+  if (intent === 'partner' || role === 'partenaire') return '/(tabs)/compte/parrainage';
   return defaultHome;
 }
 

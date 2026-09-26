@@ -55,7 +55,7 @@ export function buildCentralHistory(events: OrganizerEventListItem[]): HistoryEn
         id: `${event.id}-invites`,
         category: 'invitation_sent',
         title: historyCategoryLabel('invitation_sent'),
-        detail: `${event.analytics.invitationsSent} Mother Card${event.analytics.invitationsSent > 1 ? 's' : ''} · ${event.title}`,
+        detail: `${event.analytics.invitationsSent} invitation${event.analytics.invitationsSent > 1 ? 's' : ''} · ${event.title}`,
         at,
         eventId: event.id,
         eventTitle: event.title,

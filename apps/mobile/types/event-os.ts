@@ -6,11 +6,9 @@ import type { ActivityFeedItem } from '@/types/experience-hub';
 export type EventBlueprintId =
   | 'mariage_100'
   | 'mariage_500'
-  | 'concert_1000'
   | 'conference_business'
   | 'networking_premium'
   | 'gala'
-  | 'festival'
   | 'lancement_produit';
 
 export type EventBlueprint = {

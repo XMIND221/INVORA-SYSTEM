@@ -82,6 +82,12 @@ export function mapUniversalPassValidation(row: UniversalPassRpcValidation): Sca
     partySize: typeof row.partySize === 'number' ? row.partySize : null,
   };
 
+  if (display.passKind === 'team' && display.result === 'valid') {
+    display.accessTypeLabel = display.accessTypeLabel?.startsWith('Équipe')
+      ? display.accessTypeLabel
+      : `Équipe · ${display.accessTypeLabel || display.passTypeLabel || 'Terrain'}`;
+  }
+
   if (!display.result) {
     display.result = mapDisplayToResult(display.displayStatus);
   }

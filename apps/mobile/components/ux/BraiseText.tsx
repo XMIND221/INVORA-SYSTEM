@@ -41,7 +41,7 @@ type Props = TextProps & {
   color?: string;
 };
 
-/** Texte sémantique Braise — Manrope / Bricolage / Plex selon variant. */
+/** Texte sémantique Braise — Manrope / Space Grotesk / Plex selon variant. */
 export function BraiseText({
   variant = 'body',
   muted,

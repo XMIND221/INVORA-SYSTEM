@@ -61,7 +61,7 @@ export function CreateDraftOfficialCard({ draft, size = 'md' }: Props) {
   }
 
   const card = invoraCardPropsFromLive({
-    title: draft.title?.trim() || draft.categoryLabel || 'Ma Mother Card',
+    title: draft.title?.trim() || draft.categoryLabel || 'Mon invitation',
     subtitle: draft.subtitle,
     dateLabel: draftDateLabel(draft),
     location: draft.location || draft.locationCity,

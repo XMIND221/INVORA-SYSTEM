@@ -5,7 +5,10 @@
 
 export const VENDRE_VISITOR_FEE_RATE = 0.1;
 export const VENDRE_VENUE_COMMISSION_RATE = 0.04;
-export const PROFESSIONAL_PACK_FCFA = 30_000;
+/** Présence établissement : 0 F. INVORA se rémunère sur les transactions. */
+export const PROFESSIONAL_PACK_FCFA = 0;
+/** Plus de coupe partenaire sur le billet — Parrainage = crédits. */
+export const VENDRE_PARTNER_TICKET_FCFA = 0;
 
 export function visitorFeeFcfa(priceFcfa: number): number {
   if (!Number.isFinite(priceFcfa) || priceFcfa <= 0) return 0;

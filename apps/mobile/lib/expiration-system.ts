@@ -15,7 +15,7 @@ export const EXPIRATION_LABEL: Record<ExpirationKind, string> = {
 
 export const EXPIRATION_USER_MESSAGE: Record<ExpirationKind, string> = {
   invitation: 'La période de réclamation de votre invitation est terminée.',
-  link: 'Ce lien sécurisé n\'est plus actif. Demandez une nouvelle Mother Card.',
+  link: 'Ce lien sécurisé n\'est plus actif. Demandez une nouvelle invitation.',
   secret_code: 'Le code secret de l\'événement a expiré. Contactez l\'organisateur.',
   ticket: 'Ce billet n\'est plus valable pour l\'événement.',
   access: 'La validité de votre accès est terminée.',

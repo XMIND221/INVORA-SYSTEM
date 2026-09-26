@@ -235,10 +235,10 @@ export default function InviteClaimBySlugPage() {
             </p>
           </div>
 
-          <div className="mt-6 p-6 flex flex-col items-center bg-surface border border-border rounded-2xl">
-            <TicketQrDisplay payload={pass.qrPayload} codeLabel={pass.reference} />
-            <p className="text-[9px] text-muted-foreground mt-2 text-center max-w-xs">
-              QR unique · validation unique à l&apos;entrée
+          <div className="mt-6 p-6 flex flex-col items-center bg-[#0C0A12] border border-[rgba(212,175,55,0.28)] rounded-2xl">
+            <TicketQrDisplay payload={pass.qrPayload} codeLabel={pass.reference} size={196} />
+            <p className="text-[9px] text-muted-foreground mt-3 text-center max-w-xs">
+              Présentez ce QR à l&apos;entrée
             </p>
           </div>
         </div>

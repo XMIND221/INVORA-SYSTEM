@@ -2,11 +2,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Image, StyleSheet, Text, TextInput, View } from 'react-native';
+import { CollaboratorsHubPanel } from '@/components/event-hub/CollaboratorsHubPanel';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { SectionHeader } from '@/components/ux/SectionHeader';
 import { LoadingState } from '@/components/invora/States';
+import { useAuth } from '@/contexts/AuthContext';
 import type { EventStatus } from '@invora-types/event';
 import { colors, fonts, radius, spacing,
   createThemedStyles,
@@ -43,6 +45,7 @@ const VISIBILITY_OPTIONS: { id: Visibility; label: string; hint: string }[] = [
 export function ParametresWorkspace({ eventId, organizerId, onRefresh }: Props) {
   useTheme();
   const router = useRouter();
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
   const [archiving, setArchiving] = useState(false);
@@ -120,7 +123,7 @@ export function ParametresWorkspace({ eventId, organizerId, onRefresh }: Props) 
       void queryClient.invalidateQueries({ queryKey: ['hub-settings', eventId] });
       void queryClient.invalidateQueries({ queryKey: ['organizer-event'] });
       onRefresh();
-      Alert.alert('Enregistré', 'Votre Mother Card a été mise à jour.');
+      Alert.alert('Enregistré', 'Votre invitation a été mise à jour.');
     } catch (e) {
       Alert.alert('Erreur', e instanceof Error ? e.message : 'Enregistrement impossible');
     } finally {
@@ -167,11 +170,11 @@ export function ParametresWorkspace({ eventId, organizerId, onRefresh }: Props) 
   return (
     <View style={styles.wrap}>
       <Text style={styles.hint}>
-        Modifiez l'essentiel de votre Mother Card — photo, titre, date, lieu et visibilité.
+        Modifiez l’essentiel — photo, titre, date, lieu et visibilité.
       </Text>
 
       <View style={styles.card}>
-        <SectionHeader eyebrow="Paramètres" title="Photo de couverture" />
+        <SectionHeader eyebrow="Événement" title="Photo de couverture" />
         {previewUri ? (
           <Image source={{ uri: previewUri }} style={styles.cover} resizeMode="cover" />
         ) : (
@@ -190,7 +193,7 @@ export function ParametresWorkspace({ eventId, organizerId, onRefresh }: Props) 
       </View>
 
       <View style={styles.card}>
-        <SectionHeader eyebrow="Paramètres" title="Informations" />
+        <SectionHeader eyebrow="Événement" title="Informations" />
         <Field label="Titre">
           <TextInput
             style={styles.input}
@@ -284,6 +287,33 @@ export function ParametresWorkspace({ eventId, organizerId, onRefresh }: Props) 
         ) : null}
         <MetaLine label="Capacité" value={settings.capacity ? String(settings.capacity) : '—'} />
       </View>
+
+      {!isArchived ? (
+        <View style={styles.card}>
+          <SectionHeader
+            eyebrow="Organisation"
+            title="Co-organisateurs"
+            description="Back-office — l’équipe terrain Sécurité se gère dans Jour J."
+          />
+          {opsQuery.isLoading ? (
+            <LoadingState />
+          ) : (
+            <CollaboratorsHubPanel
+              eventId={eventId}
+              collaborators={opsQuery.data?.collaborators ?? []}
+              organizerName={
+                (user?.user_metadata?.full_name as string | undefined)?.trim() || 'Organisateur'
+              }
+              onRefresh={() => {
+                onRefresh();
+                void opsQuery.refetch();
+                void queryClient.invalidateQueries({ queryKey: ['event-operations', eventId] });
+              }}
+              accent={colors.gold}
+            />
+          )}
+        </View>
+      ) : null}
 
       {!isArchived ? (
         <PressableClean style={styles.archiveBtn} onPress={onArchive} pressedOpacity={0.85}>

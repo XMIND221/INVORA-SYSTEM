@@ -34,7 +34,7 @@ export function hubModuleSubtitle(
   }
   if (module === 'communication') {
     return universe === 'inviter'
-      ? 'Invités enregistrés · accès · badges équipe · Mother Card'
+      ? 'Invités enregistrés · accès · badges équipe · invitation'
       : 'Mother Card · QR Achat · promotion publique';
   }
   if (module === 'supports') {
@@ -63,16 +63,16 @@ export function buildMesAccesModuleSummary(
     return {
       headline:
         remaining > 0
-          ? `${remaining} invité${remaining > 1 ? 's' : ''} · Mother Card à envoyer`
+          ? `${remaining} invité${remaining > 1 ? 's' : ''} · invitation à envoyer`
           : totals.configured > 0
-            ? 'Mother Cards distribuées'
+            ? 'Invitations envoyées'
             : 'Configurez vos accès invités',
       hint:
         remaining > 0
-          ? 'Envoyez la Mother Card · lien sécurisé · code secret — jamais les cartes d\'accès nominatives.'
+          ? 'Envoyez l’invitation WhatsApp · lien · code secret — jamais les cartes nominatives.'
           : totals.used > 0
-            ? `${totals.used} invité${totals.used > 1 ? 's' : ''} entré${totals.used > 1 ? 's' : ''} — accès générés après réclamation.`
-            : 'Enregistrez vos invités puis distribuez la Mother Card.',
+            ? `${totals.used} invité${totals.used > 1 ? 's' : ''} entré${totals.used > 1 ? 's' : ''} — accès générés après ouverture de la carte.`
+            : 'Enregistrez vos invités puis envoyez l’invitation WhatsApp.',
       stats: [
         { label: 'Envoyés', value: String(totals.sent) },
         { label: 'Configurés', value: String(totals.configured) },
@@ -117,8 +117,8 @@ export function buildScannerModuleSummary(input: {
       headline: scansToday > 0 ? `${scansToday} entrée${scansToday > 1 ? 's' : ''} validées` : 'Centre de contrôle Live',
       hint:
         scanners > 0
-          ? `${scanners} scanner${scanners > 1 ? 's' : ''} terrain actif${scanners > 1 ? 's' : ''} · rôles Accueil, VIP, Staff…`
-          : 'Générez un code par rôle terrain avant l\'ouverture.',
+          ? `${scanners} agent${scanners > 1 ? 's' : ''} Sécurité actif${scanners > 1 ? 's' : ''} · validation orga requise`
+          : 'Ajoutez des agents Sécurité et validez chaque téléphone avant l\'ouverture.',
       stats: [
         { label: 'Validées', value: String(entered) },
         { label: 'Refusées', value: String(denied) },
@@ -127,8 +127,8 @@ export function buildScannerModuleSummary(input: {
   }
 
   return {
-    headline: codes > 0 ? `${codes} code${codes > 1 ? 's' : ''} terrain actif${codes > 1 ? 's' : ''}` : 'Équiper l\'équipe terrain',
-    hint: 'Accueil · VIP · Presse · Staff · Sécurité — chaque code embarque ses permissions.',
+    headline: codes > 0 ? `${codes} code${codes > 1 ? 's' : ''} Sécurité actif${codes > 1 ? 's' : ''}` : 'Équiper l\'équipe terrain',
+    hint: 'Sécurité uniquement — 1 000 FCFA / agent · code INV-SEC · 1 appareil · orga active/coupe.',
     stats: [
       { label: 'Scanners', value: String(scanners) },
       { label: 'Codes', value: String(codes) },
@@ -191,11 +191,11 @@ export function buildTeamModuleSummary(input: {
 
   if (phase === 'configure_roles') {
     return {
-      headline: 'Configurez vos rôles équipe',
-      hint: 'Organisation, Scanner, Sécurité, Presse… — définissez combien de personnes par rôle.',
+      headline: 'Équipe terrain Sécurité',
+      hint: 'Un type d’accès → un poste Sécurité. Chaque agent coûte 1 000 FCFA pour le droit scanner.',
       stats: [
         { label: 'Badges prévus', value: String(badges) },
-        { label: 'Membres', value: String(invited) },
+        { label: 'Agents', value: String(invited) },
       ],
     };
   }

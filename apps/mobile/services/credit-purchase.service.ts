@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { formatNetworkError } from '@/lib/format-network-error';
 import { getSupabaseMessage, isRpcMissing } from '@/lib/supabase-errors';
 import type { InvoraCreditBalance } from '@/lib/invora-credits';
 
@@ -96,6 +97,33 @@ export async function fetchCreditWalletSummary(): Promise<InvoraCreditBalance | 
     used: Number(row.used ?? 0),
     reserved: Number(row.reserved ?? 0),
     remaining: Number(row.remaining ?? 0),
+    canClaimTestCredits: row.canClaimTestCredits === true,
+  };
+}
+
+export type TestCreditClaimResult = {
+  credits: number;
+  balanceAfter: number;
+};
+
+/** Recharge QA — RPC claim_test_credits (comptes test uniquement). */
+export async function claimTestCredits(quantity: number): Promise<TestCreditClaimResult> {
+  const credits = Math.max(1, Math.min(500, Math.floor(quantity)));
+  const { data, error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('claim_test_credits', { p_credits: credits });
+
+  if (error) throw new Error(formatNetworkError(getSupabaseMessage(error)));
+  if (!data || typeof data !== 'object') {
+    throw new Error('Recharge test indisponible.');
+  }
+  const row = data as Record<string, unknown>;
+  if (row.ok !== true) {
+    throw new Error(formatNetworkError(String(row.error ?? 'credit_purchase_failed')));
+  }
+  return {
+    credits: Number(row.credits ?? credits),
+    balanceAfter: Number(row.balanceAfter ?? 0),
   };
 }
 
@@ -170,24 +198,52 @@ export async function listCreditTransactions(limit = 10): Promise<CreditLedgerEn
   }));
 }
 
-export async function initiateCreditPurchase(packId: string): Promise<CreditPurchaseInitResult> {
-  const { data, error } = await supabase.functions.invoke('credit-purchase-initiate', {
-    body: { packId },
-  });
+export async function initiateCreditPurchase(
+  packId: string,
+  referralCode?: string,
+): Promise<CreditPurchaseInitResult> {
+  return initiateCreditCheckout({ packId, referralCode });
+}
 
-  if (error) throw new Error(error.message);
-  if (!data?.checkoutUrl) {
-    throw new Error(String(data?.error ?? 'credit_purchase_failed'));
+/** Achat libre : quantité totale de crédits (1 crédit = 1 accès). */
+export async function initiateCreditPurchaseByQuantity(
+  quantity: number,
+  referralCode?: string,
+): Promise<CreditPurchaseInitResult> {
+  return initiateCreditCheckout({ quantity, referralCode });
+}
+
+async function initiateCreditCheckout(body: {
+  packId?: string;
+  quantity?: number;
+  referralCode?: string;
+}): Promise<CreditPurchaseInitResult> {
+  try {
+    const { data, error } = await supabase.functions.invoke('credit-purchase-initiate', {
+      body,
+    });
+
+    if (error) {
+      throw new Error(formatNetworkError(error.message || 'credit_purchase_failed'));
+    }
+    if (!data?.checkoutUrl) {
+      throw new Error(formatNetworkError(String(data?.error ?? 'credit_purchase_failed')));
+    }
+
+    return {
+      paymentTransactionId: String(data.paymentTransactionId),
+      checkoutUrl: String(data.checkoutUrl),
+      refCommand: String(data.refCommand),
+      credits: Number(data.credits),
+      amountFcfa: Number(data.amountFcfa),
+      currency: String(data.currency ?? 'XOF'),
+    };
+  } catch (err) {
+    if (err instanceof Error) {
+      throw new Error(formatNetworkError(err.message));
+    }
+    throw new Error(formatNetworkError('Network request failed'));
   }
-
-  return {
-    paymentTransactionId: String(data.paymentTransactionId),
-    checkoutUrl: String(data.checkoutUrl),
-    refCommand: String(data.refCommand),
-    credits: Number(data.credits),
-    amountFcfa: Number(data.amountFcfa),
-    currency: String(data.currency ?? 'XOF'),
-  };
 }
 
 export async function getCreditPurchaseStatus(paymentTransactionId: string): Promise<{
@@ -201,7 +257,10 @@ export async function getCreditPurchaseStatus(paymentTransactionId: string): Pro
     supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
   )('get_credit_purchase_status', { p_payment_transaction_id: paymentTransactionId });
 
-  if (error) throw new Error(getSupabaseMessage(error));
+  if (error) throw new Error(formatNetworkError(getSupabaseMessage(error)));
+  if (!data || typeof data !== 'object') {
+    throw new Error('Statut de paiement indisponible.');
+  }
   const row = data as Record<string, unknown>;
   return {
     id: String(row.id),

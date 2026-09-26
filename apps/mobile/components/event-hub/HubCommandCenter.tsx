@@ -26,7 +26,6 @@ type Props = {
   mesAccesSubtitle?: string;
   communicationSubtitle?: string;
   scannerSubtitle?: string;
-  teamSubtitle?: string;
   statsSubtitle?: string;
   salesSubtitle?: string;
   isCollaborative?: boolean;
@@ -43,7 +42,6 @@ const SECTION_MODULE: Partial<Record<string, HubModuleId>> = {
   communication: 'studio',
   supports: 'supports',
   scanner: 'scanner-share',
-  team: 'equipe',
   stats: 'statistiques',
   sales: 'wallet',
 };
@@ -56,7 +54,6 @@ export function HubCommandCenter({
   mesAccesSubtitle,
   communicationSubtitle,
   scannerSubtitle,
-  teamSubtitle,
   statsSubtitle,
   salesSubtitle,
   isCollaborative = false,
@@ -74,7 +71,6 @@ export function HubCommandCenter({
   const communication = byId.get('communication')!;
   const supports = byId.get('supports')!;
   const scanner = byId.get('scanner')!;
-  const team = byId.get('team')!;
   const stats = byId.get('stats')!;
   const sales = byId.get('sales');
 
@@ -93,8 +89,8 @@ export function HubCommandCenter({
   const secondaryASub = isEventDay ? scannerSubtitle : communicationSubtitle;
   const secondaryBSub = isEventDay ? communicationSubtitle : scannerSubtitle;
   const commLabel = studioHubModuleLabel(universe);
-  const secondaryALabel = isEventDay ? 'Jour J · Live' : commLabel;
-  const secondaryBLabel = isEventDay ? commLabel : 'Jour J';
+  const secondaryALabel = isEventDay ? 'Terrain · Live' : commLabel;
+  const secondaryBLabel = isEventDay ? commLabel : 'Terrain';
 
   function canShowHubSection(sectionId: string): boolean {
     if (sectionId === 'communication') {
@@ -190,14 +186,6 @@ export function HubCommandCenter({
             onPress={() => openRoute('collaborateurs')}
           />
         ) : null}
-        {canAccess('equipe') ? (
-          <HubCompactTile
-            icon={team.icon}
-            label="Équipe"
-            subtitle={teamSubtitle ?? 'Personnel terrain · badges'}
-            onPress={() => open(team)}
-          />
-        ) : null}
         {canAccess('activite') ? (
           <HubCompactTile
             icon="pulse"
@@ -209,7 +197,7 @@ export function HubCommandCenter({
         {canAccess('statistiques') ? (
           <HubCompactTile
             icon={stats.icon}
-            label="Statistiques"
+            label="Suivi"
             subtitle={statsSubtitle ?? 'Bilan · export'}
             onPress={() => open(stats)}
           />

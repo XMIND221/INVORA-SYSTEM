@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PressableClean } from '@/components/PressableClean';
+import { PackCoverPhoto } from '@/components/create/PackCoverPhoto';
 import { ZipCoverThumb } from '@/components/create/ZipCoverThumb';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import {
@@ -10,7 +11,7 @@ import {
 } from '@/lib/create-family-theme';
 import type { SubcategoryVariant } from '@/lib/event-subcategory-families';
 import { officialMotherCardByLabel } from '@/lib/mother-cards';
-import { coverModuleForLabel } from '@/lib/mother-cards/cover-module';
+import { coverAssetForLabel } from '@/lib/mother-cards/cover-module';
 import { colors, fonts, radius, shadows, spacing,
   createThemedStyles,
 } from '@/constants/theme';
@@ -38,7 +39,7 @@ export function CreateCategoryVariantButton({
   useTheme();
   const card = active ? variantActiveColors(theme) : variantCardColors(theme, index);
   const pack = officialMotherCardByLabel(variant.label);
-  const coverModule = coverModuleForLabel(variant.label) ?? pack?.assetModule;
+  const coverModule = pack?.assetModule ?? coverAssetForLabel(variant.label);
 
   if (compact) {
     return (
@@ -50,16 +51,11 @@ export function CreateCategoryVariantButton({
             active && styles.compactActive,
           ]}
         >
-          <ZipCoverThumb
-            assetModule={coverModule}
-            accent={theme.accent}
-            accentSoft={theme.accentSoft}
-            icon={theme.icon}
-            fill
-          />
+          <PackCoverPhoto assetModule={coverModule} fallbackUri={variant.image} />
           <LinearGradient
-            colors={['transparent', 'rgba(8,8,12,0.3)', 'rgba(6,6,10,0.86)', 'rgba(4,4,8,0.96)']}
-            locations={[0.32, 0.52, 0.78, 1]}
+            colors={['transparent', 'rgba(6,6,10,0.18)', 'rgba(4,4,8,0.8)']}
+            locations={[0.42, 0.66, 1]}
+            pointerEvents="none"
             style={styles.compactVeil}
           />
           {active ? (
@@ -89,6 +85,7 @@ export function CreateCategoryVariantButton({
       >
         <ZipCoverThumb
           assetModule={coverModule}
+          fallbackUri={variant.image}
           accent={theme.accent}
           accentSoft={theme.accentSoft}
           icon={theme.icon}

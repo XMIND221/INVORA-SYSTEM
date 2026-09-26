@@ -7,6 +7,7 @@ export {
   ramps,
   palettes,
   createThemedStyles,
+  isLightCanvas,
   spacing,
   radius,
   shadows,
@@ -24,6 +25,6 @@ export {
 /** @deprecated utiliser typography.overline / typeScale.overline */
 export const monoCaps = {
   fontSize: 10,
-  letterSpacing: 2.5,
+  letterSpacing: 2,
   textTransform: 'uppercase' as const,
 };

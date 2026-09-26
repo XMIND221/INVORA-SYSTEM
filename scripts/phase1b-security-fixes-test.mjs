@@ -116,15 +116,22 @@ check('PAYTECH_ENV (Edge Functions) lève une erreur explicite si invalide/absen
   assert.ok(!ts.includes("=== 'prod' ? 'prod' : 'test';"), "l'ancien fallback silencieux doit avoir disparu");
 });
 
-check('EXPO_PUBLIC_PAYTECH_ENV (mobile) lève une erreur explicite si invalide/absente', () => {
+check('EXPO_PUBLIC_PAYTECH_ENV (mobile) n’a plus de fallback silencieux vers test', () => {
   const ts = read('apps/mobile/lib/paytech-env.ts');
-  assert.ok(ts.includes("raw !== 'prod' && raw !== 'test'"), 'doit rejeter toute valeur hors test/prod');
-  assert.ok(ts.includes('throw new Error'), 'doit lever une erreur explicite');
+  assert.ok(ts.includes("'unset'"), 'env absente ou invalide = unset');
+  assert.ok(!ts.includes("?? 'test'"), 'pas de fallback test');
   const config = read('apps/mobile/app.config.js');
   assert.ok(
     !config.includes("process.env.EXPO_PUBLIC_PAYTECH_ENV ?? 'test'"),
     "app.config.js ne doit plus forcer 'test' par défaut",
   );
+});
+
+check('claim téléphone vide + freeze interne + admin STABLE (campagne QA)', () => {
+  const sql = read('supabase/migrations/20261009000001_campaign_fraud_hardening.sql');
+  assert.ok(sql.includes('IF v_norm IS NULL OR length(v_norm) < 8 THEN'), 'garde NULL phone');
+  assert.ok(sql.includes('read_only_sql_transaction'), 'assert_permission ne casse plus les RPC STABLE');
+  assert.ok(sql.includes('REVOKE EXECUTE ON FUNCTION public.freeze_finance_settlement'), 'freeze hors authenticated');
 });
 
 console.log('');

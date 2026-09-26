@@ -1,11 +1,11 @@
-import { Image, Platform, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { INVORA_BRAND, INVORA_BRAND_COLORS } from '@/lib/invora-brand-assets';
+import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { INVORA_BRAND } from '@/lib/invora-brand-assets';
 import { fonts } from '@/constants/theme';
 
 type Props = {
   /** Hauteur du symbole / lockup (px). */
   size?: number;
-  /** `symbole` = icône ∞ · `lockup` = symbole + INVORA */
+  /** `symbole` = aigle · `lockup` = aigle + INVORA */
   variant?: 'symbole' | 'lockup';
   serial?: string | null;
   subtitle?: string | null;
@@ -14,7 +14,7 @@ type Props = {
 };
 
 /**
- * Marque Mother Card — lockup seul, sans cadre ni plaque.
+ * Marque Mother Card — assets pack contraste plein (Braise), sans cadre.
  */
 export function MotherCardInvoraMark({
   size = 38,
@@ -24,22 +24,20 @@ export function MotherCardInvoraMark({
   ink = 'rgba(245,240,230,0.96)',
   style,
 }: Props) {
-  const source = variant === 'lockup' ? INVORA_BRAND.logoLockup : INVORA_BRAND.symbole;
-  const width = variant === 'lockup' ? Math.round(size * (1024 / 576)) : size;
+  const source = variant === 'lockup' ? INVORA_BRAND.logoLockupCard : INVORA_BRAND.symboleCard;
+  const width =
+    variant === 'lockup' ? Math.round(size * (1800 / 1511)) : size;
   const showMeta = Boolean(serial || subtitle);
 
   return (
     <View style={[styles.wrap, style]} pointerEvents="none">
       <Image
         source={source}
-        style={[
-          {
-            width,
-            height: size,
-            resizeMode: 'contain',
-          },
-          styles.markImage,
-        ]}
+        style={{
+          width,
+          height: size,
+          resizeMode: 'contain',
+        }}
         accessible={false}
       />
       {showMeta ? (
@@ -65,17 +63,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-  },
-  markImage: {
-    ...Platform.select({
-      ios: {
-        shadowColor: INVORA_BRAND_COLORS.orClair,
-        shadowOpacity: 0.55,
-        shadowRadius: 8,
-        shadowOffset: { width: 0, height: 0 },
-      },
-      default: {},
-    }),
   },
   meta: {
     gap: 2,

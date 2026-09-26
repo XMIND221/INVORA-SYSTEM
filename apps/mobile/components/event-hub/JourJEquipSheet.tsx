@@ -32,8 +32,11 @@ export function JourJEquipSheet({ visible, eventId, onClose, onRefresh }: Props)
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
           <View style={styles.handle} />
           <SectionEyebrow>Jour J</SectionEyebrow>
-          <Text style={styles.title}>Équipe d'accueil</Text>
-          <Text style={styles.hint}>Choisissez un rôle, générez le code, partagez-le. Validez chaque téléphone avant le scan.</Text>
+          <Text style={styles.title}>Équipe terrain</Text>
+          <Text style={styles.hint}>
+            Ajoutez les effectifs par poste (VIP · 5, Accueil · 2…), puis chaque agent (1 000 FCFA).
+            Validez chaque téléphone avant le scan.
+          </Text>
           <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
             <JourJTeamPanel eventId={eventId} onRefresh={onRefresh} />
           </ScrollView>

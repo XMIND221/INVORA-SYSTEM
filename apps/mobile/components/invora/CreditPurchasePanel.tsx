@@ -1,31 +1,57 @@
-import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import { GlassPanel } from '@/components/ux/GlassPanel';
-import { CtaButton } from '@/components/ux/CtaButton';
-import { InvoraIcon } from '@/components/ux/InvoraIcon';
-import { colors, fonts, radius,
-  createThemedStyles,
-} from '@/constants/theme';
-import { useTheme } from '@/hooks/useTheme';
-import { formatFcfa, formatPaymentMethodLabel, formatCredits, pricePerCreditForQuantity } from '@/lib/invora-credits';
-import { inviterCliffHint, inviterNextTierHint } from '@/lib/inviter-pricing-hints';
-import { isPaytechTestMode } from '@/lib/paytech-env';
+import { useEffect, useMemo, useState } from 'react';
 import {
-  useCreditPacks,
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { colors, fonts, spacing, createThemedStyles } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
+import {
+  formatFcfa,
+  formatPaymentMethodLabel,
+  formatCredits,
+  pricePerCreditForQuantity,
+  totalPriceForCredits,
+} from '@/lib/invora-credits';
+import { PARTICIPANT_ROLES, type AccessTypeItem } from '@/lib/access-types';
+import { inviterCliffHint, inviterNextTierHint } from '@/lib/inviter-pricing-hints';
+import { isPaytechConfigured, isPaytechTestMode } from '@/lib/paytech-env';
+import {
   useCreditPurchaseHistory,
   useCreditTransactions,
   useInvalidateCredits,
-  type CreditPack,
 } from '@/hooks/useInvoraCredits';
-import { getCreditPurchaseStatus, initiateCreditPurchase } from '@/services/credit-purchase.service';
+import {
+  getCreditPurchaseStatus,
+  initiateCreditPurchaseByQuantity,
+} from '@/services/credit-purchase.service';
+import { quoteReferralCreditPurchase, type ReferralQuote } from '@/services/referral.service';
+import { peekPendingReferralCode } from '@/lib/referral-pending';
+import {
+  formatReferralParrainageCode,
+  formatReferralParrainageInput,
+  REFERRAL_CODE_PLACEHOLDER,
+} from '@/lib/referral-code';
 
 type Props = {
   onPurchaseComplete?: () => void;
-  /** Accueil : packs uniquement, sans historique. */
   compact?: boolean;
+  /** Notifie le total crédits composés (pour la grille). */
+  onComposerQuantityChange?: (quantity: number) => void;
+  /** Ouvre / scroll vers la grille tarifaire (parent). */
+  onPressPricingGuide?: () => void;
 };
 
 type ActivityTab = 'purchases' | 'ledger';
+
+const GUEST_TYPES = PARTICIPANT_ROLES.filter((r) => r.group === 'guest');
+const TEAM_TYPES = PARTICIPANT_ROLES.filter((r) => r.group === 'team');
 
 function statusLabel(status: string): string {
   switch (status) {
@@ -59,151 +85,119 @@ function txTypeLabel(txType: string): string {
   }
 }
 
-function findBestPackId(packs: CreditPack[]): string | null {
-  if (packs.length === 0) return null;
-  let best = packs[0];
-  let bestUnit = pricePerCreditForQuantity(best.credits);
-  for (const pack of packs) {
-    const unit = pricePerCreditForQuantity(pack.credits);
-    if (unit < bestUnit) {
-      best = pack;
-      bestUnit = unit;
-    }
-  }
-  return best.id;
+function parseQty(raw: string): number {
+  const n = Number.parseInt(raw.replace(/\D/g, ''), 10);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.min(5000, n);
 }
 
-function PackRow({
-  pack,
-  busy,
-  featured,
-  onBuy,
-}: {
-  pack: CreditPack;
-  busy: boolean;
-  featured?: boolean;
-  onBuy: (pack: CreditPack) => void;
-}) {
-  const unitPrice = pricePerCreditForQuantity(pack.credits);
-  const cliff = inviterCliffHint(pack.credits);
-  const nextTier = inviterNextTierHint(pack.credits);
-
-  return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.row,
-        featured && styles.rowFeatured,
-        pressed && styles.rowPressed,
-        busy && styles.rowBusy,
-      ]}
-      onPress={() => onBuy(pack)}
-      disabled={busy}
-    >
-      <View style={[styles.creditsCol, featured && styles.creditsColFeatured]}>
-        <Text style={styles.creditsNum}>{formatCredits(pack.credits)}</Text>
-        <Text style={styles.creditsUnit}>cr</Text>
-      </View>
-
-      <View style={styles.rowBody}>
-        <View style={styles.priceLine}>
-          <Text style={styles.rowPrice}>{formatFcfa(pack.priceFcfa)}</Text>
-          {featured ? (
-            <View style={styles.bestBadge}>
-              <Text style={styles.bestBadgeText}>Best</Text>
-            </View>
-          ) : null}
-        </View>
-        <Text style={styles.rowMeta} numberOfLines={2}>
-          {formatFcfa(unitPrice)} / crédit · grille officielle
-          {cliff ? `\n${cliff}` : nextTier ? `\n${nextTier}` : ''}
-        </Text>
-      </View>
-
-      <View style={styles.rowAction}>
-        {busy ? (
-          <ActivityIndicator size="small" color={colors.accent} />
-        ) : (
-          <InvoraIcon name="chevron-forward" size={16} color={colors.mutedForeground} />
-        )}
-      </View>
-    </Pressable>
-  );
+function emptyQtyMap(types: AccessTypeItem[]): Record<string, string> {
+  return Object.fromEntries(types.map((t) => [t.code, '']));
 }
 
-function ActivityTabs({
-  tab,
+function TypeQtyRow({
+  type,
+  value,
+  disabled,
   onChange,
 }: {
-  tab: ActivityTab;
-  onChange: (tab: ActivityTab) => void;
+  type: AccessTypeItem;
+  value: string;
+  disabled?: boolean;
+  onChange: (code: string, raw: string) => void;
 }) {
   return (
-    <View style={styles.tabs}>
-      {(
-        [
-          ['purchases', 'Achats'],
-          ['ledger', 'Mouvements'],
-        ] as const
-      ).map(([id, label]) => (
-        <Pressable
-          key={id}
-          onPress={() => onChange(id)}
-          style={[styles.tabBtn, tab === id && styles.tabBtnActive]}
-        >
-          <Text style={[styles.tabText, tab === id && styles.tabTextActive]}>{label}</Text>
-        </Pressable>
-      ))}
+    <View style={styles.typeRow}>
+      <View style={styles.typeIcon}>
+        <InvoraIcon name={type.icon} size={16} color={colors.accentText} />
+      </View>
+      <View style={styles.typeCopy}>
+        <Text style={styles.typeLabel}>{type.label}</Text>
+        <Text style={styles.typeHint}>1 crédit / accès</Text>
+      </View>
+      <TextInput
+        value={value}
+        onChangeText={(v) => onChange(type.code, v.replace(/\D/g, '').slice(0, 4))}
+        keyboardType="number-pad"
+        placeholder="0"
+        placeholderTextColor={colors.textMuted}
+        style={styles.typeInput}
+        maxLength={4}
+        editable={!disabled}
+        accessibilityLabel={`Quantité ${type.label}`}
+      />
     </View>
   );
 }
 
-function PackList({
-  packs,
-  packsLoading,
-  bestPackId,
-  busyPackId,
-  pollingId,
-  onBuy,
-}: {
-  packs: CreditPack[];
-  packsLoading: boolean;
-  bestPackId: string | null;
-  busyPackId: string | null;
-  pollingId: string | null;
-  onBuy: (pack: CreditPack) => void;
-}) {
-  if (packsLoading) {
-    return <ActivityIndicator color={colors.accent2} style={styles.loader} />;
-  }
-  if (packs.length === 0) {
-    return <Text style={styles.empty}>Offres indisponibles. Réessayez plus tard.</Text>;
-  }
-
-  return (
-    <View style={styles.packList}>
-      {packs.map((pack) => (
-        <PackRow
-          key={pack.id}
-          pack={pack}
-          featured={pack.id === bestPackId}
-          busy={busyPackId === pack.id || pollingId != null}
-          onBuy={onBuy}
-        />
-      ))}
-    </View>
-  );
-}
-
-export function CreditPurchasePanel({ onPurchaseComplete, compact = false }: Props) {
+export function CreditPurchasePanel({
+  onPurchaseComplete,
+  compact = false,
+  onComposerQuantityChange,
+  onPressPricingGuide,
+}: Props) {
   useTheme();
-  const { data: packs = [], isLoading: packsLoading } = useCreditPacks();
   const { data: history = [], isLoading: historyLoading } = useCreditPurchaseHistory(10);
   const { data: ledger = [], isLoading: ledgerLoading } = useCreditTransactions(10);
   const invalidate = useInvalidateCredits();
-  const [busyPackId, setBusyPackId] = useState<string | null>(null);
+  const [qtyByType, setQtyByType] = useState<Record<string, string>>(() =>
+    emptyQtyMap(PARTICIPANT_ROLES),
+  );
+  const [busy, setBusy] = useState(false);
   const [pollingId, setPollingId] = useState<string | null>(null);
   const [activityTab, setActivityTab] = useState<ActivityTab>('purchases');
-  const bestPackId = useMemo(() => findBestPackId(packs), [packs]);
+  const [referralCode, setReferralCode] = useState('');
+  const [quote, setQuote] = useState<ReferralQuote | null>(null);
+
+  useEffect(() => {
+    void peekPendingReferralCode().then((code) => {
+      if (code) setReferralCode((cur) => cur || formatReferralParrainageCode(code));
+    });
+  }, []);
+
+  const totalCredits = useMemo(
+    () => PARTICIPANT_ROLES.reduce((sum, t) => sum + parseQty(qtyByType[t.code] ?? ''), 0),
+    [qtyByType],
+  );
+
+  useEffect(() => {
+    onComposerQuantityChange?.(totalCredits);
+  }, [totalCredits, onComposerQuantityChange]);
+  const catalogFcfa = totalCredits > 0 ? totalPriceForCredits(totalCredits) : 0;
+  const amountFcfa = quote?.partnerCode && totalCredits > 0 ? quote.paidFcfa : catalogFcfa;
+
+  useEffect(() => {
+    let cancelled = false;
+    if (totalCredits < 1) {
+      setQuote(null);
+      return;
+    }
+    const t = setTimeout(() => {
+      void quoteReferralCreditPurchase(totalCredits, referralCode || undefined)
+        .then((q) => {
+          if (!cancelled) setQuote(q);
+        })
+        .catch(() => {
+          if (!cancelled) setQuote(null);
+        });
+    }, 280);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
+  }, [totalCredits, referralCode]);
+  const unitPrice = totalCredits > 0 ? pricePerCreditForQuantity(totalCredits) : 0;
+  const cliff = totalCredits > 0 ? inviterCliffHint(totalCredits) : null;
+  const nextTier = totalCredits > 0 ? inviterNextTierHint(totalCredits) : null;
+  const locked = busy || pollingId != null;
+
+  function setTypeQty(code: string, raw: string) {
+    setQtyByType((prev) => ({ ...prev, [code]: raw }));
+  }
+
+  function clearAll() {
+    setQtyByType(emptyQtyMap(PARTICIPANT_ROLES));
+  }
 
   async function pollUntilSettled(paymentTransactionId: string) {
     setPollingId(paymentTransactionId);
@@ -214,6 +208,7 @@ export function CreditPurchasePanel({ onPurchaseComplete, compact = false }: Pro
         if (status.status === 'completed') {
           invalidate();
           onPurchaseComplete?.();
+          clearAll();
           Alert.alert('Paiement confirmé', `${status.credits} crédits ont été ajoutés à votre solde.`);
           return;
         }
@@ -228,15 +223,30 @@ export function CreditPurchasePanel({ onPurchaseComplete, compact = false }: Pro
         'Confirmation en cours',
         'Votre paiement est en traitement. Le solde sera mis à jour sous peu.',
       );
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : 'Impossible de vérifier le paiement.';
+      Alert.alert('Erreur', message);
     } finally {
       setPollingId(null);
     }
   }
 
-  async function handleBuy(pack: CreditPack) {
-    setBusyPackId(pack.id);
+  async function handleBuy() {
+    if (!isPaytechConfigured()) {
+      Alert.alert('Paiement indisponible', 'PayTech n’est pas configuré sur cette app.');
+      return;
+    }
+    if (totalCredits < 1) {
+      Alert.alert('Quantité', 'Indiquez au moins 1 accès à recharger.');
+      return;
+    }
+    setBusy(true);
     try {
-      const session = await initiateCreditPurchase(pack.id);
+      const session = await initiateCreditPurchaseByQuantity(
+        totalCredits,
+        referralCode.trim() || undefined,
+      );
       const canOpen = await Linking.canOpenURL(session.checkoutUrl);
       if (!canOpen) {
         throw new Error('Impossible d’ouvrir la page de paiement PayTech.');
@@ -247,279 +257,502 @@ export function CreditPurchasePanel({ onPurchaseComplete, compact = false }: Pro
       const message = err instanceof Error ? err.message : 'Achat impossible';
       Alert.alert('Erreur', message);
     } finally {
-      setBusyPackId(null);
+      setBusy(false);
     }
   }
 
-  const packBlock = (
-    <PackList
-      packs={packs}
-      packsLoading={packsLoading}
-      bestPackId={bestPackId}
-      busyPackId={busyPackId}
-      pollingId={pollingId}
-      onBuy={handleBuy}
-    />
+  const composer = (
+    <View style={styles.composer}>
+      <Text style={styles.sectionSub}>
+        Composez votre recharge par type d’accès. Le total devient un solde unique (1 accès = 1
+        crédit)
+        {isPaytechTestMode() ? ' · mode test PayTech' : ''}
+        {!isPaytechConfigured() ? ' · paiement indisponible' : ''}
+        .
+      </Text>
+
+      <Text style={styles.groupLabel}>Accès invités</Text>
+      {GUEST_TYPES.map((type) => (
+        <TypeQtyRow
+          key={type.code}
+          type={type}
+          value={qtyByType[type.code] ?? ''}
+          disabled={locked}
+          onChange={setTypeQty}
+        />
+      ))}
+
+      <Text style={[styles.groupLabel, styles.groupLabelSpaced]}>Accès équipe</Text>
+      {TEAM_TYPES.map((type) => (
+        <TypeQtyRow
+          key={type.code}
+          type={type}
+          value={qtyByType[type.code] ?? ''}
+          disabled={locked}
+          onChange={setTypeQty}
+        />
+      ))}
+
+      <View style={styles.summary}>
+        <View style={styles.summaryRow}>
+          <Text style={styles.summaryLabel}>Total crédits</Text>
+          <Text style={styles.summaryValue}>{formatCredits(totalCredits)}</Text>
+        </View>
+        {totalCredits > 0 ? (
+          <>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Prix unitaire</Text>
+              <Text style={styles.summaryMeta}>{formatFcfa(unitPrice)} / crédit</Text>
+            </View>
+            {quote?.partnerCode && quote.discountFcfa > 0 ? (
+              <View style={styles.summaryRow}>
+                <Text style={styles.summaryLabel}>
+                  Réduction {formatReferralParrainageCode(quote.partnerCode)}
+                </Text>
+                <Text style={styles.summaryMeta}>-{formatFcfa(quote.discountFcfa)}</Text>
+              </View>
+            ) : null}
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>À payer</Text>
+              <Text style={styles.summaryTotal}>{formatFcfa(amountFcfa)}</Text>
+            </View>
+            {quote?.locked && quote.partnerCode ? (
+              <Text style={styles.hintGold}>
+                Rattaché à {formatReferralParrainageCode(quote.partnerCode)} pendant 12 mois.
+              </Text>
+            ) : null}
+            {cliff ? <Text style={styles.hintGold}>{cliff}</Text> : null}
+            {!cliff && nextTier ? <Text style={styles.hintSoft}>{nextTier}</Text> : null}
+          </>
+        ) : null}
+      </View>
+
+      {quote?.locked ? null : (
+        <>
+          <Text style={[styles.groupLabel, styles.groupLabelSpaced]}>Code Parrainage officiel</Text>
+          <TextInput
+            value={referralCode}
+            onChangeText={(v) => setReferralCode(formatReferralParrainageInput(v))}
+            placeholder={REFERRAL_CODE_PLACEHOLDER}
+            placeholderTextColor={colors.textSecondary}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            editable={!locked}
+            style={styles.codeField}
+            accessibilityLabel="Code Parrainage officiel INVORA"
+          />
+        </>
+      )}
+
+      <View style={styles.actions}>
+        {totalCredits > 0 ? (
+          <Pressable
+            onPress={clearAll}
+            disabled={locked}
+            style={({ pressed }) => [styles.clearBtn, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Effacer les quantités"
+          >
+            <Text style={styles.clearBtnText}>Effacer</Text>
+          </Pressable>
+        ) : null}
+        <Pressable
+          onPress={() => void handleBuy()}
+          disabled={locked || totalCredits < 1 || !isPaytechConfigured()}
+          style={({ pressed }) => [
+            styles.payBtn,
+            (locked || totalCredits < 1 || !isPaytechConfigured()) && styles.payBtnDisabled,
+            pressed && styles.pressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Payer et recharger"
+        >
+          {locked ? (
+            <ActivityIndicator color={colors.textOnAccent} />
+          ) : (
+            <Text style={styles.payBtnText}>
+              {!isPaytechConfigured()
+                ? 'Paiement indisponible'
+                : totalCredits < 1
+                  ? 'Indiquez des quantités'
+                  : `Payer · ${formatFcfa(amountFcfa)}`}
+            </Text>
+          )}
+        </Pressable>
+      </View>
+    </View>
   );
 
+  if (compact) {
+    return <View style={styles.compact}>{composer}</View>;
+  }
+
   return (
-    <View style={styles.wrap}>
-      {compact ? (
-        <View style={styles.compactBlock}>
-          <Text style={styles.compactHint}>
-            1 crédit = 1 accès · grille officielle
-            {isPaytechTestMode() ? ' · PayTech test' : ''}
-          </Text>
-          {packBlock}
+    <View style={styles.root}>
+      <View style={styles.section}>
+        <View style={styles.titleRow}>
+          <Text style={styles.sectionTitle}>Composer la recharge</Text>
+          <Pressable
+            onPress={() => onPressPricingGuide?.()}
+            style={({ pressed }) => [styles.gridBtn, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel="Voir la grille tarifaire"
+          >
+            <Text style={styles.gridBtnText}>Voir grille tarifaire</Text>
+          </Pressable>
         </View>
-      ) : (
-        <GlassPanel>
-          <Text style={styles.eyebrow}>Recharger</Text>
-          <Text style={styles.hint}>1 crédit = 1 accès · ajoutés après confirmation PayTech</Text>
-          {packBlock}
-        </GlassPanel>
-      )}
+        {composer}
+      </View>
 
-      {compact ? null : (
-        <GlassPanel style={styles.section}>
-          <View style={styles.activityHeader}>
-            <Text style={styles.eyebrow}>Activité</Text>
-            <ActivityTabs tab={activityTab} onChange={setActivityTab} />
+      <View style={styles.section}>
+        <View style={styles.activityHead}>
+          <Text style={styles.sectionTitle}>Historique</Text>
+          <View style={styles.segment}>
+            {(
+              [
+                ['purchases', 'Achats'],
+                ['ledger', 'Mouvements'],
+              ] as const
+            ).map(([id, label]) => (
+              <Pressable
+                key={id}
+                onPress={() => setActivityTab(id)}
+                style={[styles.segmentBtn, activityTab === id && styles.segmentBtnOn]}
+              >
+                <Text style={[styles.segmentText, activityTab === id && styles.segmentTextOn]}>
+                  {label}
+                </Text>
+              </Pressable>
+            ))}
           </View>
+        </View>
 
-          {activityTab === 'purchases' ? (
-            historyLoading ? (
-              <ActivityIndicator color={colors.accent2} style={styles.loader} />
-            ) : history.length === 0 ? (
-              <Text style={styles.empty}>Aucun achat pour le moment.</Text>
-            ) : (
-              history.map((row) => (
-                <View key={row.id} style={styles.historyRow}>
-                  <View style={styles.historyMain}>
-                    <Text style={styles.historyTitle}>
-                      {row.packLabel ?? `${row.credits} crédits`}
-                    </Text>
-                    <Text style={styles.historyMeta}>Réf. {row.refCommand}</Text>
-                    <Text style={styles.historyMeta}>
-                      {new Date(row.paidAt ?? row.createdAt).toLocaleString('fr-FR')} ·{' '}
-                      {formatFcfa(row.amountFcfa)} · {row.credits} crédits
-                    </Text>
-                    <Text style={styles.historyMeta}>
-                      {formatPaymentMethodLabel(row.paymentMethod)}
-                    </Text>
-                  </View>
-                  <Text style={styles.historyStatus}>{statusLabel(row.status)}</Text>
-                </View>
-              ))
-            )
-          ) : ledgerLoading ? (
-            <ActivityIndicator color={colors.accent2} style={styles.loader} />
-          ) : ledger.length === 0 ? (
-            <Text style={styles.empty}>Aucun mouvement crédit.</Text>
+        {activityTab === 'purchases' ? (
+          historyLoading ? (
+            <ActivityIndicator color={colors.accent} style={styles.loader} />
+          ) : history.length === 0 ? (
+            <Text style={styles.empty}>Aucun achat pour le moment.</Text>
           ) : (
-            ledger.map((row) => (
-              <View key={row.id} style={styles.historyRow}>
-                <View style={styles.historyMain}>
-                  <Text style={styles.historyTitle}>
-                    {row.credits > 0 ? `+${formatCredits(row.credits)}` : formatCredits(row.credits)} crédits
+            history.map((row) => (
+              <View key={row.id} style={styles.line}>
+                <View style={styles.lineMain}>
+                  <Text style={styles.lineTitle}>
+                    {row.packLabel ?? `${row.credits} crédits`}
                   </Text>
-                  <Text style={styles.historyMeta}>
-                    {txTypeLabel(row.txType)} · {new Date(row.createdAt).toLocaleDateString('fr-FR')}
+                  <Text style={styles.lineMeta}>
+                    {new Date(row.paidAt ?? row.createdAt).toLocaleDateString('fr-FR')} ·{' '}
+                    {formatFcfa(row.amountFcfa)} · {formatPaymentMethodLabel(row.paymentMethod)}
                   </Text>
                 </View>
-                <Text style={styles.historyMeta}>Solde {row.balanceAfter}</Text>
+                <Text style={styles.lineStatus}>{statusLabel(row.status)}</Text>
               </View>
             ))
-          )}
+          )
+        ) : ledgerLoading ? (
+          <ActivityIndicator color={colors.accent} style={styles.loader} />
+        ) : ledger.length === 0 ? (
+          <Text style={styles.empty}>Aucun mouvement.</Text>
+        ) : (
+          ledger.map((row) => (
+            <View key={row.id} style={styles.line}>
+              <View style={styles.lineMain}>
+                <Text style={styles.lineTitle}>
+                  {row.credits > 0 ? `+${formatCredits(row.credits)}` : formatCredits(row.credits)}{' '}
+                  crédits
+                </Text>
+                <Text style={styles.lineMeta}>
+                  {txTypeLabel(row.txType)} · {new Date(row.createdAt).toLocaleDateString('fr-FR')}
+                </Text>
+              </View>
+              <Text style={styles.lineMeta}>Solde {row.balanceAfter}</Text>
+            </View>
+          ))
+        )}
 
-          <CtaButton
-            label="Actualiser"
-            variant="secondary"
-            onPress={() => invalidate()}
-            style={styles.refreshBtn}
-          />
-        </GlassPanel>
-      )}
+        <Pressable
+          onPress={() => invalidate()}
+          style={({ pressed }) => [styles.refresh, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel="Actualiser l’historique"
+        >
+          <Text style={styles.refreshText}>Actualiser</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
 
 const styles = createThemedStyles(() => ({
-  wrap: { gap: 12 },
-  section: { marginTop: 0 },
-  compactBlock: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
-    padding: 10,
-    gap: 6,
+  root: {
+    gap: spacing.xl,
   },
-  compactHint: {
-    fontFamily: fonts.sans,
-    fontSize: 11,
-    color: colors.mutedForeground,
-    paddingHorizontal: 4,
-    paddingBottom: 2,
+  compact: {
+    gap: spacing.sm,
   },
-  eyebrow: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 11,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    color: colors.mutedForeground,
-    marginBottom: 4,
+  section: {
+    gap: spacing.sm,
   },
-  hint: {
-    fontFamily: fonts.sans,
-    fontSize: 11,
-    color: colors.mutedForeground,
-    marginBottom: 10,
+  sectionTitle: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    letterSpacing: -0.4,
+    color: colors.textPrimary,
+    flex: 1,
   },
-  packList: { gap: 6 },
-  row: {
+  titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 10,
+    justifyContent: 'space-between',
+    gap: 12,
+    marginBottom: 4,
+  },
+  gridBtn: {
+    paddingVertical: 8,
     paddingHorizontal: 10,
-    borderRadius: radius.md,
+    borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: 'rgba(255,255,255,0.02)',
-    minHeight: 56,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceElevated,
   },
-  rowFeatured: {
-    borderColor: 'rgba(232,197,71,0.35)',
-    backgroundColor: 'rgba(232,197,71,0.06)',
+  gridBtnText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 11,
+    letterSpacing: 0.2,
+    color: colors.accentText,
   },
-  rowPressed: { opacity: 0.88 },
-  rowBusy: { opacity: 0.7 },
-  creditsCol: {
-    width: 44,
+  sectionSub: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 19,
+    color: colors.textSecondary,
+    marginBottom: 8,
+  },
+  composer: {
+    gap: 0,
+  },
+  groupLabel: {
+    marginTop: spacing.sm,
+    marginBottom: 4,
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 11,
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
+    color: colors.textSecondary,
+  },
+  groupLabelSpaced: {
+    marginTop: spacing.lg,
+  },
+  typeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.borderStrong,
+  },
+  typeIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.accentSubtle,
+    borderWidth: 1,
+    borderColor: colors.borderAccent,
   },
-  creditsColFeatured: {},
-  creditsNum: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 17,
-    lineHeight: 20,
-    color: colors.accent2,
-  },
-  creditsUnit: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 9,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: colors.mutedForeground,
-    marginTop: -2,
-  },
-  rowBody: {
+  typeCopy: {
     flex: 1,
     minWidth: 0,
     gap: 2,
   },
-  priceLine: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexWrap: 'wrap',
+  typeLabel: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 15,
+    color: colors.textPrimary,
   },
-  rowPrice: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 14,
-    color: colors.foreground,
-  },
-  bestBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    borderRadius: 999,
-    backgroundColor: 'rgba(232,197,71,0.15)',
-    borderWidth: 1,
-    borderColor: 'rgba(232,197,71,0.3)',
-  },
-  bestBadgeText: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 8,
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-    color: colors.accent2Text,
-  },
-  rowMeta: {
+  typeHint: {
     fontFamily: fonts.sans,
     fontSize: 11,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
   },
-  rowAction: {
-    width: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
+  codeField: {
+    height: 48,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceElevated,
+    paddingHorizontal: 14,
+    fontFamily: fonts.uiSemiBold,
+    fontSize: 15,
+    color: colors.textPrimary,
+    letterSpacing: 1.2,
   },
-  loader: { marginVertical: 12 },
-  empty: {
-    fontFamily: fonts.sans,
+  typeInput: {
+    width: 72,
+    height: 44,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceElevated,
+    textAlign: 'center',
+    fontFamily: fonts.display,
+    fontSize: 18,
+    color: colors.textPrimary,
+    paddingHorizontal: 8,
+  },
+  summary: {
+    marginTop: spacing.md,
+    gap: 8,
+    paddingTop: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.borderStrong,
+  },
+  summaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'baseline',
+    gap: 12,
+  },
+  summaryLabel: {
+    fontFamily: fonts.sansMedium,
     fontSize: 13,
-    color: colors.mutedForeground,
+    color: colors.textSecondary,
+  },
+  summaryValue: {
+    fontFamily: fonts.display,
+    fontSize: 22,
+    letterSpacing: -0.4,
+    color: colors.textPrimary,
+  },
+  summaryMeta: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    color: colors.textPrimary,
+  },
+  summaryTotal: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 16,
+    color: colors.accentText,
+  },
+  hintGold: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.accentText,
+    marginTop: 2,
+  },
+  hintSoft: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  actions: {
+    marginTop: spacing.md,
+    gap: 10,
+  },
+  clearBtn: {
+    alignSelf: 'flex-start',
     paddingVertical: 8,
   },
-  activityHeader: {
+  clearBtnText: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 13,
+    color: colors.textSecondary,
+  },
+  payBtn: {
+    minHeight: 52,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accent,
+    paddingHorizontal: 16,
+  },
+  payBtnDisabled: {
+    opacity: 0.5,
+  },
+  payBtnText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 15,
+    color: colors.textOnAccent,
+  },
+  activityHead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
     marginBottom: 4,
-    gap: 8,
   },
-  tabs: {
+  segment: {
     flexDirection: 'row',
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 2,
-    backgroundColor: 'rgba(255,255,255,0.03)',
+    gap: 4,
   },
-  tabBtn: {
+  segmentBtn: {
     paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
+    paddingVertical: 6,
   },
-  tabBtnActive: {
-    backgroundColor: 'rgba(255,255,255,0.1)',
+  segmentBtnOn: {
+    borderBottomWidth: 2,
+    borderBottomColor: colors.textPrimary,
   },
-  tabText: {
+  segmentText: {
     fontFamily: fonts.sans,
-    fontSize: 11,
-    color: colors.mutedForeground,
+    fontSize: 13,
+    color: colors.textSecondary,
   },
-  tabTextActive: {
-    fontFamily: fonts.sansMedium,
-    color: colors.foreground,
+  segmentTextOn: {
+    fontFamily: fonts.sansSemiBold,
+    color: colors.textPrimary,
   },
-  historyRow: {
+  line: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    paddingVertical: 10,
+    gap: 12,
+    paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-    gap: 8,
+    borderBottomColor: colors.borderStrong,
   },
-  historyMain: { flex: 1 },
-  historyTitle: {
-    fontFamily: fonts.sansSemiBold,
+  lineMain: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  lineTitle: {
+    fontFamily: fonts.sansMedium,
     fontSize: 14,
-    color: colors.foreground,
+    color: colors.textPrimary,
   },
-  historyMeta: {
+  lineMeta: {
     fontFamily: fonts.sans,
     fontSize: 12,
-    color: colors.mutedForeground,
-    marginTop: 2,
+    color: colors.textSecondary,
   },
-  historyStatus: {
-    fontFamily: fonts.sansMedium,
+  lineStatus: {
+    fontFamily: fonts.sansSemiBold,
     fontSize: 12,
-    color: colors.accent2,
+    color: colors.accentText,
   },
-  refreshBtn: { marginTop: 12 },
+  loader: {
+    marginVertical: 16,
+  },
+  empty: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    color: colors.textSecondary,
+    paddingVertical: 12,
+  },
+  refresh: {
+    alignSelf: 'flex-start',
+    paddingVertical: 12,
+  },
+  refreshText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    color: colors.accentText,
+  },
+  pressed: {
+    opacity: 0.72,
+  },
 }));

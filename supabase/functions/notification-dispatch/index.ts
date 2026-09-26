@@ -79,6 +79,10 @@ Deno.serve(async (req) => {
         body: String(raw.body ?? ''),
         kind: raw.kind ?? null,
         eventId: raw.eventId ?? null,
+        variables:
+          raw.variables && typeof raw.variables === 'object'
+            ? (raw.variables as Record<string, unknown>)
+            : null,
       };
 
       const result = await dispatchItem(item, { lookupPushTokens });

@@ -6,6 +6,7 @@ import { ProfessionalApplicationForm } from '@/components/professional/Professio
 export default function ProfessionnelDemandeScreen() {
   return (
     <MobileShell
+      keyboard
       header={
         <ScreenHeader
           back={'/(tabs)/compte/professionnel' as Href}

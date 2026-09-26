@@ -23,6 +23,10 @@ import { colors, fonts, radius, spacing,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
+/**
+ * @deprecated Onglet Statistiques redirigé vers Invités · Suivi (`StatistiquesHubScreen`).
+ * Conservé pour imports legacy éventuels — ne pas brancher de nouvelle UI ici.
+ */
 export function StatistiquesHubWorkspace() {
   useTheme();
   const router = useRouter();

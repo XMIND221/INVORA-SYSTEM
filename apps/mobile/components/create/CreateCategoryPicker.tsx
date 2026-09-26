@@ -8,7 +8,7 @@ import { prefetchFamilyCoverModules } from '@/components/create/ZipCoverThumb';
 import { InvoraIon } from '@/components/invora/IconSymbol';
 import { createFamilyTheme } from '@/lib/create-family-theme';
 import type { SubcategoryFamily, SubcategoryVariant } from '@/lib/event-subcategory-families';
-import { coverModuleForFamily } from '@/lib/mother-cards/cover-module';
+import { coverModulesForFamily } from '@/lib/mother-cards/cover-module';
 import { FAMILY_HERO_COVER_MODULE } from '@/lib/mother-cards/family-hero-covers';
 import { hapticLight } from '@/lib/haptics';
 import { colors, fonts, radius, spacing,
@@ -80,7 +80,7 @@ export function CreateCategoryPicker({
     prefetchFamilyCoverModules(heroes);
     // Variantes : après peinture UI uniquement + limitées (pas tout le catalogue d’un coup)
     const t = setTimeout(() => {
-      prefetchFamilyCoverModules(families.map((family) => coverModuleForFamily(family)));
+      prefetchFamilyCoverModules(families.flatMap((family) => coverModulesForFamily(family)));
     }, 800);
     return () => clearTimeout(t);
   }, [families]);
@@ -116,7 +116,7 @@ export function CreateCategoryPicker({
     <>
       <View style={styles.wrap}>
         <View style={styles.toolbar}>
-          <Text style={styles.toolbarHint}>Familles Mother Cards</Text>
+          <Text style={styles.toolbarHint}>Types d’événements</Text>
           <PressableClean
             onPress={() => {
               setSearchOpen((v) => !v);

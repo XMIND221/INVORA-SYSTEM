@@ -141,7 +141,7 @@ export async function listDistributionQueue(eventId: string): Promise<Distributi
       accessLabel: member.missionLabel || member.teamLabel || 'Équipe',
       accessTypeCode: member.teamCode ?? 'staff',
       accessCode: ref,
-      shareLink: ref ? buildPassLink(ref) : `${env.appUrl}/public/team`,
+      shareLink: ref ? buildPassLink(ref) : env.appUrl.replace(/\/$/, '') || 'invora://',
       status,
       statusLabel: STATUS_LABELS[status],
       pending: status === 'pending',
@@ -161,6 +161,7 @@ export async function listDistributionQueue(eventId: string): Promise<Distributi
   };
 }
 
+/** Marque comme distribuées sans Meta Cloud (WhatsApp personnel sur le téléphone). */
 export async function markInvitationsDistributed(
   eventId: string,
   invitationIds: string[],
@@ -219,6 +220,7 @@ export async function enqueueInviterDistributions(
   eventId: string,
   invitationIds: string[],
   channels: DistributionChannel[],
+  options?: { claimUrl?: string },
 ): Promise<{ queued: number }> {
   if (invitationIds.length === 0 || channels.length === 0) {
     return { queued: 0 };
@@ -230,6 +232,7 @@ export async function enqueueInviterDistributions(
     p_event_id: eventId,
     p_invitation_ids: invitationIds,
     p_channels: channels,
+    p_claim_url: options?.claimUrl?.trim() || null,
   });
 
   if (error) throw error;
@@ -244,4 +247,58 @@ export async function enqueueInviterDistributions(
     });
   }
   return { queued };
+}
+
+/** Enfile puis envoie WhatsApp et/ou email — sans ouvrir un chat. */
+export async function distributeInvitationsNow(
+  eventId: string,
+  invitationIds: string[],
+  options?: { claimUrl?: string; channels?: DistributionChannel[] },
+): Promise<{ queued: number; sent: number; failed: number }> {
+  if (invitationIds.length === 0) {
+    return { queued: 0, sent: 0, failed: 0 };
+  }
+
+  const channels: DistributionChannel[] =
+    options?.channels && options.channels.length > 0 ? options.channels : ['whatsapp'];
+
+  const { data, error } = await supabase.functions.invoke('invite-distribute', {
+    body: {
+      eventId,
+      invitationIds,
+      claimUrl: options?.claimUrl?.trim() || null,
+      channels,
+    },
+  });
+
+  if (error) {
+    const { queued } = await enqueueInviterDistributions(eventId, invitationIds, channels, options);
+    if (queued <= 0) {
+      throw new Error(error.message || 'Envoi groupé impossible');
+    }
+    return { queued, sent: 0, failed: 0 };
+  }
+
+  if (data && typeof data === 'object' && 'error' in data && data.error) {
+    const payload = data as { message?: string; error?: string; sent?: number };
+    const emailOnly = channels.length === 1 && channels[0] === 'email';
+    if (payload.error === 'resend_domain_unverified' && !emailOnly) {
+      // WhatsApp ≠ email : un échec Resend ne bloque pas l’envoi WhatsApp.
+    } else {
+      throw new Error(
+        payload.error === 'resend_domain_unverified'
+          ? 'Le domaine email n’est pas vérifié sur Resend. Les invitations mail ne peuvent pas partir.'
+          : String(payload.message ?? payload.error),
+      );
+    }
+  }
+
+  const payload = (data ?? {}) as { queued?: number; sent?: number; failed?: number };
+  const queued = Number(payload.queued ?? 0);
+  const sent = Number(payload.sent ?? 0);
+  const failed = Number(payload.failed ?? 0);
+  if (queued <= 0 && sent <= 0) {
+    throw new Error('Aucun message n’a pu partir.');
+  }
+  return { queued, sent, failed };
 }

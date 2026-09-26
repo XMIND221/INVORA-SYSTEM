@@ -1,9 +1,11 @@
 import { usePathname, useRouter, useSegments } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { GuidedTourOverlay } from '@/components/tutorial/GuidedTourOverlay';
+import { SignupIntentOverlay } from '@/components/tutorial/SignupIntentOverlay';
 import { useAuth } from '@/contexts/AuthContext';
 import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
 import { waitForTourTarget, type TourRect } from '@/lib/guided-tour-targets';
+import { parseInviteEntry } from '@/lib/invite-entry';
 import {
   GUIDED_TOUR_STEPS,
   TUTORIAL_INTRO_STEPS,
@@ -12,6 +14,7 @@ import {
   shouldShowSignupTutorial,
   subscribeSignupTutorialReplay,
   type GuidedTourStep,
+  type SignupIntentId,
 } from '@/lib/signup-tutorial';
 
 function canRunOnRoute(segments: string[]): boolean {
@@ -29,7 +32,7 @@ function isOnTourRoute(pathname: string, route: string): boolean {
   );
 }
 
-type Phase = 'intro' | 'tour';
+type Phase = 'intent' | 'intro' | 'tour';
 
 export function SignupTutorialHost() {
   const { user } = useAuth();
@@ -38,7 +41,7 @@ export function SignupTutorialHost() {
   const pathname = usePathname();
   const segments = useSegments();
   const [active, setActive] = useState(false);
-  const [phase, setPhase] = useState<Phase>('intro');
+  const [phase, setPhase] = useState<Phase>('intent');
   const [index, setIndex] = useState(0);
   const [target, setTarget] = useState<TourRect | null>(null);
   const startedForUser = useRef<string | null>(null);
@@ -76,7 +79,7 @@ export function SignupTutorialHost() {
   );
 
   const start = useCallback(() => {
-    setPhase('intro');
+    setPhase('intent');
     setIndex(0);
     setTarget(null);
     setActive(true);
@@ -114,11 +117,35 @@ export function SignupTutorialHost() {
     startedForUser.current = userId ?? null;
     setActive(false);
     setTarget(null);
-    setPhase('intro');
+    setPhase('intent');
     setIndex(0);
   }
 
+  async function goIntro() {
+    setPhase('intro');
+    setIndex(0);
+    setTarget(null);
+  }
+
+  async function onIntentResolved(intent: SignupIntentId, href?: string) {
+    if (intent === 'explorer') {
+      await setExperience('visiteur', { navigate: false });
+      router.replace('/(tabs)/explorer' as never);
+    } else if (intent === 'organiser') {
+      await setExperience('organisateur', { navigate: false });
+      router.replace('/(tabs)/accueil' as never);
+    } else if (intent === 'invitation' && href) {
+      const entry = parseInviteEntry(href);
+      if (entry.kind === 'visitor_venue') {
+        await setExperience('visiteur', { navigate: false });
+      }
+      router.replace(href as never);
+    }
+    await goIntro();
+  }
+
   async function onNext() {
+    if (phase === 'intent') return;
     if (phase === 'intro') {
       if (index >= TUTORIAL_INTRO_STEPS.length - 1) {
         setPhase('tour');
@@ -141,6 +168,10 @@ export function SignupTutorialHost() {
   }
 
   if (!active) return null;
+
+  if (phase === 'intent') {
+    return <SignupIntentOverlay visible={active} onResolved={(intent, href) => void onIntentResolved(intent, href)} />;
+  }
 
   return (
     <GuidedTourOverlay

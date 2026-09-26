@@ -2,7 +2,7 @@
  * Covers hero liste familles — modules Metro directs (pas d’URI relative / Unsplash).
  * 1 JPG ZIP signature par famille.
  */
-export const FAMILY_HERO_COVER_MODULE: Record<string, number> = {
+export const FAMILY_HERO_COVER_MODULE: Record<string, unknown> = {
   famille_ceremonies: require('@/assets/mother-cards/famille-celebrations/mariage/mother-mariage.jpg'),
   ceremonies_famille: require('@/assets/mother-cards/famille-celebrations/mariage/mother-mariage.jpg'),
   religion_spiritualite: require('@/assets/mother-cards/religion-spiritualite/ceremonie-religieuse/bg.jpg'),
@@ -14,7 +14,6 @@ export const FAMILY_HERO_COVER_MODULE: Record<string, number> = {
   institutionnel_officiel: require('@/assets/mother-cards/institutionnel-officiel/ceremonie-officielle/bg.jpg'),
 };
 
-export function familyHeroCoverModule(familyId: string): number | undefined {
-  const mod = FAMILY_HERO_COVER_MODULE[familyId];
-  return mod != null && Number.isFinite(mod) ? mod : undefined;
+export function familyHeroCoverModule(familyId: string): unknown {
+  return FAMILY_HERO_COVER_MODULE[familyId];
 }

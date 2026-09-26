@@ -1,52 +1,38 @@
-import { memo, useEffect, useState } from 'react';
-import {
-  StyleSheet,
-  View,
-  type ImageSourcePropType,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { memo } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import type { InvoraIconName } from '@/lib/invora-icon-registry';
-import {
-  peekAssetModuleLocalUri,
-  resolveAssetModuleLocalUri,
-} from '@/lib/perf/list-cover-source';
+import { packCoverSource } from '@/lib/mother-cards/cover-module';
+import { motherCardImageSource } from '@/lib/mother-cards/resolve-asset-uri';
 import { radius } from '@/constants/theme';
 
 type Props = {
   /** Module Metro `require(jpg)` du pack ZIP. */
-  assetModule?: number | null;
+  assetModule?: unknown;
+  fallbackUri?: string | null;
   accent: string;
   accentSoft: string;
   icon?: InvoraIconName;
   style?: StyleProp<ViewStyle>;
   width?: number;
   height?: number;
-  /** Remplit le parent (couverture plein cadre). */
   fill?: boolean;
   borderRadius?: number;
 };
 
-/** Alias — même cache que la liste événements (pas de double downloadAsync). */
-export function resolveCoverModuleUri(assetModule: number): Promise<string | null> {
-  return resolveAssetModuleLocalUri(assetModule);
+export function resolveCoverModuleUri(_assetModule: number): Promise<string | null> {
+  return Promise.resolve(null);
 }
 
-export function coverSourceForModule(assetModule: number): ImageSourcePropType {
-  const cached = peekAssetModuleLocalUri(assetModule);
-  return cached ? { uri: cached } : assetModule;
+export function coverSourceForModule(assetModule: unknown) {
+  return packCoverSource(assetModule);
 }
 
-/**
- * Vignette couverture ZIP.
- * Sur Expo Go, `source={requireId}` peut rester noir via Metro LAN —
- * on force `Asset.downloadAsync` → `localUri` fichier local (cache partagé).
- */
 function ZipCoverThumbInner({
   assetModule,
+  fallbackUri,
   accent,
   accentSoft,
   icon = 'sparkles',
@@ -56,36 +42,8 @@ function ZipCoverThumbInner({
   fill = false,
   borderRadius,
 }: Props) {
-  const [source, setSource] = useState<ImageSourcePropType | null>(() => {
-    if (assetModule == null || !Number.isFinite(assetModule)) return null;
-    const cached = peekAssetModuleLocalUri(assetModule);
-    return cached ? { uri: cached } : assetModule;
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-
-    if (assetModule == null || !Number.isFinite(assetModule)) {
-      setSource(null);
-      return;
-    }
-
-    const cached = peekAssetModuleLocalUri(assetModule);
-    if (cached) {
-      setSource({ uri: cached });
-      return;
-    }
-
-    setSource(assetModule);
-
-    void resolveAssetModuleLocalUri(assetModule).then((uri) => {
-      if (!cancelled && uri) setSource({ uri });
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [assetModule]);
+  const source =
+    packCoverSource(assetModule) ?? motherCardImageSource(fallbackUri) ?? null;
 
   return (
     <View
@@ -106,13 +64,7 @@ function ZipCoverThumbInner({
         style={StyleSheet.absoluteFill}
       />
       {source ? (
-        <Image
-          source={source}
-          style={styles.img}
-          contentFit="cover"
-          cachePolicy="memory-disk"
-          recyclingKey={String(assetModule)}
-        />
+        <Image source={source} style={StyleSheet.absoluteFill} contentFit="cover" />
       ) : (
         <View style={styles.iconCenter} pointerEvents="none">
           <InvoraIcon name={icon} size={fill ? 28 : 18} color="#FFFFFF" variant="filled" />
@@ -124,11 +76,8 @@ function ZipCoverThumbInner({
 
 export const ZipCoverThumb = memo(ZipCoverThumbInner);
 
-export function prefetchFamilyCoverModules(modules: Array<number | null | undefined>): void {
-  for (const mod of modules) {
-    if (mod == null || !Number.isFinite(mod)) continue;
-    void resolveAssetModuleLocalUri(mod);
-  }
+export function prefetchFamilyCoverModules(_modules: Array<unknown>): void {
+  // Les JPG pack sont bundlés — pas de prefetch réseau.
 }
 
 const styles = StyleSheet.create({
@@ -140,12 +89,8 @@ const styles = StyleSheet.create({
   },
   fill: {
     ...StyleSheet.absoluteFillObject,
-    width: undefined,
-    height: undefined,
     borderWidth: 0,
-  },
-  img: {
-    ...StyleSheet.absoluteFillObject,
+    borderRadius: 0,
   },
   iconCenter: {
     ...StyleSheet.absoluteFillObject,

@@ -8,6 +8,7 @@ export type DispatchItem = {
   body: string;
   kind?: string | null;
   eventId?: string | null;
+  variables?: Record<string, unknown> | null;
 };
 
 export type SendResult =
@@ -55,7 +56,11 @@ export async function sendViaResend(
 
   const json = (await res.json().catch(() => ({}))) as { id?: string; message?: string };
   if (!res.ok) {
-    return { ok: false, provider: 'resend', error: json.message ?? `resend_http_${res.status}` };
+    const message = json.message ?? `resend_http_${res.status}`;
+    if (res.status === 403 && /verify a domain/i.test(message)) {
+      return { ok: false, provider: 'resend', error: 'resend_domain_unverified' };
+    }
+    return { ok: false, provider: 'resend', error: message };
   }
   return { ok: true, provider: 'resend', messageId: json.id ?? `resend-${item.queueId}` };
 }
@@ -108,7 +113,46 @@ export async function sendViaTermii(
   return { ok: true, provider: 'termii', messageId };
 }
 
-/** WhatsApp Cloud API — https://developers.facebook.com/docs/whatsapp/cloud-api */
+function templateNameForKind(kind: string | null | undefined): string | null {
+  if (kind === 'invitation_sent') {
+    const raw = (Deno.env.get('WHATSAPP_TEMPLATE_INVITE') ?? 'invora_invitation').trim();
+    return !raw || raw === 'hello_world' ? 'invora_invitation' : raw;
+  }
+  if (kind === 'event_reminder') {
+    return (Deno.env.get('WHATSAPP_TEMPLATE_REMINDER') ?? 'invora_reminder').trim();
+  }
+  if (kind === 'ticket_distributed') {
+    return (Deno.env.get('WHATSAPP_TEMPLATE_TICKET') ?? 'invora_ticket').trim();
+  }
+  return null;
+}
+
+function templateLang(template?: string | null): string {
+  const raw = (Deno.env.get('WHATSAPP_TEMPLATE_LANG') ?? 'fr').trim() || 'fr';
+  if (template === 'invora_invitation' && raw === 'en_US') return 'fr';
+  return raw;
+}
+
+function varText(vars: Record<string, unknown> | null | undefined, key: string): string {
+  const raw = vars?.[key];
+  if (raw == null) return '';
+  return String(raw).replace(/\s+/g, ' ').trim().slice(0, 1024);
+}
+
+function extractHttpsUrl(text: string): string {
+  const match = text.match(/https:\/\/[^\s<>"']+/i);
+  return (match?.[0] ?? '').replace(/[.,;:!?)]+$/, '');
+}
+
+function invitationTemplateParams(item: DispatchItem): string[] {
+  const vars = item.variables ?? {};
+  const holder = varText(vars, 'holder_name') || 'Invité';
+  const eventName = varText(vars, 'event_name') || 'votre événement';
+  const link = varText(vars, 'secure_link') || extractHttpsUrl(item.body);
+  return [holder || 'Invité', eventName, link || 'https://'];
+}
+
+/** WhatsApp Cloud API — template requis pour un premier contact (utility). */
 export async function sendViaWhatsApp(
   item: DispatchItem,
   token: string,
@@ -119,20 +163,39 @@ export async function sendViaWhatsApp(
     return { ok: false, provider: 'whatsapp', error: 'missing_recipient_phone' };
   }
 
+  const template = templateNameForKind(item.kind);
+  const payload = template
+    ? {
+        messaging_product: 'whatsapp',
+        to,
+        type: 'template',
+        template: {
+          name: template,
+          language: { code: templateLang(template) },
+          components: [
+            {
+              type: 'body',
+              parameters: invitationTemplateParams(item).map((text) => ({ type: 'text', text })),
+            },
+          ],
+        },
+      }
+    : {
+        messaging_product: 'whatsapp',
+        to,
+        type: 'text',
+        text: { body: item.body.slice(0, 4096) },
+      };
+
   const res = await fetch(
-    `https://graph.facebook.com/v21.0/${phoneNumberId}/messages`,
+    `https://graph.facebook.com/v25.0/${phoneNumberId}/messages`,
     {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        messaging_product: 'whatsapp',
-        to,
-        type: 'text',
-        text: { body: item.body.slice(0, 4096) },
-      }),
+      body: JSON.stringify(payload),
     },
   );
 
@@ -177,6 +240,31 @@ function termiiConfig() {
 }
 
 /** Expo Push API — payload minimal (navigation only, pas de PII sensible). */
+function pushTapRoute(kind?: string | null, eventId?: string | null): string {
+  if (
+    (kind === 'invitation_claimed' || kind === 'invitation_claimed_org') &&
+    eventId
+  ) {
+    return `/(tabs)/evenements/${eventId}`;
+  }
+  if (
+    (kind === 'access_used' || kind === 'ticket_used' || kind === 'security_incident') &&
+    eventId
+  ) {
+    return `/(tabs)/evenements/${eventId}/jour-j`;
+  }
+  if (
+    kind === 'payment_confirmed' ||
+    kind === 'ticket_purchased' ||
+    kind === 'ticket_available' ||
+    kind === 'ticket_generated' ||
+    kind === 'purchase_confirmed'
+  ) {
+    return '/(tabs)/wallet';
+  }
+  return '/(tabs)/compte/notifications';
+}
+
 export async function sendViaExpoPush(
   item: DispatchItem,
   tokens: string[],
@@ -194,6 +282,7 @@ export async function sendViaExpoPush(
       kind: item.kind ?? null,
       eventId: item.eventId ?? null,
       queueId: item.queueId,
+      route: pushTapRoute(item.kind, item.eventId),
     },
   }));
 
@@ -260,7 +349,10 @@ export async function dispatchItem(
     return result;
   }
 
-  if (item.channel === 'email' && resendKey) {
+  if (item.channel === 'email') {
+    if (!resendKey) {
+      return { ok: false, provider: 'resend', error: 'resend_not_configured' };
+    }
     return sendViaResend(item, resendKey, resendFrom);
   }
 

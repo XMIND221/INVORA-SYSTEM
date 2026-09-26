@@ -61,17 +61,23 @@ function rewriteLocalhostUrl(url, lanIp) {
     .replace('http://localhost', `http://${lanIp}`);
 }
 
+const DEFAULT_PUBLIC_CLAIM_URL = 'https://my-invitation-pass-main.vercel.app';
+
 function loadRootVars() {
+  const fromExample = fs.existsSync(rootExamplePath)
+    ? parseEnvFile(fs.readFileSync(rootExamplePath, 'utf8'))
+    : {};
+  const fromEnv = fs.existsSync(rootEnvPath)
+    ? parseEnvFile(fs.readFileSync(rootEnvPath, 'utf8'))
+    : {};
   if (fs.existsSync(rootEnvPath)) {
     console.log('[mobile-env] Lecture:', rootEnvPath);
-    return parseEnvFile(fs.readFileSync(rootEnvPath, 'utf8'));
-  }
-  if (fs.existsSync(rootExamplePath)) {
+  } else if (fs.existsSync(rootExamplePath)) {
     console.warn('[mobile-env] .env racine absent — fallback .env.example');
-    return parseEnvFile(fs.readFileSync(rootExamplePath, 'utf8'));
+  } else {
+    console.warn('[mobile-env] Aucun .env a la racine');
   }
-  console.warn('[mobile-env] Aucun .env a la racine');
-  return {};
+  return { ...fromExample, ...fromEnv };
 }
 
 const vars = loadRootVars();
@@ -81,8 +87,13 @@ const supabaseKey =
   vars.EXPO_PUBLIC_SUPABASE_ANON_KEY || vars.VITE_SUPABASE_ANON_KEY || '';
 let appUrl = vars.EXPO_PUBLIC_APP_URL || vars.VITE_APP_URL || 'http://localhost:8080';
 const publicClaimUrl =
-  vars.EXPO_PUBLIC_PUBLIC_CLAIM_URL || vars.VITE_PUBLIC_CLAIM_URL || '';
+  vars.EXPO_PUBLIC_PUBLIC_CLAIM_URL ||
+  vars.VITE_PUBLIC_CLAIM_URL ||
+  DEFAULT_PUBLIC_CLAIM_URL;
 const paytechEnv = vars.EXPO_PUBLIC_PAYTECH_ENV || vars.VITE_PAYTECH_ENV || vars.PAYTECH_ENV || 'test';
+const whatsappCloud = vars.EXPO_PUBLIC_WHATSAPP_CLOUD || '';
+const iosStoreUrl = vars.EXPO_PUBLIC_IOS_STORE_URL || vars.VITE_IOS_STORE_URL || '';
+const androidStoreUrl = vars.EXPO_PUBLIC_ANDROID_STORE_URL || vars.VITE_ANDROID_STORE_URL || '';
 const ngrokToken = vars.NGROK_AUTHTOKEN || '';
 const forceLocalhost = vars.EXPO_PUBLIC_SUPABASE_USE_LOCALHOST === '1';
 const supabaseIsLocal = /127\.0\.0\.1|localhost|:54321/.test(supabaseUrl);
@@ -112,11 +123,22 @@ const lines = [
   `EXPO_PUBLIC_APP_URL=${appUrl}`,
 ];
 
-if (publicClaimUrl) {
-  lines.push(`EXPO_PUBLIC_PUBLIC_CLAIM_URL=${publicClaimUrl}`);
+lines.push(`EXPO_PUBLIC_PUBLIC_CLAIM_URL=${publicClaimUrl}`);
+if (publicClaimUrl === DEFAULT_PUBLIC_CLAIM_URL && !vars.VITE_PUBLIC_CLAIM_URL && !vars.EXPO_PUBLIC_PUBLIC_CLAIM_URL) {
+  console.log('[mobile-env] Claim HTTPS par défaut (Vercel Viens avec moi)');
 }
 
 lines.push(`EXPO_PUBLIC_PAYTECH_ENV=${paytechEnv}`);
+if (whatsappCloud) {
+  lines.push(`EXPO_PUBLIC_WHATSAPP_CLOUD=${whatsappCloud}`);
+}
+
+if (iosStoreUrl) {
+  lines.push(`EXPO_PUBLIC_IOS_STORE_URL=${iosStoreUrl}`);
+}
+if (androidStoreUrl) {
+  lines.push(`EXPO_PUBLIC_ANDROID_STORE_URL=${androidStoreUrl}`);
+}
 
 if (ngrokToken) {
   lines.push(`NGROK_AUTHTOKEN=${ngrokToken}`);

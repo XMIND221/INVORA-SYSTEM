@@ -1,12 +1,5 @@
-import { forwardRef, useState } from 'react';
-import {
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-  type TextInputProps,
-  type ViewStyle,
-} from 'react-native';
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+import { Pressable, Text, TextInput, type TextInputProps, type ViewStyle } from 'react-native';
 import { colors, fonts, radius, spacing, typography,
   createThemedStyles,
 } from '@/constants/theme';
@@ -21,25 +14,51 @@ type Props = TextInputProps & {
 };
 
 /**
- * Champ de formulaire chrome — présentation seule.
- * Border, radius packageMd, états error / focused / disabled.
+ * Champ de formulaire chrome — zone de tap large, placeholder visible, clavier lisible.
  */
 export const TextField = forwardRef<TextInput, Props>(function TextField(
-  { label, error, hint, containerStyle, style, editable = true, success, onFocus, onBlur, ...rest },
+  {
+    label,
+    error,
+    hint,
+    containerStyle,
+    style,
+    editable = true,
+    success,
+    onFocus,
+    onBlur,
+    placeholder,
+    accessibilityLabel,
+    ...rest
+  },
   ref,
 ) {
   const disabled = editable === false;
   const [focused, setFocused] = useState(false);
   const { isDark } = useTheme();
+  const inputRef = useRef<TextInput>(null);
+  useImperativeHandle(ref, () => inputRef.current as TextInput);
+
+  const shownPlaceholder =
+    placeholder ?? (label ? `Saisir ${label.replace(/\s*\(.*\)\s*$/, '').toLowerCase()}` : 'Saisir…');
 
   return (
-    <View style={[styles.wrap, containerStyle]}>
+    <Pressable
+      onPress={() => {
+        if (!disabled) inputRef.current?.focus();
+      }}
+      accessibilityRole="none"
+      accessibilityLabel={accessibilityLabel ?? label ?? shownPlaceholder}
+      style={[styles.wrap, containerStyle]}
+    >
       {label ? <Text style={styles.label}>{label}</Text> : null}
       <TextInput
-        ref={ref}
+        ref={inputRef}
         editable={editable}
         keyboardAppearance={isDark ? 'dark' : 'light'}
+        placeholder={shownPlaceholder}
         placeholderTextColor={colors.textMuted}
+        underlineColorAndroid="transparent"
         onFocus={(e) => {
           setFocused(true);
           onFocus?.(e);
@@ -60,7 +79,7 @@ export const TextField = forwardRef<TextInput, Props>(function TextField(
       />
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {!error && hint ? <Text style={styles.hint}>{hint}</Text> : null}
-    </View>
+    </Pressable>
   );
 });
 
@@ -71,19 +90,19 @@ const styles = createThemedStyles(() => ({
     fontFamily: fonts.sansSemiBold,
     fontSize: 13,
     lineHeight: 16,
-    color: colors.textSecondary,
+    color: colors.textPrimary,
     marginBottom: 4,
   },
   input: {
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.borderStrong,
     borderRadius: radius.packageMd,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.bgSecondary,
     paddingHorizontal: 14,
-    paddingVertical: 12,
-    minHeight: 52,
+    paddingVertical: 14,
+    minHeight: 56,
     fontFamily: fonts.sans,
-    fontSize: 15,
+    fontSize: 16,
     color: colors.textPrimary,
   },
   inputFocused: {

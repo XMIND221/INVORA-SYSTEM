@@ -28,9 +28,10 @@ type Props = {
   isLoading: boolean;
   busy: boolean;
   onReply: (body: string, options: { status?: string; priority?: string; isInternal: boolean }) => void;
+  onUpdateMeta: (options: { status?: string; priority?: string }) => void;
 };
 
-export function SupportTicketPanel({ ticket, isLoading, busy, onReply }: Props) {
+export function SupportTicketPanel({ ticket, isLoading, busy, onReply, onUpdateMeta }: Props) {
   const [reply, setReply] = useState('');
   const [status, setStatus] = useState('');
   const [priority, setPriority] = useState('');
@@ -69,6 +70,16 @@ export function SupportTicketPanel({ ticket, isLoading, busy, onReply }: Props) 
     setStatus('');
     setPriority('');
     setInternalNote(false);
+  }
+
+  function handleApplyMeta() {
+    if (!status && !priority) return;
+    onUpdateMeta({
+      status: status || undefined,
+      priority: priority || undefined,
+    });
+    setStatus('');
+    setPriority('');
   }
 
   return (
@@ -120,7 +131,7 @@ export function SupportTicketPanel({ ticket, isLoading, busy, onReply }: Props) 
           ) : null}
           {ticket.userId ? (
             <Link
-              to={ADMIN_ROUTES.users}
+              to={`${ADMIN_ROUTES.users}?user=${encodeURIComponent(ticket.userId)}`}
               className="ml-auto text-xs text-violet-400 hover:underline"
               onClick={() => {
                 sessionStorage.setItem('admin.users.preselect', ticket.userId!);
@@ -200,6 +211,14 @@ export function SupportTicketPanel({ ticket, isLoading, busy, onReply }: Props) 
             />
             Note interne
           </label>
+          <button
+            type="button"
+            disabled={busy || (!status && !priority)}
+            onClick={handleApplyMeta}
+            className="rounded-lg border border-violet-500/30 bg-violet-600/15 px-3 py-1.5 text-xs text-violet-200 transition hover:bg-violet-600/25 disabled:opacity-40"
+          >
+            Appliquer sans message
+          </button>
         </div>
         <div className="flex gap-2">
           <textarea

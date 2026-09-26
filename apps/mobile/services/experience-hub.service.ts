@@ -118,8 +118,8 @@ export async function fetchScannerHubSummary(eventId: string): Promise<ScannerHu
     scansToday: todayCount ?? live.entered,
     validated: live.entered,
     denied: live.denied,
-    lastScanAt: last?.scannedAt ?? null,
-    lastScanHolder: last?.holderName ?? null,
+    lastScanAt: last?.at ?? null,
+    lastScanHolder: last?.guestName ?? null,
     lastScanStatus: last?.displayStatus ?? null,
   };
 }

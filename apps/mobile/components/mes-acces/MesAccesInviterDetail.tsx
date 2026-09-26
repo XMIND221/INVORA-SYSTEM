@@ -1,13 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { AddGuestPanel } from '@/components/invitations/AddGuestPanel';
 import { GuestListPanel } from '@/components/invitations/GuestListPanel';
 import type { MesAccesRow } from '@/lib/mes-acces-hub';
 import { listEventGuests } from '@/services/inviter-guest.service';
-import { colors, fonts, spacing,
-  createThemedStyles,
-} from '@/constants/theme';
+import { colors, fonts, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 function normAccessCode(code: string): string {
@@ -41,45 +39,97 @@ export function MesAccesInviterDetail({ eventId, row, onRefresh }: Props) {
     void guestsQuery.refetch();
   }
 
+  const remaining =
+    row.configured > 0 ? Math.max(0, row.configured - row.issued) : null;
+
   return (
     <View style={styles.wrap}>
-      <Text style={styles.progress}>
-        {row.issued}/{row.configured} enregistré{row.issued !== 1 ? 's' : ''} · {row.label}
-      </Text>
-
-      <View style={styles.section}>
-        <AddGuestPanel
-          eventId={eventId}
-          defaultAccessCode={row.code}
-          registerOnly
-          compact
-          hideTypeChips
-          onAdded={afterChange}
-        />
-        {guests.length > 0 ? (
-          <GuestListPanel guests={guests} lockedFilter={row.code} quiet />
-        ) : (
-          <Text style={styles.emptyList}>Aucun invité enregistré pour {row.label}.</Text>
-        )}
+      <Text style={styles.eyebrow}>{row.label}</Text>
+      <View style={styles.kpiRow}>
+        <View style={styles.kpi}>
+          <Text style={styles.kpiValue}>{row.issued}</Text>
+          <Text style={styles.kpiLabel}>Inscrits</Text>
+        </View>
+        <View style={styles.kpi}>
+          <Text style={styles.kpiValue}>{row.configured > 0 ? row.configured : '∞'}</Text>
+          <Text style={styles.kpiLabel}>Quota</Text>
+        </View>
+        <View style={styles.kpi}>
+          <Text style={[styles.kpiValue, remaining === 0 && styles.kpiWarn]}>
+            {remaining == null ? '—' : remaining}
+          </Text>
+          <Text style={styles.kpiLabel}>Restantes</Text>
+        </View>
       </View>
+
+      <Text style={styles.sectionTitle}>Ajouter</Text>
+      <AddGuestPanel
+        eventId={eventId}
+        defaultAccessCode={row.code}
+        registerOnly
+        compact
+        hideTypeChips
+        onAdded={afterChange}
+      />
+
+      <Text style={styles.listTitle}>
+        Liste{guests.length > 0 ? ` · ${guests.length}` : ''}
+      </Text>
+      {guests.length > 0 ? (
+        <GuestListPanel guests={guests} lockedFilter={row.code} quiet />
+      ) : (
+        <Text style={styles.emptyList}>Aucun invité enregistré pour {row.label}.</Text>
+      )}
     </View>
   );
 }
 
 const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.md },
-  progress: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: colors.mutedForeground,
-    textAlign: 'center',
+  eyebrow: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 11,
+    letterSpacing: 1.6,
+    textTransform: 'uppercase',
+    color: colors.accentText,
   },
-  section: { gap: spacing.sm },
+  kpiRow: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.borderStrong,
+  },
+  kpi: { flex: 1, gap: 2 },
+  kpiValue: {
+    fontFamily: fonts.display,
+    fontSize: 28,
+    letterSpacing: -0.5,
+    color: colors.textPrimary,
+  },
+  kpiWarn: { color: colors.warning },
+  kpiLabel: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  sectionTitle: {
+    fontFamily: fonts.display,
+    fontSize: 20,
+    letterSpacing: -0.3,
+    color: colors.textPrimary,
+  },
+  listTitle: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: colors.textSecondary,
+  },
   emptyList: {
     fontFamily: fonts.sans,
     fontSize: 13,
-    color: colors.mutedForeground,
-    textAlign: 'center',
-    paddingVertical: spacing.lg,
+    color: colors.textSecondary,
+    paddingVertical: spacing.sm,
   },
 }));

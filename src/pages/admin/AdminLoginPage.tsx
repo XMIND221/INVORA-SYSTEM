@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
 import { ADMIN_ROUTES } from '@/lib/constants';
 import {
@@ -10,11 +11,12 @@ import { tryAcquireAuthSubmitLock, releaseAuthSubmitLock } from '@/lib/auth-subm
 import { signInWithEmail } from '@/supabase/auth';
 import { useAuth } from '@/hooks/useAuth';
 import { useSuperAdminAccess } from '@/hooks/usePlatformAdmin';
-import { logPlatformAdminLogin } from '@/services/platform-admin.service';
+import { logPlatformAdminLogin, fetchSuperAdminPermissions } from '@/services/platform-admin.service';
 
 export default function AdminLoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
   const from = (location.state as { from?: string } | null)?.from ?? ADMIN_ROUTES.dashboard;
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { isSuperAdmin, isLoading: permLoading } = useSuperAdminAccess();
@@ -40,11 +42,20 @@ export default function AdminLoginPage() {
     setBusy(true);
     setError(null);
     try {
-      const { error: signInError } = await signInWithEmail(email.trim(), password);
+      const { error: signInError, data } = await signInWithEmail(email.trim(), password);
       if (signInError) {
         logSupabaseAuthError('admin-login', signInError);
         setError(formatAuthErrorForUser(signInError, 'signin'));
         return;
+      }
+      const uid = data.user?.id;
+      if (uid) {
+        await queryClient.fetchQuery({
+          queryKey: ['super-admin-permissions', uid],
+          queryFn: fetchSuperAdminPermissions,
+        });
+      } else {
+        await queryClient.invalidateQueries({ queryKey: ['super-admin-permissions'] });
       }
       navigate(from, { replace: true });
     } finally {

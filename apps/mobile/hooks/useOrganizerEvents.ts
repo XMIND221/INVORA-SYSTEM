@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
+import { filterInviterEvents } from '@/lib/accueil-home';
 import {
   peekOrganizerEventsCache,
   readOrganizerEventsCache,
@@ -83,7 +84,7 @@ export function useOrganizerEvents(): UseOrganizerEventsResult {
 
   const data = useMemo(() => {
     if (!query.data?.pages?.length) {
-      return diskSeed ?? undefined;
+      return diskSeed ? filterInviterEvents(diskSeed) : undefined;
     }
     const seen = new Set<string>();
     const flat: OrganizerEventListItem[] = [];
@@ -94,7 +95,7 @@ export function useOrganizerEvents(): UseOrganizerEventsResult {
         flat.push(item);
       }
     }
-    return flat;
+    return filterInviterEvents(flat);
   }, [query.data, diskSeed]);
 
   // Prefetch covers de la fenêtre visible uniquement

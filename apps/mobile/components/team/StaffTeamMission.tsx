@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
+import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { recordTeamAttendance } from '@/services/event-team.service';
 import {
@@ -68,7 +68,7 @@ export function StaffTeamMission({ eventId, dashboard, onRefresh }: Props) {
           <Text style={styles.label}>Mon badge</Text>
           <Text style={styles.value}>{dashboard.badge.missionLabel}</Text>
           <View style={styles.qr}>
-            <QRCode value={dashboard.badge.qrPayload} size={120} />
+            <InvoraSealQr value={dashboard.badge.qrPayload} size={140} variant="pass" label={false} />
           </View>
           <Text style={styles.ref}>{dashboard.badge.reference}</Text>
         </View>
@@ -158,9 +158,7 @@ const styles = createThemedStyles(() => ({
   },
   qr: {
     marginTop: spacing.sm,
-    padding: spacing.sm,
-    backgroundColor: colors.foreground,
-    borderRadius: radius.sm,
+    alignItems: 'center',
   },
   ref: {
     marginTop: spacing.xs,

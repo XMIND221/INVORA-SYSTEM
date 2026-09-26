@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
 import { OfficialAccessPass } from '@/components/access-identity/OfficialAccessPass';
+import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import {
   accessPassLiveFromDigitalPass,
   accessPassTypeFromLabel,
@@ -84,7 +84,7 @@ export function DigitalPassCard({ pass, variant = 'full', showQr = true }: Props
           </View>
           {showQr ? (
             <View style={styles.miniQr}>
-              <QRCode value={qrValue} size={52} backgroundColor="#fff" color="#080808" />
+              <InvoraSealQr value={qrValue} size={56} variant="pass" label={false} />
             </View>
           ) : null}
         </View>
@@ -152,9 +152,7 @@ const styles = createThemedStyles(() => ({
     color: colors.mutedForeground,
   },
   miniQr: {
-    padding: 4,
-    backgroundColor: '#fff',
-    borderRadius: radius.sm,
+    padding: 2,
   },
   compactFooter: {
     flexDirection: 'row',

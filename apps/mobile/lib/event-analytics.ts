@@ -3,7 +3,7 @@
  * Aucun calcul financier (pas de prix × vendus). Aucun secret.
  */
 
-import { findLeakedPrivateKeys } from '@/lib/organizer-dashboard';
+import { findLeakedPrivateKeys } from './organizer-dashboard';
 
 export const ANALYTICS_PERIODS = ['7d', '30d', 'all'] as const;
 export type AnalyticsPeriod = (typeof ANALYTICS_PERIODS)[number];

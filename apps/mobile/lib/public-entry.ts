@@ -19,7 +19,7 @@ export type PublicAction = {
 export const PUBLIC_ACTIONS: PublicAction[] = [
   {
     id: 'create',
-    title: 'Créer une expérience',
+    title: 'Créer un événement',
     subtitle: 'Organisez, publiez et gérez votre événement',
     icon: 'add-circle',
     href: '/auth/enter?intent=create',
@@ -59,7 +59,7 @@ export const SOCIAL_PROOF_ITEMS = [
   'Événements privés',
   'Mariages',
   'Conférences',
-  'Concerts',
+  'Culture & tradition',
   'Événements d\'entreprise',
   'Expériences VIP',
 ] as const;

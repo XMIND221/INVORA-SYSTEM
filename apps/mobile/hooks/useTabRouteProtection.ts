@@ -18,7 +18,7 @@ export function useTabRouteProtection() {
   const segments = useSegments();
   const router = useRouter();
   const { canAccess, defaultHome, loading, permissionsPayload } = useRole();
-  const { isVisitor } = useInvoraExperience();
+  const { isVisitor, setExperience } = useInvoraExperience();
   const resolvedNav = useResolvedNavigation();
   const { data: organizerEvents } = useOrganizerEvents();
 
@@ -26,7 +26,12 @@ export function useTabRouteProtection() {
     if (loading) return;
     const routeKey = resolveRouteKey(segments);
     if (!routeKey || routeKey === 'accueil' || routeKey === 'compte') return;
-    if (routeKey.startsWith('explorer')) return;
+    if (routeKey.startsWith('explorer')) {
+      if (!isVisitor) {
+        void setExperience('visiteur', { navigate: false });
+      }
+      return;
+    }
 
     if (isVisitor) {
       if (
@@ -34,13 +39,18 @@ export function useTabRouteProtection() {
         routeKey.startsWith('invitations') ||
         routeKey.startsWith('statistiques') ||
         routeKey.startsWith('scanner') ||
-        routeKey.startsWith('finance')
+        routeKey.startsWith('finance') ||
+        routeKey.startsWith('compte/credits') ||
+        routeKey.startsWith('compte/admin')
       ) {
         void logSecurityEvent('route_denied', { route: routeKey, reason: 'visitor_space' });
         router.replace('/(tabs)/accueil' as never);
         return;
       }
       if (routeKey.startsWith('explorer') || routeKey.startsWith('wallet')) return;
+    } else if (routeKey.startsWith('wallet')) {
+      // Organisateur : Mes accès = cartes personnelles (même espace wallet).
+      return;
     }
 
     const hasOrganizerEvents = (organizerEvents?.length ?? 0) > 0;
@@ -90,5 +100,6 @@ export function useTabRouteProtection() {
     organizerEvents,
     permissionsPayload?.eventCollaborators,
     isVisitor,
+    setExperience,
   ]);
 }

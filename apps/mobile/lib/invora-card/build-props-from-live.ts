@@ -28,6 +28,8 @@ type LiveLikeProps = {
   claimUrl?: string;
   eventSlug?: string;
   eventId?: string;
+  /** Carte sociale / story — jamais de QR (invitation et achat gardent le QR). */
+  hideQr?: boolean;
 };
 
 export function invoraCardPropsFromLive(input: LiveLikeProps): InvoraCardProps {
@@ -36,18 +38,21 @@ export function invoraCardPropsFromLive(input: LiveLikeProps): InvoraCardProps {
   const theme = invoraLightTheme(slug, universe);
   const location = input.location?.trim() || input.locationAddress?.trim() || '';
   const mode = input.mode ?? (input.guestName || input.accessRoleLabel ? 'access' : 'communication');
-  const purchaseUrl =
-    input.purchaseUrl ??
-    (shouldShowPurchaseQr(universe, mode) && input.eventId
-      ? buildTicketPurchaseUrl(input.eventSlug, input.eventId)
-      : undefined);
-  const claimUrl =
-    input.claimUrl ??
-    (shouldShowClaimQr(universe, mode) && input.eventId
-      ? buildOfficialCardClaimUrl(input.eventId, input.eventSlug)
-      : undefined);
+  const hideQr = input.hideQr === true;
+  const purchaseUrl = hideQr
+    ? undefined
+    : (input.purchaseUrl ??
+      (shouldShowPurchaseQr(universe, mode) && input.eventId
+        ? buildTicketPurchaseUrl(input.eventSlug, input.eventId)
+        : undefined));
+  const claimUrl = hideQr
+    ? undefined
+    : (input.claimUrl ??
+      (shouldShowClaimQr(universe, mode) && input.eventId
+        ? buildOfficialCardClaimUrl(input.eventId, input.eventSlug)
+        : undefined));
 
-  return enrichInvoraCardProps({
+  const enriched = enrichInvoraCardProps({
     title: input.title.trim() || 'Votre événement',
     subtitle: input.subtitle?.trim() ?? '',
     dateLabel: input.dateLabel?.trim() ?? '',
@@ -63,9 +68,23 @@ export function invoraCardPropsFromLive(input: LiveLikeProps): InvoraCardProps {
     accessRoleLabel: input.accessRoleLabel,
     accessCode: input.accessCode,
     guestName: input.guestName,
-    qrValue: mode === 'access' ? input.qrValue : undefined,
+    qrValue: hideQr ? undefined : mode === 'access' ? input.qrValue : undefined,
     purchaseUrl,
     claimUrl,
     priceLabel: input.priceLabel,
   });
+
+  if (!hideQr || !enriched.blocks) return enriched;
+  return {
+    ...enriched,
+    claimUrl: undefined,
+    purchaseUrl: undefined,
+    qrValue: undefined,
+    blocks: {
+      ...enriched.blocks,
+      showClaimQr: false,
+      showPurchaseQr: false,
+      showAccessQr: false,
+    },
+  };
 }

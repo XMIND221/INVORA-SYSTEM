@@ -133,7 +133,7 @@ function hintForAction(
 
   if (kind === 'complete_mother_card') {
 
-    return 'Publiez votre Mother Card pour activer le hub.';
+    return 'Publiez vos invitations pour activer le hub.';
 
   }
 
@@ -158,10 +158,8 @@ function hintForAction(
   if (kind === 'send_access') {
 
     return isInviter
-
-      ? 'Distribuez accès invités, badges équipe — Mother Card, lien & code secret.'
-
-      : 'Publiez la Mother Card avec QR Achat pour ouvrir les ventes.';
+      ? 'Envoyez l’invitation WhatsApp — lien et code secret.'
+      : 'Publiez l’événement avec QR Achat pour ouvrir les ventes.';
 
   }
 
@@ -195,7 +193,7 @@ function hintForAction(
 
     return isInviter
 
-      ? `${registered} enregistrés · ${claimed} réclamés — suivez l'avancement.`
+      ? `${registered} enregistrés · ${claimed} ont ouvert leur carte — suivez l'avancement.`
 
       : 'Pilotez le stock, les ventes et les billets générés.';
 
@@ -314,7 +312,7 @@ export function buildAccueilMission(
 
   const titleOverrides: Partial<Record<HubActionKind, string>> = {
 
-    complete_mother_card: 'Publier la Mother Card',
+    complete_mother_card: 'Publier les invitations',
 
     configure_access: 'Configurer les accès',
 
@@ -366,7 +364,7 @@ export function buildAccueilMission(
 
         total > 0
 
-          ? `${registered} / ${total} · ${claimed} réclamés`
+          ? `${registered} / ${total} · ${claimed} ouverts`
 
           : `${registered} enregistrés`,
 

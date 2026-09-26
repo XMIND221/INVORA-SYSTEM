@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>INVORA</title>
+<style>html,body{margin:0;height:100%;background:#161826;color:#FAD5C0;font-family:system-ui}</style>
+</head>
+<body>
+<invora-splash id="s"></invora-splash>
+<script>
+setTimeout(function(){
+  try{if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage('done');}catch(e){}
+},800);
+</script>
+</body>
+</html>

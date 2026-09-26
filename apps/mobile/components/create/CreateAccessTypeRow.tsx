@@ -1,9 +1,9 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { accessTypeTheme } from '@/lib/access-type-theme';
 import type { CreateAccessItem } from '@/lib/create-access-flow';
+import { formatFcfa } from '@/lib/invora-credits';
 import { hapticLight, hapticSelection } from '@/lib/haptics';
 import { colors, fonts, radius, spacing,
   createThemedStyles,
@@ -15,6 +15,8 @@ type Props = {
   index: number;
   universe: 'inviter' | 'vendre';
   focused?: boolean;
+  /** Prix unitaire grille INVITER — le total ligne se met à jour avec le quota. */
+  unitPriceFcfa?: number;
   onActivate: () => void;
   onDeactivate: () => void;
   onFocus?: () => void;
@@ -28,6 +30,7 @@ export function CreateAccessTypeRow({
   index,
   universe,
   focused,
+  unitPriceFcfa = 0,
   onActivate,
   onDeactivate,
   onFocus,
@@ -55,12 +58,9 @@ export function CreateAccessTypeRow({
         pressedOpacity={0.92}
       >
         <View style={[styles.dot, { backgroundColor: theme.accent }]} />
-        <View style={styles.idleCopy}>
-          <Text style={styles.idleLabel} numberOfLines={1}>
-            {item.name}
-          </Text>
-          <Text style={styles.idleHint}>Activer puis fixer le nombre</Text>
-        </View>
+        <Text style={styles.idleLabel} numberOfLines={1}>
+          {item.name}
+        </Text>
         <View style={[styles.activatePill, { borderColor: theme.border, backgroundColor: `${theme.accent}18` }]}>
           <Text style={[styles.activateTxt, { color: theme.accent }]}>Activer</Text>
         </View>
@@ -72,38 +72,18 @@ export function CreateAccessTypeRow({
     <PressableClean
       onPress={onFocus}
       pressedOpacity={1}
-      style={[styles.activeOuter, focused && styles.activeOuterFocus]}
+      style={[styles.activeCard, focused && styles.activeCardFocus, { borderColor: focused ? theme.border : colors.border }]}
     >
-      <LinearGradient
-        colors={[...theme.gradient]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={[styles.activeCard, { borderColor: focused ? theme.border : colors.border }]}
-      >
-        <View style={styles.activeHead}>
-          <View style={[styles.dotLg, { backgroundColor: theme.accent }]} />
-          <TextInput
-            style={styles.nameInput}
-            value={item.name}
-            placeholder="Nom du type"
-            placeholderTextColor={colors.mutedForeground}
-            onChangeText={onChangeName}
-            onFocus={onFocus}
-          />
-          <PressableClean
-            onPress={() => {
-              hapticLight();
-              onDeactivate();
-            }}
-            pressedOpacity={0.85}
-            style={styles.closeBtn}
-            hitSlop={8}
-          >
-            <InvoraIcon name="close" size={16} color={colors.mutedForeground} />
-          </PressableClean>
-        </View>
-
-        <Text style={styles.quotaLabel}>Nombre d’accès</Text>
+      <View style={styles.activeRow}>
+        <View style={[styles.dot, { backgroundColor: theme.accent }]} />
+        <TextInput
+          style={styles.nameInput}
+          value={item.name}
+          placeholder="Nom"
+          placeholderTextColor={colors.mutedForeground}
+          onChangeText={onChangeName}
+          onFocus={onFocus}
+        />
         <View style={styles.stepper}>
           <PressableClean
             style={styles.stepBtn}
@@ -128,36 +108,51 @@ export function CreateAccessTypeRow({
           <PressableClean style={styles.stepBtn} onPress={() => bump(1)} pressedOpacity={0.88}>
             <Text style={styles.stepGlyph}>+</Text>
           </PressableClean>
-          <Text style={styles.quotaUnit}>
-            place{item.quota > 1 ? 's' : ''}
-          </Text>
         </View>
+        <PressableClean
+          onPress={() => {
+            hapticLight();
+            onDeactivate();
+          }}
+          pressedOpacity={0.85}
+          style={styles.closeBtn}
+          hitSlop={8}
+        >
+          <InvoraIcon name="close" size={14} color={colors.mutedForeground} />
+        </PressableClean>
+      </View>
 
-        {universe === 'vendre' ? (
-          <View style={styles.priceRow}>
-            <Text style={styles.quotaLabel}>Prix unitaire (FCFA)</Text>
-            <TextInput
-              style={styles.priceInput}
-              keyboardType="number-pad"
-              placeholder="0"
-              placeholderTextColor={colors.mutedForeground}
-              value={String(item.price ?? '')}
-              onChangeText={(text) => onChangePrice?.(Number.parseInt(text, 10) || 0)}
-              onFocus={onFocus}
-              selectTextOnFocus
-            />
-            {item.quota > 0 && (item.price ?? 0) > 0 ? (
-              <Text style={styles.lineTotal}>
-                Sous-total · {((item.price ?? 0) * item.quota).toLocaleString('fr-FR')} FCFA
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
+      {universe === 'inviter' && item.quota > 0 && unitPriceFcfa > 0 ? (
+        <Text style={styles.lineTotalLive} numberOfLines={1}>
+          {item.quota} × {formatFcfa(unitPriceFcfa)} = {formatFcfa(item.quota * unitPriceFcfa)}
+        </Text>
+      ) : null}
 
-        {item.quota <= 0 ? (
-          <Text style={styles.warn}>Indiquez combien de places pour ce type (obligatoire).</Text>
-        ) : null}
-      </LinearGradient>
+      {universe === 'vendre' ? (
+        <View style={styles.priceRow}>
+          <Text style={styles.priceLabel}>Prix</Text>
+          <TextInput
+            style={styles.priceInput}
+            keyboardType="number-pad"
+            placeholder="0"
+            placeholderTextColor={colors.mutedForeground}
+            value={String(item.price ?? '')}
+            onChangeText={(text) => onChangePrice?.(Number.parseInt(text, 10) || 0)}
+            onFocus={onFocus}
+            selectTextOnFocus
+          />
+          <Text style={styles.priceUnit}>FCFA</Text>
+          {item.quota > 0 && (item.price ?? 0) > 0 ? (
+            <Text style={styles.lineTotal} numberOfLines={1}>
+              {((item.price ?? 0) * item.quota).toLocaleString('fr-FR')}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
+      {item.quota <= 0 ? (
+        <Text style={styles.warn}>Indiquez le nombre de places.</Text>
+      ) : null}
     </PressableClean>
   );
 }
@@ -167,35 +162,31 @@ const styles = createThemedStyles(() => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    minHeight: 64,
-    paddingVertical: spacing.sm + 2,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.lg,
+    minHeight: 44,
+    paddingVertical: 6,
+    paddingHorizontal: spacing.sm + 2,
+    borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     borderStyle: 'dashed',
     backgroundColor: colors.surface,
   },
-  idleCopy: { flex: 1, gap: 2, minWidth: 0 },
   idleLabel: {
+    flex: 1,
+    minWidth: 0,
     fontFamily: fonts.sansSemiBold,
-    fontSize: 15,
+    fontSize: 14,
     color: colors.foreground,
   },
-  idleHint: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    color: colors.textMuted,
-  },
   activatePill: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderRadius: radius.pill,
     borderWidth: 1,
   },
   activateTxt: {
     fontFamily: fonts.sansSemiBold,
-    fontSize: 12,
+    fontSize: 11,
     letterSpacing: 0.2,
   },
   dot: {
@@ -204,63 +195,50 @@ const styles = createThemedStyles(() => ({
     borderRadius: 4,
     flexShrink: 0,
   },
-  dotLg: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    flexShrink: 0,
-  },
-  activeOuter: {
-    borderRadius: radius.lg,
-  },
-  activeOuterFocus: {
-    shadowColor: colors.gold,
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 2 },
-  },
   activeCard: {
-    gap: spacing.sm,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.lg,
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: spacing.sm + 2,
+    borderRadius: radius.md,
     borderWidth: 1,
+    backgroundColor: colors.surface,
   },
-  activeHead: {
+  activeCardFocus: {
+    shadowColor: colors.gold,
+    shadowOpacity: 0.16,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 1 },
+  },
+  activeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: 8,
   },
   nameInput: {
     flex: 1,
     minWidth: 0,
     fontFamily: fonts.sansSemiBold,
-    fontSize: 16,
+    fontSize: 14,
     color: colors.foreground,
-    paddingVertical: 2,
+    paddingVertical: 0,
+    height: 32,
   },
   closeBtn: {
-    width: 32,
-    height: 32,
+    width: 28,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  quotaLabel: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 11,
-    letterSpacing: 1.1,
-    textTransform: 'uppercase',
-    color: colors.textMuted,
   },
   stepper: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: 4,
+    flexShrink: 0,
   },
   stepBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.bgBase,
@@ -269,51 +247,72 @@ const styles = createThemedStyles(() => ({
   },
   stepGlyph: {
     fontFamily: fonts.sansSemiBold,
-    fontSize: 22,
-    lineHeight: 24,
+    fontSize: 16,
+    lineHeight: 18,
     color: colors.foreground,
   },
   quotaValue: {
-    minWidth: 72,
-    height: 48,
-    borderRadius: radius.md,
+    width: 40,
+    height: 28,
+    borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: `${colors.accent}88`,
     backgroundColor: colors.accentSubtle,
     textAlign: 'center',
     fontFamily: fonts.sansSemiBold,
-    fontSize: 22,
-    color: colors.foreground,
-    paddingHorizontal: 8,
-  },
-  quotaUnit: {
-    fontFamily: fonts.sans,
     fontSize: 14,
-    color: colors.textSecondary,
+    color: colors.foreground,
+    paddingHorizontal: 2,
+    paddingVertical: 0,
   },
   priceRow: {
-    gap: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingLeft: 16,
+  },
+  priceLabel: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 11,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: colors.textMuted,
   },
   priceInput: {
-    height: 44,
-    borderRadius: radius.md,
+    flex: 1,
+    height: 32,
+    borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.bgBase,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: spacing.sm,
     fontFamily: fonts.sansSemiBold,
-    fontSize: 16,
+    fontSize: 14,
     color: colors.foreground,
+  },
+  priceUnit: {
+    fontFamily: fonts.sans,
+    fontSize: 11,
+    color: colors.textMuted,
   },
   lineTotal: {
     fontFamily: fonts.sansMedium,
-    fontSize: 13,
+    fontSize: 12,
     color: colors.goldSoft,
+    maxWidth: 88,
+    textAlign: 'right',
+  },
+  lineTotalLive: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: colors.goldSoft,
+    paddingLeft: 16,
   },
   warn: {
     fontFamily: fonts.sans,
-    fontSize: 12,
-    lineHeight: 16,
+    fontSize: 11,
+    lineHeight: 14,
     color: colors.destructive,
+    paddingLeft: 16,
   },
 }));

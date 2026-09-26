@@ -1,31 +1,35 @@
 import { useCallback, useState } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
+import { JourJLiveStrip } from '@/components/event-hub/JourJLiveStrip';
 import { EmptyState } from '@/components/states/EmptyState';
 import { OrganizerScannerField } from '@/components/scanner/OrganizerScannerField';
 import { ScannerHistoryList } from '@/components/scanner/ScannerHistoryList';
-import { SectionHeader } from '@/components/ux/SectionHeader';
+import { fetchSecurityScanReport } from '@/services/event-team.service';
 import {
   fetchScannerHistory,
   fetchScannerLiveStats,
   type ScannerLiveStatsExtended,
 } from '@/services/scanner.service';
 import type { ScannerHistoryEntry } from '@invora-types/scanner';
-import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
+import { colors, fonts, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   eventId: string;
   eventTitle: string;
+  readOnly?: boolean;
 };
 
 /**
- * Scanner organisateur — caméra d’abord, historique ensuite.
+ * Scanner organisateur — même bandeau live Jour J, caméra d’abord.
  */
-export function OrganizerEventScannerWorkspace({ eventId, eventTitle }: Props) {
+export function OrganizerEventScannerWorkspace({ eventId, eventTitle, readOnly = false }: Props) {
   useTheme();
   const [stats, setStats] = useState<ScannerLiveStatsExtended | null>(null);
   const [history, setHistory] = useState<ScannerHistoryEntry[]>([]);
+  const [agents, setAgents] = useState(0);
+  const [scannersOn, setScannersOn] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -33,12 +37,15 @@ export function OrganizerEventScannerWorkspace({ eventId, eventTitle }: Props) {
     if (!eventId) return;
     try {
       setError(null);
-      const [live, hist] = await Promise.all([
+      const [live, hist, report] = await Promise.all([
         fetchScannerLiveStats(eventId),
         fetchScannerHistory(eventId, 40),
+        fetchSecurityScanReport(eventId).catch(() => null),
       ]);
       setStats(live);
       setHistory(hist);
+      setAgents(report?.agents ?? 0);
+      setScannersOn(report?.enabled ?? 0);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Impossible de charger le scanner.');
     }
@@ -68,8 +75,10 @@ export function OrganizerEventScannerWorkspace({ eventId, eventTitle }: Props) {
     );
   }
 
+  const entered = stats?.todayValidated ?? 0;
+  const denied = stats?.todayDenied ?? 0;
   const liveLine = stats
-    ? `LIVE · ${stats.todayValidated} OK · ${stats.todayDenied} refus · ${stats.validationRate}%`
+    ? `LIVE · ${entered} OK · ${denied} refus · ${stats.validationRate}%`
     : null;
 
   return (
@@ -80,34 +89,37 @@ export function OrganizerEventScannerWorkspace({ eventId, eventTitle }: Props) {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
     >
       <View style={styles.head}>
-        <Text style={styles.eyebrow}>CONTRÔLE D’ACCÈS</Text>
+        <Text style={styles.eyebrow}>Jour J · Scanner</Text>
         <Text style={styles.title} numberOfLines={1}>
           {eventTitle}
         </Text>
       </View>
 
-      {stats ? (
-        <View style={styles.statsRow}>
-          <Stat label="OK" value={String(stats.todayValidated)} accent />
-          <Stat label="REFUS" value={String(stats.todayDenied)} danger={stats.todayDenied > 0} />
-          <Stat label="TAUX" value={`${stats.validationRate}%`} />
-        </View>
-      ) : null}
-
-      <OrganizerScannerField
-        eventId={eventId}
-        eventTitle={eventTitle}
-        liveLine={liveLine}
-        onValidated={() => void loadMeta()}
+      <JourJLiveStrip
+        metrics={[
+          { value: entered, label: 'Entrées', tone: 'ok' },
+          { value: denied, label: 'Refus', tone: denied > 0 ? 'bad' : 'muted' },
+          { value: agents, label: 'Agents', tone: 'warm' },
+          { value: scannersOn, label: 'On', tone: 'teal' },
+        ]}
       />
 
-      <SectionHeader
-        eyebrow="Historique"
-        title="Derniers scans"
-        titleVariant="braise"
-        monoEyebrow
-        style={styles.section}
-      />
+      {readOnly ? (
+        <EmptyState
+          icon="lock-closed"
+          title="Scanner désactivé"
+          description="Événement clôturé — consultation de l’historique uniquement."
+        />
+      ) : (
+        <OrganizerScannerField
+          eventId={eventId}
+          eventTitle={eventTitle}
+          liveLine={liveLine}
+          onValidated={() => void loadMeta()}
+        />
+      )}
+
+      <Text style={styles.histEyebrow}>Historique</Text>
       {history.length === 0 ? (
         <EmptyState
           icon="scan"
@@ -118,33 +130,6 @@ export function OrganizerEventScannerWorkspace({ eventId, eventTitle }: Props) {
         <ScannerHistoryList entries={history} />
       )}
     </ScrollView>
-  );
-}
-
-function Stat({
-  label,
-  value,
-  accent,
-  danger,
-}: {
-  label: string;
-  value: string;
-  accent?: boolean;
-  danger?: boolean;
-}) {
-  return (
-    <View style={styles.statCell}>
-      <Text
-        style={[
-          styles.statValue,
-          accent && styles.statAccent,
-          danger && styles.statDanger,
-        ]}
-      >
-        {value}
-      </Text>
-      <Text style={styles.statLabel}>{label}</Text>
-    </View>
   );
 }
 
@@ -159,8 +144,9 @@ const styles = createThemedStyles(() => ({
   eyebrow: {
     fontFamily: fonts.monoSemiBold,
     fontSize: 10,
-    letterSpacing: 2,
-    color: 'rgba(123,232,174,0.8)',
+    letterSpacing: 1.6,
+    textTransform: 'uppercase',
+    color: colors.accentText,
   },
   title: {
     fontFamily: fonts.displaySemiBold,
@@ -168,32 +154,12 @@ const styles = createThemedStyles(() => ({
     lineHeight: 26,
     color: colors.textPrimary,
   },
-  statsRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  statCell: {
-    flex: 1,
-    alignItems: 'center',
-    paddingVertical: spacing.sm + 2,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-    gap: 2,
-  },
-  statValue: {
+  histEyebrow: {
     fontFamily: fonts.monoSemiBold,
-    fontSize: 18,
-    color: colors.foreground,
-  },
-  statAccent: { color: '#7BE8AE' },
-  statDanger: { color: '#FF9384' },
-  statLabel: {
-    fontFamily: fonts.monoMedium,
     fontSize: 10,
-    letterSpacing: 1.1,
-    color: colors.textMuted,
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
+    color: colors.mutedForeground,
+    marginTop: spacing.xs,
   },
-  section: { marginTop: spacing.sm, marginBottom: spacing.xs },
 }));

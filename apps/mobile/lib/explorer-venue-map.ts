@@ -2,9 +2,12 @@
  * Mapping rows list_published_venues → PublishedVenue (pur, sans Supabase).
  */
 
+import { parseVenueFlags, type VenueOperatingFlags } from '@/lib/venue-readiness-playbook';
+
 export type PublishedVenueMapped = {
   id: string;
   slug: string;
+  discoveryCode: string | null;
   title: string;
   description: string | null;
   coverUrl: string | null;
@@ -29,6 +32,10 @@ export type PublishedVenueMapped = {
   history?: string | null;
   accessibility?: string | null;
   parking?: string | null;
+  logoUrl?: string | null;
+  afterPurchaseInvora?: string | null;
+  onSiteOnly?: string | null;
+  venueFlags?: VenueOperatingFlags | null;
 };
 
 function readCoord(row: Record<string, unknown>, ...keys: string[]): number | null {
@@ -84,6 +91,7 @@ export function mapPublishedVenueRow(row: Record<string, unknown>): PublishedVen
   return {
     id: String(row.id),
     slug: String(row.slug ?? ''),
+    discoveryCode: readOptionalText(row.venue_discovery_code ?? row.venueDiscoveryCode),
     title: String(row.title ?? ''),
     description: (row.description as string | null) ?? null,
     coverUrl: (row.cover_url as string | null) ?? null,
@@ -107,5 +115,13 @@ export function mapPublishedVenueRow(row: Record<string, unknown>): PublishedVen
     history: readOptionalText(row.history),
     accessibility: readOptionalText(row.accessibility),
     parking: readOptionalText(row.parking),
+    logoUrl: readOptionalText(row.logo_url ?? row.logoUrl),
+    afterPurchaseInvora: readOptionalText(row.after_purchase_invora ?? row.afterPurchaseInvora),
+    onSiteOnly: readOptionalText(row.on_site_only ?? row.onSiteOnly),
+    venueFlags: (() => {
+      const raw = row.venue_flags ?? row.venueFlags;
+      const parsed = parseVenueFlags(raw);
+      return Object.keys(parsed).length ? parsed : null;
+    })(),
   };
 }

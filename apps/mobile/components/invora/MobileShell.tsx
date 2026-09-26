@@ -41,10 +41,12 @@ export function MobileShell({
 
   const body = scroll ? (
     <ScrollView
+      style={styles.flex}
       contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }, style]}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
+      nestedScrollEnabled
       automaticallyAdjustKeyboardInsets
       contentInsetAdjustmentBehavior="automatic"
     >
@@ -54,18 +56,17 @@ export function MobileShell({
     <View style={[styles.scroll, { paddingBottom: bottomPad, flex: 1 }, style]}>{children}</View>
   );
 
-  const avoided =
-    keyboard && Platform.OS === 'ios' ? (
-      <KeyboardAvoidingView
-        style={styles.flex}
-        behavior="padding"
-        keyboardVerticalOffset={insets.top}
-      >
-        {body}
-      </KeyboardAvoidingView>
-    ) : (
-      body
-    );
+  const avoided = keyboard ? (
+    <KeyboardAvoidingView
+      style={styles.flex}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? insets.top : 0}
+    >
+      {body}
+    </KeyboardAvoidingView>
+  ) : (
+    body
+  );
 
   const chrome = (
     <>

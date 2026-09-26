@@ -1,11 +1,15 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { InviteClaimScreen } from '@/screens/invora/invite-claim';
 import { MobileShell } from '@/components/invora/MobileShell';
 import { ScreenHeader } from '@/components/invora/ScreenHeader';
+import { ProductErrorScreen } from '@/components/errors/ProductErrorScreen';
 import { CtaButton } from '@/components/ux/CtaButton';
-import { claimRefFromClaimUrl, normalizeClaimRef } from '@/lib/claim-ref';
+import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
+import { inviteEntryHref, parseInviteEntry } from '@/lib/invite-entry';
+import { normalizeClaimRef } from '@/lib/claim-ref';
+import type { ProductErrorCode } from '@/lib/error-states';
 import { colors, fonts, radius, spacing,
   createThemedStyles,
 } from '@/constants/theme';
@@ -13,6 +17,8 @@ import { useTheme } from '@/hooks/useTheme';
 
 export function PublicClaimScreen() {
   useTheme();
+  const router = useRouter();
+  const { setExperience } = useInvoraExperience();
   const params = useLocalSearchParams<{
     event?: string | string[];
     slug?: string | string[];
@@ -26,16 +32,24 @@ export function PublicClaimScreen() {
   const [typed, setTyped] = useState('');
   const [resolved, setResolved] = useState(fromParams);
   const [secretFromLink, setSecretFromLink] = useState(codeParam?.trim() || null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ProductErrorCode | null>(null);
 
   if (resolved) {
     return <InviteClaimScreen eventRef={resolved} initialSecret={secretFromLink} />;
   }
 
-  function onContinue() {
-    const ref = claimRefFromClaimUrl(typed);
-    if (!ref) {
-      setError('Colle le lien WhatsApp, ou le nom de l’événement.');
+  async function onContinue() {
+    const entry = parseInviteEntry(typed);
+    if (entry.kind === 'visitor_venue') {
+      const href = inviteEntryHref(entry);
+      if (href) {
+        await setExperience('visiteur', { navigate: false });
+        router.replace(href as never);
+        return;
+      }
+    }
+    if (entry.kind !== 'organizer_claim' || !entry.claimRef) {
+      setError('link_invalid');
       return;
     }
     const codeMatch = typed.match(/[?&]code=([^&\s#]+)/i);
@@ -47,7 +61,7 @@ export function PublicClaimScreen() {
       }
     }
     setError(null);
-    setResolved(ref);
+    setResolved(entry.claimRef);
   }
 
   return (
@@ -57,8 +71,15 @@ export function PublicClaimScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={styles.wrap}>
+          {error ? (
+            <ProductErrorScreen
+              code={error}
+              onAction={() => setError(null)}
+            />
+          ) : (
+            <>
           <Text style={styles.lead}>
-            Colle le lien reçu par WhatsApp. Ensuite tu entres le code secret et ton numéro.
+            Collez le lien reçu — invitation organisateur ou lieu visiteur. On vous emmène au bon endroit.
           </Text>
           <TextInput
             value={typed}
@@ -66,15 +87,16 @@ export function PublicClaimScreen() {
               setTyped(value);
               setError(null);
             }}
-            placeholder="Lien ou nom de l’événement"
+            placeholder="Lien, code, ou nom de l’événement"
             placeholderTextColor={colors.mutedForeground}
             autoCapitalize="none"
             autoCorrect={false}
             keyboardType="url"
             style={styles.input}
           />
-          {error ? <Text style={styles.error}>{error}</Text> : null}
-          <CtaButton label="Continuer" onPress={onContinue} />
+          <CtaButton label="Continuer" onPress={() => void onContinue()} />
+            </>
+          )}
         </View>
       </KeyboardAvoidingView>
     </MobileShell>
@@ -103,10 +125,5 @@ const styles = createThemedStyles(() => ({
     fontSize: 16,
     color: colors.foreground,
     backgroundColor: colors.card,
-  },
-  error: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: colors.destructive,
   },
 }));

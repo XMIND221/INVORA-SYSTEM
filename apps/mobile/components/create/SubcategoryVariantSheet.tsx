@@ -100,7 +100,7 @@ function VariantRow({
           <Text style={styles.rowDesc} numberOfLines={2}>
             {variant.description}
           </Text>
-          <Text style={[styles.rowMeta, { color: universeAccent }]}>Mother Card Signature</Text>
+          <Text style={[styles.rowMeta, { color: universeAccent }]}>Carte officielle</Text>
         </View>
         <View style={styles.rowAction}>
           {active ? (
@@ -152,7 +152,7 @@ export function SubcategoryVariantSheet({
               <Text style={styles.heroEyebrow}>Choisir votre univers</Text>
               <Text style={styles.heroTitle}>{family.label}</Text>
               <Text style={styles.heroHint}>
-                {family.variants.length} sous-catégories · chacune avec sa Mother Card Signature
+                {family.variants.length} sous-catégories · chacune avec sa carte officielle
               </Text>
             </View>
           </View>

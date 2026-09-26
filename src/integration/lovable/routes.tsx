@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { Navigate, useParams, type RouteObject } from 'react-router-dom';
+import { Navigate, useParams, useSearchParams, type RouteObject } from 'react-router-dom';
 import { LovableAppLayout } from '@/layouts/LovableAppLayout';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { AdminGuard } from '@/components/admin/AdminGuard';
@@ -19,6 +19,7 @@ import {
   VendreAnalyticsRedirect,
   VendreHubRedirect,
   WalletRouteRedirect,
+  ExplorerVenuePublicRedirect,
 } from '@/pages/lovable/LegacyRouteRedirects';
 
 // WelcomePage legacy conservée dans pages/lovable/ — plus servie à `/`.
@@ -43,11 +44,7 @@ const VendrePublishPage = lazy(() => import('@/pages/lovable/VendrePublishPage')
 const PublicTicketingPage = lazy(() => import('@/pages/lovable/PublicTicketingPage'));
 const TicketPurchasePage = lazy(() => import('@/pages/lovable/TicketPurchasePage'));
 const TicketPublicPage = lazy(() => import('@/pages/lovable/TicketPublicPage'));
-const PartnerCampaignPage = lazy(() => import('@/pages/lovable/PartnerCampaignPage'));
-const PartnerWalletPage = lazy(() => import('@/pages/lovable/PartnerWalletPage'));
-const PartnerWithdrawalsPage = lazy(() => import('@/pages/lovable/PartnerWithdrawalsPage'));
-const PartnerAnalyticsPage = lazy(() => import('@/pages/lovable/PartnerAnalyticsPage'));
-const PartnerRedirectPage = lazy(() => import('@/pages/lovable/PartnerRedirectPage'));
+
 const ScannerPage = lazy(() => import('@/pages/lovable/ScannerPage'));
 const ScannerHistoryPage = lazy(() => import('@/pages/lovable/ScannerHistoryPage'));
 const ScannerSearchPage = lazy(() => import('@/pages/lovable/ScannerSearchPage'));
@@ -68,6 +65,7 @@ const PaymentStatusPage = lazy(() => import('@/pages/lovable/PaymentStatusPage')
 const NotFoundPage = lazy(() => import('@/pages/lovable/NotFoundPage'));
 const AuthPage = lazy(() => import('@/pages/lovable/AuthPage'));
 const CreditsPage = lazy(() => import('@/pages/lovable/CreditsPage'));
+const PublicReferralOfferPage = lazy(() => import('@/pages/lovable/PublicReferralOfferPage'));
 const CreditPurchaseReturnPage = lazy(() => import('@/pages/lovable/CreditPurchaseReturnPage'));
 
 const AdminLoginPage = lazy(() => import('@/pages/admin/AdminLoginPage'));
@@ -82,6 +80,7 @@ const AdminLogsPage = lazy(() => import('@/pages/admin/AdminLogsPage'));
 const AdminSettingsPage = lazy(() => import('@/pages/admin/AdminSettingsPage'));
 const AdminPayoutsShellPage = lazy(() => import('@/pages/admin/AdminPayoutsShellPage'));
 const AdminProfessionalApplicationsPage = lazy(() => import('@/pages/admin/AdminProfessionalApplicationsPage'));
+const AdminReferralApplicationsPage = lazy(() => import('@/pages/admin/AdminReferralApplicationsPage'));
 const AdminFinanceOverviewPage = lazy(() => import('@/pages/admin/AdminFinanceOverviewPage'));
 const AdminVenuesPage = lazy(() => import('@/pages/admin/AdminVenuesPage'));
 const AdminTransactionsPage = lazy(() => import('@/pages/admin/AdminTransactionsPage'));
@@ -111,6 +110,13 @@ function MediasLegacyRedirect() {
   return <Navigate to={`${E}/${eventId}/diffusion/medias`} replace />;
 }
 
+function PublicParrainageRedirect() {
+  const [params] = useSearchParams();
+  const ref = params.get('ref')?.trim();
+  if (ref) return <Navigate to={`/r/${encodeURIComponent(ref.toUpperCase())}`} replace />;
+  return wrap(<PublicReferralOfferPage />);
+}
+
 export const lovableRoutes: RouteObject[] = [
   { path: LOVABLE_ROUTES.root, element: <Navigate to={ADMIN_ROUTES.login} replace /> },
   { path: LOVABLE_ROUTES.auth, element: wrap(<AuthPage />) },
@@ -119,12 +125,15 @@ export const lovableRoutes: RouteObject[] = [
   { path: '/i/:slug', element: wrap(<InviteClaimBySlugPage />) },
   { path: '/billetterie/:eventId', element: wrap(<PublicTicketingPage />) },
   { path: '/billetterie/:eventId/acheter', element: wrap(<TicketPurchasePage />) },
+  { path: '/explorer/etablissement/:eventId', element: wrap(<ExplorerVenuePublicRedirect />) },
   { path: '/checkout/:attemptId', element: wrap(<CheckoutPage />) },
   { path: '/paiement/statut/:attemptId', element: wrap(<PaymentStatusPage />) },
   { path: '/credits/achat/succes', element: wrap(<CreditPurchaseReturnPage mode="success" />) },
   { path: '/credits/achat/annule', element: wrap(<CreditPurchaseReturnPage mode="cancel" />) },
   { path: '/ticket/:token', element: wrap(<TicketPublicPage />) },
-  { path: '/p/:partnerCode/:eventId', element: wrap(<PartnerRedirectPage />) },
+  { path: '/p/:partnerCode/:eventId', element: <Navigate to={ADMIN_ROUTES.login} replace /> },
+  { path: '/r/:code', element: wrap(<PublicReferralOfferPage />) },
+  { path: '/public/parrainage', element: <PublicParrainageRedirect /> },
   { path: ADMIN_ROUTES.login, element: wrap(<AdminLoginPage />) },
   {
     path: ADMIN_ROUTES.root,
@@ -144,6 +153,7 @@ export const lovableRoutes: RouteObject[] = [
           { path: 'parametres', element: wrap(<AdminSettingsPage />) },
           { path: 'retraits', element: wrap(<AdminPayoutsShellPage />) },
           { path: 'professionnels', element: wrap(<AdminProfessionalApplicationsPage />) },
+          { path: 'parrainage', element: wrap(<AdminReferralApplicationsPage />) },
           { path: 'finances', element: wrap(<AdminFinanceOverviewPage />) },
           { path: 'lieux', element: wrap(<AdminVenuesPage />) },
           { path: 'transactions', element: wrap(<AdminTransactionsPage />) },
@@ -200,10 +210,10 @@ export const lovableRoutes: RouteObject[] = [
       { path: LOVABLE_ROUTES.parcours, element: <ParcoursRedirect /> },
       { path: LOVABLE_ROUTES.partenaires, element: <PartenairesRootRedirect /> },
       { path: LOVABLE_ROUTES.collaborations, element: <CollaborationsPage /> },
-      { path: `${LOVABLE_ROUTES.partenaires}/campagnes/:campaignId`, element: <PartnerCampaignPage /> },
-      { path: `${LOVABLE_ROUTES.partenaires}/wallet`, element: <PartnerWalletPage /> },
-      { path: `${LOVABLE_ROUTES.partenaires}/retraits`, element: <PartnerWithdrawalsPage /> },
-      { path: `${LOVABLE_ROUTES.partenaires}/analytics`, element: <PartnerAnalyticsPage /> },
+      { path: `${LOVABLE_ROUTES.partenaires}/campagnes/:campaignId`, element: <Navigate to={LOVABLE_ROUTES.collaborations} replace /> },
+      { path: `${LOVABLE_ROUTES.partenaires}/wallet`, element: <Navigate to={LOVABLE_ROUTES.credits} replace /> },
+      { path: `${LOVABLE_ROUTES.partenaires}/retraits`, element: <Navigate to={LOVABLE_ROUTES.credits} replace /> },
+      { path: `${LOVABLE_ROUTES.partenaires}/analytics`, element: <Navigate to={LOVABLE_ROUTES.credits} replace /> },
       { path: `${LOVABLE_ROUTES.partenaires}/rayonner/:eventId`, element: <RayonnerToDiffusionRedirect /> },
       { path: LOVABLE_ROUTES.professionnel, element: <ProfessionalSpacePage /> },
       { path: LOVABLE_ROUTES.professionnelDemande, element: <ProfessionalApplicationFormPage /> },

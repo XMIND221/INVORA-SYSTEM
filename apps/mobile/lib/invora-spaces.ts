@@ -35,16 +35,6 @@ export const INVORA_SPACES: InvoraSpaceDef[] = [
     activateRoute: '/(tabs)/evenements/create/category',
     backendRole: 'organisateur',
   },
-  {
-    id: 'partenaire',
-    title: 'Programme Partenaire',
-    description: 'Bientôt — grilles de commission encore en attente.',
-    icon: 'people',
-    openRoute: '/(tabs)/finance/partenaire',
-    activateRoute: '/public/partner',
-    backendRole: 'partenaire',
-    comingSoon: true,
-  },
 ];
 
 /** Permissions par rôle (miroir seed SQL role_permissions). */

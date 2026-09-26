@@ -18,6 +18,7 @@ import { InvoraPageHeader } from '@/components/ux/InvoraPageHeader';
 import { useAuth } from '@/contexts/AuthContext';
 import { useCreateExperience } from '@/hooks/useCreateExperience';
 import { useOrganizerEvents } from '@/hooks/useOrganizerEvents';
+import { filterInviterEvents } from '@/lib/accueil-home';
 import { pickActiveMotherCard } from '@/lib/mother-card-list-summary';
 import type { OrganizerEventListItem } from '@/services/events.service';
 import { colors, fonts, radius, spacing,
@@ -65,8 +66,13 @@ export function MotherCardsWorkspace() {
     isFetchingNextPage,
   } = useOrganizerEvents();
 
+  const organizerSpaceEvents = useMemo(
+    () => filterInviterEvents(organizerEvents ?? []),
+    [organizerEvents],
+  );
+
   const { featured, rest } = useMemo(() => {
-    const filtered = sortEvents((organizerEvents ?? []).filter((e) => matchesFilter(e, filter)));
+    const filtered = sortEvents(organizerSpaceEvents.filter((e) => matchesFilter(e, filter)));
     if (filter !== 'active' || filtered.length <= 1) {
       return { featured: null as OrganizerEventListItem | null, rest: filtered };
     }
@@ -76,7 +82,7 @@ export function MotherCardsWorkspace() {
       featured: hero,
       rest: filtered.filter((e) => e.id !== hero.id),
     };
-  }, [organizerEvents, filter]);
+  }, [organizerSpaceEvents, filter]);
 
   const rows = useMemo<ListRow[]>(() => {
     const out: ListRow[] = [];
@@ -85,7 +91,7 @@ export function MotherCardsWorkspace() {
     return out;
   }, [featured, rest]);
 
-  const totalCount = organizerEvents?.length ?? 0;
+  const totalCount = organizerSpaceEvents.length;
 
   const renderItem = useCallback(({ item }: ListRenderItemInfo<ListRow>) => {
     if (item.kind === 'featured') {
@@ -103,7 +109,7 @@ export function MotherCardsWorkspace() {
   const listEmpty = !session ? (
     <EmptyState
       title="Connectez-vous"
-      hint="Vos Mother Cards apparaissent ici."
+      hint="Vos événements apparaissent ici."
       action={
         <CtaButton label="Se connecter" onPress={() => router.push('/auth/enter')} variant="primary" />
       }
@@ -130,8 +136,8 @@ export function MotherCardsWorkspace() {
           title="Mes événements"
           subtitle={
             totalCount > 0
-              ? `${totalCount} Mother Card${totalCount > 1 ? 's' : ''} — le hub de l’événement.`
-              : 'Créez votre première Mother Card.'
+              ? `${totalCount} événement${totalCount > 1 ? 's' : ''} — ouvrez le hub pour piloter.`
+              : 'Créez votre première invitation.'
           }
           warm
           brandActions={<CreatePlusButton />}

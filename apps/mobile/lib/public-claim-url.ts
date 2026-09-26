@@ -124,6 +124,22 @@ export function buildInAppClaimPath(ref: string): `/i/${string}` {
   return `/i/${encodeURIComponent(normalizeClaimRef(ref))}`;
 }
 
+/** Lien WhatsApp du partenaire — page client HTTPS /r/{code}. */
+export function buildShareableReferralUrl(code: string): string {
+  const clean = code.trim().toUpperCase();
+  const base = publicAppBase();
+  if (base) {
+    const cleaned = base.replace(/\/$/, '');
+    if (isDirectClaimPage(cleaned)) {
+      return `${cleaned}?r=${encodeURIComponent(clean)}`;
+    }
+    return `${cleaned}/r/${encodeURIComponent(clean)}`;
+  }
+  const scheme =
+    (typeof Constants.expoConfig?.scheme === 'string' && Constants.expoConfig.scheme) || 'invora';
+  return `${scheme}://r/${encodeURIComponent(clean)}`;
+}
+
 export function publicClaimUrlConfigHint(): string | null {
   const explicit = readEnvValue('EXPO_PUBLIC_PUBLIC_CLAIM_URL').trim();
   if (explicit && isPrivateOrDevHost(explicit)) {

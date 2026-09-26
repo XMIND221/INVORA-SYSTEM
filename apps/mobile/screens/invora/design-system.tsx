@@ -13,7 +13,7 @@ import { CtaButton } from '@/components/ux/CtaButton';
 import { EmberHairline } from '@/components/ux/EmberHairline';
 import { FadingRule } from '@/components/ux/FadingRule';
 import { Kpi } from '@/components/ux/Kpi';
-import { QRFrame } from '@/components/ux/QRFrame';
+import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import { ScannerVerdict } from '@/components/ux/ScannerVerdict';
 import { SearchField } from '@/components/ux/SearchField';
 import { SegmentedControl } from '@/components/ux/SegmentedControl';
@@ -42,7 +42,7 @@ export function DesignSystemScreen() {
       <View style={styles.root}>
         <Section title="Typography">
           <SurfaceCard elevated>
-            <BraiseText variant="display">Bricolage Display</BraiseText>
+            <BraiseText variant="display">Space Grotesk Display</BraiseText>
             <BraiseText variant="h2" style={styles.mt}>Manrope H2</BraiseText>
             <BraiseText variant="body" style={styles.mt}>Manrope body — interface</BraiseText>
             <BraiseText variant="overline" style={styles.mt}>Overline mono</BraiseText>
@@ -160,18 +160,14 @@ export function DesignSystemScreen() {
           </SurfaceCard>
         </Section>
 
-        <Section title="Ticket / QRFrame">
+        <Section title="Ticket / sceau QR INVORA">
           <TicketDocument>
             <TicketTitle>Miseeee visite</TicketTitle>
             <TicketMeta text="Misuee · 20 août · 19:00" />
             <AccessCode code="INV-8842-QX" />
           </TicketDocument>
           <View style={styles.gap} />
-          <QRFrame size={180}>
-            <View style={styles.qrPlaceholder}>
-              <Text style={styles.qrPlaceholderText}>QR</Text>
-            </View>
-          </QRFrame>
+          <InvoraSealQr value="INVORA:PREVIEW:DESIGN" size={180} variant="pass" label={false} />
         </Section>
 
         <Section title="ScannerVerdict">
@@ -253,20 +249,6 @@ const styles = createThemedStyles(() => ({
   mt: { marginTop: 8 },
   rowWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   kpiRow: { flexDirection: 'row', gap: 12 },
-  qrPlaceholder: {
-    flex: 1,
-    alignSelf: 'stretch',
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surfaceInteractive,
-    borderRadius: 8,
-  },
-  qrPlaceholderText: {
-    fontFamily: fonts.monoSemiBold,
-    color: colors.textMuted,
-  },
   verdictPreview: { marginTop: 8 },
   verdictOverlay: {
     ...StyleSheet.absoluteFillObject,

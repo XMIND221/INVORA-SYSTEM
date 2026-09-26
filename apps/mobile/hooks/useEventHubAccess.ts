@@ -104,7 +104,8 @@ export function useEventHubAccess(eventId: string): EventHubAccess {
     }
 
     function canAccessModule(module: HubModuleId): boolean {
-      if (loading) return true;
+      if (loading) return false;
+      if (module === 'partenaires') return false;
       if (isAdministrator) return canAdministratorAccessModule(module);
       if (collaboratorRoleId) return canCollaboratorAccessModule(collaboratorRoleId, module);
       if (teamQuery.data) {

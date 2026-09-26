@@ -107,7 +107,7 @@ export function computeCreateReadiness(
       case 'access':
         return isVendre ? 'Configurer la billetterie' : 'Configurer les accès';
       case 'publish':
-        return isVendre ? 'Publier & activer la vente' : 'Publier la Mother Card';
+        return isVendre ? 'Publier & activer la vente' : 'Publier les invitations';
       default:
         return `Compléter : ${nextItem.label}`;
     }

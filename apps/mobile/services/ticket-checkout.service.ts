@@ -1,5 +1,12 @@
 import { supabase } from '@/lib/supabase';
 import { getSupabaseMessage } from '@/lib/supabase-errors';
+import { resolvePublishedVenueId } from '@/services/venue-discovery.service';
+
+async function requirePublishedEventUuid(eventKey: string): Promise<string> {
+  const id = await resolvePublishedVenueId(eventKey);
+  if (!id) throw new Error('Établissement introuvable.');
+  return id;
+}
 
 /** Devis réel — miroir exact de calculate_vendre_pricing_quote, qui recalcule
  * depuis price_cents et le plan professionnel réel de l'établissement (jamais
@@ -20,10 +27,11 @@ export async function getVendrePricingQuote(
   quantity: number,
   eventId: string,
 ): Promise<VendrePricingQuote> {
+  const eventUuid = await requirePublishedEventUuid(eventId);
   const { data, error } = await supabase.rpc('calculate_vendre_pricing_quote', {
     p_price_fcfa: priceFcfa,
     p_quantity: quantity,
-    p_event_id: eventId,
+    p_event_id: eventUuid,
   });
 
   if (error) throw new Error(getSupabaseMessage(error));
@@ -52,6 +60,7 @@ const CHECKOUT_ERROR_LABELS: Record<string, string> = {
   auth_required: 'Vous devez être connecté pour continuer.',
   missing_fields: 'Informations manquantes pour finaliser l’achat.',
   invalid_quantity: 'Quantité invalide.',
+  invalid_lines: 'Panier invalide.',
   invalid_phone: 'Numéro de téléphone invalide.',
   checkout_rate_limited: 'Trop de tentatives — réessayez dans quelques minutes.',
   event_not_found: 'Établissement introuvable.',
@@ -74,13 +83,15 @@ export async function initiateTicketPurchase(input: {
   eventId: string;
   ticketTypeId: string;
   quantity: number;
+  lines?: { ticketTypeId: string; seats: number }[];
   buyerName: string;
   buyerPhone: string;
   buyerEmail?: string;
   deviceId?: string;
 }): Promise<TicketPurchaseInitResult> {
+  const eventUuid = await requirePublishedEventUuid(input.eventId);
   const { data, error } = await supabase.functions.invoke('ticket-purchase-initiate', {
-    body: input,
+    body: { ...input, eventId: eventUuid },
   });
 
   if (error) throw new Error(getSupabaseMessage(error));

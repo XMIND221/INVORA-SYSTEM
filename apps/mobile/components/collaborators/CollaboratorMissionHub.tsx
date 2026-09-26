@@ -42,7 +42,11 @@ export function CollaboratorMissionHub({ eventId, eventTitle, roleId, hubModules
 
   function openModule(module: HubModuleId) {
     hapticLight();
-    router.push(`/(tabs)/evenements/${eventId}/${module === 'overview' ? '' : module}` as never);
+    const href =
+      module === 'overview'
+        ? `/(tabs)/evenements/${eventId}`
+        : `/(tabs)/evenements/${eventId}/${module}`;
+    router.push(href as never);
   }
 
   return (

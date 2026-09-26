@@ -1,4 +1,4 @@
-import { Link, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { Link, Redirect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
@@ -178,73 +178,38 @@ export function PublicPassesScreen() {
 
 export function PublicScannerScreen() {
   useTheme();
+  const params = useLocalSearchParams<{ code?: string | string[] }>();
+  const raw = params.code;
+  const initialCode = (Array.isArray(raw) ? raw[0] : raw)?.trim() || undefined;
+
   return (
-    <MobileShell header={<ScreenHeader back="/public" title="Scanner staff" />}>
-      <ScrollView contentContainerStyle={styles.staffScannerBody}>
-        <View style={styles.appOnlyCard}>
-          <Text style={styles.appOnlyTitle}>Application INVORA requise</Text>
-          <Text style={styles.appOnlyBody}>
-            Le scanner staff fonctionne uniquement dans l'application mobile INVORA. Installez l'app, puis entrez le code reçu de l'organisateur.
-          </Text>
-        </View>
-      </ScrollView>
+    <MobileShell
+      scroll={false}
+      header={
+        <ScreenHeader
+          back="/"
+          eyebrow="Sécurité"
+          title="Scanner terrain"
+        />
+      }
+    >
+      <StaffScannerWorkspace initialCode={initialCode} title="Scanner Sécurité" />
     </MobileShell>
   );
 }
 
 export function PublicPartnerScreen() {
-  useTheme();
-  return (
-    <ModuleScreen
-      title="Programme partenaire"
-      back="/public"
-      rows={[
-        {
-          icon: 'handshake',
-          title: 'Bientôt',
-          subtitle: 'Grilles de commission encore en attente.',
-          href: '/public',
-        },
-      ]}
-    />
-  );
+  return <Redirect href="/public/parrainage" />;
 }
 
 export function PublicTeamScreen() {
-  useTheme();
-  return (
-    <ModuleScreen
-      title="Rejoindre l'équipe"
-      back="/public"
-      rows={[
-        {
-          icon: 'users',
-          title: 'Activer mon invitation',
-          subtitle: 'Vous avez été invité',
-          href: '/public/team',
-        },
-        { icon: 'badge', title: 'Mon rôle', subtitle: 'Scanner', href: '/public/team' },
-      ]}
-    />
-  );
+  /** Ancien lien « rejoindre l’équipe » → scanner Sécurité public (code INV-SEC). */
+  return <Redirect href="/public/scanner" />;
 }
 
 export function PublicCollaborateScreen() {
-  useTheme();
-  return (
-    <ModuleScreen
-      title="Collaborer"
-      back="/public"
-      rows={[
-        {
-          icon: 'users',
-          title: 'Accepter la collaboration',
-          subtitle: 'Vous avez été invité',
-          href: '/public/collaborate',
-        },
-      ]}
-    />
-  );
+  /** Acceptation collab dans l’app — plus de page publique mock. */
+  return <Redirect href="/(tabs)/accueil" />;
 }
 
 export function PublicProfileScreen() {
@@ -260,7 +225,7 @@ export function PublicProfileScreen() {
   return (
     <MobileShell
       bg="hero"
-      header={<ScreenHeader back="/(tabs)/compte/profil-public" title={slugKey ? `@${slugKey}` : 'Profil'} />}
+      header={<ScreenHeader back="/(tabs)/compte" title={slugKey ? `@${slugKey}` : 'Profil'} />}
     >
       {isLoading ? (
         <LoadingState />
@@ -307,7 +272,7 @@ export function FinanceIndexScreen() {
   const { data: dashboard, isLoading } = useOrganizerFinanceDashboard(user?.id);
   const { data: ledger } = useFinancialLedger('organizer');
   const balance = dashboard?.availableFcfa ?? 0;
-  const recent = (ledger ?? []).slice(0, 4);
+  const recent = (ledger?.rows ?? []).slice(0, 4);
 
   return (
     <MobileShell header={<ScreenHeader back="/(tabs)/compte" title="Finance" />}>
@@ -347,14 +312,14 @@ export function FinanceIndexScreen() {
           <Text style={styles.financeDelta}>Aucune transaction récente.</Text>
         ) : (
           recent.map((t, i) => (
-            <SurfaceCard key={`${t.at}-${i}`} style={styles.txCard}>
+            <SurfaceCard key={`${t.id}-${i}`} style={styles.txCard}>
               <View style={styles.txRow}>
                 <View>
-                  <Text style={styles.txLabel}>{t.reference ?? 'Opération'}</Text>
-                  <Text style={styles.txDate}>{new Date(t.at).toLocaleDateString('fr-FR')}</Text>
+                  <Text style={styles.txLabel}>{t.entryType || 'Opération'}</Text>
+                  <Text style={styles.txDate}>{new Date(t.createdAt).toLocaleDateString('fr-FR')}</Text>
                 </View>
                 <Text style={[styles.txAmount, { color: colors.success }]}>
-                  {t.organizerNetFcfa != null ? fcfa(t.organizerNetFcfa) : '—'}
+                  {fcfa(t.amountFcfa)}
                 </Text>
               </View>
             </SurfaceCard>
@@ -368,7 +333,7 @@ export function FinanceIndexScreen() {
 export function FinanceTransactionsScreen() {
   useTheme();
   const { data: ledger, isLoading } = useFinancialLedger('organizer');
-  const rows = ledger ?? [];
+  const rows = ledger?.rows ?? [];
 
   if (isLoading) {
     return (
@@ -384,8 +349,8 @@ export function FinanceTransactionsScreen() {
       back="/(tabs)/finance"
       rows={rows.slice(0, 20).map((t) => ({
         icon: 'activity' as const,
-        title: t.organizerNetFcfa != null ? fcfa(t.organizerNetFcfa) : '—',
-        subtitle: `${t.reference ?? 'Opération'} · ${new Date(t.at).toLocaleDateString('fr-FR')}`,
+        title: fcfa(t.amountFcfa),
+        subtitle: `${t.entryType || 'Opération'} · ${new Date(t.createdAt).toLocaleDateString('fr-FR')}`,
         href: '/(tabs)/finance/transactions' as Href,
       }))}
     />
@@ -429,7 +394,7 @@ export function FinanceRetraitsScreen() {
         <ActivityIndicator color={colors.foreground} style={{ margin: 24 }} />
       ) : (
         <View style={styles.txList}>
-          {(payouts ?? []).map((p) => (
+          {(payouts?.rows ?? []).map((p) => (
             <SurfaceCard key={p.id} style={styles.txCard}>
               <Text style={styles.txLabel}>{fcfa(p.amountFcfa)}</Text>
               <Text style={styles.txDate}>
@@ -444,21 +409,8 @@ export function FinanceRetraitsScreen() {
 }
 
 export function FinancePartenaireScreen() {
-  useTheme();
-  return (
-    <ModuleScreen
-      title="Partenaire"
-      back="/(tabs)/finance"
-      rows={[
-        {
-          icon: 'handshake',
-          title: 'Bientôt',
-          subtitle: 'Grilles de commission encore en attente.',
-          href: '/(tabs)/finance',
-        },
-      ]}
-    />
-  );
+  /** Programme partenaire hors produit V1. */
+  return <Redirect href="/(tabs)/accueil" />;
 }
 
 export function ScannerScreen() {

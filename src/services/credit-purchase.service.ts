@@ -13,6 +13,7 @@ export type InvoraCreditBalance = {
   purchased: number;
   used: number;
   remaining: number;
+  canClaimTestCredits?: boolean;
 };
 
 export type CreditPurchaseRecord = {
@@ -79,6 +80,25 @@ export async function fetchCreditWalletSummary(): Promise<InvoraCreditBalance | 
     purchased: Number(row.purchased ?? 0),
     used: Number(row.used ?? 0),
     remaining: Number(row.remaining ?? 0),
+    canClaimTestCredits: row.canClaimTestCredits === true,
+  };
+}
+
+export async function claimTestCredits(quantity: number): Promise<{
+  credits: number;
+  balanceAfter: number;
+}> {
+  const credits = Math.max(1, Math.min(500, Math.floor(quantity)));
+  const { data, error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('claim_test_credits', { p_credits: credits });
+  if (error) throw new Error(error.message);
+  if (!data || typeof data !== 'object') throw new Error('Recharge test indisponible.');
+  const row = data as Record<string, unknown>;
+  if (row.ok !== true) throw new Error(String(row.error ?? 'credit_purchase_failed'));
+  return {
+    credits: Number(row.credits ?? credits),
+    balanceAfter: Number(row.balanceAfter ?? 0),
   };
 }
 
@@ -137,14 +157,17 @@ export async function fetchPaytechCreditAdminDashboard(): Promise<PaytechCreditA
   };
 }
 
-export async function initiateCreditPurchase(packId: string): Promise<{
+export async function initiateCreditPurchase(
+  packId: string,
+  referralCode?: string,
+): Promise<{
   paymentTransactionId: string;
   checkoutUrl: string;
   credits: number;
   amountFcfa: number;
 }> {
   const { data, error } = await supabase.functions.invoke('credit-purchase-initiate', {
-    body: { packId },
+    body: { packId, referralCode: referralCode?.trim() || undefined },
   });
   if (error) throw new Error(error.message);
   if (!data?.checkoutUrl) throw new Error(String(data?.error ?? 'credit_purchase_failed'));

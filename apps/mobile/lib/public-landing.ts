@@ -83,10 +83,10 @@ export const UNIVERSE_CARDS: UniverseCard[] = [
     image: IMG('photo-1776039325185-8fd3d46af4e6', 1200),
   },
   {
-    id: 'concerts',
-    title: 'Concerts',
-    origin: 'Lagos · Le Cap',
-    description: 'Billets numériques, entrées rapides, expériences live haut de gamme.',
+    id: 'culture',
+    title: 'Culture & tradition',
+    origin: 'Dakar · Abidjan',
+    description: 'Cérémonies, soirées culturelles et invitations patrimoniales.',
     image: IMG('photo-1612253577861-6a8175a9dfb6', 1200),
   },
   {

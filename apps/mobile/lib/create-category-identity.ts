@@ -46,7 +46,7 @@ const BIRTHDAY: CategoryIdentityConfig = {
 const ARTIST: CategoryIdentityConfig = {
   sectionLabel: 'Tête d\'affiche',
   titleLabel: 'Titre de l\'événement',
-  titlePlaceholder: 'Concert · Festival …',
+  titlePlaceholder: 'Nom de la soirée …',
   fields: [{ key: 'celebrantName1', label: 'Artiste ou line-up', placeholder: 'Ex. Aya Nakamura' }],
 };
 

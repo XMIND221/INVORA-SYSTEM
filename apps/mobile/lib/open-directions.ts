@@ -2,6 +2,7 @@ import { Linking, Platform } from 'react-native';
 import { googleMapsUrl } from '@/lib/location-cities';
 import type { GeoPoint } from '@/lib/geo-distance';
 import { isValidGeoPoint } from '@/lib/geo-distance';
+import { cartoDarkTileUrl, clampTileY, latLngToTile, wrapTileX } from '@/lib/web-mercator';
 
 /** URL itinéraire Google Maps (fallback universel). */
 export function directionsUrl(dest: GeoPoint, label?: string): string {
@@ -52,9 +53,11 @@ export async function openDirectionsTo(
   return { opened: false, error: 'Aucune application de navigation disponible' };
 }
 
-/** Carte statique OSM — même pattern que LocationPremiumPreview (pas de SDK carte). */
-export function staticMapImageUrl(point: GeoPoint, zoom = 14, size = '640x280'): string {
-  return `https://staticmap.openstreetmap.de/staticmap.php?center=${point.lat},${point.lng}&zoom=${zoom}&size=${size}&markers=${point.lat},${point.lng},red`;
+/** Carte statique — `staticmap.openstreetmap.de` est hors service.
+ * Préférer `VenueStaticMap` (tuiles Carto). Conservé pour compat. */
+export function staticMapImageUrl(point: GeoPoint, zoom = 14, _size = '640x280'): string {
+  const { x, y, n } = latLngToTile(point.lat, point.lng, zoom);
+  return cartoDarkTileUrl(zoom, wrapTileX(x, n), clampTileY(y, n));
 }
 
 /** Ouvre une recherche Maps sur une adresse texte (sans coords). */

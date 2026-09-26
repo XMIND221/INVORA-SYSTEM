@@ -1,5 +1,4 @@
-import { Asset } from 'expo-asset';
-import { Image, Platform, type ImageSourcePropType } from 'react-native';
+import { Image, NativeModules, Platform, type ImageSourcePropType } from 'react-native';
 
 type AssetModule = number | string | { uri?: string; default?: string };
 
@@ -11,13 +10,56 @@ type PackagerAsset = {
   hash?: string;
 };
 
-function isLoadableUri(uri: string): boolean {
+type ExpoAssetLike = {
+  localUri?: string | null;
+  uri?: string;
+};
+
+function metroOrigin(): string {
+  try {
+    const scriptURL =
+      (NativeModules as { SourceCode?: { scriptURL?: string } }).SourceCode?.scriptURL ?? '';
+    const match = String(scriptURL).match(/^(https?:\/\/[^/?#]+)/i);
+    if (match?.[1]) return match[1];
+  } catch {
+    // ignore
+  }
+  return '';
+}
+
+function tryExpoAssetFromModule(mod: unknown): ExpoAssetLike | null {
+  try {
+    // Lazy : un import top-level de expo-asset plante Expo Go (« runtime not ready »).
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const modAsset = require('expo-asset') as {
+      Asset?: { fromModule?: (m: unknown) => ExpoAssetLike };
+    };
+    return modAsset.Asset?.fromModule?.(mod) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** URI relative Metro (`/assets/...`) → http packager, sinon URI déjà absolue. */
+export function toAbsolutePackUri(uri: string): string {
   const raw = uri.trim();
-  if (!raw) return false;
-  if (/^asset-module:\d+$/i.test(raw)) return true;
-  // Chemins Metro relatifs (`/assets/...`) → Image { uri } noir sur device
-  if (/^(https?:|file:|content:|data:|blob:|ph:|assets-library:)/i.test(raw)) return true;
-  return false;
+  if (!raw) return '';
+  if (/^(https?:|file:|content:|data:|blob:|ph:|assets-library:)/i.test(raw)) return raw;
+  if (raw.startsWith('/') || raw.startsWith('assets/')) {
+    const origin = metroOrigin();
+    if (origin) {
+      const path = raw.startsWith('/') ? raw : `/${raw}`;
+      return `${origin}${path}`;
+    }
+  }
+  return raw;
+}
+
+function httpOrFileUri(uri: string | null | undefined): string | null {
+  if (!uri?.trim()) return null;
+  const abs = toAbsolutePackUri(uri);
+  if (/^(https?:|file:|content:|data:|blob:|ph:|assets-library:)/i.test(abs)) return abs;
+  return null;
 }
 
 function uriFromAssetRegistry(assetId: number): string {
@@ -43,6 +85,17 @@ function uriFromAssetRegistry(assetId: number): string {
   }
 }
 
+function resolveRnAssetUri(assetId: number): string | null {
+  const resolve = (Image as { resolveAssetSource?: (m: number) => { uri?: string } | null })
+    .resolveAssetSource;
+  if (typeof resolve !== 'function') return null;
+  try {
+    return httpOrFileUri(resolve(assetId)?.uri);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * URI sync pour assets Metro — natif + web.
  * N’accepte que des URI chargeables ; sinon `asset-module:<id>` pour Image source={n}.
@@ -50,35 +103,71 @@ function uriFromAssetRegistry(assetId: number): string {
 export function resolveMotherCardAssetUri(asset: AssetModule): string {
   if (typeof asset === 'string') {
     if (asset.startsWith('asset-module:')) return asset;
-    return isLoadableUri(asset) ? asset : '';
+    return httpOrFileUri(asset) ?? '';
   }
   if (asset && typeof asset === 'object') {
-    if (typeof asset.uri === 'string' && isLoadableUri(asset.uri)) return asset.uri;
-    if (typeof asset.default === 'string' && isLoadableUri(asset.default)) return asset.default;
+    if (typeof asset.uri === 'string') {
+      const abs = httpOrFileUri(asset.uri);
+      if (abs) return abs;
+    }
+    if (typeof asset.default === 'string') {
+      const abs = httpOrFileUri(asset.default);
+      if (abs) return abs;
+    }
   }
 
   if (typeof asset !== 'number' || !Number.isFinite(asset)) return '';
 
-  try {
-    const fromExpo = Asset.fromModule(asset);
-    if (fromExpo.localUri && isLoadableUri(fromExpo.localUri)) return fromExpo.localUri;
-    if (fromExpo.uri && isLoadableUri(fromExpo.uri)) return fromExpo.uri;
-  } catch {
-    // ignore
-  }
+  const fromRn = resolveRnAssetUri(asset);
+  if (fromRn) return fromRn;
 
-  const resolve = (Image as { resolveAssetSource?: (m: number) => { uri?: string } | null })
-    .resolveAssetSource;
-  if (typeof resolve === 'function') {
-    const resolved = resolve(asset);
-    if (resolved?.uri && isLoadableUri(resolved.uri)) return resolved.uri;
-  }
+  const fromExpo = tryExpoAssetFromModule(asset);
+  const local = httpOrFileUri(fromExpo?.localUri);
+  if (local) return local;
+  const remote = httpOrFileUri(fromExpo?.uri);
+  if (remote) return remote;
 
-  // Registry souvent relatif (`/assets/...`) — inutilisable en { uri } sur device
-  const fromRegistry = uriFromAssetRegistry(asset);
-  if (fromRegistry && isLoadableUri(fromRegistry)) return fromRegistry;
+  const fromRegistry = httpOrFileUri(uriFromAssetRegistry(asset));
+  if (fromRegistry) return fromRegistry;
 
   return `asset-module:${asset}`;
+}
+
+/**
+ * Source Image immédiatement affichable (Expo Go).
+ * `require(jpg)` peut être un number Metro ou `{ uri, width, height }` (SDK 57).
+ */
+export function syncPackImageSource(mod: unknown): ImageSourcePropType | null {
+  if (mod == null) return null;
+
+  if (typeof mod === 'string') {
+    return motherCardImageSource(mod) ?? null;
+  }
+
+  if (typeof mod === 'number' && Number.isFinite(mod)) {
+    const fromRn = resolveRnAssetUri(mod);
+    if (fromRn) return { uri: fromRn };
+    const fromExpo = tryExpoAssetFromModule(mod);
+    const local = httpOrFileUri(fromExpo?.localUri);
+    if (local) return { uri: local };
+    const remote = httpOrFileUri(fromExpo?.uri);
+    if (remote) return { uri: remote };
+    const fromRegistry = httpOrFileUri(uriFromAssetRegistry(mod));
+    if (fromRegistry) return { uri: fromRegistry };
+    return mod;
+  }
+
+  if (mod && typeof mod === 'object' && typeof (mod as { uri?: string }).uri === 'string') {
+    const abs = httpOrFileUri((mod as { uri: string }).uri);
+    if (abs) return { uri: abs };
+    const fromExpo = tryExpoAssetFromModule(mod);
+    const local = httpOrFileUri(fromExpo?.localUri);
+    if (local) return { uri: local };
+    const remote = httpOrFileUri(fromExpo?.uri);
+    if (remote) return { uri: remote };
+    return mod as ImageSourcePropType;
+  }
+  return null;
 }
 
 /** Source Image RN — gère URI http/file et modules Metro (`asset-module:N`). */
@@ -91,10 +180,9 @@ export function motherCardImageSource(imageUri: string | null | undefined): Imag
 
   if (/^\d+$/.test(raw)) return Number(raw);
 
-  // URI relative Metro → ne pas wrapper en { uri } (écran noir)
-  if (!isLoadableUri(raw)) return undefined;
-
-  return { uri: raw };
+  const abs = httpOrFileUri(raw);
+  if (abs) return { uri: abs };
+  return undefined;
 }
 
 /**
@@ -117,7 +205,6 @@ export function isUserPickedMotherCardCover(imageUri: string | null | undefined)
 
 /**
  * Source image pack : photo user si présente, sinon asset ZIP (`assetModule`), sinon URI.
- * Ordre : URI Expo chargeable → module Metro (number) → URI string.
  */
 export function packMotherCardImageSource(
   assetModule: number | null | undefined,
@@ -127,19 +214,7 @@ export function packMotherCardImageSource(
     return motherCardImageSource(imageUri);
   }
   if (assetModule != null) {
-    try {
-      const fromExpo = Asset.fromModule(assetModule);
-      if (fromExpo.localUri && isLoadableUri(fromExpo.localUri)) {
-        return { uri: fromExpo.localUri };
-      }
-      if (fromExpo.uri && isLoadableUri(fromExpo.uri)) {
-        return { uri: fromExpo.uri };
-      }
-    } catch {
-      // ignore
-    }
-    // Module Metro bundlé — couverture ZIP d’origine
-    return assetModule;
+    return syncPackImageSource(assetModule) ?? assetModule;
   }
   return motherCardImageSource(imageUri);
 }

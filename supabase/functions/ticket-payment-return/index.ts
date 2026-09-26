@@ -9,7 +9,14 @@ Deno.serve((req) => {
   // `attempt` is a navigation id only — authorization is enforced by
   // reconcile_payment_attempt (buyer or service_role). Knowing the UUID is not a capability.
   const attempt = url.searchParams.get('attempt')?.trim() ?? '';
-  const attemptQuery = attempt ? `?attempt=${encodeURIComponent(attempt)}` : '';
+  const eventId = url.searchParams.get('eventId')?.trim() ?? '';
+  const qs = [
+    attempt ? `attempt=${encodeURIComponent(attempt)}` : '',
+    eventId ? `eventId=${encodeURIComponent(eventId)}` : '',
+  ]
+    .filter(Boolean)
+    .join('&');
+  const attemptQuery = qs ? `?${qs}` : '';
   const deepLink =
     mode === 'success'
       ? `invora://billets/achat/success${attemptQuery}`

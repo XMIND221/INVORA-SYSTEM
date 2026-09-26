@@ -125,14 +125,15 @@ export async function publishExperienceFromMobile(
     });
 
     if (universe === 'inviter') {
-      const { reserveEventCredits } = await import('@/services/credit-reservation.service');
-      const places = totals.guestTotal || Math.max(0, parseInt(draft.accessCount, 10) || 0);
-      if (places > 0) {
-        const reserved = await reserveEventCredits(eventId, places);
-        if (!reserved.ok && reserved.reason === 'insufficient_credits') {
-          throw new Error(
-            `Crédits insuffisants pour réserver ${places} place${places > 1 ? 's' : ''}. Rechargez dans Compte → Crédits.`,
-          );
+      const { reserveEventCredits, creditHoldUserMessage } = await import(
+        '@/services/credit-reservation.service'
+      );
+      const billed = totals.total || Math.max(0, parseInt(draft.accessCount, 10) || 0);
+      if (billed > 0) {
+        const reserved = await reserveEventCredits(eventId, billed);
+        const holdError = creditHoldUserMessage(reserved, billed);
+        if (holdError) {
+          throw new Error(holdError);
         }
       }
     }

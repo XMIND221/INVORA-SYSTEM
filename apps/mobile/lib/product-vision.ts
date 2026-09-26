@@ -18,14 +18,14 @@ export const UNIVERSE_JOURNEY: Record<MotherCardUniverse, readonly string[]> = {
     'Configurer accès',
     'Enregistrer invités',
     'Distribution',
-    'Réclamations',
+    'Ouvertures',
     'Jour J',
   ],
   vendre: [
     'Créer événement',
     'Configurer billets',
     'Activer ventes',
-    'Publier Mother Card',
+    'Publier l’événement',
     'Achats',
     'Billets générés',
     'Jour J',
@@ -34,14 +34,14 @@ export const UNIVERSE_JOURNEY: Record<MotherCardUniverse, readonly string[]> = {
 
 /** Ce que l’organisateur envoie en INVITER — jamais la carte d’accès nominative. */
 export const INVITER_DISTRIBUTION_ITEMS = [
-  'Mother Card officielle',
+  'Invitation officielle',
   'Lien sécurisé',
   'Code secret événement',
 ] as const;
 
 /** Supports conservés — Mother Card via Communication, le reste en aperçu Mes accès / Supports. */
 export const PRODUCT_SUPPORTS = {
-  motherCard: 'Mother Card officielle',
+  motherCard: 'Invitation officielle',
   inviterAccess: 'Cartes d\'accès (INVITER)',
   vendreTickets: 'Billets numériques (VENDRE)',
   teamBadges: 'Badges équipe',

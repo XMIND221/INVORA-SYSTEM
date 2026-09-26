@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { parseBenefits, TICKET_TYPE_PRESETS, type TicketBenefit } from '@/lib/ticket-type-presets';
+import { isDuplicateOfferName } from '@/lib/venue-offer-names';
 import { fetchVendrePricingQuote } from '@/services/finance.service';
 
 export type ProductKind = 'billet' | 'pass';
@@ -166,6 +167,10 @@ export async function createTicketType(input: {
   entriesAllowed?: number | null;
   conditions?: string | null;
 }): Promise<TicketTypeRecord> {
+  const existing = await listTicketTypes(input.eventId);
+  if (isDuplicateOfferName(existing, input.name)) {
+    throw new Error('duplicate_offer_name');
+  }
   const pricing = await fetchVendrePricingQuote(input.priceFcfa, input.quantity ?? 1);
   const isActive = input.isActive ?? true;
 
@@ -219,6 +224,10 @@ export async function updateTicketType(
   },
 ): Promise<TicketTypeRecord> {
   const existing = await getTicketType(eventId, typeId);
+
+  if (patch.name && isDuplicateOfferName(await listTicketTypes(eventId), patch.name, typeId)) {
+    throw new Error('duplicate_offer_name');
+  }
 
   if (patch.priceFcfa != null && patch.priceFcfa !== existing.priceFcfa && existing.soldCount > 0) {
     throw new Error('price_locked_after_sales');
@@ -418,6 +427,9 @@ export function formatTicketTypeError(e: unknown): string {
   }
   if (msg.includes('cannot_delete_with_sales')) {
     return 'Impossible de supprimer un type avec des ventes. Suspendez-le plutôt.';
+  }
+  if (msg.includes('duplicate_offer_name')) {
+    return 'Un accès avec ce nom existe déjà. Renommez-le.';
   }
   if (msg.includes('ticket_type_not_found')) return 'Type de billet introuvable.';
   return 'Enregistrement impossible. Réessayez.';

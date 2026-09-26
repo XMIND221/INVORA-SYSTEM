@@ -19,7 +19,7 @@ export function EventOsEmptyHero({
       <View style={styles.iconWrap}>
         <InvoraIcon name="sparkles" size={22} color={colors.foreground} variant="filled" />
       </View>
-      <Text style={styles.title}>Vos événements INVITER</Text>
+      <Text style={styles.title}>Vos événements</Text>
       <Text style={styles.body}>
         Créez un événement, enregistrez vos invités, communiquez le lien public et contrôlez les
         entrées le Jour J — tout depuis le hub de chaque événement.

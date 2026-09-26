@@ -1,1 +1,5 @@
-export { FinancePartenaireScreen as default } from '@/screens/invora/public-finance-scanner';
+import { Redirect } from 'expo-router';
+
+export default function FinancePartenaireRedirect() {
+  return <Redirect href="/(tabs)/compte/parrainage" />;
+}

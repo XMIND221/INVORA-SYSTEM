@@ -97,7 +97,7 @@ export function computeEventHealthScore(input: HealthInput): EventHealthScore {
 
   if (recommendations.length === 0) {
     if (score >= 80) recommendations.push('Événement en bonne santé — maintenez le rythme.');
-    else recommendations.push('Publiez votre Mother Card pour promouvoir l\'événement.');
+    else recommendations.push('Publiez vos invitations pour promouvoir l\'événement.');
   }
 
   return {

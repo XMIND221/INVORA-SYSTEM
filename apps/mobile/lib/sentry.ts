@@ -1,5 +1,3 @@
-import Constants from 'expo-constants';
-
 type SentryLike = {
   captureException: (error: unknown) => void;
   init: (options: Record<string, unknown>) => void;
@@ -8,10 +6,19 @@ type SentryLike = {
 let sentry: SentryLike | null = null;
 
 export function initSentryMobile(dsn?: string): void {
-  const resolved =
-    dsn?.trim() ||
-    (Constants.expoConfig?.extra as Record<string, string> | undefined)?.EXPO_PUBLIC_SENTRY_DSN?.trim() ||
-    '';
+  let extraDsn = '';
+  let appVersion: string | undefined;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const Constants = require('expo-constants').default as {
+      expoConfig?: { extra?: Record<string, string>; version?: string };
+    };
+    extraDsn = Constants.expoConfig?.extra?.EXPO_PUBLIC_SENTRY_DSN?.trim() || '';
+    appVersion = Constants.expoConfig?.version;
+  } catch {
+    extraDsn = '';
+  }
+  const resolved = dsn?.trim() || extraDsn;
   if (!resolved || sentry) return;
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -20,7 +27,7 @@ export function initSentryMobile(dsn?: string): void {
       dsn: resolved,
       enableInExpoDevelopment: false,
       environment: typeof __DEV__ !== 'undefined' && __DEV__ ? 'development' : 'production',
-      release: Constants.expoConfig?.version ?? undefined,
+      release: appVersion,
       tracesSampleRate: 0.1,
     });
     sentry = Sentry;

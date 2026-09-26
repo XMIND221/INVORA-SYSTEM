@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
 import { InvoraQrAccessModule } from '@/components/official-card/InvoraQrAccessModule';
+import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import type { InvoraCardProps } from '@/lib/invora-card/types';
 import type { CardFrameStyle, RoleBadgeStyle } from '@/lib/invora-card/types';
 import { INVORA_CARD_HEIGHT, INVORA_CARD_WIDTH } from '@/lib/invora-card/types';
@@ -380,9 +380,13 @@ export function InvoraPublishCard(props: Props) {
               </View>
             ) : null}
             <View style={[styles.purchaseRow, { marginTop: s(16), gap: s(20) }]}>
-              <View style={[styles.qrBox, { padding: s(10), borderRadius: s(12), borderColor: roleAccent, borderWidth: s(2) }]}>
-                <QRCode value={purchaseUrl!} size={Math.round(s(108))} color="#111" backgroundColor="#FFF" />
-              </View>
+              <InvoraSealQr
+                value={purchaseUrl!}
+                size={Math.round(s(108))}
+                accent={roleAccent}
+                variant="pass"
+                label={false}
+              />
               <View style={styles.purchaseCopy}>
                 <Text style={[styles.purchaseTitle, { fontSize: s(22), color: roleAccent, ...shadow }]}>ACHETER</Text>
                 <Text style={[styles.purchaseSub, { fontSize: s(18), marginTop: s(4), ...shadow }]}>
@@ -396,9 +400,13 @@ export function InvoraPublishCard(props: Props) {
         {showClaimQrInline ? (
           <View style={[styles.purchaseBlock, { marginTop: s(28), alignItems: copyAlign }]}>
             <View style={[styles.purchaseRow, { marginTop: s(8), gap: s(20) }]}>
-              <View style={[styles.qrBox, { padding: s(10), borderRadius: s(12), borderColor: roleAccent, borderWidth: s(2) }]}>
-                <QRCode value={claimUrl!} size={Math.round(s(108))} color="#111" backgroundColor="#FFF" />
-              </View>
+              <InvoraSealQr
+                value={claimUrl!}
+                size={Math.round(s(108))}
+                accent={roleAccent}
+                variant="pass"
+                label={false}
+              />
               <View style={styles.purchaseCopy}>
                 <Text style={[styles.purchaseTitle, { fontSize: s(22), color: roleAccent, ...shadow }]}>ACCÈS</Text>
                 <Text style={[styles.purchaseSub, { fontSize: s(18), marginTop: s(4), ...shadow }]}>
@@ -411,9 +419,13 @@ export function InvoraPublishCard(props: Props) {
 
         {showAccessQr ? (
           <View style={[styles.qrWrap, { marginTop: s(24), alignSelf: copyAlign === 'flex-start' ? 'flex-start' : 'center' }]}>
-            <View style={[styles.qrBox, { padding: s(10), borderRadius: s(12), borderColor: roleAccent, borderWidth: s(2) }]}>
-              <QRCode value={qrValue!} size={Math.round(s(120))} color="#111" backgroundColor="#FFF" />
-            </View>
+            <InvoraSealQr
+              value={qrValue!}
+              size={Math.round(s(120))}
+              accent={roleAccent}
+              variant="pass"
+              label={false}
+            />
           </View>
         ) : null}
       </View>
@@ -476,7 +488,6 @@ const styles = StyleSheet.create({
   purchaseTitle: { fontFamily: fonts.sansSemiBold, letterSpacing: 2 },
   purchaseSub: { fontFamily: fonts.sans, color: 'rgba(255,255,255,0.78)' },
   qrWrap: {},
-  qrBox: { backgroundColor: '#FFF' },
   signature: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   sigRule: { height: 2, opacity: 0.9 },
   sigMark: { fontFamily: fonts.sansSemiBold },

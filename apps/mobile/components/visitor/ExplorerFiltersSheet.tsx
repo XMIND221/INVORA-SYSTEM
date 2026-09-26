@@ -19,9 +19,11 @@ import {
   cloneAdvancedUiFilters,
   createDefaultAdvancedUiFilters,
   EXPLORER_RADIUS_KM_OPTIONS,
+  EXPLORER_UI_SORT_OPTIONS,
   type ExplorerAdvancedUiFilters,
   type ExplorerLocationPreset,
   type ExplorerPricePreset,
+  type ExplorerUiSort,
 } from '@/lib/explorer-advanced-filters';
 import {
   EXPLORER_DATE_PRESET_LABEL,
@@ -390,6 +392,27 @@ export function ExplorerFiltersSheet({
               active={draft.availableOnly}
               onPress={() => setDraft((d) => ({ ...d, availableOnly: !d.availableOnly }))}
             />
+
+            <Text style={styles.section}>Tri</Text>
+            <View style={styles.wrapChips}>
+              {EXPLORER_UI_SORT_OPTIONS.map((opt) => (
+                <OptionChip
+                  key={opt.id}
+                  label={opt.label}
+                  active={draft.sort === opt.id}
+                  onPress={() => {
+                    setDraft((d) => {
+                      const next = { ...d, sort: opt.id as ExplorerUiSort };
+                      if (opt.id === 'nearest') {
+                        next.locationPreset = 'nearby';
+                        if (!gpsReady) onRequestGps();
+                      }
+                      return next;
+                    });
+                  }}
+                />
+              ))}
+            </View>
 
             <Text style={styles.section}>Localisation</Text>
             <View style={styles.wrapChips}>

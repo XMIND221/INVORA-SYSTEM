@@ -25,6 +25,7 @@ export default function CompteLayout() {
       <Stack.Screen name="credits" />
       <Stack.Screen name="admin-paiements" />
       <Stack.Screen name="professionnel" />
+      <Stack.Screen name="parrainage" />
     </Stack>
   );
 }
