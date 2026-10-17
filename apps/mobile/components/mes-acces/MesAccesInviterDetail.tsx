@@ -62,7 +62,12 @@ export function MesAccesInviterDetail({ eventId, row, onRefresh }: Props) {
         </View>
       </View>
 
-      <Text style={styles.sectionTitle}>Ajouter</Text>
+      <View>
+        <Text style={styles.sectionTitle}>Enregistrer un invité</Text>
+        <Text style={styles.sectionHint}>
+          Nom et WhatsApp suffisent. L’invitation s’envoie ensuite dans Distribuer.
+        </Text>
+      </View>
       <AddGuestPanel
         eventId={eventId}
         defaultAccessCode={row.code}
@@ -118,6 +123,13 @@ const styles = createThemedStyles(() => ({
     fontSize: 20,
     letterSpacing: -0.3,
     color: colors.textPrimary,
+  },
+  sectionHint: {
+    marginTop: 4,
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textSecondary,
   },
   listTitle: {
     fontFamily: fonts.sansMedium,

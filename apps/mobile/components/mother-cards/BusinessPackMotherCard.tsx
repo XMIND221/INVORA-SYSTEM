@@ -109,11 +109,11 @@ function ChipRow({ labels, accent }: { labels: string[]; accent: string }) {
 }
 
 function InvoraLogo({ accent }: { accent: string }) {
-  void accent;
   return (
     <MotherCardInvoraMark
       size={40}
       variant="lockup"
+      tint={accent}
       subtitle="Signature Series"
       style={styles.logo}
     />

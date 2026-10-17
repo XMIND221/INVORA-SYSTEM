@@ -2,6 +2,7 @@
  * INVORA Motion System — transitions premium (création · hub · wallet · scanner · supports)
  * Aucune animation gadget : courbes fluides, timing Apple-like.
  */
+import { Easing } from 'react-native';
 
 export type MotionPreset =
   | 'creation-elegant'
@@ -71,3 +72,38 @@ export const FLOW_MOTION = {
 export function motionForPreset(preset: MotionPreset): MotionSpec {
   return MOTION_PRESETS[preset] ?? MOTION_PRESETS['creation-elegant'];
 }
+
+/** Révélation cinématique — écran création « Publié » (une fois, ~2 s). Or INVORA, pas cuivre. */
+export const PUBLISH_SUCCESS_COLORS = {
+  ink: '#0B0E13',
+  ivory: '#F5EFE0',
+  gold: '#D4AF37',
+  goldSoft: '#E8C547',
+  goldDeep: '#C9A227',
+  beam: '#F6E7C4',
+  /** alias rétrocompat (ancien pack cuivre → or) */
+  copper: '#D4AF37',
+  copperLight: '#E8C547',
+} as const;
+
+export const PUBLISH_SUCCESS_EASING = {
+  out: Easing.out(Easing.cubic),
+  outExp: Easing.out(Easing.exp),
+  inOut: Easing.inOut(Easing.cubic),
+};
+
+export const PUBLISH_SUCCESS_TOP = {
+  name: 'publish-success-top',
+  total: 2000,
+  spring: { damping: 20, stiffness: 190, mass: 0.9, overshootClamping: true },
+  opacityMs: 320,
+  steps: {
+    badge: { delay: 620, fromY: -28 },
+    title: { delay: 720, fromY: -16 },
+    primary: { delay: 800, fromY: -12 },
+    pilot: { delay: 880, fromY: -10 },
+  },
+  check: { delay: 760, duration: 260 },
+  passage: { hapticAt: 500 },
+  progress: { appear: [120, 420], fill: [980, 1480], lit: [1420, 1560], pulse: [1440, 1900] },
+} as const;

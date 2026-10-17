@@ -17,7 +17,12 @@ export default function AuthPage() {
   const [params] = useSearchParams();
   const redirectParam = params.get('redirect');
   const redirectTo =
-    redirectParam && redirectParam.startsWith('/') ? redirectParam : LOVABLE_ROUTES.accueil;
+    redirectParam &&
+    redirectParam.startsWith('/') &&
+    !redirectParam.startsWith('//') &&
+    !redirectParam.includes('\\')
+      ? redirectParam
+      : LOVABLE_ROUTES.accueil;
   const { isAuthenticated, isLoading, profile } = useAuth();
   const submitLockRef = useRef(false);
 

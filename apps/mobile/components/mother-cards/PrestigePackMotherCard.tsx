@@ -177,10 +177,9 @@ function InvoraBrand({
   accent: string;
   gold: string;
 }) {
-  void accent;
   void gold;
   return (
-    <MotherCardInvoraMark size={40} variant="lockup" serial={serial} style={styles.brand} />
+    <MotherCardInvoraMark size={40} variant="lockup" serial={serial} tint={accent} style={styles.brand} />
   );
 }
 

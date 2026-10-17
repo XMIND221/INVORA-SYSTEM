@@ -2,7 +2,7 @@ import type { ImageSourcePropType } from 'react-native';
 import type { PassType } from '@/lib/access-identity/types';
 
 /**
- * Logos chrome officiels par type d’accès — pack `invora-logos-access-mothercards`.
+ * Logos officiels par type d’accès — couleur déjà dans le PNG, sans reteinte.
  * Requires Metro **statiques** uniquement.
  */
 export type AccessChromeLogoSet = {

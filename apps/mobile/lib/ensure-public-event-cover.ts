@@ -9,6 +9,13 @@ type ExpoAssetLike = {
 function assetFromModule(moduleId: number): ExpoAssetLike {
   // Lazy: a top-level expo-asset import crashes Expo Go ("runtime not ready").
   // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const core = require('expo-modules-core') as {
+    requireOptionalNativeModule?: (name: string) => unknown;
+  };
+  if (!core.requireOptionalNativeModule?.('ExpoAsset')) {
+    throw new Error('ExpoAsset not ready');
+  }
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { Asset } = require('expo-asset') as {
     Asset: { fromModule: (m: number) => ExpoAssetLike };
   };

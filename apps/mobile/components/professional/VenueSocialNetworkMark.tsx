@@ -15,7 +15,7 @@ export function VenueSocialNetworkMark({ id, size = 36 }: Props) {
   const glyph = Math.round(size * 0.58);
   const radius = Math.max(8, Math.round(size * 0.28));
 
-  if (id === 'instagram-post') {
+  if (id === 'instagram-post' || id === 'instagram-story') {
     return (
       <LinearGradient
         colors={[...INSTAGRAM_RAMP]}
@@ -32,6 +32,22 @@ export function VenueSocialNetworkMark({ id, size = 36 }: Props) {
     return (
       <View style={[styles.tile, { width: size, height: size, borderRadius: radius, backgroundColor: '#1877F2' }]}>
         <Ionicons name="logo-facebook" size={glyph} color="#FFFFFF" />
+      </View>
+    );
+  }
+
+  if (id === 'whatsapp-status') {
+    return (
+      <View style={[styles.tile, { width: size, height: size, borderRadius: radius, backgroundColor: '#25D366' }]}>
+        <Ionicons name="logo-whatsapp" size={glyph} color="#FFFFFF" />
+      </View>
+    );
+  }
+
+  if (id === 'snapchat-story') {
+    return (
+      <View style={[styles.tile, { width: size, height: size, borderRadius: radius, backgroundColor: '#FFFC00' }]}>
+        <Ionicons name="logo-snapchat" size={glyph} color="#111111" />
       </View>
     );
   }

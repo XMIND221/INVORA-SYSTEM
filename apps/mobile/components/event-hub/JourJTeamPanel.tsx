@@ -670,12 +670,12 @@ const styles = createThemedStyles(() => ({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: radius.pill,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.button,
   },
   addChipTxt: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 13,
-    color: colors.textOnAccent,
+    color: colors.buttonText,
   },
   empty: {
     fontFamily: fonts.sans,
@@ -767,11 +767,11 @@ const styles = createThemedStyles(() => ({
     backgroundColor: colors.background,
   },
   chipOn: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accent,
+    borderColor: colors.button,
+    backgroundColor: colors.button,
   },
   chipTxt: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.foreground },
-  chipTxtOn: { color: colors.textOnAccent },
+  chipTxtOn: { color: colors.buttonText },
   quotaBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -785,8 +785,8 @@ const styles = createThemedStyles(() => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(228, 112, 58, 0.4)',
-    backgroundColor: 'rgba(228, 112, 58, 0.1)',
+    borderColor: 'rgba(78, 86, 66, 0.55)',
+    backgroundColor: 'rgba(78, 86, 66, 0.16)',
   },
   stepBtnTxt: {
     fontFamily: fonts.sansSemiBold,

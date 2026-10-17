@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /compte
+Disallow: /auth
+Disallow: /dashboard
+
+Sitemap: https://invora-admin.vercel.app/sitemap.xml

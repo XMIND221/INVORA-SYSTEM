@@ -17,7 +17,7 @@ const light = palettes.light;
 const keys = Object.keys(dark) as (keyof typeof dark)[];
 cases.push(['same token keys', keys.every((k) => k in light && typeof light[k] === 'string')]);
 cases.push(['dark bg is night', dark.bgBase === '#0B0E13']);
-cases.push(['light bg is paper', light.bgBase === '#F3EFE8']);
+cases.push(['light bg is paper', light.bgBase === '#E4D9C8']);
 cases.push(['dark text is cream', dark.textPrimary === '#F2EFEA']);
 cases.push(['light text is ink', light.textPrimary === '#16110E']);
 cases.push(['accent stays braise', dark.accent === '#E4703A' && light.accent === '#E4703A']);

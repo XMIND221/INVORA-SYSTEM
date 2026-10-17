@@ -157,7 +157,7 @@ export function VenueRevenueWorkspace() {
             <Row
               label="Commission INVORA"
               value={formatFcfa(breakdown.invoraCommissionTotalFcfa)}
-              hint="+10 % visiteur + 4 % établissement"
+              hint="Frais de service visiteur. Le lieu conserve le prix du billet."
             />
             {breakdown.paytechFeeTotalFcfa != null ? (
               <Row

@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
+import { View } from 'react-native';
 import { EmptyState } from '@/components/states/EmptyState';
 import { LoadingState } from '@/components/invora/States';
 import { useEventHubAccess } from '@/hooks/useEventHubAccess';
@@ -70,7 +71,7 @@ export function HubModuleGate({
       />
     );
   }
-  return <>{children}</>;
+  return <View style={{ flex: 1, minHeight: 0 }}>{children}</View>;
 }
 
 export function hubGuardModuleForDistribution(universe: MotherCardUniverse): HubModuleId {

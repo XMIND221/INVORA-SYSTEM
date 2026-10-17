@@ -31,7 +31,7 @@ export function CreatePlusButton({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
     >
-      <InvoraIcon name="add" size={20} color={colors.textOnAccent} variant="filled" />
+      <InvoraIcon name="add" size={20} color={colors.buttonText} variant="filled" />
       <Text style={styles.label}>{creating ? '…' : 'Créer'}</Text>
     </PressableClean>
   );
@@ -48,13 +48,13 @@ const styles = createThemedStyles(() => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.accent,
-    ...glowShadow(colors.accent),
+    backgroundColor: colors.button,
+    ...glowShadow(colors.button),
   },
   label: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 15,
     letterSpacing: 0.2,
-    color: colors.textOnAccent,
+    color: colors.buttonText,
   },
 }));

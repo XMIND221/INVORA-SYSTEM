@@ -57,7 +57,7 @@ export function invoraCardPropsFromDraft(
     dateLabel: dateLabelFromDraft(draft),
     location,
     locationAddress: draft.locationAddress.trim() || location,
-    coverUri: resolveEventCoverUri(draft.coverUrl, draft.coverUri),
+    coverUri: resolveEventCoverUri(draft.coverUri, draft.coverUrl),
     organizer: draft.organizer.trim() || 'INVORA',
     categoryLabel: draft.categoryLabel || theme.ambianceLabel,
     categorySlug: draft.categorySlug,

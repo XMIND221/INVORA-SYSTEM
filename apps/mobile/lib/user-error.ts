@@ -1,6 +1,22 @@
 import { getPostgrestCode, getSupabaseMessage } from '@/lib/supabase-errors';
 
-export type ErrorContext = 'wallet' | 'events' | 'scanner' | 'finance' | 'partner' | 'permissions' | 'generic';
+export type ErrorContext =
+  | 'wallet'
+  | 'events'
+  | 'scanner'
+  | 'finance'
+  | 'partner'
+  | 'permissions'
+  | 'payment'
+  | 'generic';
+
+function looksTechnical(msg: string): boolean {
+  return (
+    /pgrst|postgrest|sqlstate|stack trace|at Object\.|postgres|supabase\.co|ECONN|ENOTFOUND|jwt|service_role|Bearer /i.test(
+      msg,
+    ) || msg.length > 220
+  );
+}
 
 export const ACCESS_DENIED_MESSAGE = "Vous n'avez pas accès à cette fonctionnalité.";
 
@@ -78,6 +94,10 @@ export function formatUserError(error: unknown, context: ErrorContext = 'generic
     return 'Impossible de valider cet accès. Réessayez.';
   }
 
+  if (looksTechnical(msg)) {
+    return 'Une erreur est survenue. Veuillez réessayer dans quelques instants.';
+  }
+
   switch (context) {
     case 'wallet':
       return 'Impossible de charger votre Wallet. Réessayez.';
@@ -86,13 +106,14 @@ export function formatUserError(error: unknown, context: ErrorContext = 'generic
     case 'scanner':
       return 'Impossible de valider cet accès. Réessayez.';
     case 'finance':
-      return 'Impossible de charger les données financières. Réessayez.';
+    case 'payment':
+      return 'Impossible de traiter ce paiement. Réessayez dans quelques instants.';
     case 'partner':
       return 'Impossible de charger les partenaires. Réessayez.';
     case 'permissions':
       return ACCESS_DENIED_MESSAGE;
     default:
-      return 'Une erreur est survenue. Réessayez.';
+      return 'Une erreur est survenue. Veuillez réessayer dans quelques instants.';
   }
 }
 

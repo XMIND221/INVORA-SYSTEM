@@ -1,0 +1,6 @@
+/* Application autonome (démo). Dans INVORA, seul seating-planner.css est à importer. */
+@import "tailwindcss";
+@import "./seating-planner.css";
+
+html, body, #root { height: 100%; }
+body { margin: 0; background: #0B0E13; }

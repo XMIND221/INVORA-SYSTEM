@@ -77,14 +77,19 @@ check('referral_dossier', referralAdmin.includes('Dossier complet') && referralA
 check('referral_kpis', referralAdmin.includes('get_referral_admin_overview') || referralAdmin.includes('pendingApplications'));
 
 const mobileAdmin = src('apps/mobile/app/admin/index.tsx');
-check('mobile_admin_bridge', mobileAdmin.includes('EXPO_PUBLIC_APP_URL') && mobileAdmin.includes('pas sur l’app utilisateur Expo'));
+check(
+  'mobile_admin_bridge',
+  mobileAdmin.includes('EXPO_PUBLIC_APP_URL') &&
+    mobileAdmin.includes('compte/super-admin') &&
+    !mobileAdmin.includes('Linking.openURL'),
+);
 
 const packBanner = src('apps/mobile/components/professional/ProfessionalPricingBanner.tsx');
-check('pack_ui_free', packBanner.includes('Présence gratuite') && packBanner.includes('4 %'));
+check('pack_ui_free', packBanner.includes('Présence gratuite') && packBanner.includes('100 %') && !packBanner.includes('4 %'));
 check('pack_ui_no_starter_15k', !/15\s*000/.test(packBanner) && !packBanner.includes('Starter'));
 
-check('migration_falcon', has('supabase/migrations/20260926000001_falcon_scanner_seat_2000.sql'));
-const migration = src('supabase/migrations/20260926000001_falcon_scanner_seat_2000.sql');
+check('migration_falcon', has('supabase/migrations/20260927000001_falcon_scanner_seat_2000_1_credit.sql'));
+const migration = src('supabase/migrations/20260927000001_falcon_scanner_seat_2000_1_credit.sql');
 check('migration_venue_2000', /THEN 2000 ELSE 1000 END,\s*1;/s.test(migration));
 check('migration_event_1000', migration.includes('ELSE 1000'));
 

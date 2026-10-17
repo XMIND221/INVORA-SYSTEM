@@ -6,9 +6,13 @@ import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import { MotherCardShareCapture } from '@/components/distribution/MotherCardShareCapture';
 import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { mesAccesHref } from '@/lib/mes-acces-routes';
 import { useInviterDistributionShare } from '@/hooks/useInviterDistributionShare';
 import { useInvoraCredits } from '@/hooks/useInvoraCredits';
-import { creditGateMessage, creditHoldPlainMessage, formatCredits } from '@/lib/invora-credits';
+import { DistributionInvoiceSheet } from '@/components/distribution/DistributionInvoiceSheet';
+import { creditGateMessage, creditHoldPlainMessage, formatCredits, scannerSeatQuantity } from '@/lib/invora-credits';
+import { seatingInvoiceLine } from '@/lib/seating-plan-option';
 import { invoraCardPropsFromLive } from '@/lib/invora-card/build-props-from-live';
 import type { InvoraCardProps } from '@/lib/invora-card/types';
 import { feedback } from '@/lib/feedback';
@@ -20,6 +24,7 @@ import {
   whatsAppLinkConfigWarning,
   whatsAppPhoneDigits,
 } from '@/lib/whatsapp-share';
+import { isWhatsAppCloudReady } from '@/lib/invora-integrations';
 import { isGuestEmail } from '@/lib/inviter-engine';
 import type { OfficialCardContext } from '@/lib/official-card/prepare-official-card';
 import {
@@ -28,12 +33,25 @@ import {
   releaseEventCreditReservation,
   reserveEventCredits,
 } from '@/services/credit-reservation.service';
-import { listDistributionQueue, markInvitationsDistributed } from '@/services/distribution.service';
+import {
+  distributeInvitationsNow,
+  listDistributionQueue,
+  markInvitationsDistributed,
+} from '@/services/distribution.service';
 import { fetchInviterDistributionStats } from '@/services/inviter-distribution-stats.service';
+import { seatingBlocksDistribution } from '@/lib/seating-plan-option';
+import { fetchEventSeatingConfig } from '@/services/seating-plan.service';
 import { loadParticipantRolesFromEvent, participantTotals } from '@/lib/access-types';
 import { publicClaimUrlConfigHint } from '@/lib/public-claim-url';
 import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]!.slice(0, 1)}${parts[parts.length - 1]!.slice(0, 1)}`.toUpperCase();
+}
 
 type Props = {
   eventId: string;
@@ -66,6 +84,7 @@ export function DistributionCenter({
   const queryClient = useQueryClient();
   const { balance, isLoading: creditsLoading, refetch: refetchCredits } = useInvoraCredits();
   const [busy, setBusy] = useState(false);
+  const [invoiceGuestId, setInvoiceGuestId] = useState<string | null>(null);
 
   const previewCard = useMemo(
     () =>
@@ -103,6 +122,25 @@ export function DistributionCenter({
     enabled: !!eventId,
     staleTime: 10_000,
   });
+
+  const rolesQuery = useQuery({
+    queryKey: ['event-access-roles', eventId],
+    queryFn: () => loadParticipantRolesFromEvent(eventId),
+    enabled: !!eventId,
+    staleTime: 10_000,
+  });
+
+  const seatingOptionQuery = useQuery({
+    queryKey: ['event-seating-option', eventId],
+    queryFn: () => fetchEventSeatingConfig(eventId),
+    enabled: !!eventId,
+    staleTime: 10_000,
+  });
+
+  async function seatingDistributionBlock(): Promise<string | null> {
+    const row = seatingOptionQuery.data ?? (await fetchEventSeatingConfig(eventId));
+    return seatingBlocksDistribution(row?.option ?? { choice: 'unset', paymentStatus: 'none', paymentTransactionId: null, paidAt: null, configured: false });
+  }
 
   const allGuestCards = useMemo(
     () => (queueQuery.data?.cards ?? []).filter((c) => c.kind === 'guest'),
@@ -143,8 +181,14 @@ export function DistributionCenter({
   }
 
   async function ensureCreditsForSend(needed: number): Promise<boolean> {
-    const fresh = await refetchCredits();
-    const stats = await fetchInviterDistributionStats(eventId);
+    const fresh = await Promise.race([
+      refetchCredits(),
+      new Promise<typeof balance>((resolve) => setTimeout(() => resolve(balance), 4000)),
+    ]);
+    const stats = await Promise.race([
+      fetchInviterDistributionStats(eventId),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000)),
+    ]);
     const held = stats?.creditsHeld ?? 0;
     const cover = fresh.remaining + held;
     if (cover >= Math.max(1, needed)) return true;
@@ -173,29 +217,77 @@ export function DistributionCenter({
     if (!opened) {
       throw new Error('WhatsApp ne s’ouvre pas. Installez l’app puis réessayez.');
     }
-    await markInvitationsDistributed(eventId, [guest.id]);
-    await refreshAll();
     feedback.success(`WhatsApp ouvert · ${guestFirstName(guest.displayName, guest.firstName)}`);
+    void markInvitationsDistributed(eventId, [guest.id])
+      .then(() => refreshAll())
+      .catch(() => undefined);
   }
 
-  async function distributeAll() {
+  async function sendOfficialWhatsApp(guest: (typeof readyGuests)[number]) {
+    const result = await Promise.race([
+      distributeInvitationsNow(eventId, [guest.id], {
+        claimUrl: distributionShare.claimUrl,
+        channels: ['whatsapp'],
+      }),
+      new Promise<never>((_, reject) => {
+        setTimeout(() => reject(new Error('cloud-timeout')), 8000);
+      }),
+    ]);
+    void refreshAll();
+    if (result.sent <= 0) {
+      throw new Error('Le bouton Meta n’est pas encore parti. Le modèle doit être approuvé.');
+    }
+    feedback.success(
+      `Bouton envoyé · ${guestFirstName(guest.displayName, guest.firstName)}`,
+    );
+  }
+
+  async function sendGuestWhatsApp(guest: (typeof readyGuests)[number]) {
+    const seatingBlock = await seatingDistributionBlock();
+    if (seatingBlock) {
+      Alert.alert('Distribution en attente', seatingBlock);
+      return;
+    }
+    if (isWhatsAppCloudReady()) {
+      try {
+        await sendOfficialWhatsApp(guest);
+        return;
+      } catch {
+        await sendPersonalWhatsApp(guest);
+        return;
+      }
+    }
+    await sendPersonalWhatsApp(guest);
+  }
+
+  function openInvoice(guestId: string) {
     const blocked = whatsAppClaimBlockReason(distributionShare.claimUrl);
     if (blocked) {
       Alert.alert('Lien invité', blocked);
       return;
     }
+    hapticLight();
+    setInvoiceGuestId(guestId);
+  }
+
+  async function distributeAll() {
     if (!nextPhoneGuest) {
       feedback.error(
         'Ajoutez le numéro WhatsApp de l’invité. L’email n’envoie pas — ce n’est pas WhatsApp.',
       );
       return;
     }
+    openInvoice(nextPhoneGuest.id);
+  }
 
-    hapticLight();
+  async function sendAfterPayment() {
+    const guest = phoneGuests.find((row) => row.id === invoiceGuestId) ?? nextPhoneGuest;
+    setInvoiceGuestId(null);
+    if (!guest) return;
     setBusy(true);
     try {
       if (!(await ensureCreditsForSend(1))) return;
-      await sendPersonalWhatsApp(nextPhoneGuest);
+      await sendGuestWhatsApp(guest);
     } catch (error) {
       feedback.error(error instanceof Error ? error.message : 'Distribution impossible');
     } finally {
@@ -280,10 +372,25 @@ export function DistributionCenter({
   const needsReservationSync =
     !creditsLoading && eventReserved <= 0 && (pendingCount > 0 || balance.remaining > 0);
   const progress = totalGuests > 0 ? sentCount / totalGuests : 0;
+  const nextName = nextPhoneGuest
+    ? guestFirstName(nextPhoneGuest.displayName, nextPhoneGuest.firstName)
+    : '';
+  const seatingLine = seatingInvoiceLine(
+    seatingOptionQuery.data?.option ?? {
+      choice: 'unset',
+      paymentStatus: 'none',
+      paymentTransactionId: null,
+      paidAt: null,
+      configured: false,
+    },
+  );
+  const invoiceGuest = phoneGuests.find((row) => row.id === invoiceGuestId) ?? null;
   const ctaLabel =
     phoneGuests.length === 0
-      ? 'Ajoutez un numéro WhatsApp'
-      : `WhatsApp · ${guestFirstName(nextPhoneGuest!.displayName, nextPhoneGuest!.firstName)}`;
+      ? 'Un numéro WhatsApp est requis'
+      : `Envoyer à ${nextName} via WhatsApp`;
+  const noGuestsYet = !listLoading && !listError && totalGuests === 0;
+  const allSent = !listLoading && totalGuests > 0 && pendingCount === 0;
 
   return (
     <View style={styles.wrap}>
@@ -294,22 +401,45 @@ export function DistributionCenter({
         variant="hidden"
       />
 
-      <View style={styles.hero}>
-        <Text style={styles.heroCount}>
-          {`${sentCount} / ${Math.max(totalGuests, 0)}`}
+      <View style={styles.intro}>
+        <Text style={styles.introTitle}>Envoyer les invitations</Text>
+        <Text style={styles.introHint}>
+          {noGuestsYet
+            ? 'Personne n’est encore sur la liste. Enregistrez d’abord les invités, puis revenez ici pour WhatsApp.'
+            : allSent
+              ? 'Chaque personne enregistrée a été contactée. Vous pouvez encore copier le code ou le message.'
+              : isWhatsAppCloudReady()
+                ? 'Un invité à la fois : le bouton Voir mon accès part dans WhatsApp. L’email ne part pas d’ici.'
+                : 'Un invité à la fois : WhatsApp s’ouvre sur votre téléphone. Ce n’est pas un envoi groupé.'}
         </Text>
-        <Text style={styles.heroLabel}>invitations envoyées</Text>
-        <View style={styles.barTrack}>
-          <View
-            style={[
-              styles.barFill,
-              {
-                width: `${Math.round(progress * 100)}%`,
-              },
-            ]}
-          />
-        </View>
       </View>
+
+      {!noGuestsYet ? (
+        <View style={styles.kpiRow}>
+          <View style={styles.kpi}>
+            <Text style={styles.kpiValue}>{String(sentCount)}</Text>
+            <Text style={styles.kpiLabel}>Envoyées</Text>
+          </View>
+          <View style={styles.kpi}>
+            <Text style={[styles.kpiValue, pendingCount > 0 && styles.kpiAccent]}>
+              {String(pendingCount)}
+            </Text>
+            <Text style={styles.kpiLabel}>À envoyer</Text>
+          </View>
+          <View style={styles.kpi}>
+            <Text style={[styles.kpiValue, missingContact.length > 0 && styles.kpiWarn]}>
+              {String(missingContact.length)}
+            </Text>
+            <Text style={styles.kpiLabel}>Sans WhatsApp</Text>
+          </View>
+        </View>
+      ) : null}
+
+      {!noGuestsYet && totalGuests > 0 ? (
+        <View style={styles.barTrack}>
+          <View style={[styles.barFill, { width: `${Math.round(progress * 100)}%` }]} />
+        </View>
+      ) : null}
 
       <View style={[styles.creditBanner, (!creditsOk || creditsShortForQueue) && styles.creditBannerWarn]}>
         <Text style={styles.creditBannerTxt}>
@@ -318,10 +448,10 @@ export function DistributionCenter({
             : !creditsOk
               ? 'Aucun crédit — rechargez pour envoyer.'
               : creditsShortForQueue
-                ? `${formatCredits(coverCredits)} crédit${coverCredits > 1 ? 's' : ''} pour ${readyGuests.length} envois.`
+                ? `${formatCredits(coverCredits)} crédit${coverCredits > 1 ? 's' : ''} pour ${readyGuests.length} envoi${readyGuests.length > 1 ? 's' : ''}.`
                 : eventHeld > 0
                   ? creditHoldPlainMessage(eventHeld, balance.remaining)
-                  : `${formatCredits(balance.remaining)} crédit${balance.remaining > 1 ? 's' : ''} · 1 crédit à l’ouverture de la carte`}
+                  : `${formatCredits(balance.remaining)} crédit${balance.remaining > 1 ? 's' : ''} · 1 à l’ouverture de la carte`}
         </Text>
         {(!creditsOk || creditsShortForQueue) && !creditsLoading ? (
           <PressableClean onPress={() => router.push('/(tabs)/compte/credits' as never)} pressedOpacity={0.85}>
@@ -331,45 +461,41 @@ export function DistributionCenter({
       </View>
 
       {readOnly ? (
-        <Text style={styles.hint}>Événement clôturé — envois désactivés.</Text>
-      ) : pendingCount === 0 ? (
-        <Text style={styles.hint}>Tout est envoyé.</Text>
+        <Text style={styles.hint}>Événement clôturé — les envois sont désactivés.</Text>
+      ) : noGuestsYet ? (
+        <CtaButton
+          label="Enregistrer un invité"
+          variant="braise"
+          onPress={() => router.push(mesAccesHref(eventId, { tab: 'guests' }) as never)}
+        />
+      ) : allSent ? (
+        <Text style={styles.doneTxt}>Tout est parti.</Text>
       ) : (
         <CtaButton
           label={ctaLabel}
           variant="whatsapp"
           onPress={() => void distributeAll()}
           loading={busy}
-          disabled={busy || !creditsOk || phoneGuests.length === 0 || Boolean(waLinkWarning)}
+          disabled={busy || creditsLoading || phoneGuests.length === 0 || Boolean(waLinkWarning)}
         />
       )}
-
-      {pendingCount > 0 && !readOnly ? (
-        <Text style={styles.hint}>
-          WhatsApp s’ouvre sur votre téléphone — un invité à la fois. L’email ne part pas d’ici.
-        </Text>
-      ) : null}
 
       {waLinkWarning ? <Text style={styles.waWarningText}>{waLinkWarning}</Text> : null}
 
       {listLoading ? (
         <ActivityIndicator color={colors.gold} style={styles.loader} />
       ) : listError ? (
-        <Text style={styles.hint}>Liste indisponible.</Text>
-      ) : (
+        <Text style={styles.hint}>Impossible de charger qui doit recevoir l’invitation.</Text>
+      ) : noGuestsYet ? null : (
         <View style={styles.list}>
-          {missingContact.map((guest) => (
-            <View key={guest.id} style={[styles.guestRow, styles.guestRowError]}>
-              <View style={styles.guestText}>
-                <Text style={styles.guestName} numberOfLines={1}>
-                  {guest.displayName}
-                </Text>
-                <Text style={styles.guestMeta}>sans WhatsApp ni email</Text>
-              </View>
-            </View>
-          ))}
+          {readyGuests.length > 0 ? (
+            <Text style={styles.sectionLabel}>
+              À envoyer · {readyGuests.length}
+            </Text>
+          ) : null}
           {readyGuests.map((guest) => {
             const canWa = Boolean(whatsAppPhoneDigits(guest.phone ?? '')) && !waLinkWarning;
+            const name = guest.displayName || 'Invité';
             return (
               <PressableClean
                 key={guest.id}
@@ -377,46 +503,60 @@ export function DistributionCenter({
                 disabled={busy || !canWa}
                 onPress={() => {
                   if (!canWa) return;
-                  hapticLight();
-                  setBusy(true);
-                  void (async () => {
-                    if (!(await ensureCreditsForSend(1))) return;
-                    await sendPersonalWhatsApp(guest);
-                  })()
-                    .catch((error) => {
-                      feedback.error(
-                        error instanceof Error ? error.message : 'WhatsApp impossible',
-                      );
-                    })
-                    .finally(() => setBusy(false));
+                  openInvoice(guest.id);
                 }}
                 pressedOpacity={canWa ? 0.85 : 1}
               >
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarTxt}>{initials(name)}</Text>
+                </View>
                 <View style={styles.guestText}>
                   <Text style={styles.guestName} numberOfLines={1}>
-                    {guest.displayName}
+                    {name}
                   </Text>
                   <Text style={styles.guestMeta} numberOfLines={1}>
                     {[
                       guest.accessLabel,
                       whatsAppPhoneDigits(guest.phone ?? '') ? guest.phone : null,
-                      isGuestEmail(guest.email) ? guest.email : null,
                     ]
                       .filter(Boolean)
                       .join(' · ')}
                   </Text>
                 </View>
                 {canWa ? (
-                  <Text style={styles.guestWaCta}>WhatsApp</Text>
+                  <Text style={styles.guestWaCta}>Envoyer</Text>
                 ) : isGuestEmail(guest.email) ? (
                   <Text style={styles.guestMeta}>WhatsApp requis</Text>
                 ) : null}
               </PressableClean>
             );
           })}
+
+          {missingContact.length > 0 ? (
+            <>
+              <Text style={styles.sectionLabel}>Sans WhatsApp · {missingContact.length}</Text>
+              <Text style={styles.hint}>
+                Ajoutez leur numéro dans Invités → Ajouter, puis revenez envoyer.
+              </Text>
+              {missingContact.map((guest) => (
+                <View key={guest.id} style={[styles.guestRow, styles.guestRowError]}>
+                  <View style={styles.avatarMuted}>
+                    <InvoraIcon name="alert-circle" size={16} color={colors.destructive} />
+                  </View>
+                  <View style={styles.guestText}>
+                    <Text style={styles.guestName} numberOfLines={1}>
+                      {guest.displayName}
+                    </Text>
+                    <Text style={styles.guestMeta}>Numéro manquant — pas d’envoi possible</Text>
+                  </View>
+                </View>
+              ))}
+            </>
+          ) : null}
         </View>
       )}
 
+      <Text style={styles.sectionLabel}>Aussi</Text>
       <View style={styles.moreRow}>
         <PressableClean
           onPress={() => {
@@ -432,7 +572,7 @@ export function DistributionCenter({
           disabled={busy || distributionShare.secretLoading}
           pressedOpacity={0.85}
         >
-          <Text style={styles.moreTxt}>Copier le code</Text>
+          <Text style={styles.moreTxt}>Copier le code secret</Text>
         </PressableClean>
         <PressableClean
           onPress={() => {
@@ -444,11 +584,11 @@ export function DistributionCenter({
           disabled={busy || distributionShare.secretLoading}
           pressedOpacity={0.85}
         >
-          <Text style={styles.moreTxt}>Copier le message</Text>
+          <Text style={styles.moreTxt}>Copier le texte WhatsApp</Text>
         </PressableClean>
         {!readOnly && needsReservationSync ? (
           <PressableClean onPress={() => void syncEventReservation()} disabled={busy} pressedOpacity={0.85}>
-            <Text style={styles.moreTxt}>Sync crédits</Text>
+            <Text style={styles.moreTxt}>Bloquer les crédits</Text>
           </PressableClean>
         ) : null}
         {!readOnly && eventHeld > 0 ? (
@@ -466,26 +606,108 @@ export function DistributionCenter({
             disabled={busy}
             pressedOpacity={0.85}
           >
-            <Text style={styles.moreTxt}>Libérer crédits</Text>
+            <Text style={styles.moreTxt}>Libérer les crédits</Text>
           </PressableClean>
         ) : null}
       </View>
+
+      <DistributionInvoiceSheet
+        visible={invoiceGuestId != null}
+        eventId={eventId}
+        eventTitle={eventTitle}
+        guestName={invoiceGuest ? guestFirstName(invoiceGuest.displayName, invoiceGuest.firstName) : nextName}
+        invitationCount={Math.max(phoneGuests.length, invoiceGuestId ? 1 : 0)}
+        scannerQty={scannerSeatQuantity(rolesQuery.data)}
+        coverCredits={coverCredits}
+        seatingLine={seatingLine}
+        seatingBlock={seatingBlocksDistribution(
+          seatingOptionQuery.data?.option ?? {
+            choice: 'unset',
+            paymentStatus: 'none',
+            paymentTransactionId: null,
+            paidAt: null,
+            configured: false,
+          },
+        )}
+        onClose={() => setInvoiceGuestId(null)}
+        onCreditsSettled={async () => {
+          await refreshAll();
+        }}
+        onSeatingSettled={async () => {
+          await seatingOptionQuery.refetch();
+          await refreshAll();
+        }}
+        onDistribute={() => void sendAfterPayment()}
+      />
     </View>
   );
 }
 
 const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.md },
-  hero: { gap: spacing.xs },
-  heroCount: {
+  intro: { gap: 4 },
+  introTitle: {
     fontFamily: fonts.displaySemiBold,
-    fontSize: 32,
-    color: colors.foreground,
+    fontSize: 22,
+    letterSpacing: -0.3,
+    color: colors.textPrimary,
   },
-  heroLabel: {
+  introHint: {
     fontFamily: fonts.sans,
     fontSize: 13,
-    color: colors.textMuted,
+    lineHeight: 18,
+    color: colors.textSecondary,
+  },
+  kpiRow: {
+    flexDirection: 'row',
+    gap: spacing.md,
+  },
+  kpi: { flex: 1, gap: 2 },
+  kpiValue: {
+    fontFamily: fonts.display,
+    fontSize: 28,
+    letterSpacing: -0.6,
+    color: colors.textPrimary,
+  },
+  kpiAccent: { color: colors.accentText },
+  kpiWarn: { color: colors.warning },
+  kpiLabel: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  doneTxt: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 15,
+    color: colors.success,
+  },
+  sectionLabel: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: colors.textSecondary,
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: `${colors.accentText}22`,
+  },
+  avatarMuted: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: `${colors.destructive}18`,
+  },
+  avatarTxt: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 12,
+    color: colors.accentText,
   },
   barTrack: {
     height: 4,

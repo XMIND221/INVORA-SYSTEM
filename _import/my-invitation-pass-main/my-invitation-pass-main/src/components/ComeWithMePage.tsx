@@ -1,4 +1,5 @@
-import { comeWithMeBanner, venueAppDeepLink, type PublicOffer, type PublicVenue } from "@/lib/invora";
+import { useEffect, useState } from "react";
+import { comeWithMeBanner, openedInsideWhatsApp, venueAppDeepLink, type PublicOffer, type PublicVenue } from "@/lib/invora";
 
 type Props = {
   eventId: string;
@@ -38,6 +39,11 @@ export function ComeWithMePage({ eventId, come, fromName, venue, offers }: Props
   const deepLink = venueAppDeepLink(eventId, { come: come ?? true, fromName });
   const title = venue?.title ?? "Un lieu sur INVORA";
   const who = fromName?.trim();
+  const [inWhatsApp, setInWhatsApp] = useState(false);
+
+  useEffect(() => {
+    setInWhatsApp(openedInsideWhatsApp());
+  }, []);
 
   function openInvora(event: React.MouseEvent) {
     event.preventDefault();
@@ -146,6 +152,7 @@ export function ComeWithMePage({ eventId, come, fromName, venue, offers }: Props
         </a>
       ) : null}
 
+      {inWhatsApp ? null : (
       <a
         href={deepLink}
         onClick={openInvora}
@@ -153,8 +160,11 @@ export function ComeWithMePage({ eventId, come, fromName, venue, offers }: Props
       >
         Ouvrir dans INVORA
       </a>
+      )}
       <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-        {offers.length > 0
+        {inWhatsApp
+          ? "Cette page reste dans WhatsApp. Récupérez l’accès ici."
+          : offers.length > 0
           ? "Sans application : payez sur cette page. Avec INVORA : ouvrez l’app pour gérer vos accès."
           : "La réservation se fait dans l’app. Installe INVORA, puis rouvre ce lien."}
       </p>

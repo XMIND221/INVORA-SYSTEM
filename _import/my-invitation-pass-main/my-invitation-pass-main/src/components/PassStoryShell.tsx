@@ -168,8 +168,6 @@ export function PassStoryShell({ input, card, cardActions }: Props) {
                     className="pass-story-maps"
                     style={{ color: accent, borderColor: `${accent}73` }}
                     href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(slide.mapsQuery)}`}
-                    target="_blank"
-                    rel="noreferrer"
                   >
                     Ouvrir l’itinéraire
                   </a>

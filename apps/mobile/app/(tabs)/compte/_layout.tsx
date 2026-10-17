@@ -24,6 +24,8 @@ export default function CompteLayout() {
       <Stack.Screen name="historique" />
       <Stack.Screen name="credits" />
       <Stack.Screen name="admin-paiements" />
+      <Stack.Screen name="super-admin" />
+      <Stack.Screen name="support" />
       <Stack.Screen name="professionnel" />
       <Stack.Screen name="parrainage" />
     </Stack>

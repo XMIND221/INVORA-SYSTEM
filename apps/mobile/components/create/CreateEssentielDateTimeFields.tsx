@@ -82,6 +82,7 @@ export function CreateEssentielDateTimeFields({ date, time, onChangeDate, onChan
                 value={tempDate}
                 mode={picker}
                 display="spinner"
+                minimumDate={picker === 'date' ? new Date() : undefined}
                 onChange={onPickerChange}
               />
               <View style={styles.modalActions}>
@@ -102,6 +103,7 @@ export function CreateEssentielDateTimeFields({ date, time, onChangeDate, onChan
           value={tempDate}
           mode={picker}
           display="default"
+          minimumDate={picker === 'date' ? new Date() : undefined}
           onChange={onPickerChange}
         />
       ) : null}

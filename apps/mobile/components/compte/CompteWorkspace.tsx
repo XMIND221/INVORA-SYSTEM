@@ -1,10 +1,12 @@
 import { useRouter, type Href } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Image, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Image, RefreshControl, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { InvoraFineScrollView } from '@/components/ux/InvoraFineScrollView';
 import { InvoraPageHeader } from '@/components/ux/InvoraPageHeader';
+import { SegmentedControl } from '@/components/ux/SegmentedControl';
 import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import { useAuth } from '@/contexts/AuthContext';
 import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
@@ -87,6 +89,7 @@ export function CompteWorkspace() {
   const { unreadCount } = useNotifications();
   const dash = useOrganizerDashboard();
   const [signingOut, setSigningOut] = useState(false);
+  const [tab, setTab] = useState<'compte' | 'professionnels'>('compte');
 
   const displayName =
     identity?.publicName ??
@@ -168,9 +171,8 @@ export function CompteWorkspace() {
   }
 
   return (
-    <ScrollView
+    <InvoraFineScrollView
       style={styles.scroll}
-      showsVerticalScrollIndicator={false}
       contentContainerStyle={styles.body}
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={onRefresh} />}
     >
@@ -179,8 +181,77 @@ export function CompteWorkspace() {
         eyebrow="Compte"
         monoEyebrow
         title="Profil"
-        subtitle="Identité, espace et établissement"
+        subtitle={
+          tab === 'professionnels'
+            ? 'Établissement et parrainage'
+            : 'Identité, espace et accès'
+        }
       />
+      <SegmentedControl
+        options={[
+          { value: 'compte', label: 'Compte' },
+          { value: 'professionnels', label: 'Professionnels' },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      {tab === 'professionnels' ? (
+        <>
+          <View>
+            <Text style={styles.proTitle}>Espace professionnels</Text>
+            <Text style={styles.proHint}>
+              Votre lieu public (établissement) et le parrainage gagnant. Le reste du compte reste dans l’onglet Compte.
+            </Text>
+          </View>
+          <PressableClean
+            style={styles.venueBlock}
+            onPress={() => void openEtablissement()}
+            pressedOpacity={0.94}
+            accessibilityRole="button"
+            accessibilityLabel={`Établissement, ${venueName}, ${venueStatus}`}
+          >
+            {venueCover ? (
+              <Image source={{ uri: venueCover }} style={styles.venueCover} />
+            ) : (
+              <View style={styles.venueCoverFallback}>
+                <InvoraIcon name="business" size={22} color={colors.accent} />
+              </View>
+            )}
+            <View style={styles.venueCopy}>
+              <Text style={styles.venueKicker}>Établissement</Text>
+              <Text style={styles.venueName} numberOfLines={1}>
+                {venueName}
+              </Text>
+              <Text style={styles.venueMeta} numberOfLines={1}>
+                {[venueType, venueHandle, venueStatus].filter(Boolean).join(' · ')}
+              </Text>
+            </View>
+            <Text style={styles.venueCta}>{venueApp ? 'Ouvrir' : 'Commencer'}</Text>
+          </PressableClean>
+          <PressableClean
+            style={styles.referralBlock}
+            onPress={() => open('/(tabs)/compte/parrainage')}
+            pressedOpacity={0.94}
+            accessibilityRole="button"
+            accessibilityLabel="Parrainage Gagnant"
+          >
+            <View style={styles.venueCoverFallback}>
+              <InvoraIcon name="megaphone" size={22} color={colors.accent} />
+            </View>
+            <View style={styles.venueCopy}>
+              <Text style={styles.venueKicker}>Parrainage</Text>
+              <Text style={styles.venueName} numberOfLines={1}>
+                Parrainage Gagnant
+              </Text>
+              <Text style={styles.venueMeta} numberOfLines={1}>
+                Code officiel · commissions
+              </Text>
+            </View>
+            <Text style={styles.venueCta}>Ouvrir</Text>
+          </PressableClean>
+        </>
+      ) : (
+        <>
       <PressableClean
         style={styles.identity}
         onPress={() => open('/(tabs)/compte/identite')}
@@ -250,54 +321,6 @@ export function CompteWorkspace() {
         </View>
 
       <PressableClean
-        style={styles.venueBlock}
-        onPress={() => void openEtablissement()}
-        pressedOpacity={0.94}
-        accessibilityRole="button"
-        accessibilityLabel={`Établissement, ${venueName}, ${venueStatus}`}
-      >
-        {venueCover ? (
-          <Image source={{ uri: venueCover }} style={styles.venueCover} />
-        ) : (
-          <View style={styles.venueCoverFallback}>
-            <InvoraIcon name="business" size={22} color={colors.accent} />
-          </View>
-        )}
-        <View style={styles.venueCopy}>
-          <Text style={styles.venueKicker}>Établissement</Text>
-          <Text style={styles.venueName} numberOfLines={1}>
-            {venueName}
-          </Text>
-          <Text style={styles.venueMeta} numberOfLines={1}>
-            {[venueType, venueHandle, venueStatus].filter(Boolean).join(' · ')}
-          </Text>
-        </View>
-        <Text style={styles.venueCta}>{venueApp ? 'Ouvrir' : 'Commencer'}</Text>
-      </PressableClean>
-
-      <PressableClean
-        style={styles.referralBlock}
-        onPress={() => open('/(tabs)/compte/parrainage')}
-        pressedOpacity={0.94}
-        accessibilityRole="button"
-        accessibilityLabel="Parrainage Gagnant"
-      >
-        <View style={styles.venueCoverFallback}>
-          <InvoraIcon name="megaphone" size={22} color={colors.accent} />
-        </View>
-        <View style={styles.venueCopy}>
-          <Text style={styles.venueKicker}>Parrainage</Text>
-          <Text style={styles.venueName} numberOfLines={1}>
-            Parrainage Gagnant
-          </Text>
-          <Text style={styles.venueMeta} numberOfLines={1}>
-            0 F · code officiel · commissions
-          </Text>
-        </View>
-        <Text style={styles.venueCta}>Ouvrir</Text>
-      </PressableClean>
-
-      <PressableClean
         style={styles.referralBlock}
         onPress={() => open('/(tabs)/compte/agenda')}
         pressedOpacity={0.94}
@@ -339,6 +362,12 @@ export function CompteWorkspace() {
           onPress={() => open('/(tabs)/compte/preferences')}
         />
         <Row icon="shield" title="Sécurité" onPress={() => open('/(tabs)/compte/securite')} />
+        <Row
+          icon="chatbubble"
+          title="Support"
+          meta="Assistance"
+          onPress={() => open('/(tabs)/compte/support')}
+        />
         <Row icon="heart" title="Favoris" onPress={() => open('/(tabs)/compte/favoris')} />
         {isVisitor ? null : (
           <Row
@@ -359,8 +388,8 @@ export function CompteWorkspace() {
           <Row
             icon="stats"
             title="Administration"
-            meta="Back-office"
-            onPress={() => open('/admin')}
+            meta="Super admin"
+            onPress={() => open('/(tabs)/compte/super-admin')}
           />
         ) : null}
         {isAdmin ? (
@@ -391,7 +420,9 @@ export function CompteWorkspace() {
       >
         <Text style={styles.signOutLabel}>{signingOut ? 'Déconnexion…' : 'Se déconnecter'}</Text>
       </PressableClean>
-    </ScrollView>
+        </>
+      )}
+    </InvoraFineScrollView>
   );
 }
 
@@ -486,7 +517,7 @@ const styles = createThemedStyles(() => ({
     justifyContent: 'center',
   },
   spaceBtnOn: {
-    backgroundColor: colors.accent,
+    backgroundColor: colors.button,
   },
   spaceLabel: {
     fontFamily: fonts.sansSemiBold,
@@ -494,7 +525,20 @@ const styles = createThemedStyles(() => ({
     color: colors.textMuted,
   },
   spaceLabelOn: {
-    color: colors.textOnAccent,
+    color: colors.buttonText,
+  },
+  proTitle: {
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 22,
+    letterSpacing: -0.3,
+    color: colors.textPrimary,
+  },
+  proHint: {
+    marginTop: 4,
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textSecondary,
   },
   list: {
     borderRadius: radius.lg,

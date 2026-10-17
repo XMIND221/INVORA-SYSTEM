@@ -151,11 +151,19 @@ export async function shareMotherCardInvitation(input: MotherCardShareInput): Pr
 
   if (Platform.OS === 'web') {
     await Clipboard.setStringAsync(message);
-    await Share.share({
-      title,
-      message,
-      url: localUri.startsWith('http') ? localUri : undefined,
-    });
+    if (channel === 'whatsapp') {
+      const opened = await openWhatsAppWithMessage(message);
+      if (!opened) throw new Error('WhatsApp ne s’ouvre pas dans ce navigateur.');
+      return;
+    }
+    await Promise.race([
+      Share.share({
+        title,
+        message,
+        url: localUri.startsWith('http') ? localUri : undefined,
+      }),
+      new Promise<void>((resolve) => setTimeout(resolve, 1500)),
+    ]);
     return;
   }
 

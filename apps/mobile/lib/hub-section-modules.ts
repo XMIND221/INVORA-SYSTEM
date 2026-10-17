@@ -20,6 +20,7 @@ const SECTION_MODULE_MAP: Partial<Record<HubSectionId, HubModuleId>> = {
   communication: 'studio',
   supports: 'supports',
   settings: 'parametres',
+  'plan-de-salle': 'plan-de-salle',
 };
 
 export function hubSectionToModule(sectionId: HubSectionId): HubModuleId | null {

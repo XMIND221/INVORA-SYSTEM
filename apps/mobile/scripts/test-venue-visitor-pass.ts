@@ -111,7 +111,7 @@ check(
 check('from_wallet_partition', fromWalletSrc.includes('partitionBuyerAccesses') && fromWalletSrc.includes('visitor') && fromWalletSrc.includes('invitations'));
 
 const passSrc = src('components/venue-visitor-pass/VenueVisitorPass.tsx');
-check('lockup_image', passSrc.includes('logoLockupCard'));
+check('lockup_image', passSrc.includes('venueLockup'));
 check('qr_slot', passSrc.includes('function QrSlot') && passSrc.includes('InvoraSealQr'));
 check('tagline_ok', passSrc.includes('INVORA_TAGLINE'));
 check('no_typed_word', !passSrc.includes('>INVORA<'));
@@ -285,7 +285,7 @@ check(
   'official_no_typed_tagline',
   !src('components/access-identity/OfficialAccessPass.tsx').includes('Invora the new era of access') &&
     src('components/access-identity/OfficialAccessPass.tsx').includes('INVORA_TAGLINE') &&
-    src('components/access-identity/OfficialAccessPass.tsx').includes('logoLockupCard'),
+    src('components/access-identity/OfficialAccessPass.tsx').includes('accessChromeLogo'),
 );
 
 const failed = cases.filter(([, ok]) => !ok);

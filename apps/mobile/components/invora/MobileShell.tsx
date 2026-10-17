@@ -1,8 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccueilAmbient } from '@/components/ux/AccueilAmbient';
+import { InvoraFineScrollView } from '@/components/ux/InvoraFineScrollView';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
 import { colors, spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -40,10 +41,9 @@ export function MobileShell({
   const showAmbient = ambient ?? bg === 'default';
 
   const body = scroll ? (
-    <ScrollView
+    <InvoraFineScrollView
       style={styles.flex}
       contentContainerStyle={[styles.scroll, { paddingBottom: bottomPad }, style]}
-      showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       nestedScrollEnabled
@@ -51,7 +51,7 @@ export function MobileShell({
       contentInsetAdjustmentBehavior="automatic"
     >
       {children}
-    </ScrollView>
+    </InvoraFineScrollView>
   ) : (
     <View style={[styles.scroll, { paddingBottom: bottomPad, flex: 1 }, style]}>{children}</View>
   );

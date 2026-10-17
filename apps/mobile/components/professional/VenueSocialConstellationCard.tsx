@@ -20,6 +20,16 @@ import {
 } from '@/lib/venue-social-copy-variants';
 import { packCoverSource } from '@/lib/mother-cards/cover-module';
 import { motherCardImageSource } from '@/lib/mother-cards/resolve-asset-uri';
+import {
+  GLASS_THEME,
+  glassCoverForCategorySlug,
+  glassCoverForFamily,
+  glassDateParts,
+  glassFormatForSize,
+  glassTitleSize,
+} from '@/lib/venue-social-glass';
+import { SocialCardAuras } from '@/components/glass/SocialCardAuras';
+import { paintSocialCard, type SocialPaletteId } from '@/lib/glass/social-palette';
 import { fonts } from '@/constants/theme';
 
 export type VenueSocialCardHandle = {
@@ -56,6 +66,7 @@ type FaceProps = {
   capture?: boolean;
   onSelectField?: (field: VenueSocialEditableField) => void;
   activeField?: VenueSocialEditableField | null;
+  paletteId?: SocialPaletteId;
 };
 
 /** Sans width/height du JPG — sinon RN pose l’Image aux pixels fichier. */
@@ -270,7 +281,7 @@ function ContactBottomBand({
   );
 }
 
-/** Carte real-time-card-composer — rendue à la taille passée ; export aux pixels SSOT. */
+/** Carte Glass officielle — story / post / lien, même logique. */
 export function VenueSocialCardFace({
   network,
   live,
@@ -282,28 +293,42 @@ export function VenueSocialCardFace({
   capture,
   onSelectField,
   activeField,
+  paletteId = 'auto',
 }: FaceProps) {
   const landscape = venueSocialLayout(network) === 'landscape';
-  const uu = (n: number) => (n * width) / 1080;
-  const role = page.role;
+  const uu = (n: number) => (n * width) / (landscape ? 1200 : 1080);
   const look = atmosphere ?? VENUE_SOCIAL_ATMOSPHERES[0]!;
-  const padTop = network.safeTop > 0 ? height * network.safeTop : uu(36);
-  const padBottom = network.safeBottom > 0 ? height * network.safeBottom : uu(64);
-  const medalD = uu(landscape ? 118 : 148);
-  const ring = Math.max(1, uu(2.4));
-  const medalInner = medalD - uu(14);
-  const wordW = medalD * 2.08;
-  const wordH = wordW * (448 / 2400);
-  const tagSize = uu(landscape ? 15 : 17);
-  const tagRowH = uu(landscape ? 22 : 26);
-  const ruleH = Math.max(StyleSheet.hairlineWidth, uu(1));
-  const venueMedalD = live.venueLogoUri ? uu(landscape ? 88 : 104) : 0;
-  const hasContactBand = Boolean(live.contactPhone || live.contactEmail || live.contactWebsite);
-  const contactBandH = hasContactBand ? uu(landscape ? 118 : 132) : 0;
-  const stackBelow = uu(12) + wordH + uu(16) + tagRowH;
-  const textShadow = readableTextShadow(uu);
-
+  const family = glassCoverForFamily(live.familyId ?? '') ?? glassCoverForCategorySlug(live.typeLabel);
+  const verre = family?.verre ?? 'perle';
+  const paint = paintSocialCard(family?.familyId ?? live.familyId, paletteId);
+  const signature = paint.id !== 'auto';
+  const theme = signature
+    ? {
+        base: paint.base,
+        ink: paint.ink,
+        sub: paint.sub,
+        chip: paint.chip,
+        chipBd: paint.chipBorder,
+        plaque: paint.plate.colors as [string, string, ...string[]],
+        gbd: paint.border,
+      }
+    : GLASS_THEME[verre];
+  const format = glassFormatForSize(width, height);
+  const serif = family?.serif ?? true;
+  const accent = signature ? paint.accent : (family?.accent ?? paint.accent);
+  const badgeInk = signature ? paint.badgeInk : (family?.badgeInk ?? paint.badgeInk);
+  const dates = glassDateParts(live.startsAt, live.timeLabel);
+  const typeLabel = (live.typeLabel || VENUE_SOCIAL_ROLE_LABEL[page.role] || 'Événement').toUpperCase();
+  const kicker = (live.kicker || family?.annonce || copy.invitation || '').trim();
+  const title = copy.nom.trim() || live.title;
+  const titleSize = glassTitleSize(title.length, format, serif);
   const photoSource = displayPhotoSource(page.photoModule, page.photoUri);
+  const link = publicUrlLabel(live.discoveryUrl);
+  const lieu = copy.lieu.trim() || live.place || '';
+  const padTop = format === 'story' ? uu(110) : format === 'lien' ? uu(36) : uu(72);
+  const padSide = format === 'story' ? uu(72) : format === 'lien' ? uu(40) : uu(56);
+  const padBottom = format === 'story' ? uu(158) : format === 'lien' ? uu(36) : uu(72);
+
   const photo = photoSource ? (
     <Image
       source={photoSource}
@@ -311,403 +336,270 @@ export function VenueSocialCardFace({
       resizeMode="cover"
     />
   ) : (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: PALETTE.fond }]} />
-  );
-
-  const medallion = (
-    <View style={{ alignItems: 'center' }} pointerEvents="none">
-      <SocialCardMedallion diameter={medalD} ring={ring} uu={uu} accessibilityLabel="INVORA">
-        <Image
-          source={INVORA_BRAND.symboleCard}
-          style={{ width: medalInner * 0.62, height: medalInner * 0.62 }}
-          resizeMode="contain"
-        />
-      </SocialCardMedallion>
-      <Image
-        source={INVORA_BRAND.typographie}
-        style={{
-          width: wordW,
-          height: wordH,
-          marginTop: uu(12),
-          tintColor: PALETTE.or,
-        }}
-        resizeMode="contain"
-        accessible={false}
-      />
-      <View
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          width: width * (landscape ? 0.7 : 0.76),
-          marginTop: uu(16),
-          height: tagRowH,
-        }}
-      >
-        <LinearGradient
-          colors={['transparent', PALETTE.or]}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={{ flex: 1, height: ruleH }}
-        />
-        <Text
-          style={{
-            flexShrink: 0,
-            paddingHorizontal: uu(18),
-            fontFamily: fonts.sansMedium,
-            fontSize: tagSize,
-            lineHeight: tagRowH,
-            letterSpacing: uu(3.6),
-            color: PALETTE.or,
-            textAlign: 'center',
-            textTransform: 'uppercase',
-          }}
-          numberOfLines={1}
-        >
-          {INVORA_TAGLINE}
-        </Text>
-        <LinearGradient
-          colors={[PALETTE.or, 'transparent']}
-          start={{ x: 0, y: 0.5 }}
-          end={{ x: 1, y: 0.5 }}
-          style={{ flex: 1, height: ruleH }}
-        />
-      </View>
-    </View>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.base }]} />
   );
 
   const EstablishmentMedallion = () => {
     if (!live.venueLogoUri) return null;
     return (
-      <View
-        style={{
-          marginBottom: uu(14),
-          alignSelf: landscape ? 'flex-start' : 'center',
-        }}
-        pointerEvents="none"
+      <SocialCardMedallion
+        diameter={uu(44)}
+        ring={Math.max(1, uu(1.5))}
+        uu={uu}
+        accessibilityLabel="Logo de l’établissement"
       >
-        <SocialCardMedallion
-          diameter={venueMedalD}
-          ring={ring}
-          uu={uu}
-          accessibilityLabel="Logo de l’établissement"
-        >
-          <Image
-            source={{ uri: live.venueLogoUri }}
-            style={{ width: '100%', height: '100%' }}
-            resizeMode="cover"
-          />
-        </SocialCardMedallion>
-      </View>
+        <Image source={{ uri: live.venueLogoUri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
+      </SocialCardMedallion>
     );
   };
 
-  const discoveryCodeLine = live.discoveryCode ? (
-    <Text
-      style={{
-        fontFamily: fonts.monoMedium,
-        fontSize: uu(landscape ? 22 : 28),
-        letterSpacing: uu(2),
-        color: PALETTE.or,
-        textAlign: landscape ? 'left' : 'center',
-        marginTop: uu(10),
-        ...textShadow,
-      }}
-      numberOfLines={1}
-    >
-      {live.discoveryCode}
-    </Text>
-  ) : null;
-
-  const copyPanel = (content: ReactNode) => {
-    if (landscape) return content;
-    const sideW = Math.max(ruleH, uu(1.2));
-    return (
-      <View
-        style={{
-          width: '100%',
-          flexDirection: 'row',
-          alignItems: 'stretch',
-          gap: uu(12),
-          paddingHorizontal: uu(2),
-        }}
-      >
-        <LinearGradient
-          colors={[PALETTE.or, 'rgba(212,175,55,0.12)', 'transparent']}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
-          style={{ width: sideW, opacity: 0.9 }}
-        />
-        <View style={{ flex: 1, gap: uu(10) }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%' }}>
-            <LinearGradient
-              colors={['transparent', PALETTE.or]}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={{ flex: 1, height: ruleH }}
-            />
-            <LinearGradient
-              colors={[PALETTE.or, 'transparent']}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={{ flex: 1, height: ruleH }}
-            />
-          </View>
-          <View style={{ paddingVertical: uu(6), width: '100%', alignItems: 'center' }}>{content}</View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%' }}>
-            <LinearGradient
-              colors={['transparent', PALETTE.or]}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={{ flex: 1, height: ruleH }}
-            />
-            <LinearGradient
-              colors={[PALETTE.or, 'transparent']}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={{ flex: 1, height: ruleH }}
-            />
-          </View>
-        </View>
-        <LinearGradient
-          colors={['transparent', 'rgba(212,175,55,0.12)', PALETTE.or]}
-          start={{ x: 0.5, y: 0 }}
-          end={{ x: 0.5, y: 1 }}
-          style={{ width: sideW, opacity: 0.9 }}
-        />
-      </View>
-    );
-  };
-
-  const nameLine = (size: number, extra?: object) => (
-    <CardLine
-      field="nom"
-      value={copy.nom}
-      capture={capture}
-      onSelect={onSelectField}
-      active={activeField === 'nom'}
-      numberOfLines={3}
-      style={{
-        fontFamily: fonts.serif,
-        fontSize: size,
-        lineHeight: size * 1.02,
-        letterSpacing: -uu(0.8),
-        color: PALETTE.ivoire,
-        textAlign: landscape ? 'left' : 'center',
-        ...textShadow,
-        ...extra,
-      }}
+  const seal = (
+    <Image
+      source={INVORA_BRAND.symboleCard}
+      style={{ width: uu(34), height: uu(34) }}
+      resizeMode="contain"
+      accessibilityLabel="INVORA"
     />
   );
-  const invitationLine = (size: number) => (
-    <CardLine
-      field="invitation"
-      value={copy.invitation}
-      capture={capture}
-      onSelect={onSelectField}
-      active={activeField === 'invitation'}
-      numberOfLines={3}
-      style={{
-        fontFamily: fonts.serifItalic,
-        fontSize: size,
-        lineHeight: size * 1.22,
-        color: '#FFE8D4',
-        textAlign: landscape ? 'left' : 'center',
-        marginTop: uu(14),
-        ...textShadow,
-      }}
-    />
-  );
-  const roleKicker = (
-    <Text
-      style={{
-        fontFamily: fonts.mono,
-        fontSize: uu(landscape ? 18 : 22),
-        lineHeight: uu(landscape ? 24 : 28),
-        letterSpacing: uu(3.2),
-        color: PALETTE.or,
-        textAlign: landscape ? 'left' : 'center',
-        textTransform: 'uppercase',
-        marginBottom: uu(8),
-        ...textShadow,
-      }}
-      numberOfLines={1}
-    >
-      {VENUE_SOCIAL_ROLE_LABEL[role]}
-    </Text>
-  );
-  const lieuLine = () => (
-    <CardLine
-      field="lieu"
-      value={copy.lieu}
-      capture={capture}
-      onSelect={onSelectField}
-      active={activeField === 'lieu'}
-      numberOfLines={2}
-      style={{
-        fontFamily: fonts.sansSemiBold,
-        fontSize: uu(landscape ? 28 : 34),
-        lineHeight: uu(landscape ? 34 : 40),
-        letterSpacing: uu(1.2),
-        color: '#B8DCFF',
-        textAlign: landscape ? 'left' : 'center',
-        marginTop: uu(18),
-        ...textShadow,
-      }}
-    />
-  );
-  const accessOffersBlock = () => {
-    const lines =
-      live.accessOffers.length > 0
-        ? live.accessOffers.map((access) => `${access.name} · ${access.priceLabel}`)
-        : copy.offre
-            .split('\n')
-            .map((line) => line.trim())
-            .filter(Boolean);
-    const displayLines = lines.length > 0 ? lines : ['Réservez votre accès'];
-    const fontSize =
-      displayLines.length > 4
-        ? uu(landscape ? 30 : 36)
-        : displayLines.length > 2
-          ? uu(landscape ? 38 : 48)
-          : uu(landscape ? 44 : 58);
-    const lineHeight = fontSize * 1.08;
 
-    if (capture || onSelectField) {
-      return (
-        <CardLine
-          field="offre"
-          value={displayLines.join('\n')}
-          capture={capture}
-          onSelect={onSelectField}
-          active={activeField === 'offre'}
-          numberOfLines={8}
-          style={{
-            fontFamily: fonts.sansBold,
-            fontSize,
-            lineHeight,
-            letterSpacing: -uu(0.4),
-            color: PALETTE.ivoire,
-            textAlign: landscape ? 'left' : 'center',
-            marginTop: uu(12),
-            ...textShadow,
-          }}
-        />
-      );
-    }
-
-    return (
-      <View style={{ gap: uu(10), marginTop: uu(12), width: '100%' }}>
-        {displayLines.map((line, index) => (
-          <Text
-            key={`${line}-${index}`}
-            style={{
-              fontFamily: fonts.sansBold,
-              fontSize,
-              lineHeight,
-              letterSpacing: -uu(0.4),
-              color: PALETTE.ivoire,
-              textAlign: landscape ? 'left' : 'center',
-              ...textShadow,
-            }}
-            numberOfLines={2}
-          >
-            {line}
-          </Text>
-        ))}
-      </View>
-    );
-  };
-  const linkCta = copy.cta.trim() || publicUrlLabel(live.discoveryUrl);
-  const pill = (
-    <View
-      style={{
-        alignSelf: landscape ? 'flex-start' : 'center',
-        maxWidth: width * (landscape ? 0.92 : 0.88),
-        borderWidth: Math.max(1, uu(2)),
-        borderColor: 'rgba(212,175,55,0.55)',
-        borderRadius: 999,
-        paddingVertical: uu(16),
-        paddingHorizontal: uu(28),
-        backgroundColor: 'rgba(11,14,19,0.55)',
-      }}
-    >
+  const header = (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: uu(12) }}>
+      {live.venueLogoUri ? EstablishmentMedallion() : seal}
       <Text
         style={{
+          flex: 1,
           fontFamily: fonts.mono,
-          color: PALETTE.or,
-          fontSize: uu(landscape ? 20 : 24),
-          lineHeight: uu(landscape ? 26 : 30),
-          letterSpacing: uu(0.5),
-          textAlign: landscape ? 'left' : 'center',
-          ...textShadow,
+          fontSize: uu(format === 'lien' ? 16 : 20),
+          letterSpacing: uu(5.2),
+          color: accent,
         }}
-        numberOfLines={2}
+        numberOfLines={1}
       >
-        {linkCta}
+        {typeLabel}
       </Text>
+      {dates?.chip ? (
+        <View
+          style={{
+            paddingHorizontal: uu(16),
+            paddingVertical: uu(8),
+            borderRadius: 999,
+            backgroundColor: theme.chip,
+            borderWidth: StyleSheet.hairlineWidth,
+            borderColor: theme.chipBd,
+          }}
+        >
+          <Text style={{ fontFamily: fonts.mono, fontSize: uu(16), color: theme.ink }}>{dates.chip}</Text>
+        </View>
+      ) : null}
     </View>
   );
-  const copyBlock = (
-    <>
-      {role === 'hero' ? (
-        <>
-          {roleKicker}
-          {EstablishmentMedallion()}
-          {nameLine(uu(landscape ? 72 : 96))}
-          {invitationLine(uu(landscape ? 48 : 62))}
-          {discoveryCodeLine}
-          {lieuLine()}
-        </>
+
+  const badge =
+    dates?.badgeBig ? (
+      <View
+        style={{
+          position: 'absolute',
+          right: uu(30),
+          bottom: uu(30),
+          width: uu(format === 'lien' ? 150 : 226),
+          height: uu(format === 'lien' ? 150 : 226),
+          borderRadius: 999,
+          backgroundColor: signature ? 'transparent' : 'rgba(255,255,255,0.90)',
+          overflow: 'hidden',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        {signature ? (
+          <LinearGradient
+            colors={paint.disc.colors as [string, string, ...string[]]}
+            locations={paint.disc.locations as [number, number, ...number[]]}
+            start={paint.disc.start}
+            end={paint.disc.end}
+            style={StyleSheet.absoluteFill}
+          />
+        ) : null}
+        <Text
+          style={{
+            fontFamily: fonts.sansBold,
+            fontSize: uu((format === 'lien' ? 150 : 226) * (family?.annonce === 'MERCI' ? 0.29 : 0.44)),
+            lineHeight: uu((format === 'lien' ? 150 : 226) * 0.46),
+            color: badgeInk,
+          }}
+        >
+          {dates.badgeBig}
+        </Text>
+        <Text
+          style={{
+            fontFamily: fonts.mono,
+            fontSize: uu(16),
+            letterSpacing: uu(2),
+            color: badgeInk,
+            marginTop: uu(2),
+          }}
+        >
+          {dates.badgeSmall}
+        </Text>
+      </View>
+    ) : null;
+
+  const photoWindow = (
+    <View
+      style={{
+        flex: format === 'lien' ? 1 : format === 'story' ? 1 : 0.9,
+        minHeight: uu(format === 'lien' ? 200 : 280),
+        borderRadius: uu(44),
+        overflow: 'hidden',
+        borderWidth: Math.max(1, uu(1.5)),
+        borderColor: 'rgba(255,255,255,0.35)',
+      }}
+    >
+      {photo}
+      {badge}
+    </View>
+  );
+
+  const titleBlock = (
+    <View style={{ marginTop: uu(format === 'lien' ? 12 : 24), gap: uu(10) }}>
+      {kicker ? (
+        <View style={{ gap: uu(8) }}>
+          <CardLine
+            field="invitation"
+            value={kicker}
+            capture={capture}
+            onSelect={onSelectField}
+            active={activeField === 'invitation'}
+            numberOfLines={1}
+            style={{
+              fontFamily: fonts.mono,
+              fontSize: uu(format === 'lien' ? 14 : 22),
+              letterSpacing: uu(6),
+              color: accent,
+              textTransform: 'uppercase' as const,
+            }}
+          />
+          <View style={{ width: uu(56), height: Math.max(1, uu(2)), backgroundColor: accent }} />
+        </View>
       ) : null}
-      {role === 'offer' ? (
-        <>
-          {roleKicker}
-          {EstablishmentMedallion()}
-          {nameLine(uu(44), { opacity: 0.92 })}
-          {accessOffersBlock()}
-          {lieuLine()}
-          <View style={{ marginTop: uu(34) }}>{pill}</View>
-        </>
+      <CardLine
+        field="nom"
+        value={title}
+        capture={capture}
+        onSelect={onSelectField}
+        active={activeField === 'nom'}
+        numberOfLines={3}
+        style={{
+          fontFamily: serif ? fonts.serifItalic : fonts.sansBold,
+          fontSize: uu(titleSize),
+          lineHeight: uu(titleSize * 0.95),
+          color: theme.ink,
+        }}
+      />
+      {live.organizer ? (
+        <Text style={{ fontFamily: fonts.sans, fontSize: uu(format === 'lien' ? 18 : 28), color: theme.sub }} numberOfLines={1}>
+          {live.organizer}
+        </Text>
       ) : null}
-      {role === 'seal' ? (
-        <>
-          {roleKicker}
-          {invitationLine(uu(46))}
-          <View style={{ marginTop: uu(32) }}>{pill}</View>
-        </>
-      ) : null}
-    </>
+    </View>
+  );
+
+  const chips = (
+    <View style={{ flexDirection: 'row', gap: uu(10), marginTop: uu(16) }}>
+      {[
+        dates?.dateFr ? { k: 'DATE', v: dates.dateFr, f: null as VenueSocialEditableField | null } : null,
+        dates?.time ? { k: 'HEURE', v: dates.time, f: null } : null,
+        lieu ? { k: 'LIEU', v: lieu, f: 'lieu' as VenueSocialEditableField } : null,
+      ]
+        .filter((c): c is { k: string; v: string; f: VenueSocialEditableField | null } => Boolean(c))
+        .map((c) => (
+          <View
+            key={c.k}
+            style={{
+              flex: c.k === 'LIEU' ? 1.45 : c.k === 'HEURE' ? 0.62 : 1,
+              borderRadius: uu(28),
+              paddingVertical: uu(14),
+              paddingHorizontal: uu(16),
+              backgroundColor: theme.chip,
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: theme.chipBd,
+            }}
+          >
+            <Text style={{ fontFamily: fonts.mono, fontSize: uu(12), letterSpacing: uu(1.6), color: theme.sub }}>{c.k}</Text>
+            {c.f ? (
+              <CardLine
+                field={c.f}
+                value={c.v}
+                capture={capture}
+                onSelect={onSelectField}
+                active={activeField === c.f}
+                numberOfLines={2}
+                style={{ fontFamily: fonts.sansSemiBold, fontSize: uu(format === 'lien' ? 16 : 22), color: theme.ink, marginTop: uu(4) }}
+              />
+            ) : (
+              <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: uu(format === 'lien' ? 16 : 22), color: theme.ink, marginTop: uu(4) }} numberOfLines={2}>
+                {c.v}
+              </Text>
+            )}
+          </View>
+        ))}
+    </View>
+  );
+
+  const footer = (
+    <View style={{ marginTop: uu(18), gap: uu(6) }}>
+      <Text style={{ fontFamily: fonts.sansMedium, fontSize: uu(format === 'lien' ? 16 : 22), color: theme.ink }}>
+        Programme et infos
+      </Text>
+      <CardLine
+        field="cta"
+        value={link}
+        capture={capture}
+        onSelect={onSelectField}
+        active={activeField === 'cta'}
+        numberOfLines={1}
+        style={{ fontFamily: fonts.mono, fontSize: uu(format === 'lien' ? 14 : 21), color: accent }}
+      />
+    </View>
+  );
+
+  const plaqueInner = landscape ? (
+    <View style={{ flex: 1, flexDirection: 'row', gap: uu(28), padding: uu(36) }}>
+      <View style={{ flex: 1.05, justifyContent: 'center' }}>
+        {header}
+        {titleBlock}
+        {chips}
+        {footer}
+      </View>
+      {photoWindow}
+    </View>
+  ) : (
+    <View style={{ flex: 1, padding: uu(46), gap: uu(16) }}>
+      {header}
+      {photoWindow}
+      {titleBlock}
+      {chips}
+      {footer}
+    </View>
   );
 
   return (
-    <View style={[styles.root, { width, height }]} collapsable={false}>
-      {landscape ? (
-        <View style={styles.row}>
-          <View style={styles.landPhoto}>
-            {photo}
-            <LinearGradient
-              colors={[...look.landVeil]}
-              start={{ x: 0, y: 0.5 }}
-              end={{ x: 1, y: 0.5 }}
-              style={StyleSheet.absoluteFill}
-              pointerEvents="none"
-            />
-          </View>
-          <View
-            style={{
-              flex: 1,
-              justifyContent: 'center',
-              paddingTop: uu(28) + medalD + stackBelow + uu(28),
-              paddingBottom: uu(48) + contactBandH,
-              paddingHorizontal: uu(64),
-            }}
-          >
-            {copyPanel(copyBlock)}
-          </View>
-        </View>
+    <View style={[styles.root, { width, height, backgroundColor: theme.base }]} collapsable={false}>
+      <View
+        style={{
+          position: 'absolute',
+          top: format === 'story' ? uu(-120) : format === 'post' ? uu(-56) : uu(-48),
+          left: format === 'story' ? uu(-120) : format === 'post' ? uu(-56) : uu(-48),
+          right: format === 'story' ? uu(-120) : format === 'post' ? uu(-56) : uu(-48),
+          bottom: format === 'story' ? uu(-120) : format === 'post' ? uu(-56) : uu(-48),
+          opacity: 0.55,
+        }}
+      >
+        {photo}
+      </View>
+      {signature ? (
+        <SocialCardAuras paint={paint} width={width} height={height} />
       ) : (
         <>
-          {photo}
           <LinearGradient
             colors={[...look.veil]}
             locations={[0, 0.32, 1]}
@@ -715,60 +607,45 @@ export function VenueSocialCardFace({
             pointerEvents="none"
           />
           <LinearGradient
-            colors={[...look.wash]}
-            locations={[0.38, 1]}
+            colors={[`${family?.teinte ?? paint.accent}99`, 'transparent']}
+            locations={[0, 0.72]}
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
           />
-          {role === 'offer' ? (
-            <LinearGradient
-              colors={['transparent', 'rgba(212,175,55,0.28)']}
-              locations={[0.45, 1]}
-              style={StyleSheet.absoluteFill}
-              pointerEvents="none"
-            />
-          ) : null}
-          <View
-            style={{
-              flex: 1,
-              width: '100%',
-              alignItems: 'center',
-              paddingTop: padTop + medalD + stackBelow + uu(28),
-              paddingBottom: padBottom + contactBandH,
-              paddingHorizontal: uu(80),
-            }}
-          >
-            <View
-              style={{
-                flex: 1,
-                width: '100%',
-                alignItems: 'center',
-                justifyContent: role === 'seal' ? 'center' : 'flex-end',
-              }}
-            >
-              {copyPanel(copyBlock)}
-            </View>
-            {role === 'hero' ? <View style={{ marginTop: uu(40) }}>{pill}</View> : null}
-          </View>
         </>
       )}
       <View
-        pointerEvents="none"
         style={{
-          position: 'absolute',
-          top: landscape ? uu(28) : padTop,
-          left: 0,
-          right: 0,
-          alignItems: 'center',
+          flex: 1,
+          marginTop: padTop,
+          marginBottom: padBottom,
+          marginHorizontal: padSide,
+          borderRadius: uu(64),
+          overflow: 'hidden',
+          borderWidth: Math.max(1, uu(1.5)),
+          borderColor: theme.gbd,
         }}
       >
-        {medallion}
+        <LinearGradient
+          colors={paint.plate.colors as [string, string, ...string[]]}
+          locations={paint.plate.locations as [number, number, ...number[]]}
+          start={paint.plate.start}
+          end={paint.plate.end}
+          style={StyleSheet.absoluteFill}
+        />
+        {plaqueInner}
       </View>
-      <ContactBottomBand live={live} width={width} uu={uu} />
       <View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { borderWidth: Math.max(1, uu(2)), borderColor: 'rgba(212,175,55,0.14)' }]}
-      />
+        style={{ position: 'absolute', left: 0, right: 0, bottom: uu(format === 'lien' ? 18 : 40), alignItems: 'center', gap: uu(6) }}
+        accessibilityLabel={INVORA_TAGLINE}
+      >
+        <Text style={{ fontFamily: fonts.mono, fontSize: uu(12), letterSpacing: uu(3), color: theme.sub }}>VIA</Text>
+        <Image source={INVORA_BRAND.typographie} style={{ width: uu(110), height: uu(20) }} resizeMode="contain" />
+      </View>
+      <View style={{ height: 0, overflow: 'hidden' }} collapsable={false}>
+        <ContactBottomBand live={live} width={width} uu={uu} />
+      </View>
     </View>
   );
 }
@@ -824,15 +701,6 @@ export const VenueSocialConstellationCard = forwardRef<VenueSocialCardHandle, Fa
 const styles = StyleSheet.create({
   root: {
     backgroundColor: PALETTE.fond,
-    overflow: 'hidden',
-  },
-  row: {
-    flex: 1,
-    flexDirection: 'row',
-  },
-  landPhoto: {
-    width: '48%',
-    height: '100%',
     overflow: 'hidden',
   },
 });

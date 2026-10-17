@@ -112,6 +112,7 @@ Deno.serve(async (req) => {
   const scoped = await admin.rpc('claim_notification_queue_for_event', {
     p_event_id: eventId,
     p_limit: claimLimit,
+    p_entity_ids: invitationIds,
   });
   if (scoped.error) {
     const fallback = await admin.rpc('claim_notification_queue_batch', {

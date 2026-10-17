@@ -18,6 +18,7 @@ import {
   type VenueSocialPage,
 } from '@/lib/venue-social-constellations';
 import type { VenueSocialAtmosphere } from '@/lib/venue-social-copy-variants';
+import type { SocialPaletteId } from '@/lib/glass/social-palette';
 import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
@@ -32,6 +33,7 @@ type Props = {
   onSelectField?: (field: VenueSocialEditableField) => void;
   activeField?: VenueSocialEditableField | null;
   compact?: boolean;
+  paletteId?: SocialPaletteId;
 };
 
 /**
@@ -48,6 +50,7 @@ export function VenueSocialExportDeck({
   onSelectField,
   activeField,
   compact,
+  paletteId = 'auto',
 }: Props) {
   useTheme();
   const { width: winW } = useWindowDimensions();
@@ -170,6 +173,7 @@ export function VenueSocialExportDeck({
                       height={stage.height}
                       onSelectField={onSelectField}
                       activeField={onSelectField ? activeField ?? null : null}
+                      paletteId={paletteId}
                     />
                   </View>
                   {compact ? (

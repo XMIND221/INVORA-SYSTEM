@@ -21,6 +21,7 @@ import {
 import { BebasNeue_400Regular } from '@expo-google-fonts/bebas-neue';
 import {
   Cormorant_400Regular,
+  Cormorant_500Medium_Italic,
   Cormorant_600SemiBold,
   Cormorant_700Bold,
 } from '@expo-google-fonts/cormorant';
@@ -63,6 +64,7 @@ export function loadDeferredPackFonts() {
     Inter_500Medium,
     Inter_600SemiBold,
     Cormorant_400Regular,
+    Cormorant_500Medium_Italic,
     Cormorant_600SemiBold,
     Cormorant_700Bold,
     LibreBaskerville_400Regular,

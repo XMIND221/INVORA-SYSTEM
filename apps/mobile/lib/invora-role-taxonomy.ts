@@ -47,7 +47,9 @@ export type HubModuleId =
   | 'activite'
   | 'collaborateurs'
   | 'parametres'
-  | 'partenaires';
+  | 'partenaires'
+  | 'vorax'
+  | 'plan-de-salle';
 
 export type TerrainRoleMapping = {
   id: TerrainRoleId;
@@ -170,6 +172,8 @@ export const ADMINISTRATOR_HUB_MODULES: readonly HubModuleId[] = [
   'collaborateurs',
   'parametres',
   'partenaires',
+  'vorax',
+  'plan-de-salle',
 ];
 
 export function canAdministratorAccessModule(module: HubModuleId): boolean {

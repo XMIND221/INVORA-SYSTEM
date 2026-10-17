@@ -1,0 +1,930 @@
+{
+  "version": "glass-1",
+  "formats": {
+    "story": [
+      1080,
+      1920
+    ],
+    "post": [
+      1080,
+      1350
+    ],
+    "lien": [
+      1200,
+      630
+    ]
+  },
+  "glass": {
+    "nuit": {
+      "base": "#0B0E13",
+      "wash": "linear-gradient(180deg, rgba(11,14,19,0.28) 0%, rgba(11,14,19,0.6) 100%)",
+      "glass": "linear-gradient(150deg, rgba(255,255,255,0.20) 0%, rgba(255,255,255,0.07) 42%, rgba(255,255,255,0.12) 100%)",
+      "gbd": "rgba(255,255,255,0.32)",
+      "gsh": "0 60px 140px rgba(0,0,0,0.45), inset 0 1.5px 0 rgba(255,255,255,0.45)",
+      "gshM": "0 16px 36px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.4)",
+      "ink": "#F6F4EF",
+      "sub": "rgba(246,244,239,0.74)",
+      "chip": "rgba(255,255,255,0.08)",
+      "chipBd": "rgba(255,255,255,0.2)",
+      "etch": "brand/symbol-white.svg",
+      "etchOp": 0.07,
+      "seal": "brand/symbol-white.svg",
+      "word": "brand/wordmark-white.svg",
+      "out": "rgba(246,244,239,0.8)"
+    },
+    "perle": {
+      "base": "#EFE9DF",
+      "wash": "linear-gradient(180deg, rgba(248,244,236,0.42) 0%, rgba(248,244,236,0.7) 100%)",
+      "glass": "linear-gradient(150deg, rgba(255,255,255,0.78) 0%, rgba(255,255,255,0.46) 45%, rgba(255,255,255,0.62) 100%)",
+      "gbd": "rgba(255,255,255,0.92)",
+      "gsh": "0 50px 120px rgba(80,60,30,0.2), inset 0 1.5px 0 #FFFFFF",
+      "gshM": "0 14px 30px rgba(80,60,30,0.18), inset 0 1px 0 #FFFFFF",
+      "ink": "#1A1712",
+      "sub": "#5E574C",
+      "chip": "rgba(255,255,255,0.55)",
+      "chipBd": "rgba(255,255,255,0.95)",
+      "etch": "brand/symbol-ink.svg",
+      "etchOp": 0.05,
+      "seal": "brand/symbol-ink.svg",
+      "word": "brand/wordmark-ink.svg",
+      "out": "#5E574C"
+    }
+  },
+  "moments": {
+    "annonce": {
+      "label": "Annonce",
+      "quand": "Dès la publication",
+      "kicker": "<famille.annonce>",
+      "badgeBig": "<jour du mois>",
+      "badgeSmall": "<mois abrégé, ex. NOV>",
+      "badgeScale": 0.44,
+      "cta": "Programme et infos"
+    },
+    "rebours": {
+      "label": "Compte à rebours",
+      "quand": "J-7",
+      "kicker": "PLUS QU’UNE SEMAINE",
+      "badgeBig": "J-7",
+      "badgeSmall": "DANS 7 JOURS",
+      "badgeScale": 0.36,
+      "cta": "Programme et infos"
+    },
+    "jourj": {
+      "label": "Jour J",
+      "quand": "Le matin même",
+      "kicker": "C’EST AUJOURD’HUI",
+      "badgeBig": "<heure>",
+      "badgeSmall": "AUJOURD’HUI",
+      "badgeScale": 0.26,
+      "cta": "On vous attend dès <heure>"
+    },
+    "merci": {
+      "label": "Merci",
+      "quand": "Le lendemain",
+      "kicker": "MERCI D’AVOIR ÉTÉ LÀ",
+      "badgeBig": "Merci",
+      "badgeSmall": "À TOUS",
+      "badgeScale": 0.29,
+      "badgeFont": "serif-italic",
+      "cta": "Photos et souvenirs"
+    }
+  },
+  "familles": [
+    {
+      "id": "famille",
+      "nom": "Famille & Célébrations",
+      "verre": "perle",
+      "teinte": "#E8C68C",
+      "accent": "#7A5820",
+      "badgeInk": "#7A5820",
+      "annonce": "SAVE THE DATE",
+      "titre": {
+        "police": "Cormorant Garamond",
+        "graisse": 500,
+        "style": "italic",
+        "casse": "none",
+        "interlettrage": "-0.01em",
+        "interligne": 0.95,
+        "majuscules": false
+      },
+      "alignement": "centre",
+      "photos": {
+        "large": "images/cover-01-famille-celebrations-wide-3x.png",
+        "tuile": "images/cover-01-famille-celebrations-tile-3x.png"
+      },
+      "types": [
+        {
+          "id": "mariage",
+          "label": "Mariage",
+          "exemple": {
+            "titre": "Sarah & Karim",
+            "organisateur": "Les familles Diallo & Ndiaye",
+            "date": "2026-11-14",
+            "heure": "17:00",
+            "lieu": "Terrou-Bi, Dakar"
+          },
+          "photo": "images/types/photo-01.jpg"
+        },
+        {
+          "id": "bapteme",
+          "label": "Baptême",
+          "exemple": {
+            "titre": "Bienvenue, Amina",
+            "organisateur": "Fatou & Ibrahima Sarr",
+            "date": "2026-11-22",
+            "heure": "10:00",
+            "lieu": "Mermoz, Dakar"
+          },
+          "photo": "images/types/photo-13.jpg"
+        },
+        {
+          "id": "anniversaire",
+          "label": "Anniversaire",
+          "exemple": {
+            "titre": "Les 30 ans de Moussa",
+            "organisateur": "Ses amis",
+            "date": "2026-11-27",
+            "heure": "21:00",
+            "lieu": "Le Ngor, Dakar"
+          },
+          "photo": "images/types/photo-05.jpg"
+        },
+        {
+          "id": "baby-shower",
+          "label": "Baby Shower",
+          "exemple": {
+            "titre": "Bientôt, bébé Ba",
+            "organisateur": "Aïcha & Omar Ba",
+            "date": "2026-12-05",
+            "heure": "15:00",
+            "lieu": "Villa Almadies, Dakar"
+          },
+          "photo": "images/types/photo-13.jpg"
+        },
+        {
+          "id": "communion",
+          "label": "Communion",
+          "exemple": {
+            "titre": "La communion de Léa",
+            "organisateur": "Famille Mendy",
+            "date": "2026-12-06",
+            "heure": "11:00",
+            "lieu": "Cathédrale de Dakar"
+          },
+          "photo": "images/types/photo-14.jpg"
+        }
+      ]
+    },
+    {
+      "id": "religion",
+      "nom": "Religion & Spiritualité",
+      "verre": "nuit",
+      "teinte": "#2E7A5E",
+      "accent": "#E6CB7E",
+      "badgeInk": "#1F4A3B",
+      "annonce": "VOUS ÊTES CONVIÉS",
+      "titre": {
+        "police": "Cormorant Garamond",
+        "graisse": 600,
+        "style": "normal",
+        "casse": "none",
+        "interlettrage": "0em",
+        "interligne": 1,
+        "majuscules": false
+      },
+      "alignement": "centre",
+      "photos": {
+        "large": "images/cover-02-religion-spiritualite-wide-3x.png",
+        "tuile": "images/cover-02-religion-spiritualite-tile-3x.png"
+      },
+      "types": [
+        {
+          "id": "ceremonie-religieuse",
+          "label": "Cérémonie religieuse",
+          "exemple": {
+            "titre": "Cérémonie de bénédiction",
+            "organisateur": "Famille Seck",
+            "date": "2026-11-21",
+            "heure": "16:00",
+            "lieu": "Ouakam, Dakar"
+          },
+          "photo": "images/types/photo-02.jpg"
+        },
+        {
+          "id": "conference-religieuse",
+          "label": "Conférence religieuse",
+          "exemple": {
+            "titre": "La foi au quotidien",
+            "organisateur": "Dahira Al Barakat",
+            "date": "2026-11-28",
+            "heure": "16:00",
+            "lieu": "Grande Mosquée, Dakar"
+          },
+          "photo": "images/types/photo-02.jpg"
+        },
+        {
+          "id": "veillee-de-prieres",
+          "label": "Veillée de prières",
+          "exemple": {
+            "titre": "Nuit de prières",
+            "organisateur": "Paroisse Saint-Joseph",
+            "date": "2026-12-04",
+            "heure": "21:00",
+            "lieu": "Médina, Dakar"
+          },
+          "photo": "images/types/photo-14.jpg"
+        },
+        {
+          "id": "retraite-spirituelle",
+          "label": "Retraite spirituelle",
+          "exemple": {
+            "titre": "Trois jours de silence",
+            "organisateur": "Communauté de Keur Moussa",
+            "date": "2027-01-15",
+            "heure": "08:00",
+            "lieu": "Keur Moussa"
+          },
+          "photo": "images/types/photo-02.jpg"
+        },
+        {
+          "id": "mawlid",
+          "label": "Mawlid",
+          "exemple": {
+            "titre": "Nuit du Mawlid",
+            "organisateur": "Dahira des Parcelles",
+            "date": "2027-08-14",
+            "heure": "20:00",
+            "lieu": "Parcelles Assainies"
+          },
+          "photo": "images/types/photo-02.jpg"
+        },
+        {
+          "id": "iftar",
+          "label": "Iftar",
+          "exemple": {
+            "titre": "Grand iftar solidaire",
+            "organisateur": "Association Baraka",
+            "date": "2027-02-19",
+            "heure": "19:15",
+            "lieu": "CICES, Dakar"
+          },
+          "photo": "images/types/photo-10.jpg"
+        },
+        {
+          "id": "journee-religieuse",
+          "label": "Journée religieuse",
+          "exemple": {
+            "titre": "Journée de la Dahira",
+            "organisateur": "Dahira Al Barakat",
+            "date": "2026-12-13",
+            "heure": "09:00",
+            "lieu": "Stade Iba Mar Diop"
+          },
+          "photo": "images/types/photo-02.jpg"
+        },
+        {
+          "id": "rencontre-communautaire",
+          "label": "Rencontre communautaire",
+          "exemple": {
+            "titre": "Rencontre des fidèles",
+            "organisateur": "Communauté de Yoff",
+            "date": "2026-12-12",
+            "heure": "17:00",
+            "lieu": "Yoff, Dakar"
+          },
+          "photo": "images/types/photo-10.jpg"
+        }
+      ]
+    },
+    {
+      "id": "business",
+      "nom": "Business & Professionnel",
+      "verre": "nuit",
+      "teinte": "#3A6EA8",
+      "accent": "#A7D1F2",
+      "badgeInk": "#1E3A5C",
+      "annonce": "À VOS AGENDAS",
+      "titre": {
+        "police": "Geist",
+        "graisse": 800,
+        "style": "normal",
+        "casse": "none",
+        "interlettrage": "-0.035em",
+        "interligne": 1,
+        "majuscules": false
+      },
+      "alignement": "gauche",
+      "photos": {
+        "large": "images/cover-03-business-professionnel-wide-3x.png",
+        "tuile": "images/cover-03-business-professionnel-tile-3x.png"
+      },
+      "types": [
+        {
+          "id": "evenement-d-entreprise",
+          "label": "Événement d’entreprise",
+          "exemple": {
+            "titre": "Nuit Horizon 2026",
+            "organisateur": "Groupe Horizon",
+            "date": "2026-12-11",
+            "heure": "19:30",
+            "lieu": "King Fahd Palace"
+          },
+          "photo": "images/types/photo-03.jpg"
+        },
+        {
+          "id": "seminaire",
+          "label": "Séminaire",
+          "exemple": {
+            "titre": "Séminaire Leadership",
+            "organisateur": "Cabinet Atlas",
+            "date": "2026-11-19",
+            "heure": "09:00",
+            "lieu": "Radisson Blu, Dakar"
+          },
+          "photo": "images/types/photo-11.jpg"
+        },
+        {
+          "id": "conference-professionnelle",
+          "label": "Conférence professionnelle",
+          "exemple": {
+            "titre": "Africa Digital Summit",
+            "organisateur": "Digital Dakar",
+            "date": "2026-12-08",
+            "heure": "09:30",
+            "lieu": "CICAD, Diamniadio"
+          },
+          "photo": "images/types/photo-03.jpg"
+        },
+        {
+          "id": "formation",
+          "label": "Formation",
+          "exemple": {
+            "titre": "Excel avancé en 2 jours",
+            "organisateur": "Académie Pro",
+            "date": "2026-11-25",
+            "heure": "09:00",
+            "lieu": "Sacré-Cœur, Dakar"
+          },
+          "photo": "images/types/photo-11.jpg"
+        },
+        {
+          "id": "atelier-professionnel",
+          "label": "Atelier professionnel",
+          "exemple": {
+            "titre": "Atelier marque personnelle",
+            "organisateur": "Studio Kër",
+            "date": "2026-11-28",
+            "heure": "10:00",
+            "lieu": "Point E, Dakar"
+          },
+          "photo": "images/types/photo-11.jpg"
+        },
+        {
+          "id": "networking",
+          "label": "Networking",
+          "exemple": {
+            "titre": "Afterwork Entrepreneurs",
+            "organisateur": "Club Dakar Business",
+            "date": "2026-11-26",
+            "heure": "18:30",
+            "lieu": "Rooftop Pullman"
+          },
+          "photo": "images/types/photo-05.jpg"
+        },
+        {
+          "id": "reunion-vip",
+          "label": "Réunion VIP",
+          "exemple": {
+            "titre": "Comité stratégique",
+            "organisateur": "Direction générale",
+            "date": "2026-11-30",
+            "heure": "08:30",
+            "lieu": "Plateau, Dakar"
+          },
+          "photo": "images/types/photo-08.jpg"
+        },
+        {
+          "id": "assemblee-generale",
+          "label": "Assemblée générale",
+          "exemple": {
+            "titre": "Assemblée générale 2026",
+            "organisateur": "Mutuelle des cadres",
+            "date": "2026-12-05",
+            "heure": "10:00",
+            "lieu": "Novotel, Dakar"
+          },
+          "photo": "images/types/photo-03.jpg"
+        }
+      ]
+    },
+    {
+      "id": "education",
+      "nom": "Éducation & Jeunesse",
+      "verre": "perle",
+      "teinte": "#F2B58A",
+      "accent": "#A8461A",
+      "badgeInk": "#A8461A",
+      "annonce": "RENDEZ-VOUS",
+      "titre": {
+        "police": "Geist",
+        "graisse": 700,
+        "style": "normal",
+        "casse": "none",
+        "interlettrage": "-0.03em",
+        "interligne": 1.02,
+        "majuscules": false
+      },
+      "alignement": "gauche",
+      "photos": {
+        "large": "images/cover-04-education-jeunesse-wide-3x.png",
+        "tuile": "images/cover-04-education-jeunesse-tile-3x.png"
+      },
+      "types": [
+        {
+          "id": "journee-culturelle-scolaire",
+          "label": "Journée culturelle scolaire",
+          "exemple": {
+            "titre": "Journée culturelle du lycée",
+            "organisateur": "Lycée Blaise Diagne",
+            "date": "2026-12-04",
+            "heure": "09:00",
+            "lieu": "Lycée Blaise Diagne"
+          },
+          "photo": "images/types/photo-07.jpg"
+        },
+        {
+          "id": "concours",
+          "label": "Concours",
+          "exemple": {
+            "titre": "Génie en herbe",
+            "organisateur": "Inspection d’académie",
+            "date": "2026-11-21",
+            "heure": "14:00",
+            "lieu": "Grand Théâtre national"
+          },
+          "photo": "images/types/photo-06.jpg"
+        },
+        {
+          "id": "remise-de-prix",
+          "label": "Remise de prix",
+          "exemple": {
+            "titre": "Prix d’excellence 2026",
+            "organisateur": "Groupe scolaire Les Pédagogues",
+            "date": "2026-12-16",
+            "heure": "16:00",
+            "lieu": "Fann, Dakar"
+          },
+          "photo": "images/types/photo-06.jpg"
+        },
+        {
+          "id": "forum-etudiant",
+          "label": "Forum étudiant",
+          "exemple": {
+            "titre": "Forum Carrières",
+            "organisateur": "Université de Dakar",
+            "date": "2026-12-10",
+            "heure": "09:00",
+            "lieu": "Campus UCAD II"
+          },
+          "photo": "images/types/photo-06.jpg"
+        },
+        {
+          "id": "soutenance",
+          "label": "Soutenance",
+          "exemple": {
+            "titre": "Soutenance de thèse",
+            "organisateur": "Awa Diop · École polytechnique",
+            "date": "2026-12-18",
+            "heure": "10:00",
+            "lieu": "Amphi ESP, Dakar"
+          },
+          "photo": "images/types/photo-06.jpg"
+        },
+        {
+          "id": "conference-universitaire",
+          "label": "Conférence universitaire",
+          "exemple": {
+            "titre": "L’IA et l’Afrique",
+            "organisateur": "Faculté des sciences",
+            "date": "2026-12-01",
+            "heure": "15:00",
+            "lieu": "Amphi 1, UCAD"
+          },
+          "photo": "images/types/photo-03.jpg"
+        },
+        {
+          "id": "journee-portes-ouvertes",
+          "label": "Journée portes ouvertes",
+          "exemple": {
+            "titre": "Portes ouvertes",
+            "organisateur": "Institut Supérieur de Management",
+            "date": "2027-01-09",
+            "heure": "09:00",
+            "lieu": "Campus Point E"
+          },
+          "photo": "images/types/photo-06.jpg"
+        }
+      ]
+    },
+    {
+      "id": "prestige",
+      "nom": "Prestige & Privé",
+      "verre": "nuit",
+      "teinte": "#8A6A1E",
+      "accent": "#E8C766",
+      "badgeInk": "#5A4612",
+      "annonce": "SAVE THE DATE",
+      "titre": {
+        "police": "Cormorant Garamond",
+        "graisse": 500,
+        "style": "normal",
+        "casse": "uppercase",
+        "interlettrage": "0.05em",
+        "interligne": 1,
+        "majuscules": true
+      },
+      "alignement": "centre",
+      "photos": {
+        "large": "images/cover-05-prestige-prive-wide-3x.png",
+        "tuile": "images/cover-05-prestige-prive-tile-3x.png"
+      },
+      "types": [
+        {
+          "id": "gala-prive",
+          "label": "Gala privé",
+          "exemple": {
+            "titre": "Gala des Étoiles",
+            "organisateur": "Fondation Lumière",
+            "date": "2026-12-19",
+            "heure": "20:00",
+            "lieu": "King Fahd Palace"
+          },
+          "photo": "images/types/photo-05.jpg"
+        },
+        {
+          "id": "diner-prive",
+          "label": "Dîner privé",
+          "exemple": {
+            "titre": "À la table du chef",
+            "organisateur": "Maison Diallo",
+            "date": "2026-11-27",
+            "heure": "20:30",
+            "lieu": "Almadies, Dakar"
+          },
+          "photo": "images/types/photo-05.jpg"
+        },
+        {
+          "id": "soiree-vip",
+          "label": "Soirée VIP",
+          "exemple": {
+            "titre": "Black & Gold Night",
+            "organisateur": "Club Sept",
+            "date": "2026-12-31",
+            "heure": "23:00",
+            "lieu": "Le Patio, Almadies"
+          },
+          "photo": "images/types/photo-05.jpg"
+        },
+        {
+          "id": "reception-privee",
+          "label": "Réception privée",
+          "exemple": {
+            "titre": "Réception d’hiver",
+            "organisateur": "Famille Kane",
+            "date": "2026-12-20",
+            "heure": "19:00",
+            "lieu": "Villa Kane, Fann"
+          },
+          "photo": "images/types/photo-05.jpg"
+        },
+        {
+          "id": "cocktail-prive",
+          "label": "Cocktail privé",
+          "exemple": {
+            "titre": "Cocktail de lancement",
+            "organisateur": "Maison Ndiaye Joaillerie",
+            "date": "2026-12-03",
+            "heure": "19:00",
+            "lieu": "Galerie Le Manège"
+          },
+          "photo": "images/types/photo-05.jpg"
+        },
+        {
+          "id": "club-prive",
+          "label": "Club privé",
+          "exemple": {
+            "titre": "Soirée des membres",
+            "organisateur": "Cercle des Almadies",
+            "date": "2026-12-11",
+            "heure": "21:00",
+            "lieu": "Cercle des Almadies"
+          },
+          "photo": "images/types/photo-05.jpg"
+        },
+        {
+          "id": "rencontre-exclusive",
+          "label": "Rencontre exclusive",
+          "exemple": {
+            "titre": "Une heure avec Aïda Fall",
+            "organisateur": "Le Cercle",
+            "date": "2026-12-09",
+            "heure": "19:00",
+            "lieu": "Salon privé, Pullman"
+          },
+          "photo": "images/types/photo-08.jpg"
+        }
+      ]
+    },
+    {
+      "id": "associations",
+      "nom": "Associations & Communautés",
+      "verre": "perle",
+      "teinte": "#B5D2AA",
+      "accent": "#2F5A3C",
+      "badgeInk": "#2F5A3C",
+      "annonce": "REJOIGNEZ-NOUS",
+      "titre": {
+        "police": "Geist",
+        "graisse": 700,
+        "style": "normal",
+        "casse": "none",
+        "interlettrage": "-0.03em",
+        "interligne": 1.02,
+        "majuscules": false
+      },
+      "alignement": "gauche",
+      "photos": {
+        "large": "images/cover-06-associations-communautes-wide-3x.png",
+        "tuile": "images/cover-06-associations-communautes-tile-3x.png"
+      },
+      "types": [
+        {
+          "id": "reunion-associative",
+          "label": "Réunion associative",
+          "exemple": {
+            "titre": "Réunion mensuelle",
+            "organisateur": "Femmes de Ouakam",
+            "date": "2026-11-28",
+            "heure": "16:00",
+            "lieu": "Foyer de Ouakam"
+          },
+          "photo": "images/types/photo-12.jpg"
+        },
+        {
+          "id": "assemblee-communautaire",
+          "label": "Assemblée communautaire",
+          "exemple": {
+            "titre": "Assemblée des habitants",
+            "organisateur": "Collectif Grand-Yoff",
+            "date": "2026-11-29",
+            "heure": "10:00",
+            "lieu": "Maison de quartier"
+          },
+          "photo": "images/types/photo-12.jpg"
+        },
+        {
+          "id": "rencontre-de-quartier",
+          "label": "Rencontre de quartier",
+          "exemple": {
+            "titre": "Fête de Liberté 6",
+            "organisateur": "Comité de quartier",
+            "date": "2026-12-05",
+            "heure": "17:00",
+            "lieu": "Place Liberté 6"
+          },
+          "photo": "images/types/photo-07.jpg"
+        },
+        {
+          "id": "ong",
+          "label": "ONG",
+          "exemple": {
+            "titre": "Journée santé pour tous",
+            "organisateur": "ONG Santé Pour Tous",
+            "date": "2026-12-09",
+            "heure": "09:00",
+            "lieu": "Pikine, Dakar"
+          },
+          "photo": "images/types/photo-04.jpg"
+        },
+        {
+          "id": "cooperative",
+          "label": "Coopérative",
+          "exemple": {
+            "titre": "Assemblée des producteurs",
+            "organisateur": "Coopérative Niayes Vert",
+            "date": "2026-12-12",
+            "heure": "09:00",
+            "lieu": "Mboro"
+          },
+          "photo": "images/types/photo-12.jpg"
+        },
+        {
+          "id": "reunion-de-membres",
+          "label": "Réunion de membres",
+          "exemple": {
+            "titre": "Réunion des anciens",
+            "organisateur": "Amicale des anciens élèves",
+            "date": "2026-12-19",
+            "heure": "15:00",
+            "lieu": "Ngor Diarama"
+          },
+          "photo": "images/types/photo-12.jpg"
+        },
+        {
+          "id": "evenement-caritatif",
+          "label": "Événement caritatif",
+          "exemple": {
+            "titre": "Dîner solidaire",
+            "organisateur": "Fondation Sourire",
+            "date": "2026-12-18",
+            "heure": "20:00",
+            "lieu": "Terrou-Bi, Dakar"
+          },
+          "photo": "images/types/photo-09.jpg"
+        }
+      ]
+    },
+    {
+      "id": "culture",
+      "nom": "Culture & Tradition",
+      "verre": "nuit",
+      "teinte": "#A8532A",
+      "accent": "#F2BA7E",
+      "badgeInk": "#6E3216",
+      "annonce": "RENDEZ-VOUS",
+      "titre": {
+        "police": "Cormorant Garamond",
+        "graisse": 500,
+        "style": "italic",
+        "casse": "none",
+        "interlettrage": "-0.01em",
+        "interligne": 0.95,
+        "majuscules": false
+      },
+      "alignement": "gauche",
+      "photos": {
+        "large": "images/cover-07-culture-tradition-wide-3x.png",
+        "tuile": "images/cover-07-culture-tradition-tile-3x.png"
+      },
+      "types": [
+        {
+          "id": "ceremonie-traditionnelle",
+          "label": "Cérémonie traditionnelle",
+          "exemple": {
+            "titre": "Cérémonie des anciens",
+            "organisateur": "Notables de Fatick",
+            "date": "2027-01-16",
+            "heure": "10:00",
+            "lieu": "Fatick"
+          },
+          "photo": "images/types/photo-07.jpg"
+        },
+        {
+          "id": "soiree-culturelle",
+          "label": "Soirée culturelle",
+          "exemple": {
+            "titre": "Nuit du Sabar",
+            "organisateur": "Compagnie Doundé",
+            "date": "2026-11-21",
+            "heure": "21:00",
+            "lieu": "Institut français, Dakar"
+          },
+          "photo": "images/types/photo-07.jpg"
+        },
+        {
+          "id": "rencontre-des-ressortissants",
+          "label": "Rencontre des ressortissants",
+          "exemple": {
+            "titre": "Les ressortissants de Kolda",
+            "organisateur": "Association Kolda–Dakar",
+            "date": "2026-12-06",
+            "heure": "15:00",
+            "lieu": "Maison de la culture Douta Seck"
+          },
+          "photo": "images/types/photo-07.jpg"
+        },
+        {
+          "id": "journee-du-patrimoine",
+          "label": "Journée du patrimoine",
+          "exemple": {
+            "titre": "Gorée, mémoire vivante",
+            "organisateur": "Mairie de Gorée",
+            "date": "2027-01-23",
+            "heure": "09:00",
+            "lieu": "Île de Gorée"
+          },
+          "photo": "images/types/photo-07.jpg"
+        },
+        {
+          "id": "evenement-coutumier",
+          "label": "Événement coutumier",
+          "exemple": {
+            "titre": "Fête des récoltes",
+            "organisateur": "Village de Toubab Dialaw",
+            "date": "2026-12-26",
+            "heure": "10:00",
+            "lieu": "Toubab Dialaw"
+          },
+          "photo": "images/types/photo-07.jpg"
+        }
+      ]
+    },
+    {
+      "id": "institution",
+      "nom": "Institutionnel & Officiel",
+      "verre": "nuit",
+      "teinte": "#3A4F82",
+      "accent": "#E3E7EE",
+      "badgeInk": "#1E2E52",
+      "annonce": "ANNONCE OFFICIELLE",
+      "titre": {
+        "police": "Geist",
+        "graisse": 600,
+        "style": "normal",
+        "casse": "uppercase",
+        "interlettrage": "0.01em",
+        "interligne": 1.04,
+        "majuscules": true
+      },
+      "alignement": "centre",
+      "photos": {
+        "large": "images/cover-08-institutionnel-officiel-wide-3x.png",
+        "tuile": "images/cover-08-institutionnel-officiel-tile-3x.png"
+      },
+      "types": [
+        {
+          "id": "ceremonie-officielle",
+          "label": "Cérémonie officielle",
+          "exemple": {
+            "titre": "Cérémonie de passation",
+            "organisateur": "Agence nationale du numérique",
+            "date": "2026-11-30",
+            "heure": "10:00",
+            "lieu": "Building administratif"
+          },
+          "photo": "images/types/photo-08.jpg"
+        },
+        {
+          "id": "inauguration",
+          "label": "Inauguration",
+          "exemple": {
+            "titre": "Centre Horizon",
+            "organisateur": "Ville de Dakar",
+            "date": "2026-12-10",
+            "heure": "11:00",
+            "lieu": "Plateau, Dakar"
+          },
+          "photo": "images/types/photo-08.jpg"
+        },
+        {
+          "id": "rencontre-diplomatique",
+          "label": "Rencontre diplomatique",
+          "exemple": {
+            "titre": "Rencontre Sénégal – Japon",
+            "organisateur": "Chambre de commerce",
+            "date": "2026-12-15",
+            "heure": "15:00",
+            "lieu": "Radisson Blu, Dakar"
+          },
+          "photo": "images/types/photo-08.jpg"
+        },
+        {
+          "id": "reunion-administrative",
+          "label": "Réunion administrative",
+          "exemple": {
+            "titre": "Conseil d’administration",
+            "organisateur": "Agence Dakar Mobilité",
+            "date": "2026-12-02",
+            "heure": "09:00",
+            "lieu": "Siège, Plateau"
+          },
+          "photo": "images/types/photo-08.jpg"
+        },
+        {
+          "id": "forum-institutionnel",
+          "label": "Forum institutionnel",
+          "exemple": {
+            "titre": "Forum de la décentralisation",
+            "organisateur": "Collectivités du Sénégal",
+            "date": "2026-12-08",
+            "heure": "09:00",
+            "lieu": "CICAD, Diamniadio"
+          },
+          "photo": "images/types/photo-03.jpg"
+        },
+        {
+          "id": "reception-officielle",
+          "label": "Réception officielle",
+          "exemple": {
+            "titre": "Réception du Nouvel An",
+            "organisateur": "Ministère des Affaires étrangères",
+            "date": "2027-01-08",
+            "heure": "19:00",
+            "lieu": "Dakar"
+          },
+          "photo": "images/types/photo-08.jpg"
+        }
+      ]
+    }
+  ]
+}

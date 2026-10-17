@@ -195,10 +195,400 @@
 .exporting .inv-halo,
 .inv-capture .inv-halo,
 .exporting .inv-pulse,
-.inv-capture .inv-pulse {
+.inv-capture .inv-pulse,
+.exporting .invora-qr-orbit,
+.inv-capture .invora-qr-orbit {
   transform: none !important;
   filter: none !important;
+  animation: none !important;
 }
+
+/* Claim public — même nuit et mêmes boutons que l’app. */
+.invora-claim {
+  --background: #0b0e13;
+  --foreground: #f2efea;
+  --card: #161b24;
+  --card-foreground: #f2efea;
+  --muted-foreground: #a6aebb;
+  --border: #2b3340;
+  --input: #2b3340;
+  --destructive: #e4574c;
+  background: #0b0e13;
+  color: #f2efea;
+  min-height: 100svh;
+}
+.invora-claim .claim-btn {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: #4e5642;
+  padding: 14px 24px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #f7f3ea;
+  border: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+.invora-claim .claim-btn:disabled {
+  opacity: 0.4;
+}
+.invora-claim .claim-btn-secondary {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  border: 1px solid #e4703a;
+  background: #3a1d10;
+  padding: 12px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #f5b491;
+  cursor: pointer;
+  text-decoration: none;
+}
+.invora-claim .claim-kicker {
+  color: #e4703a;
+}
+
+/* Aperçu claim = étape 6 app */
+.claim-cover-shell {
+  position: relative;
+  min-height: 100svh;
+  background: #0b0e13;
+}
+.claim-cover-photo,
+.claim-cover-scrim {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.claim-cover-photo {
+  z-index: 0;
+}
+.claim-cover-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.claim-cover-scrim {
+  z-index: 1;
+  background:
+    linear-gradient(180deg, rgba(11, 14, 19, 0.38) 0%, rgba(11, 14, 19, 0.7) 42%, rgba(11, 14, 19, 0.92) 100%),
+    linear-gradient(90deg, rgba(11, 14, 19, 0.45), transparent 22%, transparent 78%, rgba(11, 14, 19, 0.45));
+}
+.claim-cover-shell > .invora-claim {
+  position: relative;
+  z-index: 2;
+  background: transparent;
+}
+.claim-guest h1 {
+  margin: 0;
+  font-size: 26px;
+  letter-spacing: -0.03em;
+  font-weight: 650;
+}
+.claim-apercu-head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.claim-apercu-head p:last-child {
+  margin: 0;
+  font-size: 14px;
+  color: #a6aebb;
+}
+.claim-apercu-board {
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(22, 27, 36, 0.78);
+  backdrop-filter: blur(18px);
+}
+.claim-apercu-tilepad {
+  padding: 10px 10px 0;
+  background: rgba(16, 20, 27, 0.42);
+}
+.claim-apercu-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 16px 18px;
+}
+.claim-apercu-title {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 650;
+}
+.claim-muted {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #a6aebb;
+}
+.claim-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.claim-chip,
+.claim-chip-line,
+.claim-zone {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+}
+.claim-chip-line,
+.claim-zone {
+  border: 1px solid #2b3340;
+  background: #1c232e;
+  color: #f2efea;
+}
+.claim-lvl-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.claim-bars {
+  display: flex;
+  gap: 5px;
+  margin-top: 8px;
+}
+.claim-bars span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+}
+.claim-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #c9cdd6;
+}
+.claim-perk-mini,
+.claim-perks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.claim-perk-mini li,
+.claim-perks li {
+  font-size: 14px;
+  color: #f2efea;
+}
+.claim-perks li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.claim-hint {
+  margin: 0;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: #8c93a1;
+}
+.claim-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.55;
+  overflow: hidden;
+  border: 0;
+  border-radius: 26px;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+}
+.claim-tile-art {
+  position: absolute;
+  right: 0;
+  top: 7%;
+  height: 86%;
+  width: auto;
+  max-width: 72%;
+  object-fit: contain;
+  mask-image: radial-gradient(ellipse 62% 70% at 62% 50%, #000 55%, transparent 100%);
+}
+.claim-tile-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(7, 9, 13, 0.5) 0%, transparent 26%),
+    linear-gradient(180deg, transparent 36%, rgba(7, 9, 13, 0.78) 100%);
+}
+.claim-tile-head {
+  position: absolute;
+  left: 18px;
+  right: 16px;
+  top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.claim-tile-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: rgba(255, 255, 255, 0.78);
+}
+.claim-tile-metal {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid;
+  font-size: 9.5px;
+  letter-spacing: 0.17em;
+  background: rgba(9, 11, 16, 0.62);
+}
+.claim-tile-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.claim-tile-panel {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: linear-gradient(180deg, rgba(14, 17, 24, 0.62), rgba(9, 11, 16, 0.78));
+}
+.claim-tile-copy {
+  flex: 1;
+  min-width: 0;
+}
+.claim-tile-name-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.claim-tile-name-row span {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+.claim-tile-name-row strong {
+  font-size: 22px;
+  letter-spacing: -0.03em;
+  color: #fff;
+}
+.claim-tile-label {
+  display: block;
+  margin-top: 4px;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: rgba(255, 255, 255, 0.72);
+}
+.claim-tile-chev {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+}
+.claim-detail-bar {
+  display: flex;
+  justify-content: flex-start;
+}
+.claim-back {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(22, 27, 36, 0.72);
+  backdrop-filter: blur(12px);
+  color: #f2efea;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.claim-guest--detail {
+  gap: 10px;
+  padding-top: 10px;
+  padding-bottom: 24px;
+}
+.claim-pass-host {
+  width: min(92%, 360px);
+  margin-inline: auto;
+  flex-shrink: 0;
+}
+.claim-detail-copy h1 {
+  font-size: 30px;
+}
+.claim-story-cover {
+  overflow: hidden;
+  height: 168px;
+  border-radius: 18px;
+  border: 1px solid #2b3340;
+}
+.claim-story-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.claim-story-block {
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 3px solid #c9a227;
+  background: rgba(22, 27, 36, 0.78);
+  backdrop-filter: blur(14px);
+}
+.claim-story-block h2 {
+  margin: 6px 0 8px;
+  font-size: 22px;
+}
+.claim-story-block p {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: #c9cdd6;
+}
+.claim-note {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid #2b3340;
+  background: #161b24;
+}
+.claim-note p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #c9cdd6;
+}
+.claim-note-dot {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 18px;
+}
+
 .exporting .shine,
 .inv-capture .shine {
   opacity: 0.14 !important;
@@ -274,10 +664,10 @@
     filter 780ms ease;
 }
 .pass-story-card-inner .access-card-scale {
-  transform: scale(0.94);
+  transform: scale(0.92);
   transform-origin: top center;
-  height: 545px;
-  margin-bottom: -24px;
+  height: auto;
+  margin-bottom: 0;
 }
 .pass-story-slide.is-active .pass-story-card-inner {
   transform: translateY(0) scale(1);
@@ -647,24 +1037,41 @@
   cursor: default;
 }
 .io-open-seal-orbit {
+  --radar: rgba(246, 221, 139, 0.92);
   position: absolute;
-  inset: 0;
-  border-radius: 999px;
-  border: 1px solid rgba(217, 173, 66, 0.45);
-  box-shadow:
-    0 0 0 6px rgba(217, 173, 66, 0.1),
-    0 0 40px rgba(217, 173, 66, 0.32);
-  animation: ioOrbit 6s linear infinite;
+  left: 50%;
+  top: 50%;
+  width: 210px;
+  height: 210px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .io-open-seal-orbit::before {
   content: "";
   position: absolute;
-  inset: 7px;
+  left: 50%;
+  top: 50%;
+  width: 210px;
+  height: 2px;
   border-radius: 999px;
-  border: 1px dashed rgba(246, 221, 139, 0.28);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--radar) 20%, transparent) 14%,
+    var(--radar) 50%,
+    color-mix(in srgb, var(--radar) 20%, transparent) 86%,
+    transparent 100%
+  );
+  box-shadow: 0 0 14px color-mix(in srgb, var(--radar) 55%, transparent);
+  transform-origin: center center;
+  animation: ioRadar 5.2s linear infinite;
 }
 .io-open-seal-mark {
   position: absolute;
+  z-index: 1;
   inset: 10px;
   width: calc(100% - 20px);
   height: calc(100% - 20px);
@@ -681,9 +1088,12 @@
 .io-open-seal:active .io-open-seal-mark {
   transform: scale(0.96);
 }
-@keyframes ioOrbit {
+@keyframes ioRadar {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
   to {
-    transform: rotate(360deg);
+    transform: translate(-50%, -50%) rotate(360deg);
   }
 }
 .io-open--bapteme .io-open-bloom {
@@ -692,10 +1102,7 @@
     radial-gradient(ellipse 90% 50% at 50% 100%, rgba(0, 0, 0, 0.5), transparent 70%);
 }
 .io-open--bapteme .io-open-seal-orbit {
-  border-color: rgba(220, 232, 224, 0.45);
-  box-shadow:
-    0 0 0 6px rgba(168, 191, 164, 0.1),
-    0 0 36px rgba(168, 191, 164, 0.28);
+  --radar: rgba(220, 232, 224, 0.92);
 }
 .io-open--anniversaire .io-open-bloom {
   background:
@@ -728,22 +1135,34 @@
     radial-gradient(ellipse 90% 50% at 50% 100%, rgba(12, 22, 40, 0.78), transparent 70%);
 }
 .io-open--education .io-open-seal-orbit {
-  border-color: rgba(180, 214, 240, 0.45);
-  box-shadow:
-    0 0 0 6px rgba(58, 143, 208, 0.12),
-    0 0 36px rgba(58, 143, 208, 0.3);
+  --radar: rgba(180, 214, 240, 0.92);
 }
 .io-open--institution .io-open-bloom {
   background:
     radial-gradient(ellipse 70% 45% at 50% 28%, rgba(212, 175, 55, 0.24), transparent 62%),
     radial-gradient(ellipse 90% 50% at 50% 100%, rgba(8, 14, 28, 0.82), transparent 70%);
 }
+@keyframes invora-qr-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.invora-qr-orbit {
+  animation: invora-qr-orbit 30s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .invora-qr-orbit {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .io-open.is-ready .io-open-art {
     animation: none;
     transform: scale(1);
   }
   .io-open-seal-orbit,
+  .io-open-seal-orbit::before,
   .io-open.is-ready .io-open-bloom,
   .io-open.is-ready .io-open-flare {
     animation: none;

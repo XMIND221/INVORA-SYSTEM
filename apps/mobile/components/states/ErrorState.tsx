@@ -68,13 +68,13 @@ const styles = createThemedStyles(() => ({
     paddingHorizontal: 18,
     paddingVertical: 12,
     borderRadius: radius.packageMd,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.button,
     minHeight: 44,
     justifyContent: 'center',
   },
   btnText: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 13,
-    color: colors.textOnAccent,
+    color: colors.buttonText,
   },
 }));

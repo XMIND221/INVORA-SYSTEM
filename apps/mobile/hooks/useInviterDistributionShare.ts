@@ -55,13 +55,22 @@ export function useInviterDistributionShare({
 
   const resolveImageUri = useCallback(async (): Promise<string> => {
     await new Promise<void>((resolve) => {
-      InteractionManager.runAfterInteractions(() => resolve());
+      const done = () => resolve();
+      const timer = setTimeout(done, 400);
+      InteractionManager.runAfterInteractions(() => {
+        clearTimeout(timer);
+        done();
+      });
     });
-    await new Promise((resolve) => setTimeout(resolve, 200));
 
     if (captureRef.current) {
       try {
-        const uri = await captureRef.current.capture();
+        const uri = await Promise.race([
+          captureRef.current.capture(),
+          new Promise<string>((_, reject) => {
+            setTimeout(() => reject(new Error('capture-timeout')), 2500);
+          }),
+        ]);
         return normalizeShareableFileUri(uri);
       } catch (captureError) {
         console.warn('[mother-card-share] capture failed', captureError);

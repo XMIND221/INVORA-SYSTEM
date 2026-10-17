@@ -18,9 +18,13 @@ export const OFFICIAL_SCANNER_SEATS = {
 export const OFFICIAL_VENDRE_PACK = {
   monthlyFcfa: 0,
   visitorFeeRate: 0.1,
-  venueCommissionRate: 0.04,
+  /** Plus de commission sur le prix du billet. Le lieu conserve 100 %. */
+  venueCommissionRate: 0,
   /** Ancien partenaire-billet : 0. Parrainage = crédits seulement. */
   partnerTicketFcfa: 0,
   /** Frais PayTech sur la marge INVORA, jamais sur le net lieu. */
   paytechBorneBy: 'invora' as const,
 } as const;
+
+/** Création rapide : une fois par commande, hors crédits. */
+export const OFFICIAL_BRIEF_ORDER_FEE_FCFA = 2000;

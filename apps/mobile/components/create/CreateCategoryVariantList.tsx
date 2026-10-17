@@ -59,6 +59,7 @@ export function CreateCategoryVariantList({
                 <CreateCategoryVariantButton
                   key={variant.id}
                   variant={variant}
+                  familyId={family.id}
                   theme={theme}
                   index={index}
                   compact
@@ -84,6 +85,7 @@ export function CreateCategoryVariantList({
         <CreateCategoryVariantButton
           key={variant.id}
           variant={variant}
+          familyId={family.id}
           theme={theme}
           index={index}
           active={isVariantSelected(variant, selectedSlug, selectedLabel)}

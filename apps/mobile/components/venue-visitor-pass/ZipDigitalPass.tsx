@@ -93,10 +93,12 @@ function Diamond({ s, color }: { s: (n: number) => number; color: string }) {
 }
 
 function Lockup({ s, h = 16 }: { s: (n: number) => number; h?: number }) {
+  const width = s(86);
+  const height = s(h);
   return (
     <Image
-      source={INVORA_BRAND.logoLockupCard}
-      style={{ width: s(86), height: s(h) }}
+      source={INVORA_BRAND.venueLockup}
+      style={{ width, height }}
       resizeMode="contain"
       accessible
       accessibilityLabel="INVORA"

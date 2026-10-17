@@ -1,11 +1,9 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import ViewShot, { captureRef } from 'react-native-view-shot';
-import { OfficialAccessPass } from '@/components/access-identity/OfficialAccessPass';
-import {
-  accessPassLiveFromDigitalPass,
-  accessPassTypeFromLabel,
-} from '@/lib/access-identity/from-pass';
+import { GuestOfficialPass } from '@/components/access-catalog/GuestOfficialPass';
+import { officialAccessForPass } from '@/lib/access-catalog/accessTheme';
+import { catalogPassFieldsFromDigitalPass } from '@/lib/access-catalog/from-live';
 import { normalizeShareableFileUri } from '@/lib/share-file-uri';
 import type { DigitalPass } from '@/types/digital-pass';
 
@@ -22,11 +20,14 @@ export const PassReadyAccess = forwardRef<PassReadyAccessHandle, Props>(
   function PassReadyAccess({ pass }, ref) {
     const accessShotRef = useRef<ViewShot>(null);
 
-    const passType = useMemo(
-      () => accessPassTypeFromLabel(pass.accessTypeLabel || pass.passType),
-      [pass.accessTypeLabel, pass.passType],
+    const { width: winW } = useWindowDimensions();
+    const labelOrCode = pass.accessTypeLabel || pass.passType;
+    const official = useMemo(
+      () => officialAccessForPass(labelOrCode, pass.passType),
+      [labelOrCode, pass.passType],
     );
-    const accessLive = useMemo(() => accessPassLiveFromDigitalPass(pass), [pass]);
+    const catalogFields = useMemo(() => catalogPassFieldsFromDigitalPass(pass), [pass]);
+    const passW = Math.min(360, winW - 40);
 
     useImperativeHandle(ref, () => ({
       captureAccess: async () => {
@@ -53,7 +54,7 @@ export const PassReadyAccess = forwardRef<PassReadyAccessHandle, Props>(
           options={{ format: 'png', quality: 1, result: 'tmpfile' }}
           collapsable={false}
         >
-          <OfficialAccessPass type={passType} live={accessLive} size="md" />
+          <GuestOfficialPass labelOrCode={official.key} fields={catalogFields} width={passW} />
         </ViewShot>
       </View>
     );

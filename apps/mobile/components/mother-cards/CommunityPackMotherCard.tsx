@@ -98,8 +98,7 @@ function liveSubtitle(card: OfficialMotherCardMeta): string {
 /* ─── Signature chrome (ZIP InvoraSignature + Seal QR) ──────────────────── */
 
 function InvoraLogo({ accent }: { accent: string }) {
-  void accent;
-  return <MotherCardInvoraMark size={38} variant="lockup" style={styles.logo} />;
+  return <MotherCardInvoraMark size={38} variant="lockup" tint={accent} style={styles.logo} />;
 }
 
 function InvoraSerial({ serial }: { serial: string }) {

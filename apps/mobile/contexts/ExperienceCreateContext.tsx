@@ -23,6 +23,8 @@ type ExperienceCreateContextValue = {
   updateDraft: (patch: Partial<ExperienceCreateDraft>) => void;
   /** Écrit le brouillon tout de suite (avant navigation étape 6). */
   commitDraft: (patch: Partial<ExperienceCreateDraft>) => Promise<ExperienceCreateDraft>;
+  /** Lecture sync du brouillon (évite une course React avant l’étape Aperçu). */
+  getDraft: () => ExperienceCreateDraft;
   resetDraft: () => void;
   setExpressMode: (value: boolean) => void;
 };
@@ -79,10 +81,11 @@ export function ExperienceCreateProvider({ children }: { children: ReactNode }) 
     hydratedRef.current = true;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     setDraft(next);
-    await saveCreateDraft(next);
-    setDraftSavedAt(Date.now());
+    void saveCreateDraft(next).then(() => setDraftSavedAt(Date.now()));
     return next;
   }, []);
+
+  const getDraft = useCallback(() => draftRef.current, []);
 
   const resetDraft = useCallback(() => {
     hydratedRef.current = true;
@@ -101,8 +104,17 @@ export function ExperienceCreateProvider({ children }: { children: ReactNode }) 
   );
 
   const value = useMemo(
-    () => ({ draft, expressMode, draftSavedAt, updateDraft, commitDraft, resetDraft, setExpressMode }),
-    [draft, expressMode, draftSavedAt, updateDraft, commitDraft, resetDraft],
+    () => ({
+      draft,
+      expressMode,
+      draftSavedAt,
+      updateDraft,
+      commitDraft,
+      getDraft,
+      resetDraft,
+      setExpressMode,
+    }),
+    [draft, expressMode, draftSavedAt, updateDraft, commitDraft, getDraft, resetDraft],
   );
 
   return (

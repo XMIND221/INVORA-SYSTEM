@@ -87,7 +87,7 @@ export function hubActionRoute(
 
     case 'register_guests':
 
-      return `${base}/mes-acces`;
+      return `${base}/mes-acces?intent=add`;
 
     case 'send_access':
 

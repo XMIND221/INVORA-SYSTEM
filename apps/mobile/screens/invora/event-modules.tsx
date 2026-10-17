@@ -52,10 +52,12 @@ export {
 const PAD = 20;
 
 function useEventParams() {
-  const { id, code, typeId } = useLocalSearchParams<{
+  const { id, code, typeId, intent, tab } = useLocalSearchParams<{
     id: string;
     code?: string;
     typeId?: string;
+    intent?: string;
+    tab?: string;
   }>();
   const eventId = String(id ?? '');
   const { event, isLoading, isError, refetch } = useInvoraEventView(eventId || undefined);
@@ -65,6 +67,8 @@ function useEventParams() {
     event,
     code: code ? String(code) : undefined,
     typeId: typeId ? String(typeId) : undefined,
+    intent: intent ? String(intent) : undefined,
+    tab: tab ? String(tab) : undefined,
     ev,
     isLoading,
     isError,
@@ -342,7 +346,7 @@ export function CollaborateursScreen() {
 
 export function MesAccesScreen() {
   useTheme();
-  const { eventId, event, ev, isLoading, refetch } = useEventParams();
+  const { eventId, event, ev, isLoading, refetch, intent, tab } = useEventParams();
   const isVendre = event?.universe === 'vendre';
   const hub = useExperienceHub(eventId);
 
@@ -404,6 +408,7 @@ export function MesAccesScreen() {
           categorySlug={event.category}
           readOnly={hub.event ? isEventReadOnly(hub.event) : false}
           onRefresh={onRefresh}
+          openOnAdd={intent === 'add' || tab === 'guests'}
         />
         </HubModuleGate>
     </MobileShell>

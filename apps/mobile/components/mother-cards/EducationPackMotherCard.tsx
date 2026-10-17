@@ -118,8 +118,7 @@ function quoteText(card: OfficialMotherCardMeta): string {
 /* ─── InvoraFrame chrome (ZIP) ─────────────────────────────────────────── */
 
 function InvoraLogo({ gold }: { gold: string }) {
-  void gold;
-  return <MotherCardInvoraMark size={38} variant="lockup" style={styles.logo} />;
+  return <MotherCardInvoraMark size={38} variant="lockup" tint={gold} style={styles.logo} />;
 }
 
 function SeriesCode({ serial, gold, light }: { serial: string; gold: string; light: boolean }) {

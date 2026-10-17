@@ -126,8 +126,7 @@ function resolveTheme(
 }
 
 function BrandLogo({ accent }: { accent: string }) {
-  void accent;
-  return <MotherCardInvoraMark size={38} variant="lockup" style={styles.logoRow} />;
+  return <MotherCardInvoraMark size={38} variant="lockup" tint={accent} style={styles.logoRow} />;
 }
 
 function QRSignature({ serial, accent }: { serial: string; accent: string }) {

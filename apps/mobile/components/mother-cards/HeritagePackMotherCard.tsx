@@ -245,9 +245,8 @@ function MotifSvg({
 }
 
 function InvoraLogo({ gold, ink }: { gold: string; ink: string }) {
-  void gold;
   void ink;
-  return <MotherCardInvoraMark size={38} variant="lockup" style={styles.logo} />;
+  return <MotherCardInvoraMark size={38} variant="lockup" tint={gold} style={styles.logo} />;
 }
 
 function InvoraQR({ gold, serial }: { gold: string; serial: string }) {

@@ -1,7 +1,10 @@
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { GuestOfficialPass } from '@/components/access-catalog/GuestOfficialPass';
 import { OfficialAccessPass } from '@/components/access-identity/OfficialAccessPass';
 import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
+import { officialAccessFromLabel, officialAccessName } from '@/lib/access-catalog/accessTheme';
+import { catalogPassFieldsFromDigitalPass } from '@/lib/access-catalog/from-live';
 import {
   accessPassLiveFromDigitalPass,
   accessPassTypeFromLabel,
@@ -63,9 +66,14 @@ export function DigitalPassCard({ pass, variant = 'full', showQr = true }: Props
     pass.reference ||
     pass.publicToken;
 
+  const labelOrCode = pass.accessTypeLabel || pass.passType;
+  const officialName = officialAccessName(labelOrCode) ?? officialAccessFromLabel(labelOrCode)?.name;
+  const accessLabel = officialName || pass.accessTypeLabel;
+  const official = useMemo(() => officialAccessFromLabel(labelOrCode), [labelOrCode]);
+  const catalogFields = useMemo(() => catalogPassFieldsFromDigitalPass(pass), [pass]);
   const passType = useMemo(
-    () => accessPassTypeFromLabel(pass.accessTypeLabel || pass.passType),
-    [pass.accessTypeLabel, pass.passType],
+    () => accessPassTypeFromLabel(labelOrCode),
+    [labelOrCode],
   );
   const live = useMemo(() => accessPassLiveFromDigitalPass(pass), [pass]);
 
@@ -79,7 +87,7 @@ export function DigitalPassCard({ pass, variant = 'full', showQr = true }: Props
               {pass.event.title}
             </Text>
             <Text style={styles.compactMeta}>
-              {formatDate(pass.event.startsAt)} · {pass.accessTypeLabel}
+              {formatDate(pass.event.startsAt)} · {accessLabel}
             </Text>
           </View>
           {showQr ? (
@@ -99,7 +107,11 @@ export function DigitalPassCard({ pass, variant = 'full', showQr = true }: Props
 
   return (
     <View style={styles.fullWrap}>
-      <OfficialAccessPass type={passType} live={live} size="lg" />
+      {official ? (
+        <GuestOfficialPass labelOrCode={labelOrCode} fields={catalogFields} width={320} />
+      ) : (
+        <OfficialAccessPass type={passType} live={live} size="lg" />
+      )}
       <Text style={styles.ref}>{pass.reference}</Text>
       <Text style={styles.sig}>SIG · {pass.signature.slice(0, 12)}…</Text>
     </View>

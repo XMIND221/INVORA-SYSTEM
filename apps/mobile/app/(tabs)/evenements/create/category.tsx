@@ -1,1 +1,1 @@
-export { CreateCategoryScreen as default } from '@/screens/invora/create';
+export { CreateCategoryScreen as default } from '@/screens/invora/create-category';

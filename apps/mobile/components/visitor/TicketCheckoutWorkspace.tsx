@@ -26,6 +26,7 @@ import {
   reservationPassDateIso,
 } from '@/lib/buyer-identity';
 import { savePostAuthParams } from '@/lib/post-auth-route';
+import { formatUserError } from '@/lib/user-error';
 import { saveCheckoutBuyerProfile } from '@/services/profile.service';
 import { checkoutPurchaseCtaLabel } from '@/lib/ticket-quantity';
 import { truncateAfterPurchasePreview } from '@/lib/venue-public-profile';
@@ -253,7 +254,7 @@ export function TicketCheckoutWorkspace() {
         `/billets/achat/success?attempt=${encodeURIComponent(session.paymentAttemptId ?? '')}&${qtyParam}${eventParam}` as never,
       );
     } catch (e) {
-      const message = e instanceof Error ? e.message : 'Achat impossible.';
+      const message = formatUserError(e, 'payment');
       setSubmitError(message);
       Alert.alert('Paiement impossible', message);
     } finally {
@@ -450,14 +451,14 @@ export function TicketCheckoutWorkspace() {
               <Text style={styles.summaryValue}>{cards}</Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Sous-total</Text>
+              <Text style={styles.summaryLabel}>Prix du billet</Text>
               <Text style={styles.summaryValue}>
                 {subtotal === 0 ? 'Gratuit' : formatFcfa(subtotal)}
               </Text>
             </View>
             {!isFree ? (
               <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Frais de service</Text>
+                <Text style={styles.summaryLabel}>Frais de service (10 %)</Text>
                 <Text style={styles.summaryValue}>
                   {Object.keys(quotes).length === lines.length ? formatFcfa(visitorFee) : '…'}
                 </Text>

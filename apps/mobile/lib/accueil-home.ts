@@ -10,7 +10,6 @@ export type AccueilActivityItem = {
 const DYNAMIC_MESSAGES = [
   'Prêt à gérer vos invitations ?',
   'Votre événement vous attend.',
-  'Suivez vos accès en temps réel.',
 ] as const;
 
 /** Statuts affichés sur l'accueil — vocabulaire organisateur INVITER. */
@@ -60,9 +59,6 @@ export function pickDynamicMessage(events: OrganizerEventListItem[]): string {
   const inviter = filterInviterEvents(events);
   if (inviter.length === 0) return DYNAMIC_MESSAGES[0];
   if (inviter.some((e) => e.status === 'draft')) return DYNAMIC_MESSAGES[1];
-  if (inviter.some((e) => e.status === 'live' || e.status === 'published')) {
-    return DYNAMIC_MESSAGES[2];
-  }
   const hour = new Date().getHours();
   const idx = hour % DYNAMIC_MESSAGES.length;
   return DYNAMIC_MESSAGES[idx]!;

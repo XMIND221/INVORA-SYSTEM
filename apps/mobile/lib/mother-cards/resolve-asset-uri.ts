@@ -27,9 +27,22 @@ function metroOrigin(): string {
   return '';
 }
 
+function expoAssetRuntimeReady(): boolean {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const core = require('expo-modules-core') as {
+      requireOptionalNativeModule?: (name: string) => unknown;
+    };
+    return Boolean(core.requireOptionalNativeModule?.('ExpoAsset'));
+  } catch {
+    return false;
+  }
+}
+
 function tryExpoAssetFromModule(mod: unknown): ExpoAssetLike | null {
   try {
     // Lazy : un import top-level de expo-asset plante Expo Go (« runtime not ready »).
+    if (!expoAssetRuntimeReady()) return null;
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const modAsset = require('expo-asset') as {
       Asset?: { fromModule?: (m: unknown) => ExpoAssetLike };

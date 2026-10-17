@@ -12,11 +12,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableClean } from '@/components/PressableClean';
 import { CreateCategoryVariantList } from '@/components/create/CreateCategoryVariantList';
-import { prefetchFamilyCoverModules } from '@/components/create/ZipCoverThumb';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { createFamilyTheme } from '@/lib/create-family-theme';
 import type { SubcategoryFamily, SubcategoryVariant } from '@/lib/event-subcategory-families';
-import { coverAssetForLabel } from '@/lib/mother-cards/cover-module';
 import { hapticLight } from '@/lib/haptics';
 import { colors, fonts, radius, spacing,
   createThemedStyles,
@@ -50,14 +48,6 @@ export function CreateCategoryFamilySheet({
   const [searchOpen, setSearchOpen] = useState(false);
   const backdrop = useRef(new Animated.Value(0)).current;
   const slide = useRef(new Animated.Value(sheetH)).current;
-
-  useEffect(() => {
-    if (visible && family) {
-      prefetchFamilyCoverModules(
-        family.variants.map((v) => coverAssetForLabel(v.label)),
-      );
-    }
-  }, [visible, family]);
 
   useEffect(() => {
     if (visible && family) {

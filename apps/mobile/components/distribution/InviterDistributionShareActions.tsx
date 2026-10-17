@@ -24,6 +24,7 @@ import {
   shareMotherCardInvitation,
   type MotherCardShareChannel,
 } from '@/lib/mother-card-share';
+import { openWhatsAppWithMessage } from '@/lib/whatsapp-share';
 import { colors, fonts, radius, spacing,
   createThemedStyles,
 } from '@/constants/theme';
@@ -124,6 +125,11 @@ export function InviterDistributionShareActions({
       hapticLight();
       setBusyId(channel);
       try {
+        if (channel === 'whatsapp') {
+          const opened = await openWhatsAppWithMessage(message);
+          if (!opened) throw new Error('WhatsApp ne s’ouvre pas.');
+          return;
+        }
         const imageUri = await resolveImageUri();
         await shareMotherCardInvitation({ imageUri, message, title, channel });
       } catch (error) {

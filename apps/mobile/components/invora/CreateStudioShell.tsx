@@ -35,11 +35,32 @@ const STEPS_LEGACY = [
 ] as const;
 const TAB_BAR_RESERVE = 96;
 
+function BackControl({ back, onBack }: { back?: Href; onBack?: () => void }) {
+  if (onBack) {
+    return (
+      <Pressable style={styles.iconBtn} accessibilityLabel="Retour" onPress={onBack}>
+        <InvoraIcon name="chevron-back" size={18} color={colors.foreground} />
+      </Pressable>
+    );
+  }
+  if (back) {
+    return (
+      <Link href={back} asChild>
+        <Pressable style={styles.iconBtn} accessibilityLabel="Retour">
+          <InvoraIcon name="chevron-back" size={18} color={colors.foreground} />
+        </Pressable>
+      </Link>
+    );
+  }
+  return <View style={styles.spacer} />;
+}
+
 function ShellHeader({
   step,
   stepCount,
   stepLabel,
   back,
+  onBack,
   close,
   compact,
 }: {
@@ -47,6 +68,7 @@ function ShellHeader({
   stepCount: number;
   stepLabel: string;
   back?: Href;
+  onBack?: () => void;
   close: Href;
   compact?: boolean;
 }) {
@@ -56,15 +78,7 @@ function ShellHeader({
   return (
     <View style={[styles.header, compact && styles.headerCompact]}>
       <View style={styles.headerRow}>
-        {back ? (
-          <Link href={back} asChild>
-            <Pressable style={styles.iconBtn} accessibilityLabel="Retour">
-              <InvoraIcon name="chevron-back" size={18} color={colors.foreground} />
-            </Pressable>
-          </Link>
-        ) : (
-          <View style={styles.spacer} />
-        )}
+        <BackControl back={back} onBack={onBack} />
         <View style={styles.dots}>
           {steps.map((_, i) => (
             <View
@@ -93,6 +107,7 @@ function ShellHeader({
 export function CreateStudioShell({
   step,
   back,
+  onBack,
   close = '/(tabs)/evenements' as Href,
   children,
   footer,
@@ -101,6 +116,7 @@ export function CreateStudioShell({
 }: {
   step: number;
   back?: Href;
+  onBack?: () => void;
   close?: Href;
   children: ReactNode;
   footer?: ReactNode;
@@ -187,6 +203,7 @@ export function CreateStudioShell({
       stepCount={stepCount}
       stepLabel={stepLabel}
       back={back}
+      onBack={onBack}
       close={close}
       compact={keyboardVisible}
     />
@@ -202,15 +219,7 @@ export function CreateStudioShell({
     <>
       <View style={styles.header}>
         <View style={styles.headerRow}>
-          {back ? (
-            <Link href={back} asChild>
-              <Pressable style={styles.iconBtn} accessibilityLabel="Retour">
-                <InvoraIcon name="chevron-back" size={18} color={colors.foreground} />
-              </Pressable>
-            </Link>
-          ) : (
-            <View style={styles.spacer} />
-          )}
+          <BackControl back={back} onBack={onBack} />
           <View style={styles.dots}>
             {steps.map((_, i) => (
               <View

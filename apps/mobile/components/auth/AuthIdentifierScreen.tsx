@@ -19,6 +19,7 @@ import { CtaButton } from '@/components/ux/CtaButton';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { InvoraPageHeader } from '@/components/ux/InvoraPageHeader';
 import { finalizeAuthSession } from '@/lib/auth-session';
+import { getDevOrganizerTestLogin } from '@/lib/dev-organizer-test-login';
 import { setPendingAuthIdentifier } from '@/lib/auth-pending-identifier';
 import { savePostAuthParams } from '@/lib/post-auth-route';
 import { isExistingAccountSignup, mapAuthPasswordError } from '@/lib/auth-otp-errors';
@@ -62,6 +63,7 @@ export function AuthIdentifierScreen() {
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const testOrganizer = getDevOrganizerTestLogin();
   const isSignup = mode === 'signup';
   const title = isSignup ? "S'inscrire" : "S'identifier";
   const parsedId = useMemo(() => parseAuthIdentifier(email), [email]);
@@ -168,7 +170,10 @@ export function AuthIdentifierScreen() {
             identityCount: data.user?.identities?.length ?? 0,
           })
         ) {
-          notify('Inscription', 'Ce compte existe déjà. Connectez-vous avec votre mot de passe.');
+          notify(
+            'Inscription',
+            'Connexion impossible pour le moment. Si vous avez déjà un compte, connectez-vous.',
+          );
           setMode('login');
           return;
         }
@@ -199,6 +204,32 @@ export function AuthIdentifierScreen() {
     } catch (e) {
       const msg = e instanceof Error ? e.message : 'Erreur réseau';
       notify(isSignup ? 'Inscription' : 'Connexion', mapAuthPasswordError(msg));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onTestOrganizer() {
+    if (!testOrganizer) return;
+    setFormError(null);
+    setMode('login');
+    setEmail(testOrganizer.email);
+    setAcceptedTerms(true);
+    setRemember(true);
+    setBusy(true);
+    try {
+      await AsyncStorage.setItem(REMEMBER_KEY, testOrganizer.email);
+      const { data, error } = await signInWithEmail(testOrganizer.email, testOrganizer.password);
+      if (error) {
+        notify('Connexion test', mapAuthPasswordError(error.message));
+        return;
+      }
+      if (data.user) {
+        await finishSession('password');
+      }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : 'Erreur réseau';
+      notify('Connexion test', mapAuthPasswordError(msg));
     } finally {
       setBusy(false);
     }
@@ -383,6 +414,18 @@ export function AuthIdentifierScreen() {
           style={styles.submitBtn}
         />
 
+        {testOrganizer && !isSignup ? (
+          <PressableClean
+            style={styles.testBtn}
+            onPress={() => void onTestOrganizer()}
+            disabled={busy}
+            pressedOpacity={0.88}
+            accessibilityLabel="Connexion organisateur test"
+          >
+            <Text style={styles.testBtnLabel}>Organisateur test</Text>
+          </PressableClean>
+        ) : null}
+
         {isSignup ? (
           <Pressable onPress={() => router.push('/public/claim' as never)}>
             <Text style={styles.guestClaimLink}>
@@ -438,8 +481,8 @@ const styles = createThemedStyles(() => ({
     backgroundColor: colors.surface,
   },
   modeChipActive: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accent,
+    borderColor: colors.button,
+    backgroundColor: colors.button,
   },
   modeLabel: {
     fontFamily: fonts.sansMedium,
@@ -447,7 +490,7 @@ const styles = createThemedStyles(() => ({
     color: colors.textSecondary,
   },
   modeLabelActive: {
-    color: colors.textOnAccent,
+    color: colors.buttonText,
     fontFamily: fonts.sansSemiBold,
   },
   field: {
@@ -582,6 +625,21 @@ const styles = createThemedStyles(() => ({
   },
   submitBtn: {
     marginTop: spacing.md,
+  },
+  testBtn: {
+    marginTop: spacing.sm,
+    minHeight: 48,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: 'rgba(212,175,55,0.42)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceElevated,
+  },
+  testBtnLabel: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 15,
+    color: colors.accentText,
   },
   guestClaimLink: {
     fontFamily: fonts.sans,

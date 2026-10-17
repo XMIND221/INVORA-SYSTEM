@@ -15,6 +15,7 @@ export default function EventIdLayout() {
       }}
     >
       <Stack.Screen name="index" options={{ animation: 'fade' }} />
+      <Stack.Screen name="apercu" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="preparer" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="jour-j" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="mes-acces" />
@@ -36,6 +37,8 @@ export default function EventIdLayout() {
       <Stack.Screen name="studio" />
       <Stack.Screen name="cartes-sociales" />
       <Stack.Screen name="supports" />
+      <Stack.Screen name="vorax" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="plan-de-salle" options={{ animation: 'slide_from_right' }} />
     </Stack>
     </>
   );

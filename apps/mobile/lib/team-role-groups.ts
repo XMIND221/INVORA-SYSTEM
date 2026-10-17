@@ -13,8 +13,8 @@ export const TEAM_ROLE_GROUPS: TeamRoleGroup[] = [
   {
     id: 'ops',
     label: 'Opérations',
-    hint: 'Organisation, scan et sécurité',
-    codes: ['organization', 'scanner', 'security'],
+    hint: 'Organisation et scan',
+    codes: ['organization', 'scanner'],
   },
   {
     id: 'media',
@@ -41,8 +41,8 @@ export const TEAM_QUICK_PACKS: TeamQuickPack[] = [
   {
     id: 'day',
     label: 'Jour J',
-    subtitle: 'Organisation · Scanner · Sécurité',
-    quantities: { organization: 4, scanner: 3, security: 4 },
+    subtitle: 'Organisation · Scanner',
+    quantities: { organization: 4, scanner: 3 },
   },
   {
     id: 'media',

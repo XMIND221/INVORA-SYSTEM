@@ -14,7 +14,7 @@ type Props = {
   totalRevenue: number;
 };
 
-/** Récap billetterie VENDRE — prix + split réel PDF (10 % / 4 %). */
+/** Récap billetterie VENDRE — +10 % visiteur, 100 % du prix pour le lieu. */
 export function VendrePricingSummary({ roles, totalRevenue }: Props) {
   useTheme();
   const active = roles.filter((r) => r.group === 'guest' && r.quantity > 0);
@@ -39,7 +39,7 @@ export function VendrePricingSummary({ roles, totalRevenue }: Props) {
       <Text style={styles.eyebrow}>Billetterie · grille officielle</Text>
       <Text style={styles.title}>Prix & répartition</Text>
       <Text style={styles.pack}>
-        Présence {formatFcfa(PROFESSIONAL_PACK_FCFA)} · +10 % visiteur · 4 % établissement
+        Présence {formatFcfa(PROFESSIONAL_PACK_FCFA)} · +10 % visiteur · 100 % du billet pour le lieu
       </Text>
 
       <View style={styles.list}>
@@ -59,8 +59,8 @@ export function VendrePricingSummary({ roles, totalRevenue }: Props) {
               </View>
               {price > 0 ? (
                 <Text style={styles.roleHint}>
-                  Visiteur {formatFcfa(b.visitorTotalFcfa)} · Net lieu {formatFcfa(b.venueNetFcfa)} ·
-                  INVORA brut {formatFcfa(b.invoraGrossFcfa)}
+                  Prix {formatFcfa(b.priceFcfa)} · frais {formatFcfa(b.visitorFeeFcfa)} · visiteur{' '}
+                  {formatFcfa(b.visitorTotalFcfa)} · lieu {formatFcfa(b.venueNetFcfa)}
                 </Text>
               ) : (
                 <Text style={styles.roleHint}>Billet 0 F — aucun frais</Text>

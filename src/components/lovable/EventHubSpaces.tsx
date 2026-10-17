@@ -4,6 +4,7 @@ import {
   lovableEventInviterDistribute,
   lovableEventInviterGuests,
   lovableEventScanner,
+  lovableEventSeating,
   lovableEventVendrePublish,
   lovableEventVendreTickets,
 } from '@/lib/constants';
@@ -72,6 +73,18 @@ export function EventHubSpaces({ event }: EventHubSpacesProps) {
 
   return (
     <div className="space-y-4 mt-6">
+      <Link
+        to={lovableEventSeating(eventId)}
+        className="block rounded-2xl border border-border bg-surface p-4"
+      >
+        <p className="text-[10px] uppercase tracking-[0.25em] text-muted-foreground mb-1">
+          Préparer
+        </p>
+        <p className="text-sm font-medium">Plan de salle</p>
+        <p className="text-xs text-muted-foreground mt-0.5">
+          Tables, places et zones — calcul automatique.
+        </p>
+      </Link>
       {spaces.map((space) => {
         const uiState = hubSpaceUiState(universe, space.key);
         const inactive = uiState === 'inactive';

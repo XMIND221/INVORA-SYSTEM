@@ -7,11 +7,17 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
+import { AccessDetailSheet } from '@/components/access-catalog/AccessDetailSheet';
+import { AccessPreviewBoard } from '@/components/access-catalog/AccessPreviewBoard';
+import { AccessQR } from '@/components/access-catalog/AccessQR';
+import { QR_SIZE } from '@/components/access-catalog/AccessPass';
 import {
   ACCESS_PASS_WIDTH,
   OfficialAccessPass,
   type OfficialAccessPassSize,
 } from '@/components/access-identity/OfficialAccessPass';
+import { officialAccessByCode, type AccessType } from '@/lib/access-catalog/accessTheme';
+import { storyInputFromDraft } from '@/lib/access-catalog/from-live';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import {
@@ -26,6 +32,15 @@ import { useTheme } from '@/hooks/useTheme';
 
 const PASS_ASPECT = 340 / 580;
 
+function holderInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '—';
+  return parts
+    .slice(0, 2)
+    .map((part) => part[0]!.toUpperCase())
+    .join('');
+}
+
 type Props = {
   draft: ExperienceCreateDraft;
   enabledGuestTypes: AccessTypeItem[];
@@ -34,8 +49,7 @@ type Props = {
 };
 
 /**
- * Étape 6 — aperçu des cartes d’accès, balayage latéral.
- * Les visuels pack / OfficialAccessPass ne sont pas redessinés — seulement le chrome.
+ * Étape 6 — une carte par écran, glisser pour les autres.
  */
 export function CreateAccessPreviewWorkspace({
   draft,
@@ -47,8 +61,12 @@ export function CreateAccessPreviewWorkspace({
   const { width: winW } = useWindowDimensions();
   const trackRef = useRef<ScrollView>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [detailIndex, setDetailIndex] = useState<number | null>(null);
   const previewCards = [...enabledGuestTypes, ...enabledTeamTypes];
   const teamQty = enabledTeamTypes.reduce((s, r) => s + r.quantity, 0);
+  const officialTypes = previewCards
+    .map((role) => officialAccessByCode(role.code))
+    .filter((type): type is AccessType => Boolean(type));
 
   const passSize: OfficialAccessPassSize = winW < 340 ? 'md' : 'lg';
   const nativeW = ACCESS_PASS_WIDTH[passSize];
@@ -93,9 +111,51 @@ export function CreateAccessPreviewWorkspace({
 
   const focusQty = focusRole.quantity;
   const focusKind = focusRole.group === 'team' ? (focusQty > 1 ? 'badges' : 'badge') : focusQty > 1 ? 'places' : 'place';
+  const focusOfficial = officialAccessByCode(focusRole.code);
   const hasMore = previewCards.length > 1;
   const canPrev = hasMore && activeIndex > 0;
   const canNext = hasMore && activeIndex < previewCards.length - 1;
+  const sheetOpen =
+    detailIndex == null
+      ? null
+      : officialTypes.findIndex((type) => type === officialAccessByCode(previewCards[detailIndex]?.code ?? ''));
+  const sheetIndex = sheetOpen != null && sheetOpen >= 0 ? sheetOpen : null;
+  const detailOpen = sheetIndex != null;
+
+  const detailPane = (
+    <AccessDetailSheet
+      presentation="page"
+      types={officialTypes}
+      index={sheetIndex}
+      onIndexChange={(next) => {
+        const type = officialTypes[next];
+        if (!type) return;
+        const cardAt = previewCards.findIndex((role) => officialAccessByCode(role.code)?.key === type.key);
+        if (cardAt >= 0) {
+          setDetailIndex(cardAt);
+          goTo(cardAt);
+        }
+      }}
+      onClose={() => setDetailIndex(null)}
+      story={storyInputFromDraft(draft, focusOfficial?.name ?? focusRole.label)}
+      getPassData={(type) => {
+        const name = draft.organizer?.trim() || '—';
+        return {
+          eventTitle: draft.title?.trim() || '—',
+          eventWhen: draft.date?.trim() || '—',
+          holderName: name,
+          holderInitials: holderInitials(name),
+          serial: type.num,
+          status: 'active',
+          qr: <AccessQR value={`INVORA:PREVIEW:${type.key}`} size={QR_SIZE} />,
+        };
+      }}
+    />
+  );
+
+  if (detailOpen) {
+    return <View style={styles.wrap}>{detailPane}</View>;
+  }
 
   return (
     <View style={styles.wrap}>
@@ -103,6 +163,7 @@ export function CreateAccessPreviewWorkspace({
         <Text style={styles.stepTitle}>Aperçu</Text>
         <Text style={styles.stepSub} numberOfLines={2}>
           {focusRole.label} · {focusQty} {focusKind}
+          {hasMore ? ` · ${activeIndex + 1} / ${previewCards.length}` : ''}
           {totalAccess > 0 ? ` · ${totalAccess} place${totalAccess > 1 ? 's' : ''}` : ''}
           {teamQty > 0 ? ` · ${teamQty} badge${teamQty > 1 ? 's' : ''}` : ''}
         </Text>
@@ -124,6 +185,7 @@ export function CreateAccessPreviewWorkspace({
           onMomentumScrollEnd={onMomentumEnd}
         >
           {previewCards.map((role, i) => {
+            const official = officialAccessByCode(role.code);
             const passType = accessPassTypeFromLabel(
               role.code?.startsWith('custom_')
                 ? `${role.label} ${role.code}`
@@ -145,21 +207,35 @@ export function CreateAccessPreviewWorkspace({
                   },
                 ]}
               >
-                <View style={[styles.passFrame, { width: cardW, height: cardH }]}>
-                  <View
-                    collapsable={false}
-                    style={{
-                      width: nativeW,
-                      height: nativeH,
-                      transform: [{ scale }],
-                      position: 'absolute',
-                      left: (cardW - nativeW) / 2,
-                      top: (cardH - nativeH) / 2,
-                    }}
-                  >
-                    <OfficialAccessPass type={passType} live={live} size={passSize} />
+                {official ? (
+                  <AccessPreviewBoard
+                    type={official}
+                    index={i}
+                    eventTitle={draft.title?.trim() || '—'}
+                    eventWhen={[draft.date, draft.time].filter(Boolean).join(' · ')}
+                    eventWhere={draft.location?.trim() || draft.locationCity?.trim() || ''}
+                    quantity={role.quantity}
+                    quantityKind={role.group === 'team' ? (role.quantity > 1 ? 'badges' : 'badge') : role.quantity > 1 ? 'places' : 'place'}
+                    coverUrl={draft.coverUri?.trim() || draft.coverUrl?.trim() || null}
+                    onPress={() => setDetailIndex(i)}
+                  />
+                ) : (
+                  <View style={[styles.passFrame, { width: cardW, height: cardH }]}>
+                    <View
+                      collapsable={false}
+                      style={{
+                        width: nativeW,
+                        height: nativeH,
+                        transform: [{ scale }],
+                        position: 'absolute',
+                        left: (cardW - nativeW) / 2,
+                        top: (cardH - nativeH) / 2,
+                      }}
+                    >
+                      <OfficialAccessPass type={passType} live={live} size={passSize} />
+                    </View>
                   </View>
-                </View>
+                )}
               </View>
             );
           })}
@@ -196,7 +272,9 @@ export function CreateAccessPreviewWorkspace({
         </View>
       ) : null}
 
-      <Text style={styles.disclaimer}>QR d’aperçu — non scannable à l’entrée.</Text>
+      {focusOfficial ? null : (
+        <Text style={styles.disclaimer}>QR d’aperçu — non scannable à l’entrée.</Text>
+      )}
 
       {previewCards.length > 1 ? (
         <ScrollView

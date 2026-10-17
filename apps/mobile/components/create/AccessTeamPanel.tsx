@@ -8,7 +8,6 @@ import { accessRoleMeta } from '@/lib/access-role-meta';
 import { formatFcfa } from '@/lib/invora-credits';
 import { hapticLight, hapticSelection } from '@/lib/haptics';
 import {
-  teamQuickPacksForCategory,
   teamRoleGroupsForCategory,
   teamRoleLabelForCategory,
 } from '@/lib/team-presets';
@@ -24,44 +23,20 @@ type Props = {
 
 export function AccessTeamPanel({ roles, categorySlug, onUpdate, unitPriceFcfa = 0 }: Props) {
   useTheme();
+  const visibleRoles = useMemo(() => roles.filter((r) => r.code !== 'security'), [roles]);
   const roleGroups = useMemo(() => teamRoleGroupsForCategory(categorySlug), [categorySlug]);
-  const byCode = useMemo(() => new Map(roles.map((r) => [r.code, r])), [roles]);
-  const teamTotal = roles.reduce((sum, r) => sum + r.quantity, 0);
-  const activeRoles = roles.filter((r) => r.quantity > 0);
+  const byCode = useMemo(() => new Map(visibleRoles.map((r) => [r.code, r])), [visibleRoles]);
+  const teamTotal = visibleRoles.reduce((sum, r) => sum + r.quantity, 0);
+  const activeRoles = visibleRoles.filter((r) => r.quantity > 0);
   const groupedCodes = useMemo(
     () => new Set(roleGroups.flatMap((group) => group.codes)),
     [roleGroups],
   );
-  const leftoverRoles = roles.filter((r) => !groupedCodes.has(r.code));
-  const packs = useMemo(() => {
-    return teamQuickPacksForCategory(categorySlug).filter((pack) => {
-      if (pack.id === 'full') {
-        return roles.some((r) => r.quantity === 0);
-      }
-      return Object.keys(pack.quantities).some((code) => byCode.has(code));
-    });
-  }, [byCode, categorySlug, roles]);
-
-  function applyPack(packId: string) {
-    hapticLight();
-    const pack = packs.find((p) => p.id === packId);
-    if (!pack) return;
-
-    if (pack.id === 'full') {
-      for (const role of roles) {
-        if (role.quantity === 0) onUpdate(role.code, role.defaultQty || 1);
-      }
-      return;
-    }
-
-    for (const [code, qty] of Object.entries(pack.quantities)) {
-      if (byCode.has(code)) onUpdate(code, qty);
-    }
-  }
+  const leftoverRoles = visibleRoles.filter((r) => !groupedCodes.has(r.code));
 
   function clearAll() {
     hapticLight();
-    for (const role of roles) {
+    for (const role of visibleRoles) {
       if (role.quantity > 0) onUpdate(role.code, 0);
     }
   }
@@ -77,21 +52,6 @@ export function AccessTeamPanel({ roles, categorySlug, onUpdate, unitPriceFcfa =
           <PressableClean onPress={clearAll} pressedOpacity={0.85} hitSlop={8}>
             <Text style={styles.clearTxt}>Tout retirer</Text>
           </PressableClean>
-        </View>
-      ) : null}
-
-      {packs.length > 0 ? (
-        <View style={styles.packRow}>
-          {packs.map((pack) => (
-            <PressableClean
-              key={pack.id}
-              style={styles.packChip}
-              onPress={() => applyPack(pack.id)}
-              pressedOpacity={0.92}
-            >
-              <Text style={styles.packChipTitle}>{pack.label}</Text>
-            </PressableClean>
-          ))}
         </View>
       ) : null}
 
@@ -141,20 +101,24 @@ export function AccessTeamPanel({ roles, categorySlug, onUpdate, unitPriceFcfa =
   );
 }
 
-function TeamRoleRow({
-  role,
-  categorySlug,
-  onUpdate,
+export function AccessQuantityRow({
+  label,
+  description,
+  accent,
+  quantity,
+  defaultQty = 1,
   unitPriceFcfa = 0,
+  onChange,
 }: {
-  role: AccessTypeItem;
-  categorySlug?: CreativeCategorySlug | string;
-  onUpdate: (code: string, quantity: number) => void;
+  label: string;
+  description: string;
+  accent: string;
+  quantity: number;
+  defaultQty?: number;
   unitPriceFcfa?: number;
+  onChange: (quantity: number) => void;
 }) {
-  const active = role.quantity > 0;
-  const meta = accessRoleMeta(role.code);
-  const label = teamRoleLabelForCategory(role.code, categorySlug, role.label);
+  const active = quantity > 0;
 
   if (!active) {
     return (
@@ -162,17 +126,17 @@ function TeamRoleRow({
         style={styles.idleCard}
         onPress={() => {
           hapticLight();
-          onUpdate(role.code, role.defaultQty || 1);
+          onChange(defaultQty || 1);
         }}
         pressedOpacity={0.92}
       >
-        <View style={[styles.dot, { backgroundColor: meta.accent }]} />
+        <View style={[styles.dot, { backgroundColor: accent }]} />
         <View style={styles.rowCopy}>
           <Text style={styles.idleLabel} numberOfLines={1}>
             {label}
           </Text>
           <Text style={styles.rowDesc} numberOfLines={1}>
-            {meta.description}
+            {description}
           </Text>
         </View>
         <View style={styles.activatePill}>
@@ -185,13 +149,13 @@ function TeamRoleRow({
   return (
     <View style={styles.activeCard}>
       <View style={styles.activeRow}>
-        <View style={[styles.dot, { backgroundColor: meta.accent }]} />
+        <View style={[styles.dot, { backgroundColor: accent }]} />
         <View style={styles.rowCopy}>
           <Text style={styles.activeLabel} numberOfLines={1}>
             {label}
           </Text>
           <Text style={styles.rowDesc} numberOfLines={1}>
-            {meta.description}
+            {description}
           </Text>
         </View>
         <View style={styles.stepper}>
@@ -199,17 +163,17 @@ function TeamRoleRow({
             style={styles.stepBtn}
             onPress={() => {
               hapticSelection();
-              onUpdate(role.code, Math.max(0, role.quantity - 1));
+              onChange(Math.max(0, quantity - 1));
             }}
           >
             <Text style={styles.stepGlyph}>−</Text>
           </PressableClean>
-          <Text style={styles.stepVal}>{role.quantity}</Text>
+          <Text style={styles.stepVal}>{quantity}</Text>
           <PressableClean
             style={styles.stepBtn}
             onPress={() => {
               hapticSelection();
-              onUpdate(role.code, role.quantity + 1);
+              onChange(quantity + 1);
             }}
           >
             <Text style={styles.stepGlyph}>+</Text>
@@ -218,7 +182,7 @@ function TeamRoleRow({
         <PressableClean
           onPress={() => {
             hapticLight();
-            onUpdate(role.code, 0);
+            onChange(0);
           }}
           pressedOpacity={0.85}
           style={styles.closeBtn}
@@ -227,12 +191,38 @@ function TeamRoleRow({
           <InvoraIcon name="close" size={14} color={colors.mutedForeground} />
         </PressableClean>
       </View>
-      {role.quantity > 0 && unitPriceFcfa > 0 ? (
+      {quantity > 0 && unitPriceFcfa > 0 ? (
         <Text style={styles.lineTotalLive} numberOfLines={1}>
-          {role.quantity} × {formatFcfa(unitPriceFcfa)} = {formatFcfa(role.quantity * unitPriceFcfa)}
+          {quantity} × {formatFcfa(unitPriceFcfa)} = {formatFcfa(quantity * unitPriceFcfa)}
         </Text>
       ) : null}
     </View>
+  );
+}
+
+function TeamRoleRow({
+  role,
+  categorySlug,
+  onUpdate,
+  unitPriceFcfa = 0,
+}: {
+  role: AccessTypeItem;
+  categorySlug?: CreativeCategorySlug | string;
+  onUpdate: (code: string, quantity: number) => void;
+  unitPriceFcfa?: number;
+}) {
+  const meta = accessRoleMeta(role.code);
+  const label = teamRoleLabelForCategory(role.code, categorySlug, role.label);
+  return (
+    <AccessQuantityRow
+      label={label}
+      description={meta.description}
+      accent={meta.accent}
+      quantity={role.quantity}
+      defaultQty={role.defaultQty || 1}
+      unitPriceFcfa={unitPriceFcfa}
+      onChange={(quantity) => onUpdate(role.code, quantity)}
+    />
   );
 }
 
@@ -251,24 +241,6 @@ const styles = createThemedStyles(() => ({
     color: colors.textMuted,
   },
   clearTxt: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
-  packRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-  },
-  packChip: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  packChipTitle: {
     fontFamily: fonts.sansMedium,
     fontSize: 12,
     color: colors.textSecondary,

@@ -25,7 +25,7 @@ export function buildLocalIdentityFallback(
 ): UniversalProfile {
   const invoraId = generateLocalInvoraId(userId);
   const slug = generateSlug(userId);
-  const displayName = fullName?.trim() || email?.split('@')[0] || 'Membre INVORA';
+  const displayName = fullName?.trim() || 'INVORA';
 
   return {
     userId,

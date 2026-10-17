@@ -1,12 +1,8 @@
-import { useMemo } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
-import { CreateDraftOfficialCard } from '@/components/create/CreateDraftOfficialCard';
-import { PackMotherCard } from '@/components/mother-cards/PackMotherCard';
+import { CreateGlassInvitationPreview } from '@/components/create/CreateGlassInvitationPreview';
 import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
 import { formatEssentielTimeLabel } from '@/lib/create-essentiel-smart';
 import type { AccessTypeItem } from '@/lib/access-types';
-import { officialMotherCardByLabel } from '@/lib/mother-cards';
-import { motherLiveFromDraft } from '@/lib/mother-cards/mother-live-from-draft';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
 import { colors, fonts, radius, spacing,
   createThemedStyles,
@@ -69,14 +65,8 @@ export function CreatePublishWorkspace({
   const title = draft.title?.trim() || draft.categoryLabel || 'Sans titre';
   const managementLabel = draft.managementMode === 'collaborative' ? 'Collaboratif' : 'Solo';
 
-  const packMeta = useMemo(
-    () => (draft.categoryLabel ? officialMotherCardByLabel(draft.categoryLabel) : undefined),
-    [draft.categoryLabel],
-  );
   const coverUri =
     previewDraft.coverUri?.trim() || previewDraft.coverUrl?.trim() || '';
-
-  const themeColor = packMeta?.palette[0]?.value || draft.packThemeColor?.trim() || null;
 
   const accessSummary =
     totalAccess > 0
@@ -86,9 +76,7 @@ export function CreatePublishWorkspace({
   return (
     <View style={styles.wrap}>
       <View style={styles.head}>
-        <SectionEyebrow>
-          {packMeta ? `${packMeta.serial} · Aperçu` : 'Aperçu'}
-        </SectionEyebrow>
+        <SectionEyebrow>Aperçu</SectionEyebrow>
         <Text style={styles.stepTitle}>{title}</Text>
         <Text style={styles.stepSub}>
           {draft.categoryLabel || 'Événement'} · {managementLabel}
@@ -96,19 +84,11 @@ export function CreatePublishWorkspace({
       </View>
 
       <View style={styles.stage}>
-        {packMeta ? (
-          <PackMotherCard
-            card={packMeta}
-            imageUri={coverUri}
-            size="lg"
-            maxHeight={cardMaxH}
-            createUnifiedDesign
-            themeColor={themeColor}
-            live={motherLiveFromDraft(draft)}
-          />
-        ) : (
-          <CreateDraftOfficialCard draft={previewDraft} size="md" />
-        )}
+        <CreateGlassInvitationPreview
+          draft={previewDraft}
+          coverUri={coverUri}
+          maxHeight={cardMaxH}
+        />
       </View>
 
       <View style={styles.facts}>

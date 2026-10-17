@@ -61,20 +61,18 @@ export function formatAuthErrorForUser(error: unknown, action: 'signin' | 'signu
   }
 
   if (/already registered|user already registered/i.test(details.message)) {
-    return 'Cet email est déjà inscrit. Utilisez Connexion.';
+    return 'Connexion impossible pour le moment. Si vous avez déjà un compte, connectez-vous.';
   }
 
   if (/invalid login credentials/i.test(details.message)) {
-    return action === 'signin'
-      ? 'Email ou mot de passe incorrect. Si le compte n’existe pas encore : créez-le dans Supabase (Users → Add user → Auto Confirm) ou via l’onglet Inscription.'
-      : 'Email ou mot de passe incorrect.';
+    return 'Email ou mot de passe incorrect.';
   }
 
   if (/email not confirmed/i.test(details.message)) {
-    return 'Email non confirmé. Cochez « Auto Confirm User » dans Supabase ou désactivez Confirm email (Providers → Email).';
+    return 'Ce compte n’est pas encore utilisable. Réessayez plus tard ou contactez le support.';
   }
 
-  return details.message;
+  return 'Une erreur est survenue. Veuillez réessayer dans quelques instants.';
 }
 
 const SIGNUP_COOLDOWN_MS = 90_000;

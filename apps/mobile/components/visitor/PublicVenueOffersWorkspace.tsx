@@ -681,16 +681,14 @@ export function PublicVenueOffersWorkspace() {
           <View style={styles.heroContent}>
             <View style={styles.heroSpacer} />
             <Animated.View style={[revealStyle, styles.heroIdentity]}>
-              {logoUri ? (
-                <VenueLogoMedallion
-                  uri={logoUri}
-                  size={84}
-                  label={`Logo de ${displayTitle}`}
-                  style={styles.heroLogo}
-                />
-              ) : null}
+              <VenueLogoMedallion
+                uri={logoUri}
+                size={84}
+                label={`Logo de ${displayTitle}`}
+                style={styles.heroLogo}
+              />
               <View style={styles.heroTitleStack}>
-                <Text style={styles.heroKicker}>Établissement</Text>
+                <Text style={styles.heroKicker}>{category || 'Établissement'}</Text>
                 <Text style={styles.heroTitle} numberOfLines={3}>
                   {displayTitle}
                 </Text>
@@ -703,6 +701,16 @@ export function PublicVenueOffersWorkspace() {
                   {supportLine}
                 </Text>
               ) : null}
+              <View style={styles.heroChips}>
+                {venue.city ? <Text style={styles.heroChip}>{venue.city}</Text> : null}
+                {distanceLabel ? <Text style={styles.heroChip}>{distanceLabel}</Text> : null}
+                {venue.openingHours ? (
+                  <Text style={styles.heroChip} numberOfLines={1}>
+                    {venue.openingHours}
+                  </Text>
+                ) : null}
+                {priceLabel ? <Text style={styles.heroChip}>Dès {priceLabel}</Text> : null}
+              </View>
             </Animated.View>
           </View>
         </View>
@@ -758,28 +766,44 @@ export function PublicVenueOffersWorkspace() {
             ) : null}
           </View>
 
-          <VenueVitrineSection style={styles.sectionGap} label="Événements à venir">
-            {events.length === 0 ? (
-              <Text style={styles.emptyInline}>Aucun événement annoncé pour le moment.</Text>
+          <VenueVitrineSection style={styles.sectionGap} label="Le lieu">
+            {aboutBlock.full ? (
+              <View style={styles.aboutBlock}>
+                <Text style={styles.aboutText}>
+                  {aboutOpen ? aboutBlock.full : aboutBlock.preview}
+                </Text>
+                {aboutBlock.truncated ? (
+                  <PressableClean
+                    onPress={() => setAboutOpen((v) => !v)}
+                    pressedOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityLabel={aboutOpen ? 'Réduire' : 'Voir plus'}
+                    style={styles.seeMore}
+                  >
+                    <Text style={styles.seeMoreTxt}>{aboutOpen ? 'Réduire' : 'Voir plus'}</Text>
+                  </PressableClean>
+                ) : null}
+              </View>
             ) : (
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.eventRail}
-              >
-                {events.map((ev) => (
-                  <EventRailCard
-                    key={ev.eventId}
-                    ev={ev}
-                    pinned={pinned}
-                    pinBusy={pinBusy}
-                    canPin={Boolean(user && ev.startsAt)}
-                    onPin={() => void onPinAgenda()}
-                  />
-                ))}
-              </ScrollView>
+              <Text style={styles.emptyInline}>Pas encore de présentation publique.</Text>
             )}
           </VenueVitrineSection>
+
+          {hasPractical ? (
+            <VenueVitrineSection style={styles.sectionGap} label="Infos pratiques">
+              <View style={styles.practicalBlock}>
+                {venue.openingHours ? (
+                  <InfoLine icon="time" label="Horaires" value={venue.openingHours} />
+                ) : null}
+                {venue.accessibility ? (
+                  <InfoLine icon="people" label="Accessibilité" value={venue.accessibility} />
+                ) : null}
+                {venue.parking ? (
+                  <InfoLine icon="business" label="Parking" value={venue.parking} />
+                ) : null}
+              </View>
+            </VenueVitrineSection>
+          ) : null}
 
           {media.gallery.length > 1 ? (
             <VenueVitrineSection style={styles.sectionGap} label="Galerie">
@@ -841,44 +865,28 @@ export function PublicVenueOffersWorkspace() {
             </VenueVitrineSection>
           )}
 
-          <VenueVitrineSection style={styles.sectionGap} label="Le lieu">
-            {aboutBlock.full ? (
-              <View style={styles.aboutBlock}>
-                <Text style={styles.aboutText}>
-                  {aboutOpen ? aboutBlock.full : aboutBlock.preview}
-                </Text>
-                {aboutBlock.truncated ? (
-                  <PressableClean
-                    onPress={() => setAboutOpen((v) => !v)}
-                    pressedOpacity={0.85}
-                    accessibilityRole="button"
-                    accessibilityLabel={aboutOpen ? 'Réduire' : 'Voir plus'}
-                    style={styles.seeMore}
-                  >
-                    <Text style={styles.seeMoreTxt}>{aboutOpen ? 'Réduire' : 'Voir plus'}</Text>
-                  </PressableClean>
-                ) : null}
-              </View>
+          <VenueVitrineSection style={styles.sectionGap} label="Événements à venir">
+            {events.length === 0 ? (
+              <Text style={styles.emptyInline}>Aucun événement annoncé pour le moment.</Text>
             ) : (
-              <Text style={styles.emptyInline}>Pas encore de présentation publique.</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.eventRail}
+              >
+                {events.map((ev) => (
+                  <EventRailCard
+                    key={ev.eventId}
+                    ev={ev}
+                    pinned={pinned}
+                    pinBusy={pinBusy}
+                    canPin={Boolean(user && ev.startsAt)}
+                    onPin={() => void onPinAgenda()}
+                  />
+                ))}
+              </ScrollView>
             )}
           </VenueVitrineSection>
-
-          {hasPractical ? (
-            <VenueVitrineSection style={styles.sectionGap} label="Infos pratiques">
-              <View style={styles.practicalBlock}>
-                {venue.openingHours ? (
-                  <InfoLine icon="time" label="Horaires" value={venue.openingHours} />
-                ) : null}
-                {venue.accessibility ? (
-                  <InfoLine icon="people" label="Accessibilité" value={venue.accessibility} />
-                ) : null}
-                {venue.parking ? (
-                  <InfoLine icon="business" label="Parking" value={venue.parking} />
-                ) : null}
-              </View>
-            </VenueVitrineSection>
-          ) : null}
 
           {hasContact ? (
             <VenueVitrineSection style={styles.sectionGap} label="Contact">
@@ -904,12 +912,6 @@ export function PublicVenueOffersWorkspace() {
           </VenueVitrineSection>
         </Animated.View>
       </ScrollView>
-
-      {hasContact ? (
-        <View style={[styles.contactDock, { bottom: 72 + insets.bottom }]}>
-          <VenueContactBand items={contactItems} />
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -974,6 +976,24 @@ const styles = createThemedStyles(() => ({
   },
   heroTitleStack: {
     gap: 8,
+  },
+  heroChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 4,
+  },
+  heroChip: {
+    fontFamily: vitrineFonts.uiMedium,
+    fontSize: 11,
+    color: VITRINE.text2,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255,248,238,0.10)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(242,217,152,0.28)',
   },
   accessCard: {
     marginTop: 10,
@@ -1295,10 +1315,5 @@ const styles = createThemedStyles(() => ({
     fontFamily: vitrineFonts.uiMedium,
     fontSize: 14,
     color: VITRINE.text,
-  },
-  contactDock: {
-    position: 'absolute',
-    left: 16,
-    right: 16,
   },
 }));

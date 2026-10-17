@@ -119,7 +119,7 @@ export async function fetchOrganizerProfessionalPlan(): Promise<{
   return {
     code: String(row.code ?? 'pro'),
     monthlyPriceFcfa: Number(row.monthly_price_fcfa ?? 0),
-    commissionRate: Number(row.commission_rate ?? 0.04),
+    commissionRate: Number(row.commission_rate ?? 0),
   };
 }
 

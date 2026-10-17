@@ -109,8 +109,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="fr">
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){if(!/WhatsApp/i.test(navigator.userAgent))return;document.addEventListener('click',function(e){var n=e.target;while(n&&n.tagName!=='A')n=n.parentElement;if(!n)return;var h=n.getAttribute('href')||'';if(/^invora:/i.test(h)||n.getAttribute('target')==='_blank'){e.preventDefault();e.stopPropagation();}},true);})();",
+          }}
+        />
         <HeadContent />
       </head>
       <body>

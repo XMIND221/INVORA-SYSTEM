@@ -1,7 +1,14 @@
 import { ReactNode } from 'react';
+import { useRouter, type Href } from 'expo-router';
 import { StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { PressableClean } from '@/components/PressableClean';
 import { InvoraBrandMark } from '@/components/ux/InvoraBrandMark';
 import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
+import { InvoraGotoButton } from '@/components/wayfinder/InvoraGotoButton';
+import { InvoraWayfinderTrail } from '@/components/wayfinder/InvoraWayfinderTrail';
+import { useWayfinderGoto } from '@/contexts/WayfinderContext';
+import { useInvoraWayfinder } from '@/hooks/useInvoraWayfinder';
+import { hapticSelection } from '@/lib/haptics';
 import { colors, fonts, spacing,
   createThemedStyles,
 } from '@/constants/theme';
@@ -43,20 +50,40 @@ export function InvoraPageHeader({
   style,
 }: Props) {
   useTheme();
+  const router = useRouter();
+  const goto = useWayfinderGoto();
+  const { homeHref, crumbs } = useInvoraWayfinder();
+
+  function onBrand() {
+    hapticSelection();
+    const atHome = crumbs.some((c) => c.id === 'here');
+    if (atHome && goto) {
+      goto.openGoto();
+      return;
+    }
+    router.replace(homeHref as Href);
+  }
+
   return (
     <View style={[styles.wrap, style]}>
       {showBrand ? (
         <View style={styles.topBar}>
-          <InvoraBrandMark
-            variant="symbole"
-            height={size === 'hero' ? 40 : 36}
-            luminous
-            animated
-            chroma
-          />
-          {brandActions ? <View style={styles.actions}>{brandActions}</View> : null}
+          <PressableClean onPress={onBrand} pressedOpacity={0.88} accessibilityLabel="Accueil INVORA">
+            <InvoraBrandMark
+              variant="symbole"
+              height={size === 'hero' ? 40 : 36}
+              luminous
+              animated
+              chroma
+            />
+          </PressableClean>
+          <View style={styles.actions}>
+            <InvoraGotoButton />
+            {brandActions}
+          </View>
         </View>
       ) : null}
+      <InvoraWayfinderTrail />
       {preTitle}
       {eyebrow ? (
         <SectionEyebrow mono={monoEyebrow} style={styles.eyebrow}>

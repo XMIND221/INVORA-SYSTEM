@@ -44,29 +44,51 @@ export function formatMessageForWhatsApp(message: string): string {
   return out.join('\n').trim();
 }
 
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+/** Ouvre WhatsApp. Le lien https n’est utilisé que si l’application n’est pas là — sinon Chrome s’ouvre. */
+async function openWhatsAppApp(appUrl: string, webUrl: string): Promise<boolean> {
+  try {
+    const can = await withTimeout(Linking.canOpenURL(appUrl), 800).catch(() => false);
+    if (can) {
+      await withTimeout(Linking.openURL(appUrl), 2500);
+      return true;
+    }
+  } catch {
+    /* fallback web */
+  }
+  try {
+    await withTimeout(Linking.openURL(webUrl), 2500);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function openWhatsAppWithMessage(message: string): Promise<boolean> {
   const body = formatMessageForWhatsApp(message);
   const encoded = encodeURIComponent(body);
 
   if (Platform.OS === 'web') {
-    const web = `https://wa.me/?text=${encoded}`;
-    window.open(web, '_blank', 'noopener,noreferrer');
+    window.open(`https://wa.me/?text=${encoded}`, '_blank', 'noopener,noreferrer');
     return true;
   }
 
-  const deepLink = `whatsapp://send?text=${encoded}`;
-  if (await Linking.canOpenURL(deepLink)) {
-    await Linking.openURL(deepLink);
-    return true;
-  }
-
-  const fallback = `https://wa.me/?text=${encoded}`;
-  if (await Linking.canOpenURL(fallback)) {
-    await Linking.openURL(fallback);
-    return true;
-  }
-
-  return false;
+  return openWhatsAppApp(`whatsapp://send?text=${encoded}`, `https://wa.me/?text=${encoded}`);
 }
 
 /** Ouvre le chat WhatsApp d’un numéro, message prérempli — sans image. */
@@ -82,19 +104,10 @@ export async function openWhatsAppToPhone(phone: string, message: string): Promi
     return true;
   }
 
-  const deepLink = `whatsapp://send?phone=${digits}&text=${encoded}`;
-  if (await Linking.canOpenURL(deepLink)) {
-    await Linking.openURL(deepLink);
-    return true;
-  }
-
-  const https = `https://wa.me/${digits}?text=${encoded}`;
-  if (await Linking.canOpenURL(https)) {
-    await Linking.openURL(https);
-    return true;
-  }
-
-  return false;
+  return openWhatsAppApp(
+    `whatsapp://send?phone=${digits}&text=${encoded}`,
+    `https://wa.me/${digits}?text=${encoded}`,
+  );
 }
 
 export function whatsAppLinkConfigWarning(claimUrl: string): string | null {

@@ -9,16 +9,31 @@ export type PostAuthParams = {
   redirect?: string;
 };
 
+/** Chemins internes Expo uniquement — jamais http(s), //host, ou javascript:. */
+export function isInternalAppRoute(raw: string | null | undefined): boolean {
+  if (!raw) return false;
+  let path = raw.trim();
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    /* déjà décodé */
+  }
+  if (!path.startsWith('/') || path.startsWith('//') || path.includes('\\')) return false;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(path)) return false;
+  if (/[\u0000-\u001f]/.test(path)) return false;
+  return path.length <= 512;
+}
+
 export function resolvePostAuthRoute(params: PostAuthParams & { defaultHome?: string }): string {
   const { intent, role, redirect, defaultHome = '/(tabs)/accueil' } = params;
-  if (redirect) {
+  if (redirect && isInternalAppRoute(redirect)) {
     try {
       return decodeURIComponent(redirect);
     } catch {
       return redirect;
     }
   }
-  if (intent === 'create') return INVORA_V1_CREATE_ROUTE;
+  if (intent === 'brief' || intent === 'create' || intent === 'atelier') return INVORA_V1_CREATE_ROUTE;
   if (intent === 'scanner') return '/(tabs)/scanner';
   if (intent === 'collaborate' && redirect) {
     try {

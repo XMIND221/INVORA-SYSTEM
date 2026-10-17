@@ -316,6 +316,7 @@ export function teamRoleLabelForCategory(
   categorySlug?: CreativeCategorySlug | string,
   fallback?: string,
 ): string {
+  if (code === 'organization') return 'Organisation/Staff';
   if (!isPrivateCelebration(categorySlug)) return fallback ?? code;
 
   const labels: Record<string, string> = {

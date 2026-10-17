@@ -1,7 +1,10 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import ViewShot, { captureRef } from 'react-native-view-shot';
+import { GuestOfficialPass } from '@/components/access-catalog/GuestOfficialPass';
 import { OfficialAccessPass } from '@/components/access-identity/OfficialAccessPass';
+import { officialAccessFromLabel } from '@/lib/access-catalog/accessTheme';
+import { catalogPassFieldsFromDigitalPass } from '@/lib/access-catalog/from-live';
 import { PackMotherCard } from '@/components/mother-cards/PackMotherCard';
 import {
   accessPassLiveFromDigitalPass,
@@ -90,9 +93,12 @@ export const PassReadyDuo = forwardRef<PassReadyDuoHandle, Props>(function PassR
     };
   }, [pass]);
 
+  const labelOrCode = pass.accessTypeLabel || pass.passType;
+  const official = useMemo(() => officialAccessFromLabel(labelOrCode), [labelOrCode]);
+  const catalogFields = useMemo(() => catalogPassFieldsFromDigitalPass(pass), [pass]);
   const passType = useMemo(
-    () => accessPassTypeFromLabel(pass.accessTypeLabel || pass.passType),
-    [pass.accessTypeLabel, pass.passType],
+    () => accessPassTypeFromLabel(labelOrCode),
+    [labelOrCode],
   );
   const accessLive = useMemo(() => accessPassLiveFromDigitalPass(pass), [pass]);
 
@@ -161,7 +167,11 @@ export const PassReadyDuo = forwardRef<PassReadyDuoHandle, Props>(function PassR
           options={{ format: 'png', quality: 1, result: 'tmpfile' }}
           collapsable={false}
         >
-          <OfficialAccessPass type={passType} live={accessLive} size="sm" />
+          {official ? (
+            <GuestOfficialPass labelOrCode={labelOrCode} fields={catalogFields} width={narrow ? 280 : 168} />
+          ) : (
+            <OfficialAccessPass type={passType} live={accessLive} size="sm" />
+          )}
         </ViewShot>
       </View>
     </View>

@@ -29,7 +29,7 @@ export function MotherCardHubNav({ eventId, activeId = 'apercu', universe, onSec
     hapticLight();
     if ('section' in item && item.section) {
       if (item.id === 'apercu') {
-        router.push(`/(tabs)/evenements/${eventId}`);
+        router.push(`/(tabs)/evenements/${eventId}/apercu` as never);
         return;
       }
       onSection?.(item.section);

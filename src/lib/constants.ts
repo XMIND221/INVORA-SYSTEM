@@ -248,6 +248,10 @@ export function lovableEventDesign(eventId: string): string {
   return `${LOVABLE_ROUTES.evenements}/${eventId}/design`;
 }
 
+export function lovableEventSeating(eventId: string): string {
+  return `${LOVABLE_ROUTES.evenements}/${eventId}/plan-de-salle`;
+}
+
 export function lovableDesignDiversity(): string {
   return '/design/diversity';
 }

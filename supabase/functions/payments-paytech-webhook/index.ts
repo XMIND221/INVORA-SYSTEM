@@ -6,6 +6,7 @@ import {
   readPayTechConfig,
   verifyPayTechIpn,
 } from '../_shared/credit-payments/paytech-provider.ts';
+import { logFunctionError } from '../_shared/safe-log.ts';
 
 /**
  * Webhook PayTech — chemin produit : /api/payments/paytech/webhook
@@ -64,8 +65,7 @@ Deno.serve(async (req) => {
 
     return new Response('OK', { status: 200 });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'webhook_failed';
-    console.error('[payments-paytech-webhook]', message);
-    return new Response(message, { status: 500 });
+    logFunctionError('payments-paytech-webhook', err);
+    return new Response('webhook_failed', { status: 500 });
   }
 });

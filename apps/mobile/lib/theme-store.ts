@@ -36,13 +36,19 @@ function applyThemeTokens(scheme: ResolvedScheme): void {
   rebuildTypography();
 }
 
+function applyNativeColorScheme(preference: ThemePreference): void {
+  const setScheme = Appearance.setColorScheme;
+  if (typeof setScheme !== 'function') return;
+  setScheme(preference === 'system' ? null : preference);
+}
+
 function emit(next: ThemeSnapshot): void {
   if (snapshot.preference === next.preference && snapshot.resolved === next.resolved) {
     return;
   }
   snapshot = next;
   applyThemeTokens(next.resolved);
-  Appearance.setColorScheme(next.preference === 'system' ? null : next.preference);
+  applyNativeColorScheme(next.preference);
   listeners.forEach((fn) => fn());
 }
 

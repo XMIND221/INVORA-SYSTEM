@@ -19,6 +19,7 @@ import { useTheme } from '@/hooks/useTheme';
 
 type Props = {
   variant: SubcategoryVariant;
+  familyId: string;
   theme: CreateFamilyTheme;
   index: number;
   active: boolean;
@@ -27,7 +28,7 @@ type Props = {
   compact?: boolean;
 };
 
-/** Ligne / tuile type — vignette = JPG de couverture ZIP (pack officiel). */
+/** Tuile type — couverture propre à la sous-catégorie. */
 export function CreateCategoryVariantButton({
   variant,
   theme,
@@ -53,8 +54,8 @@ export function CreateCategoryVariantButton({
         >
           <PackCoverPhoto assetModule={coverModule} fallbackUri={variant.image} />
           <LinearGradient
-            colors={['transparent', 'rgba(6,6,10,0.18)', 'rgba(4,4,8,0.8)']}
-            locations={[0.42, 0.66, 1]}
+            colors={['transparent', 'rgba(4,4,8,0.15)', 'rgba(4,4,8,0.78)']}
+            locations={[0.5, 0.72, 1]}
             pointerEvents="none"
             style={styles.compactVeil}
           />

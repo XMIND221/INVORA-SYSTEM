@@ -30,10 +30,10 @@ export function VendrePricingQuoteCard({
   return (
     <div className="p-4 rounded-xl bg-surface-2 border border-border space-y-2 text-sm">
       <p className="eyebrow">{FINANCE_ENGINE_COPY.vendreTitle}</p>
-      <Row label="Prix billet" value={formatFcfa(quote.priceFcfa)} />
-      <Row label="Commission INVORA" value={formatFcfa(quote.commissionFcfa)} />
-      <Row label="Net organisateur" value={formatFcfa(quote.organizerNetFcfa)} highlight />
-      <Row label="Montant client" value={formatFcfa(quote.clientTotalFcfa)} />
+      <Row label="Prix du billet" value={formatFcfa(quote.priceFcfa)} />
+      <Row label="Frais de service (10 %)" value={formatFcfa(quote.commissionFcfa)} />
+      <Row label="Montant établissement" value={formatFcfa(quote.organizerNetFcfa)} highlight />
+      <Row label="Total visiteur" value={formatFcfa(quote.clientTotalFcfa)} />
       <p className="text-[9px] font-mono text-muted-foreground tracking-widest pt-1">
         Calcul serveur · {quote.currency}
       </p>

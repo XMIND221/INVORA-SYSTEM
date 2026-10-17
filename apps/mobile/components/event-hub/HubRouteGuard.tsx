@@ -29,6 +29,8 @@ const HUB_ROUTE_SEGMENTS = new Set([
   'studio',
   'cartes-sociales',
   'supports',
+  'plan-de-salle',
+  'vorax',
 ]);
 
 /** Redirects legacy hub routes and blocks universe-incompatible paths. */

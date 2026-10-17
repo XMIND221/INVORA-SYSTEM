@@ -6,16 +6,18 @@ import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { InvoraBrandMark } from '@/components/ux/InvoraBrandMark';
 import { SectionEyebrow } from '@/components/ux/SectionEyebrow';
+import { InvoraGotoButton } from '@/components/wayfinder/InvoraGotoButton';
+import { InvoraWayfinderTrail } from '@/components/wayfinder/InvoraWayfinderTrail';
+import { useWayfinderGoto } from '@/contexts/WayfinderContext';
+import { useInvoraWayfinder } from '@/hooks/useInvoraWayfinder';
 import { hapticSelection } from '@/lib/haptics';
-import { colors, fonts, spacing, isLightCanvas,
-  createThemedStyles,
-} from '@/constants/theme';
+import { colors, fonts, spacing, isLightCanvas, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 /**
  * Header stack au langage Accueil.
- * Retour : `onBackPress` d’abord ; sinon l’historique (`canGoBack` → `back()`).
- * Le href `back` / `close` n’est qu’un secours si la pile est vide.
+ * Retour : `onBackPress` d’abord ; sinon le parent `back`/`close` (replace).
+ * L’historique Expo n’est utilisé que s’il n’y a pas de parent explicite.
  */
 export function ScreenHeader({
   title,
@@ -44,9 +46,16 @@ export function ScreenHeader({
   useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const goto = useWayfinderGoto();
+  const { homeHref, crumbs } = useInvoraWayfinder();
   const fallback = back ?? close;
   const iconColor = tone === 'light' ? colors.warmForeground : colors.foreground;
-  const btnBorder = tone === 'light' ? 'rgba(212,175,55,0.42)' : 'rgba(212,175,55,0.32)';
+  const btnBorder =
+    tone === 'light'
+      ? 'rgba(212,175,55,0.42)'
+      : isLightCanvas()
+        ? colors.borderStrong
+        : 'rgba(212,175,55,0.32)';
   const btnBg =
     tone === 'light'
       ? 'rgba(11,14,19,0.45)'
@@ -57,13 +66,23 @@ export function ScreenHeader({
   function onBack() {
     hapticSelection();
     if (onBackPress?.()) return;
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
     if (fallback) {
       router.replace(fallback);
+      return;
     }
+    if (router.canGoBack()) {
+      router.back();
+    }
+  }
+
+  function onBrand() {
+    hapticSelection();
+    const atHome = crumbs.some((c) => c.id === 'here' && (c.label === 'Accueil' || c.label === 'Accès'));
+    if (atHome && goto) {
+      goto.openGoto();
+      return;
+    }
+    router.replace(homeHref as Href);
   }
 
   return (
@@ -98,15 +117,15 @@ export function ScreenHeader({
               {title}
             </Text>
           ) : brand ? (
-            <InvoraBrandMark
-              variant="symbole"
-              height={28}
-              luminous
-              chroma={tone !== 'light'}
-            />
-          ) : null}
+            <PressableClean onPress={onBrand} pressedOpacity={0.88} accessibilityLabel="Accueil INVORA">
+              <InvoraBrandMark variant="symbole" height={28} luminous chroma={tone !== 'light'} />
+            </PressableClean>
+          ) : (
+            <InvoraWayfinderTrail />
+          )}
         </View>
         <View style={styles.right}>
+          <InvoraGotoButton />
           {right}
           {close ? (
             <Link href={close} asChild>
@@ -123,6 +142,11 @@ export function ScreenHeader({
           ) : null}
         </View>
       </View>
+      {title || brand ? (
+        <View style={styles.trail}>
+          <InvoraWayfinderTrail />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -164,5 +188,9 @@ const styles = createThemedStyles(() => ({
     letterSpacing: -0.2,
     color: colors.textPrimary,
     textAlign: 'center',
+  },
+  trail: {
+    marginTop: 6,
+    alignItems: 'center',
   },
 }));

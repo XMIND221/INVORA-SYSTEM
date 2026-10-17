@@ -113,23 +113,33 @@ export async function sendViaTermii(
   return { ok: true, provider: 'termii', messageId };
 }
 
-function templateNameForKind(kind: string | null | undefined): string | null {
+function templateNameForKind(kind: string | null | undefined, hasInvoraLink: boolean): string | null {
   if (kind === 'invitation_sent') {
-    const raw = (Deno.env.get('WHATSAPP_TEMPLATE_INVITE') ?? 'invora_invitation').trim();
-    return !raw || raw === 'hello_world' ? 'invora_invitation' : raw;
+    const raw = (Deno.env.get('WHATSAPP_TEMPLATE_INVITE') ?? '').trim();
+    if (raw.endsWith('_bouton')) return raw;
+    return 'invora_invitation_bouton';
   }
-  if (kind === 'event_reminder') {
-    return (Deno.env.get('WHATSAPP_TEMPLATE_REMINDER') ?? 'invora_reminder').trim();
-  }
-  if (kind === 'ticket_distributed') {
-    return (Deno.env.get('WHATSAPP_TEMPLATE_TICKET') ?? 'invora_ticket').trim();
-  }
+  if (kind === 'event_reminder') return 'invora_rappel_bouton';
+  if (kind === 'ticket_distributed') return 'invora_billet_bouton';
+  if (hasInvoraLink) return 'invora_lien_bouton';
   return null;
+}
+
+/** Lien INVORA : le domaine du bouton Meta est fixe, seul le chemin change. */
+function isInvoraButtonLink(link: string): boolean {
+  try {
+    const url = new URL(link);
+    if (url.protocol !== 'https:') return false;
+    if (url.hostname === 'invora-claim.vercel.app') return true;
+    return /^\/(i|r|explorer|billetterie)(\/|$)/.test(url.pathname);
+  } catch {
+    return false;
+  }
 }
 
 function templateLang(template?: string | null): string {
   const raw = (Deno.env.get('WHATSAPP_TEMPLATE_LANG') ?? 'fr').trim() || 'fr';
-  if (template === 'invora_invitation' && raw === 'en_US') return 'fr';
+  if ((template === 'invora_invitation' || template?.endsWith('_bouton')) && raw === 'en_US') return 'fr';
   return raw;
 }
 
@@ -144,12 +154,29 @@ function extractHttpsUrl(text: string): string {
   return (match?.[0] ?? '').replace(/[.,;:!?)]+$/, '');
 }
 
-function invitationTemplateParams(item: DispatchItem): string[] {
+function invitationTemplateParams(item: DispatchItem, withLink: boolean): string[] {
   const vars = item.variables ?? {};
   const holder = varText(vars, 'holder_name') || 'Invité';
   const eventName = varText(vars, 'event_name') || 'votre événement';
+  const base = [holder || 'Invité', eventName];
+  if (!withLink) return base;
   const link = varText(vars, 'secure_link') || extractHttpsUrl(item.body);
-  return [holder || 'Invité', eventName, link || 'https://'];
+  return [...base, link || 'https://'];
+}
+
+/** Suffixe du bouton URL Meta. Le domaine reste dans le modèle, pas dans le message. */
+function invitationButtonSuffix(item: DispatchItem): string {
+  const vars = item.variables ?? {};
+  const link = varText(vars, 'secure_link') || extractHttpsUrl(item.body);
+  try {
+    const url = new URL(link);
+    const suffix = `${url.pathname.replace(/^\//, '')}${url.search}`.replace(/[.,;:!?)]+$/, '');
+    if (suffix) return suffix.slice(0, 900);
+  } catch {
+    /* lien déjà relatif */
+  }
+  const relative = link.replace(/^https?:\/\/[^/]+\//i, '').replace(/[.,;:!?)]+$/, '');
+  return (relative || 'i/demo').slice(0, 900);
 }
 
 /** WhatsApp Cloud API — template requis pour un premier contact (utility). */
@@ -163,7 +190,9 @@ export async function sendViaWhatsApp(
     return { ok: false, provider: 'whatsapp', error: 'missing_recipient_phone' };
   }
 
-  const template = templateNameForKind(item.kind);
+  const link = varText(item.variables, 'secure_link') || extractHttpsUrl(item.body);
+  const template = templateNameForKind(item.kind, isInvoraButtonLink(link));
+  const urlButton = Boolean(template?.endsWith('_bouton'));
   const payload = template
     ? {
         messaging_product: 'whatsapp',
@@ -175,8 +204,18 @@ export async function sendViaWhatsApp(
           components: [
             {
               type: 'body',
-              parameters: invitationTemplateParams(item).map((text) => ({ type: 'text', text })),
+              parameters: invitationTemplateParams(item, !urlButton).map((text) => ({ type: 'text', text })),
             },
+            ...(urlButton
+              ? [
+                  {
+                    type: 'button',
+                    sub_type: 'url',
+                    index: '0',
+                    parameters: [{ type: 'text', text: invitationButtonSuffix(item) }],
+                  },
+                ]
+              : []),
           ],
         },
       }

@@ -154,6 +154,7 @@ const VENDRE_HIDDEN_SECTIONS: HubSectionId[] = [
 const INVITER_SECTION_ORDER: HubSectionId[] = [
   'overview',
   'mes-acces',
+  'plan-de-salle',
   'communication',
   'team',
   'scanner',
@@ -164,6 +165,7 @@ const INVITER_SECTION_ORDER: HubSectionId[] = [
 const VENDRE_SECTION_ORDER: HubSectionId[] = [
   'overview',
   'mes-acces',
+  'plan-de-salle',
   'revenue',
   'communication',
   'team',

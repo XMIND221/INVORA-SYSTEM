@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { feedback } from '@/lib/feedback';
 import {
   pickOneDeviceContact,
@@ -224,6 +225,7 @@ export function AddGuestPanel({
       onAdded?.();
       const guestName = result.guest?.guestName ?? 'Invité';
       feedback.success(`${guestName} · ${selected.label}`);
+      Alert.alert('Invité enregistré', `${guestName} est dans la liste. Rien n’a encore été envoyé.`);
     } catch (e) {
       Alert.alert('Erreur', e instanceof Error ? e.message : 'Ajout impossible');
     } finally {
@@ -231,50 +233,61 @@ export function AddGuestPanel({
     }
   }
 
+  const methodsLocked = importBusy || quotaFull || types.length === 0;
+  const inputStyle = [styles.input, embedded && styles.inputFlat];
+
   return (
     <View style={[styles.wrap, embedded && styles.wrapEmbedded, compactForm && styles.wrapCompact]}>
       {!hideTitle ? (
-        <Text style={styles.title}>{registerOnly ? 'Enregistrer un invité' : 'Ajouter un invité'}</Text>
+        <View style={styles.header}>
+          <Text style={styles.title}>
+            {registerOnly ? 'Enregistrer un invité' : 'Ajouter un invité'}
+          </Text>
+          <Text style={styles.lead}>
+            Nom et téléphone d’abord. L’envoi de l’invitation se fait ensuite dans Distribuer.
+          </Text>
+        </View>
       ) : null}
 
-      <View style={[styles.importRow, embedded && styles.importRowEmbedded]}>
-      <Pressable
-        onPress={() => void onImportContact()}
-        disabled={importBusy || quotaFull || types.length === 0}
-        style={({ pressed }) => [
-          embedded ? styles.importLink : styles.importBtn,
-          (importBusy || quotaFull || types.length === 0) && styles.importBtnDisabled,
-          pressed && styles.importBtnPressed,
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel="Importer un contact"
-      >
-        <Text style={embedded ? styles.importLinkLabel : styles.importBtnLabel}>
-          {importBusy ? 'Ouverture…' : 'Contact'}
-        </Text>
-      </Pressable>
-
-      <Pressable
-        onPress={() => setShowListPaste((v) => !v)}
-        disabled={quotaFull || types.length === 0}
-        style={({ pressed }) => [
-          embedded ? styles.importLink : styles.importBtn,
-          (quotaFull || types.length === 0) && styles.importBtnDisabled,
-          pressed && styles.importBtnPressed,
-        ]}
-        accessibilityRole="button"
-        accessibilityLabel="Coller une liste d’invités"
-      >
-        <Text style={embedded ? styles.importLinkLabel : styles.importBtnLabel}>
-          {showListPaste ? 'Fermer' : 'Coller'}
-        </Text>
-      </Pressable>
+      <View style={styles.methodRow}>
+        <Pressable
+          onPress={() => void onImportContact()}
+          disabled={methodsLocked}
+          style={({ pressed }) => [
+            styles.methodCard,
+            methodsLocked && styles.importBtnDisabled,
+            pressed && styles.importBtnPressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Importer depuis le carnet de contacts"
+        >
+          <InvoraIcon name="people" size={18} color={colors.accentText} />
+          <Text style={styles.methodTitle}>{importBusy ? 'Ouverture…' : 'Carnet'}</Text>
+          <Text style={styles.methodHint}>Depuis le téléphone</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => setShowListPaste((v) => !v)}
+          disabled={quotaFull || types.length === 0}
+          style={({ pressed }) => [
+            styles.methodCard,
+            showListPaste && styles.methodCardOn,
+            (quotaFull || types.length === 0) && styles.importBtnDisabled,
+            pressed && styles.importBtnPressed,
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Coller une liste d’invités"
+        >
+          <InvoraIcon name="layers" size={18} color={colors.accentText} />
+          <Text style={styles.methodTitle}>{showListPaste ? 'Fermer la liste' : 'Liste'}</Text>
+          <Text style={styles.methodHint}>Coller plusieurs noms</Text>
+        </Pressable>
       </View>
 
       {showListPaste ? (
         <View style={styles.listPaste}>
+          <Text style={styles.fieldLabel}>Une personne par ligne</Text>
           <Text style={styles.hint}>
-            Une ligne par invité : Fatou Diop, +221 77 123 45 67
+            Exemple : Fatou Diop, +221 77 123 45 67
           </Text>
           <TextInput
             style={[styles.input, styles.listInput]}
@@ -287,7 +300,7 @@ export function AddGuestPanel({
             autoCorrect={false}
           />
           <CtaButton
-            label={listBusy ? 'Ajout…' : 'Ajouter la liste'}
+            label={listBusy ? 'Enregistrement…' : 'Enregistrer la liste'}
             onPress={() => void onImportList()}
             disabled={listBusy || quotaFull}
             loading={listBusy}
@@ -297,32 +310,35 @@ export function AddGuestPanel({
 
       {!hideTypeChips ? (
         types.length > 0 ? (
-          <View style={styles.typeRow}>
-            {types.map((t, idx) => (
-              <Pressable
-                key={t.code}
-                style={[styles.typeChip, idx === typeIndex && styles.typeChipActive]}
-                onPress={() => setTypeIndex(idx)}
-              >
-                <Text style={[styles.typeLabel, idx === typeIndex && styles.typeLabelActive]}>
-                  {t.label}
-                </Text>
-                <Text style={[styles.typeHint, idx === typeIndex && styles.typeHintActive]}>
-                  {t.configured > 0
-                    ? `${t.issued}/${t.configured}`
-                    : `${t.issued} ajouté${t.issued > 1 ? 's' : ''}`}
-                </Text>
-              </Pressable>
-            ))}
+          <View style={styles.typeBlock}>
+            <Text style={styles.fieldLabel}>Type d’accès</Text>
+            <View style={styles.typeRow}>
+              {types.map((t, idx) => (
+                <Pressable
+                  key={t.code}
+                  style={[styles.typeChip, idx === typeIndex && styles.typeChipActive]}
+                  onPress={() => setTypeIndex(idx)}
+                >
+                  <Text style={[styles.typeLabel, idx === typeIndex && styles.typeLabelActive]}>
+                    {t.label}
+                  </Text>
+                  <Text style={[styles.typeHint, idx === typeIndex && styles.typeHintActive]}>
+                    {t.configured > 0
+                      ? `${t.issued}/${t.configured}`
+                      : `${t.issued} ajouté${t.issued > 1 ? 's' : ''}`}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
         ) : (
-          <Text style={styles.hint}>Aucun type configuré — activez les capacités ci-dessus.</Text>
+          <Text style={styles.hint}>Aucun type configuré — activez d’abord les capacités dans Types.</Text>
         )
       ) : null}
 
       {quotaFull ? (
         <Text style={styles.warn}>
-          Quota atteint pour {selected.label}.{' '}
+          Plus de place pour {selected.label}.{' '}
           <Text
             style={styles.link}
             onPress={() =>
@@ -334,91 +350,83 @@ export function AddGuestPanel({
         </Text>
       ) : null}
 
-      {compactForm ? (
-        <View style={styles.nameRow}>
-          <TextInput
-            style={[styles.input, embedded && styles.inputFlat, styles.nameHalf]}
-            placeholder="Prénom"
-            placeholderTextColor={colors.textMuted}
-            value={firstName}
-            onChangeText={setFirstName}
-            autoCapitalize="words"
-            autoCorrect={false}
-            returnKeyType="next"
-            onSubmitEditing={() => lastNameRef.current?.focus()}
-          />
-          <TextInput
-            ref={lastNameRef}
-            style={[styles.input, embedded && styles.inputFlat, styles.nameHalf]}
-            placeholder="Nom"
-            placeholderTextColor={colors.textMuted}
-            value={lastName}
-            onChangeText={setLastName}
-            autoCapitalize="words"
-            autoCorrect={false}
-            returnKeyType="next"
-            onSubmitEditing={() => phoneRef.current?.focus()}
-          />
-        </View>
-      ) : (
+      {!showListPaste ? (
         <>
-          <TextInput
-            style={styles.input}
-            placeholder="Prénom"
-            placeholderTextColor={colors.textMuted}
-            value={firstName}
-            onChangeText={setFirstName}
-            autoCapitalize="words"
-            autoCorrect={false}
-            returnKeyType="next"
-            onSubmitEditing={() => lastNameRef.current?.focus()}
-          />
-          <TextInput
-            ref={lastNameRef}
-            style={styles.input}
-            placeholder="Nom"
-            placeholderTextColor={colors.textMuted}
-            value={lastName}
-            onChangeText={setLastName}
-            autoCapitalize="words"
-            autoCorrect={false}
-            returnKeyType="next"
-            onSubmitEditing={() => phoneRef.current?.focus()}
-          />
-        </>
-      )}
-      <TextInput
-        ref={phoneRef}
-        style={[styles.input, embedded && styles.inputFlat]}
-        placeholder="WhatsApp"
-        placeholderTextColor={colors.textMuted}
-        value={phone}
-        onChangeText={setPhone}
-        keyboardType="phone-pad"
-        autoComplete="tel"
-        returnKeyType="next"
-        onSubmitEditing={() => emailRef.current?.focus()}
-      />
-      <TextInput
-        ref={emailRef}
-        style={[styles.input, embedded && styles.inputFlat]}
-        placeholder="Email — l’invitation partira à cette adresse"
-        placeholderTextColor={colors.textMuted}
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="email"
-        returnKeyType="done"
-        onSubmitEditing={() => void onSubmit()}
-      />
+          <Text style={styles.fieldLabel}>Saisie manuelle</Text>
+          <View style={styles.nameRow}>
+            <View style={styles.nameHalf}>
+              <Text style={styles.miniLabel}>Prénom</Text>
+              <TextInput
+                style={inputStyle}
+                placeholder="Fatou"
+                placeholderTextColor={colors.textMuted}
+                value={firstName}
+                onChangeText={setFirstName}
+                autoCapitalize="words"
+                autoCorrect={false}
+                returnKeyType="next"
+                onSubmitEditing={() => lastNameRef.current?.focus()}
+              />
+            </View>
+            <View style={styles.nameHalf}>
+              <Text style={styles.miniLabel}>Nom</Text>
+              <TextInput
+                ref={lastNameRef}
+                style={inputStyle}
+                placeholder="Diop"
+                placeholderTextColor={colors.textMuted}
+                value={lastName}
+                onChangeText={setLastName}
+                autoCapitalize="words"
+                autoCorrect={false}
+                returnKeyType="next"
+                onSubmitEditing={() => phoneRef.current?.focus()}
+              />
+            </View>
+          </View>
+          <View>
+            <Text style={styles.miniLabel}>Téléphone WhatsApp</Text>
+            <TextInput
+              ref={phoneRef}
+              style={inputStyle}
+              placeholder="+221 77 000 00 00"
+              placeholderTextColor={colors.textMuted}
+              value={phone}
+              onChangeText={setPhone}
+              keyboardType="phone-pad"
+              autoComplete="tel"
+              returnKeyType="next"
+              onSubmitEditing={() => emailRef.current?.focus()}
+            />
+          </View>
+          <View>
+            <Text style={styles.miniLabel}>Email (optionnel)</Text>
+            <TextInput
+              ref={emailRef}
+              style={inputStyle}
+              placeholder="fatou@email.com"
+              placeholderTextColor={colors.textMuted}
+              value={email}
+              onChangeText={setEmail}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              returnKeyType="done"
+              onSubmitEditing={() => void onSubmit()}
+            />
+          </View>
 
-      <CtaButton
-        label={busy ? 'Enregistrement…' : registerOnly ? 'Ajouter' : 'Ajouter l\'invité'}
-        onPress={() => void onSubmit()}
-        disabled={busy || quotaFull || types.length === 0}
-      />
+          <CtaButton
+            label={busy ? 'Enregistrement…' : 'Enregistrer l’invité'}
+            onPress={() => void onSubmit()}
+            disabled={busy || quotaFull || types.length === 0}
+          />
+          <Text style={styles.footnote}>
+            Rien n’est envoyé ici. Ensuite : Distribuer.
+          </Text>
+        </>
+      ) : null}
 
       <Modal
         visible={pickerContacts != null}
@@ -496,48 +504,71 @@ const styles = createThemedStyles(() => ({
     marginBottom: 0,
     gap: spacing.sm,
   },
-  wrapCompact: { gap: spacing.xs },
-  nameRow: { flexDirection: 'row', gap: spacing.xs },
-  nameHalf: { flex: 1 },
+  wrapCompact: { gap: spacing.sm },
+  header: { gap: 4 },
+  nameRow: { flexDirection: 'row', gap: spacing.sm },
+  nameHalf: { flex: 1, minWidth: 0, gap: 4 },
   title: {
     fontFamily: fonts.sansSemiBold,
-    fontSize: 14,
+    fontSize: 16,
     color: colors.foreground,
   },
-  importRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
-  importRowEmbedded: {
-    gap: spacing.md,
-    marginBottom: 2,
-  },
-  importBtn: {
-    alignSelf: 'flex-start',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    backgroundColor: colors.surface2,
-  },
-  importLink: {
-    alignSelf: 'flex-start',
-    paddingVertical: 2,
-  },
-  importBtnDisabled: { opacity: 0.45 },
-  importBtnPressed: { opacity: 0.85 },
-  importBtnLabel: {
-    fontFamily: fonts.sansMedium,
+  lead: {
+    fontFamily: fonts.sans,
     fontSize: 13,
-    color: colors.foreground,
-  },
-  importLinkLabel: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
+    lineHeight: 18,
     color: colors.textSecondary,
   },
+  methodRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  methodCard: {
+    flex: 1,
+    gap: 4,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface2,
+  },
+  methodCardOn: {
+    borderColor: colors.accentText,
+    backgroundColor: colors.accentSubtle,
+  },
+  methodTitle: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    color: colors.foreground,
+  },
+  methodHint: {
+    fontFamily: fonts.sans,
+    fontSize: 11,
+    lineHeight: 14,
+    color: colors.textSecondary,
+  },
+  fieldLabel: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 12,
+    letterSpacing: 0.4,
+    color: colors.textPrimary,
+  },
+  miniLabel: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginBottom: 4,
+  },
+  footnote: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    lineHeight: 16,
+    color: colors.textSecondary,
+  },
+  typeBlock: { gap: spacing.xs },
+  importBtnDisabled: { opacity: 0.45 },
+  importBtnPressed: { opacity: 0.85 },
   inputFlat: {
     borderColor: colors.borderStrong,
     borderRadius: 0,

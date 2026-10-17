@@ -13,7 +13,7 @@ cases.push([
 ]);
 cases.push([
   'already registered',
-  mapAuthPasswordError('User already registered').includes('existe déjà'),
+  mapAuthPasswordError('User already registered').includes('connectez-vous'),
 ]);
 cases.push([
   'bad credentials',

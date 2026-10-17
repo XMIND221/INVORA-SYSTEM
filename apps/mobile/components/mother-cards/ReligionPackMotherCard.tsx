@@ -75,8 +75,7 @@ function displayTagline(card: OfficialMotherCardMeta): string {
 }
 
 function InvoraLogo({ accent, serial }: { accent: string; serial: string }) {
-  void accent;
-  return <MotherCardInvoraMark size={40} variant="lockup" serial={serial} style={styles.logo} />;
+  return <MotherCardInvoraMark size={40} variant="lockup" serial={serial} tint={accent} style={styles.logo} />;
 }
 
 function InvoraFooter({ accent, serial, index }: { accent: string; serial: string; index: string }) {

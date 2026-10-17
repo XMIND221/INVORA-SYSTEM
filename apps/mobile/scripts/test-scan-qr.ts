@@ -48,10 +48,11 @@ const sealSrc = src('components/invora/InvoraSealQr.tsx');
 const builder = src('lib/invora-seal-qr.ts');
 check('seal payload first', builder.includes('if (payload) return payload'));
 check('seal no host invent', !builder.includes('https://invora.app') && builder.includes('buildSealFallbackUrl'));
-check('seal ivory modules', sealSrc.includes('color={IVORY}'));
-check('seal night plate', sealSrc.includes('backgroundColor={NIGHT}'));
-check('seal ecl H', sealSrc.includes('ecl="H"'));
-check('seal falcon', sealSrc.includes('symboleCard'));
+check('seal ink modules', sealSrc.includes('fill={INK}'));
+check('seal paper plate', sealSrc.includes('fill={PAPER}'));
+check('seal ecl H', sealSrc.includes("errorCorrectionLevel: 'H'"));
+check('seal dots', sealSrc.includes('circlePath'));
+check('seal symbol', sealSrc.includes('INVORA_BRAND.symbole'));
 check(
   'wallet seal',
   src('components/wallet/BuyerPassView.tsx').includes('OfficialAccessPass') &&
@@ -64,7 +65,7 @@ check(
   'pass no generic qr',
   !src('components/access-identity/OfficialAccessPass.tsx').includes('react-native-qrcode-svg'),
 );
-check('guest seal', src('components/public/GuestPassExperience.tsx').includes('InvoraSealQr'));
+check('guest seal', src('components/public/GuestPassExperience.tsx').includes('InvoraCircularQR'));
 
 const qrSrc = src('lib/qr-payload.ts');
 check('signed helper', qrSrc.includes('signedPassUri') && qrSrc.includes('?s='));

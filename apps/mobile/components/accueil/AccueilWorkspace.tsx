@@ -1,8 +1,9 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef } from 'react';
-import { Animated, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Platform, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { AccueilHeader } from '@/components/accueil/AccueilHeader';
+import { InvoraFineScrollView } from '@/components/ux/InvoraFineScrollView';
 import { AccueilHomeSkeleton } from '@/components/accueil/AccueilHomeSkeleton';
 import { CachedCoverImage } from '@/components/media/CachedCoverImage';
 import { PressableClean } from '@/components/PressableClean';
@@ -33,15 +34,24 @@ import { colors, fonts, gradients, radius, shadows, spacing,
   createThemedStyles,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-import { Badge } from '@/components/ux/Badge';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { FadingRule } from '@/components/ux/FadingRule';
 import { Kpi } from '@/components/ux/Kpi';
 import { SurfaceCard } from '@/components/ux/SurfaceCard';
 
-function firstNameFrom(fullName: string | undefined, email: string | undefined): string {
-  if (fullName?.trim()) return fullName.trim().split(/\s+/)[0]!;
-  return email?.split('@')[0] ?? 'Organisateur';
+function greetingFirstName(parts: {
+  fullName?: string | null;
+  publicName?: string | null;
+  email?: string | null;
+}): string {
+  const emailLocal = parts.email?.split('@')[0]?.trim().toLowerCase() ?? '';
+  for (const raw of [parts.fullName, parts.publicName]) {
+    const text = raw?.trim();
+    if (!text) continue;
+    if (emailLocal && text.toLowerCase() === emailLocal) continue;
+    return text.split(/\s+/)[0]!;
+  }
+  return 'INVORA';
 }
 
 function timeAgoLabel(iso: string): string {
@@ -96,6 +106,14 @@ export function AccueilWorkspace() {
     () => (featuredEvent ? listCoverPackModule(featuredEvent) : null),
     [featuredEvent],
   );
+  const heroMeta = useMemo(() => {
+    if (!featuredEvent) return '';
+    const place =
+      featuredEvent.locationAddress?.trim() ||
+      featuredEvent.location?.split(',')[0]?.trim() ||
+      '';
+    return [featuredEvent.dateLabel, place].filter(Boolean).join(' · ');
+  }, [featuredEvent]);
   const invitedTotal = useMemo(
     () => (events ?? []).reduce((sum, e) => sum + (e.metrics?.accesses ?? 0), 0),
     [events],
@@ -109,16 +127,22 @@ export function AccueilWorkspace() {
     [events],
   );
 
-  const headerAnim = useRef(new Animated.Value(0)).current;
-  const heroAnim = useRef(new Animated.Value(0)).current;
-  const statsAnim = useRef(new Animated.Value(0)).current;
-  const createAnim = useRef(new Animated.Value(0)).current;
-  const activityAnim = useRef(new Animated.Value(0)).current;
-  const heroScale = useRef(new Animated.Value(1)).current;
+  const webEnter = Platform.OS === 'web' ? 1 : 0;
+  const headerAnim = useRef(new Animated.Value(webEnter)).current;
+  const heroAnim = useRef(new Animated.Value(webEnter)).current;
+  const statsAnim = useRef(new Animated.Value(webEnter)).current;
+  const createAnim = useRef(new Animated.Value(webEnter)).current;
+  const activityAnim = useRef(new Animated.Value(webEnter)).current;
   const createScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     if (isLoading) return;
+    if (Platform.OS === 'web') {
+      for (const v of [headerAnim, heroAnim, statsAnim, createAnim, activityAnim]) {
+        v.setValue(1);
+      }
+      return;
+    }
     for (const v of [headerAnim, heroAnim, statsAnim, createAnim, activityAnim]) {
       v.setValue(0);
     }
@@ -139,18 +163,14 @@ export function AccueilWorkspace() {
     ],
   });
 
-  const pressScale = (value: Animated.Value) => ({
-    onPressIn: () => Animated.spring(value, { toValue: 0.96, useNativeDriver: true, speed: 40, bounciness: 6 }).start(),
-    onPressOut: () => Animated.spring(value, { toValue: 1, useNativeDriver: true, speed: 30, bounciness: 8 }).start(),
+  const firstName = greetingFirstName({
+    fullName:
+      identity?.fullName ??
+      profile?.full_name ??
+      (typeof user?.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : null),
+    publicName: identity?.publicName,
+    email: user?.email,
   });
-
-  const displayName =
-    identity?.fullName ??
-    profile?.full_name ??
-    user?.user_metadata?.full_name ??
-    user?.email?.split('@')[0] ??
-    'Organisateur';
-  const firstName = firstNameFrom(displayName, user?.email);
   const eventCount = events?.length ?? 0;
 
   const onRefresh = () => {
@@ -167,10 +187,9 @@ export function AccueilWorkspace() {
 
   return (
     <View style={styles.root}>
-      <ScrollView
+      <InvoraFineScrollView
         style={styles.scroll}
         contentContainerStyle={styles.body}
-        showsVerticalScrollIndicator={false}
         bounces
         alwaysBounceVertical
         refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={onRefresh} />}
@@ -188,28 +207,25 @@ export function AccueilWorkspace() {
                 Prochaine action
               </SectionEyebrow>
               <Text style={styles.createTitle}>Créer un événement</Text>
-              <Text style={styles.createHint} numberOfLines={2}>
-                Invités, accès et scanner réunis au même endroit.
-              </Text>
               <View style={styles.createActions}>
                 <CtaButton
-                  label="Commencer"
+                  label="Créer"
                   onPress={() => void goToCreate()}
                   variant="primary"
                   size="md"
                   style={styles.createCta}
                 />
-                <PressableClean
-                  onPress={() => router.push('/(tabs)/compte/credits' as never)}
-                  pressedOpacity={0.85}
-                  accessibilityRole="button"
-                  accessibilityLabel={creditsUnderCreateLabel}
-                  style={styles.creditsLink}
-                >
-                  <Text style={styles.creditsLinkTxt}>{creditsUnderCreateLabel}</Text>
-                  <InvoraIcon name="chevron-forward" size={12} color={colors.accentText} />
-                </PressableClean>
               </View>
+              <PressableClean
+                onPress={() => router.push('/(tabs)/compte/credits' as never)}
+                pressedOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel={creditsUnderCreateLabel}
+                style={styles.creditsLink}
+              >
+                <Text style={styles.creditsLinkTxt}>{creditsUnderCreateLabel}</Text>
+                <InvoraIcon name="chevron-forward" size={12} color={colors.accentText} />
+              </PressableClean>
             </View>
             </TourTarget>
           </Animated.View>
@@ -230,56 +246,47 @@ export function AccueilWorkspace() {
           </View>
 
           {featuredEvent ? (
-            <Animated.View style={[styles.heroCardShadow, { transform: [{ scale: heroScale }] }]}>
-              <LinearGradient
-                colors={['#F4E4B8', '#E3AB55', '#C9A227', '#E8C06A']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={styles.heroLuxeRing}
-              >
-              <PressableClean
-                style={styles.heroCard}
-                onPress={() => router.push('/(tabs)/evenements' as never)}
-                pressedOpacity={0.96}
-                {...pressScale(heroScale)}
-              >
+            <PressableClean
+              style={styles.heroShell}
+              onPress={() => router.push('/(tabs)/evenements' as never)}
+              pressedOpacity={0.96}
+            >
+              <View style={styles.heroCard}>
                 <CachedCoverImage
                   uri={heroCoverUri}
                   source={heroCoverSource}
                   packModule={heroPackModule}
                   style={styles.heroCover}
+                  contentFit="cover"
                   placeholderColors={gradients.hero}
                   recyclingKey={featuredEvent.id}
                   priority="high"
                 />
                 <LinearGradient
-                  colors={[...gradients.heroScrim]}
-                  locations={[0, 0.48, 0.96]}
+                  colors={['rgba(12,10,9,0.08)', 'transparent', 'rgba(12,10,9,0.88)']}
+                  locations={[0, 0.4, 1]}
                   style={StyleSheet.absoluteFill}
                   pointerEvents="none"
                 />
                 <View style={styles.heroTopRow}>
-                  <Badge
-                    label={accueilStatusLabel(featuredEvent.status)}
-                    tone={featuredEvent.status === 'published' ? 'pro' : 'warning'}
-                  />
+                  <View style={styles.heroBadge}>
+                    <Text style={styles.heroBadgeTxt}>
+                      {accueilStatusLabel(featuredEvent.status)}
+                    </Text>
+                  </View>
                 </View>
                 <View style={styles.heroBottom}>
-                  <Text style={styles.heroMeta} numberOfLines={1}>
-                    {featuredEvent.dateLabel || '—'}
-                  </Text>
-                  <Text style={styles.heroTitle} numberOfLines={1}>
+                  <Text style={styles.heroTitle} numberOfLines={2}>
                     {featuredEvent.title}
                   </Text>
-                  {featuredEvent.locationAddress ? (
+                  {heroMeta ? (
                     <Text style={styles.heroLocation} numberOfLines={1}>
-                      {featuredEvent.locationAddress}
+                      {heroMeta}
                     </Text>
                   ) : null}
                 </View>
-              </PressableClean>
-              </LinearGradient>
-            </Animated.View>
+              </View>
+            </PressableClean>
           ) : (
             <View style={styles.heroEmpty}>
               <Text style={styles.heroEmptyText}>Aucun événement pour l'instant.</Text>
@@ -325,17 +332,10 @@ export function AccueilWorkspace() {
           </Animated.View>
         ) : null}
 
-      </ScrollView>
+      </InvoraFineScrollView>
     </View>
   );
 }
-
-const archRadius = {
-  borderTopLeftRadius: radius.arch.topLeft,
-  borderTopRightRadius: radius.arch.topRight,
-  borderBottomLeftRadius: radius.arch.bottomLeft,
-  borderBottomRightRadius: radius.arch.bottomRight,
-} as const;
 
 const styles = createThemedStyles(() => ({
   root: { flex: 1, backgroundColor: 'transparent' },
@@ -344,7 +344,7 @@ const styles = createThemedStyles(() => ({
     flexGrow: 1,
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.sm,
-    paddingBottom: spacing.lg,
+    paddingBottom: 96,
     gap: spacing.md,
     justifyContent: 'flex-start',
   },
@@ -364,42 +364,57 @@ const styles = createThemedStyles(() => ({
     fontSize: 12,
     color: colors.accentText,
   },
-  heroCardShadow: {
-    ...archRadius,
+  heroShell: {
+    borderRadius: radius.lg,
     ...shadows.e2,
   },
-  heroLuxeRing: {
-    padding: 1.5,
-    ...archRadius,
-  },
   heroCard: {
-    height: 196,
-    ...archRadius,
+    height: 200,
+    borderRadius: radius.lg,
     overflow: 'hidden',
-    justifyContent: 'space-between',
-    padding: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: '#0C0A09',
   },
   heroCover: { ...StyleSheet.absoluteFillObject },
-  heroTopRow: { flexDirection: 'row' },
-  heroBottom: { gap: 2 },
-  heroMeta: {
-    fontFamily: fonts.monoMedium,
-    fontSize: 12,
-    color: colors.warmForeground,
-    opacity: 0.8,
+  heroTopRow: {
+    position: 'absolute',
+    top: spacing.md,
+    left: spacing.md,
+    right: spacing.md,
+    flexDirection: 'row',
+  },
+  heroBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: radius.pill,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(255,255,255,0.28)',
+  },
+  heroBadgeTxt: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 10,
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: 'rgba(255,255,255,0.92)',
+  },
+  heroBottom: {
+    position: 'absolute',
+    left: spacing.md,
+    right: spacing.md,
+    bottom: spacing.md,
+    gap: 4,
   },
   heroTitle: {
     fontFamily: fonts.displaySemiBold,
     fontSize: 22,
     lineHeight: 26,
     letterSpacing: -0.3,
-    color: colors.warmForeground,
+    color: '#FFFFFF',
   },
   heroLocation: {
     fontFamily: fonts.sans,
     fontSize: 12,
-    color: colors.textSecondary,
+    color: 'rgba(255,255,255,0.78)',
   },
   heroEmpty: {
     height: 140,
@@ -433,22 +448,14 @@ const styles = createThemedStyles(() => ({
     letterSpacing: -0.1,
     color: colors.textPrimary,
   },
-  createHint: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.textSecondary,
-    marginTop: 2,
-  },
   createActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexDirection: 'column',
+    alignItems: 'stretch',
     gap: spacing.sm,
     marginTop: spacing.sm,
   },
   createCta: {
-    flexShrink: 0,
+    alignSelf: 'stretch',
   },
   creditsLink: {
     flexDirection: 'row',

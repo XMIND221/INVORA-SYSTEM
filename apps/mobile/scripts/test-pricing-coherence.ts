@@ -15,6 +15,8 @@ import {
   creditShortfall,
   creditsRequiredForDistribution,
   inviterBilledCredits,
+  BRIEF_ORDER_FEE_FCFA,
+  briefBilledCredits,
   scannerSeatQuantity,
   teamBadgeQuantity,
 } from '../lib/invora-credits';
@@ -69,7 +71,7 @@ function visitorFee(price: number): number {
 }
 function venueCommission(price: number): number {
   if (!Number.isInteger(price) || price <= 0) return 0;
-  return Math.round((price * 4) / 100);
+  return 0;
 }
 function visitorTotal(price: number): number {
   return price <= 0 ? 0 : price + visitorFee(price);
@@ -78,23 +80,23 @@ function venueNet(price: number): number {
   return price <= 0 ? 0 : price - venueCommission(price);
 }
 function invoraGross(price: number): number {
-  return visitorFee(price) + venueCommission(price);
+  return visitorFee(price);
 }
 
 const VENDRE: Array<[number, number, number, number, number, number]> = [
   [0, 0, 0, 0, 0, 0],
-  [500, 50, 550, 20, 480, 70],
-  [1000, 100, 1100, 40, 960, 140],
-  [2000, 200, 2200, 80, 1920, 280],
-  [5000, 500, 5500, 200, 4800, 700],
-  [10000, 1000, 11000, 400, 9600, 1400],
-  [20000, 2000, 22000, 800, 19200, 2800],
-  [50000, 5000, 55000, 2000, 48000, 7000],
-  [100000, 10000, 110000, 4000, 96000, 14000],
-  [15, 2, 17, 1, 14, 3],
-  [25, 3, 28, 1, 24, 4],
+  [500, 50, 550, 0, 500, 50],
+  [1000, 100, 1100, 0, 1000, 100],
+  [2000, 200, 2200, 0, 2000, 200],
+  [5000, 500, 5500, 0, 5000, 500],
+  [10000, 1000, 11000, 0, 10000, 1000],
+  [20000, 2000, 22000, 0, 20000, 2000],
+  [50000, 5000, 55000, 0, 50000, 5000],
+  [100000, 10000, 110000, 0, 100000, 10000],
+  [15, 2, 17, 0, 15, 2],
+  [25, 3, 28, 0, 25, 3],
   [12, 1, 13, 0, 12, 1],
-  [13, 1, 14, 1, 12, 2],
+  [13, 1, 14, 0, 13, 1],
 ];
 
 for (const [price, fee, total, venue, net, gross] of VENDRE) {
@@ -124,12 +126,34 @@ check('badge_qty_skips_scanner', teamBadgeQuantity([{ code: 'scanner', quantity:
 check('scanner_qty', scannerSeatQuantity([{ code: 'scanner', quantity: 2 }, { code: 'security', quantity: 3 }]) === 2);
 check('billed_grid_places_and_badges', inviterBilledCredits({ guestPlaces: 10, badgeQty: 5, scannerQty: 2 }).gridUnits === 15);
 check('billed_wallet_includes_scanner', inviterBilledCredits({ guestPlaces: 10, badgeQty: 5, scannerQty: 2 }).walletCredits === 17);
+check(
+  'brief_more_expensive_than_atelier',
+  briefBilledCredits({ guestPlaces: 10, badgeQty: 5, scannerQty: 2 }).walletCredits === 27 &&
+    briefBilledCredits({ guestPlaces: 10, badgeQty: 5, scannerQty: 2 }).atelierCredits === 17,
+);
+check('brief_fee_constant', BRIEF_ORDER_FEE_FCFA === 2000);
+for (const places of [1, 5, 10, 100]) {
+  const row = briefBilledCredits({ guestPlaces: places, badgeQty: 0, scannerQty: 0 });
+  check(`brief_${places}_credits`, row.walletCredits === places * 2);
+  check(`brief_${places}_fee_once`, row.fixedFeeFcfa === 2000);
+  check(
+    `brief_${places}_order`,
+    row.orderTotalFcfa === totalPriceForCredits(places * 2) + 2000 && row.catalogFcfa === totalPriceForCredits(places * 2),
+  );
+}
+check(
+  'brief_fee_not_times_badges',
+  briefBilledCredits({ guestPlaces: 5, badgeQty: 4, scannerQty: 2 }).fixedFeeFcfa === 2000 &&
+    briefBilledCredits({ guestPlaces: 5, badgeQty: 4, scannerQty: 2 }).walletCredits === 5 * 2 + 4 + 2,
+);
 check('shortfall_quota_full_seat', creditShortfall(2, FALCON_SCANNER_SEAT_CREDITS) === 0);
 check('shortfall_zero_needed', creditShortfall(0, 0) === 0);
 check('lib_visitor_1000', visitorFeeFcfa(1000) === 100);
-check('lib_venue_1000', venueCommissionFcfa(1000) === 40);
-check('lib_net_1000', venueNetFcfa(1000) === 960);
-check('lib_gross_1000', invoraGrossFcfa(1000) === 140);
+check('lib_venue_1000', venueCommissionFcfa(1000) === 0);
+check('lib_net_1000', venueNetFcfa(1000) === 1000);
+check('lib_gross_1000', invoraGrossFcfa(1000) === 100);
+check('lib_ticket_10000_venue', venueNetFcfa(10000) === 10000 && invoraGrossFcfa(10000) === 1000);
+check('lib_ticket_5000_venue', venueNetFcfa(5000) === 5000 && visitorFeeFcfa(5000) === 500);
 check('lib_visitor_total_1000', visitorTotalFcfa(1000) === 1100);
 check('cliff_100', inviterCliffHint(100) != null);
 check('cliff_99_none', inviterCliffHint(99) == null);

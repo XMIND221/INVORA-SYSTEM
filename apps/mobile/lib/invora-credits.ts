@@ -160,6 +160,45 @@ export function inviterBilledCredits(input: {
   };
 }
 
+/** Création rapide : 2 crédits / invitation (atelier : 1). Scanner inchangé. */
+export const BRIEF_PLACE_CREDIT_MULTIPLIER = 2;
+
+/**
+ * Frais fixes de création rapide. Une fois par commande, jamais × invitations.
+ * Ce n'est pas un crédit : le webhook ne doit pas l'ajouter au wallet.
+ */
+export const BRIEF_ORDER_FEE_FCFA = 2000;
+
+export function briefBilledCredits(input: {
+  guestPlaces: number;
+  badgeQty: number;
+  scannerQty?: number;
+}): {
+  atelierCredits: number;
+  walletCredits: number;
+  surcharge: number;
+  /** Toujours 2 000, une fois, quel que soit le nombre d'invitations ou de badges. */
+  fixedFeeFcfa: number;
+  /** Valeur catalogue des crédits consommés, au palier de cette quantité. */
+  catalogFcfa: number;
+  /** Catalogue des crédits + frais fixes. Les crédits restent un débit de wallet. */
+  orderTotalFcfa: number;
+} {
+  const atelier = inviterBilledCredits(input);
+  const places = Math.max(0, Math.floor(input.guestPlaces));
+  const surcharge = places * (BRIEF_PLACE_CREDIT_MULTIPLIER - 1);
+  const walletCredits = atelier.walletCredits + surcharge;
+  const catalogFcfa = totalPriceForCredits(walletCredits);
+  return {
+    atelierCredits: atelier.walletCredits,
+    walletCredits,
+    surcharge,
+    fixedFeeFcfa: BRIEF_ORDER_FEE_FCFA,
+    catalogFcfa,
+    orderTotalFcfa: catalogFcfa + BRIEF_ORDER_FEE_FCFA,
+  };
+}
+
 /** Crédits manquants pour couvrir `needed` accès (0 = suffisant). */
 export function creditShortfall(remaining: number, needed: number): number {
   return Math.max(0, Math.floor(needed) - Math.max(0, Math.floor(remaining)));

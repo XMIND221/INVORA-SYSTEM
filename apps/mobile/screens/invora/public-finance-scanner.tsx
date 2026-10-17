@@ -50,7 +50,7 @@ export function PublicLandingScreen() {
   return (
     <MobileShell bg="hero">
       <View style={styles.publicLanding}>
-        <InvoraBrandMark variant="lockup" height={48} luminous style={styles.publicBrandMark} />
+        <InvoraBrandMark variant="lockup" height={48} luminous chroma style={styles.publicBrandMark} />
         <Text style={styles.publicTitle}>Accès invités & organisateurs</Text>
         <CtaButton
           label="Connexion organisateur"

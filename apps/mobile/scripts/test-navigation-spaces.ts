@@ -11,6 +11,11 @@ import { formatTeamInviteError } from '../lib/format-team-invite-error';
 import { notificationInboxTab, resolveNotificationRoute } from '../lib/notification-types';
 import { isUnauthenticatedRouteAllowed } from '../lib/auth-gate';
 import { resolveExperienceSwitchHref } from '../lib/preferred-invora-space';
+import {
+  buildGotoCatalog,
+  matchGotoQuery,
+  resolveWayfinderCrumbs,
+} from '../lib/invora-wayfinder';
 
 const cases: [string, boolean][] = [];
 function check(id: string, ok: boolean) {
@@ -65,7 +70,7 @@ check('wallet_href_null', /name="wallet"[\s\S]*href:\s*null/.test(tabs) || (tabs
 check('no_global_fab', !tabs.includes('GlobalSpaceModeFab'));
 
 const bottomNav = src('components/BottomNav.tsx');
-check('orb_chroma', bottomNav.includes('INVORA_CHROMA') && bottomNav.includes('Organisateur') && bottomNav.includes('Visiteur'));
+check('orb_chroma', bottomNav.includes('INVORA_BRAND.symbole') && bottomNav.includes('Organisateur') && bottomNav.includes('Visiteur') && !bottomNav.includes('INVORA_CHROMA'));
 check(
   'nav_instrument_chrome',
   bottomNav.includes('goldLip')
@@ -81,12 +86,33 @@ check(
     bottomNav.includes('useHideAppTabBar'),
 );
 check(
-  'header_back_history',
-  src('components/invora/ScreenHeader.tsx').includes('canGoBack()') &&
-    src('components/invora/ScreenHeader.tsx').includes('router.back()') &&
-    src('components/invora/ScreenHeader.tsx').indexOf('canGoBack()') <
-      src('components/invora/ScreenHeader.tsx').indexOf('router.replace(fallback)'),
+  'header_back_prefers_parent',
+  src('components/invora/ScreenHeader.tsx').includes('router.replace(fallback)') &&
+    src('components/invora/ScreenHeader.tsx').includes('canGoBack()') &&
+    src('components/invora/ScreenHeader.tsx').indexOf('router.replace(fallback)') <
+      src('components/invora/ScreenHeader.tsx').indexOf('canGoBack()'),
 );
+{
+  const accueil = resolveWayfinderCrumbs({ routeKey: 'accueil', experience: 'organisateur' });
+  const guests = resolveWayfinderCrumbs({
+    routeKey: 'evenements',
+    experience: 'organisateur',
+    inEventHub: true,
+    eventId: 'e1',
+    eventTitle: 'Mariage Amina',
+    eventSegment: 'mes-acces',
+  });
+  const catalog = buildGotoCatalog({ experience: 'organisateur', eventId: 'e1', eventTitle: 'Mariage' });
+  check(
+    'wayfinder_trail_and_goto',
+    accueil.some((c) => c.label === 'Accueil') &&
+      guests.map((c) => c.label).join('·') === 'Organisateur·Mariage Amina·Invités' &&
+      catalog.some((d) => d.id === 'ev-guests') &&
+      matchGotoQuery(catalog[0]!, 'hub') &&
+      src('components/wayfinder/InvoraGotoSheet.tsx').includes('Où voulez-vous aller') &&
+      src('app/_layout.tsx').includes('InvoraWayfinderProvider'),
+  );
+}
 check(
   'experience_forbidden_helper',
   src('lib/preferred-invora-space.ts').includes('isRouteForbiddenForExperience') &&
@@ -182,7 +208,10 @@ check(
     compte.includes('Mon agenda') &&
     !compte.includes('title="Agenda"'),
 );
-check('admin_bridge', compte.includes("title=\"Administration\"") && compte.includes("open('/admin')"));
+check(
+  'admin_bridge',
+  compte.includes('title="Administration"') && compte.includes("open('/(tabs)/compte/super-admin')"),
+);
 check('visitor_no_credits_strip', compte.includes('{isVisitor ? null : (') && compte.includes('compte/credits'));
 
 const protect = src('hooks/useTabRouteProtection.ts');
@@ -402,8 +431,10 @@ check(
   'venue_social_default_covers',
   src('components/professional/VenueSocialAtelierWorkspace.tsx').includes('venueSocialDefaultCovers')
     && !src('components/professional/VenueSocialAtelierWorkspace.tsx').includes('profileCoverUri')
-    && hasFile('assets/venue-social/rooftop-1.jpg')
-    && hasFile('assets/venue-social/rooftop-2.jpg'),
+    && hasFile('assets/venue-social/cartes-glass/cover-01-famille-celebrations-tile.png')
+    && hasFile('assets/venue-social/cartes-glass/cover-08-institutionnel-officiel-wide.png')
+    && src('lib/venue-social-default-covers.ts').includes('glassWideModules')
+    && src('lib/venue-social-glass.ts').includes('cover-01-famille-celebrations-tile.png'),
 );
 check(
   'venue_social_export_preview_size',
@@ -543,6 +574,12 @@ check(
     && src('app/(tabs)/finance/transactions.tsx').includes('FinanceTransactionsScreen')
     && src('app/(tabs)/finance/retraits.tsx').includes('FinanceRetraitsScreen')
     && src('lib/navigation-engine.ts').includes('isVendreUiEnabled'),
+);
+check(
+  'hub_plan_de_salle',
+  src('components/event-hub/InviterHubWorkspace.tsx').includes("route: 'plan-de-salle'")
+    && src('app/(tabs)/evenements/[id]/plan-de-salle.tsx').includes('PlanDeSalleScreen')
+    && src('lib/event-hub-modules.ts').includes("'plan-de-salle': 'plan-de-salle'"),
 );
 check(
   'v1_hub_inviter_only',

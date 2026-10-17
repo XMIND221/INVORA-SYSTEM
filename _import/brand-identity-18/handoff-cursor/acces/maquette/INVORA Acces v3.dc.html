@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>@keyframes invDrift{0%{transform:scale(1.02) translate3d(0,0,0)}100%{transform:scale(1.02) translate3d(-1.2%,-0.8%,0)}}@keyframes invSpin{to{transform:rotate(360deg)}}@keyframes invSweep{0%{transform:translateX(-110%)}55%{transform:translateX(280%)}100%{transform:translateX(280%)}}@keyframes invSheen{0%{background-position:120% 0}55%{background-position:-20% 0}100%{background-position:-20% 0}}html,body{margin:0;background:#07090D}a{color:#C9A0E8}a:hover{color:#FFFFFF}</style>
+</helmet>
+<div style="max-width:1360px;margin:0 auto;padding:72px 40px 110px;box-sizing:border-box;display:flex;flex-direction:column;gap:36px;font-family:'Geist',system-ui,sans-serif;color:#F3F4F7">
+  <div style="display:flex;flex-direction:column;gap:14px;max-width:880px">
+    <div style="display:flex;align-items:center;gap:10px"><img src="kit/symbol-white.svg" alt="" style="width:22px;height:22px;display:block"><span style="font:500 13px 'Geist Mono',monospace;letter-spacing:0.26em;color:#C9A0E8">INVORA · TYPES D’ACCÈS</span></div>
+    <span style="font:800 56px/1.02 'Geist',sans-serif;letter-spacing:-0.035em;text-wrap:balance">Chaque accès a sa lumière.</span>
+    <span style="font:400 18px/1.5 'Geist',sans-serif;color:#9AA0AE;text-wrap:pretty">17 pass, un univers par rôle : 9 accès invités, 8 badges équipe. Survolez un pass, il capte la lumière. Touchez-le pour l’ouvrir et le retourner.</span>
+  </div>
+
+  <div style="display:flex;flex-wrap:wrap;gap:8px">
+    <sc-for list="{{ filters }}" as="f" hint-placeholder-count="6">
+      <button onClick="{{ f.pick }}" style="height:42px;padding:0 18px;border-radius:999px;white-space:nowrap;flex-shrink:0;border:1px solid {{ f.bd }};background:{{ f.bg }};color:{{ f.fg }};font:600 14px 'Geist',sans-serif;display:flex;align-items:center;gap:10px;cursor:pointer;transition:background 220ms ease, color 220ms ease, border-color 220ms ease" style-hover="border-color:rgba(255,255,255,0.42)">{{ f.l }}<span style="font:500 11px 'Geist Mono',monospace;opacity:0.65">{{ f.n }}</span></button>
+    </sc-for>
+  </div>
+
+  <div id="acces-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax({{ minW }},1fr));gap:20px">
+    <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="17">
+      <sc-if value="{{ t.isHead }}" hint-placeholder-val="{{ false }}">
+        <div style="grid-column:1 / -1;display:flex;align-items:center;gap:14px;padding-top:{{ t.pt }}">
+          <span style="font:700 24px 'Geist',sans-serif;letter-spacing:-0.02em;color:#F3F4F7;white-space:nowrap">{{ t.title }}</span>
+          <span style="padding:4px 10px;border-radius:999px;background:rgba(255,255,255,0.07);font:500 12px 'Geist Mono',monospace;color:#C9CDD6">{{ t.count }}</span>
+          <span style="font:400 15px 'Geist',sans-serif;color:#8C93A1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.sub }}</span>
+          <span style="flex:1;height:1px;background:rgba(255,255,255,0.1);min-width:20px"></span>
+        </div>
+      </sc-if>
+      <sc-if value="{{ t.isTile }}" hint-placeholder-val="{{ true }}">
+      <div onPointerEnter="{{ t.pe }}" onPointerMove="{{ pm }}" onPointerLeave="{{ pl }}" style="position:relative;opacity:{{ t.op }};transform:{{ t.tr }};pointer-events:{{ t.ptr }};transition:opacity 520ms ease {{ t.dl }}, transform 640ms cubic-bezier(.2,.8,.2,1) {{ t.dl }}">
+        <div style="position:absolute;left:10%;right:10%;bottom:-10px;height:55%;border-radius:50%;background:radial-gradient(ellipse at center,{{ t.glow }} 0%,rgba(0,0,0,0) 70%);opacity:calc(var(--hov,0) * 0.85);transition:opacity 320ms ease"></div>
+        <div id="acces-{{ t.key }}" role="button" tabindex="0" onClick="{{ t.open }}" onKeyDown="{{ t.kd }}" style="position:relative;aspect-ratio:1.55;border-radius:26px;overflow:hidden;background:{{ t.bg }};box-shadow:inset 0 0 0 1px {{ t.rim }}, 0 22px 50px rgba(0,0,0,0.5);cursor:pointer;outline:none;transform:perspective(1000px) rotateX(calc((0.5 - var(--my,0.5)) * var(--tilt,0) * 1deg)) rotateY(calc((var(--mx,0.5) - 0.5) * var(--tilt,0) * 1.3deg)) translateY(calc(var(--hov,0) * -6px));transition:transform 280ms cubic-bezier(.2,.8,.2,1), filter 160ms ease" style-active="filter:brightness(0.9)" style-focus="box-shadow:0 0 0 2px #C9A0E8">
+          <div style="position:absolute;left:-3%;top:-3%;right:-3%;bottom:-3%;transform:translate3d(calc((var(--mx,0.5) - 0.5) * -18px), calc((var(--my,0.5) - 0.5) * -14px), 0) scale(calc(1 + var(--hov,0) * 0.02));transition:transform 320ms cubic-bezier(.2,.8,.2,1)"><div style="position:absolute;left:0;top:0;right:0;bottom:0;background:{{ t.edge }}"></div><img src="{{ t.photo }}" alt="" style="position:absolute;right:0;top:50%;height:86%;width:auto;aspect-ratio:1.27;transform:translateY(-50%);object-fit:cover;object-position:{{ t.pos }};-webkit-mask-image:radial-gradient(ellipse 62% 70% at 62% 50%,#000 55%,rgba(0,0,0,0) 100%);mask-image:radial-gradient(ellipse 62% 70% at 62% 50%,#000 55%,rgba(0,0,0,0) 100%);image-rendering:-webkit-optimize-contrast;"></div>
+          <div style="position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(0deg,rgba(7,9,13,0.78) 0%,rgba(7,9,13,0.12) 46%,rgba(7,9,13,0) 64%),linear-gradient(180deg,rgba(7,9,13,0.5) 0%,rgba(7,9,13,0) 26%)"></div>
+          <sc-if value="{{ t.metal }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;left:0;top:0;right:0;bottom:0;background:linear-gradient(115deg,rgba(255,255,255,0) 28%,{{ t.f1 }} 44%,{{ t.f2 }} 52%,{{ t.f3 }} 60%,rgba(255,255,255,0) 76%);background-size:300% 100%;background-position:calc(var(--mx,0.5) * 100%) 0;opacity:calc(0.1 + var(--hov,0) * 0.28);transition:opacity 320ms ease"></div>
+          </sc-if>
+          <div style="position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(460px circle at calc(var(--mx,0.5) * 100%) calc(var(--my,0.5) * 100%),rgba(255,255,255,0.13) 0%,rgba(255,255,255,0) 60%);opacity:var(--hov,0);transition:opacity 320ms ease"></div>
+          <div style="position:absolute;left:0;top:0;right:0;bottom:0;border-radius:26px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16)"></div>
+
+          <div style="position:absolute;left:18px;right:16px;top:16px;display:flex;align-items:center;justify-content:space-between;gap:10px">
+            <div style="display:flex;align-items:center;gap:8px"><img src="kit/symbol-white.svg" alt="" style="width:15px;height:15px;display:block;opacity:0.92"><span style="font:500 10px 'Geist Mono',monospace;letter-spacing:0.24em;color:rgba(255,255,255,0.78);white-space:nowrap">INVORA</span></div>
+            <sc-if value="{{ t.metal }}" hint-placeholder-val="{{ false }}">
+              <span style="display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;background:rgba(9,11,16,0.62);border:1px solid {{ t.rim }};font:600 9.5px 'Geist Mono',monospace;letter-spacing:0.18em;color:{{ t.ink }};white-space:nowrap"><span style="width:5px;height:5px;border-radius:50%;background:{{ t.ink }}"></span>{{ t.finish }}</span>
+            </sc-if>
+          </div>
+
+          <div style="position:absolute;left:12px;right:12px;bottom:12px;padding:12px 12px 12px 16px;border-radius:18px;background:linear-gradient(180deg,rgba(14,17,24,0.62),rgba(9,11,16,0.78));border:1px solid rgba(255,255,255,0.13);box-shadow:inset 0 1px 0 rgba(255,255,255,0.1);display:flex;align-items:center;gap:12px">
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px">
+              <div style="display:flex;align-items:baseline;gap:10px;min-width:0"><span style="font:500 12px 'Geist Mono',monospace;color:{{ t.ink }}">{{ t.num }}</span><span style="font-family:'Geist',sans-serif;font-weight:700;font-size:22px;line-height:1.08;letter-spacing:-0.02em;color:#FFFFFF;text-wrap:balance">{{ t.name }}</span></div>
+              <span style="font:600 10px 'Geist Mono',monospace;letter-spacing:0.16em;color:rgba(255,255,255,0.72);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.label }}</span>
+            </div>
+            <div style="flex-shrink:0;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);display:flex;align-items:center;justify-content:center;transform:translateX(calc(var(--hov,0) * 3px));transition:transform 280ms ease"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></div>
+          </div>
+        </div>
+      </div>
+      </sc-if>
+    </sc-for>
+  </div>
+</div>
+
+<sc-if value="{{ hasSel }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ close }}" style="position:fixed;left:0;top:0;right:0;bottom:0;z-index:50;background:rgba(4,5,8,0.78);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:flex;align-items:center;justify-content:center;padding:28px;box-sizing:border-box;overflow:auto;opacity:{{ ovO }};transition:opacity 260ms ease;font-family:'Geist',system-ui,sans-serif;color:#F3F4F7">
+    <div id="acces-detail" onClick="{{ stop }}" style="position:relative;width:100%;max-width:1000px;margin:auto;border-radius:32px;overflow:hidden;background:#0C0F15;box-shadow:inset 0 0 0 1px {{ s.rim }}, 0 40px 120px rgba(0,0,0,0.6);transform:{{ pT }};transition:transform 460ms cubic-bezier(.2,.8,.2,1)">
+      <div style="position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(ellipse 45% 70% at 18% 45%,{{ s.glowSoft }} 0%,rgba(12,15,21,0) 70%)"></div>
+      <div style="position:absolute;right:20px;top:20px;display:flex;gap:8px;z-index:2">
+        <button onClick="{{ prev }}" aria-label="Accès précédent" style="width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#F3F4F7;display:flex;align-items:center;justify-content:center;cursor:pointer" style-hover="background:rgba(255,255,255,0.14)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg></button>
+        <button onClick="{{ next }}" aria-label="Accès suivant" style="width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#F3F4F7;display:flex;align-items:center;justify-content:center;cursor:pointer" style-hover="background:rgba(255,255,255,0.14)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg></button>
+        <button onClick="{{ close }}" aria-label="Fermer" style="width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#F3F4F7;display:flex;align-items:center;justify-content:center;cursor:pointer" style-hover="background:rgba(255,255,255,0.14)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+      </div>
+
+      <div style="position:relative;display:flex;flex-wrap:wrap;gap:44px;padding:40px;box-sizing:border-box">
+        <div style="flex:0 0 360px;display:flex;flex-direction:column;align-items:center">
+          <div id="acces-pass" onPointerEnter="{{ pePass }}" onPointerMove="{{ pm }}" onPointerLeave="{{ pl }}" style="position:relative;width:360px;padding:1.5px;border-radius:30px;box-sizing:border-box;background:linear-gradient(160deg,{{ s.rimHi }} 0%,{{ s.rimLo }} 42%,rgba(255,255,255,0.06) 60%,{{ s.rimHi }} 100%);box-shadow:0 0 0 1px {{ s.rimLo }}, 0 0 48px {{ s.glow }}, 0 40px 90px rgba(0,0,0,0.6)">
+            <div style="position:relative;border-radius:28.5px;overflow:hidden;background:{{ s.passBg2 }}">
+              <img src="{{ s.photo }}" alt="" style="position:absolute;left:50%;top:0;width:300px;aspect-ratio:1.27;transform:translateX(-50%);object-fit:cover;opacity:0.4;-webkit-mask-image:radial-gradient(ellipse 60% 70% at 50% 30%,#000 25%,rgba(0,0,0,0) 100%);mask-image:radial-gradient(ellipse 60% 70% at 50% 30%,#000 25%,rgba(0,0,0,0) 100%)">
+              <div style="position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(ellipse 85% 38% at 50% 0%,{{ s.glowSoft }} 0%,rgba(0,0,0,0) 70%)"></div>
+              <div style="position:absolute;left:0;top:0;right:0;bottom:0;background:radial-gradient(360px circle at calc(var(--mx,0.5) * 100%) calc(var(--my,0.5) * 100%),rgba(255,255,255,0.09) 0%,rgba(255,255,255,0) 60%);opacity:var(--hov,0);transition:opacity 300ms ease"></div>
+              <div style="position:relative;display:flex;flex-direction:column;gap:18px;padding:22px 22px 20px;box-sizing:border-box">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px">
+                  <div style="display:flex;align-items:center;gap:10px"><img src="kit/symbol-white.svg" alt="" style="width:22px;height:22px;display:block"><div style="display:flex;flex-direction:column;gap:2px"><span style="font:700 13px/1 'Geist',sans-serif;letter-spacing:0.22em;color:#FFFFFF">INVORA</span><span style="font:500 9px/1 'Geist Mono',monospace;letter-spacing:0.26em;color:{{ s.ink }}">VERIFIED ACCESS</span></div></div>
+                  <span style="padding:5px 9px;border-radius:8px;border:1px solid rgba(255,255,255,0.16);font:500 10px 'Geist Mono',monospace;letter-spacing:0.12em;color:rgba(255,255,255,0.7)">v1.0</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:8px">
+                  <span style="display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:{{ s.tint }};border:1px solid {{ s.rimLo }};font:600 10.5px 'Geist Mono',monospace;letter-spacing:0.14em;color:{{ s.ink }};white-space:nowrap"><span style="width:6px;height:6px;border-radius:50%;background:{{ s.ink }};box-shadow:0 0 8px {{ s.ink }}"></span>{{ s.label }}</span>
+                  <span style="padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);font:600 10.5px 'Geist Mono',monospace;letter-spacing:0.14em;color:rgba(255,255,255,0.82);white-space:nowrap">ZONE {{ s.zone }}</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:14px">
+                  <div style="flex-shrink:0;width:58px;height:58px;border-radius:18px;background:{{ s.tint }};border:1px solid {{ s.rimLo }};box-shadow:inset 0 1px 0 rgba(255,255,255,0.12), 0 0 26px {{ s.glowSoft }};display:flex;align-items:center;justify-content:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{ s.ink }}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="{{ s.ic }}"></path></svg></div>
+                  <div style="min-width:0;display:flex;flex-direction:column;gap:5px"><span style="font:800 32px/1 'Geist',sans-serif;letter-spacing:-0.03em;color:#FFFFFF;text-wrap:balance">{{ s.name }}</span><span style="font:500 10px 'Geist Mono',monospace;letter-spacing:0.2em;color:rgba(255,255,255,0.6)">PASS N° {{ s.num }}</span></div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <div style="display:flex;justify-content:space-between;font:500 10px 'Geist Mono',monospace;letter-spacing:0.2em"><span style="color:rgba(255,255,255,0.55)">NIVEAU D’ACCÈS</span><span style="color:{{ s.ink }}">LVL {{ s.lvl }} · {{ s.tier }}</span></div>
+                  <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px">
+                    <sc-for list="{{ s.bars }}" as="b" hint-placeholder-count="5"><div style="height:6px;border-radius:3px;background:{{ b.c }};box-shadow:{{ b.sh }}"></div></sc-for>
+                  </div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:5px;padding:13px 15px;border-radius:16px;background:rgba(255,255,255,0.045);border:1px solid rgba(255,255,255,0.09)">
+                  <span style="font:500 9.5px 'Geist Mono',monospace;letter-spacing:0.22em;color:rgba(255,255,255,0.5)">ÉVÉNEMENT</span>
+                  <span style="font:600 17px 'Geist',sans-serif;color:#FFFFFF">Gala privé · Maison Diallo</span>
+                  <span style="font:400 13px 'Geist',sans-serif;color:rgba(255,255,255,0.7)">Sam. 21 juin 2026 · 20:00 · Dakar</span>
+                </div>
+                <div style="display:flex;align-items:center;gap:12px">
+                  <div style="flex-shrink:0;width:40px;height:40px;border-radius:50%;background:{{ s.tint }};border:1px solid {{ s.rimLo }};display:flex;align-items:center;justify-content:center;font:700 14px 'Geist',sans-serif;color:{{ s.ink }}">AS</div>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:500 9.5px 'Geist Mono',monospace;letter-spacing:0.22em;color:rgba(255,255,255,0.5)">TITULAIRE</span><span style="font:600 16px 'Geist',sans-serif;color:#FFFFFF">Awa Sarr</span></div>
+                  <span style="font:500 9.5px 'Geist Mono',monospace;letter-spacing:0.18em;color:rgba(255,255,255,0.55)">NOMINATIF</span>
+                </div>
+                <div style="position:relative;width:212px;height:212px;align-self:center;margin-top:2px">
+                  <div style="position:absolute;left:-10px;top:-10px;right:-10px;bottom:-10px;border-radius:50%;background:radial-gradient(circle,{{ s.glow }} 0%,rgba(0,0,0,0) 66%)"></div>
+                  <div style="position:absolute;left:3px;top:3px;right:3px;bottom:3px;border-radius:50%;border:1.5px dashed {{ s.rimHi }};opacity:0.7"></div>
+                  <div style="position:absolute;left:14px;top:14px;right:14px;bottom:14px;border-radius:50%;background:#F6F4EF;box-shadow:0 0 0 3px {{ s.ink }}, 0 0 34px {{ s.glow }};display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 25 25" width="118" height="118" style="display:block"><path d="{{ s.qr }}" fill="#0B0E13" fill-rule="evenodd"></path></svg></div>
+                </div>
+                <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+                  <div style="display:flex;flex-direction:column;gap:4px"><span style="font:500 9px 'Geist Mono',monospace;letter-spacing:0.2em;color:rgba(255,255,255,0.5)">SÉRIE</span><span style="font:600 12px 'Geist Mono',monospace;color:#FFFFFF">{{ s.serial }}</span></div>
+                  <div style="display:flex;flex-direction:column;gap:4px;align-items:center"><span style="font:500 9px 'Geist Mono',monospace;letter-spacing:0.2em;color:rgba(255,255,255,0.5)">STATUT</span><span style="display:flex;align-items:center;gap:6px;font:600 12px 'Geist Mono',monospace;color:#34D399"><span style="width:6px;height:6px;border-radius:50%;background:#34D399;box-shadow:0 0 8px #34D399"></span>ACTIF</span></div>
+                  <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end"><span style="font:500 9px 'Geist Mono',monospace;letter-spacing:0.2em;color:rgba(255,255,255,0.5)">SÉCURITÉ</span><span style="font:600 12px 'Geist Mono',monospace;color:#FFFFFF">CHIFFRÉ</span></div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.1)">
+                  <div style="display:flex;align-items:center;gap:8px"><img src="kit/symbol-white.svg" alt="" style="width:14px;height:14px;display:block"><img src="kit/wordmark-white.svg" alt="INVORA" style="width:76px;height:12px;display:block"></div>
+                  <span style="font:500 8.5px 'Geist Mono',monospace;letter-spacing:0.32em;color:rgba(255,255,255,0.55);white-space:nowrap">THE NEW ERA OF DIGITAL ACCESS</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:26px;padding-top:6px">
+          <div style="display:flex;flex-direction:column;gap:12px;padding-right:150px">
+            <span style="font:500 12px 'Geist Mono',monospace;letter-spacing:0.24em;color:{{ s.ink }}">ACCÈS {{ s.num }}</span>
+            <span style="font:800 50px/1 'Geist',sans-serif;letter-spacing:-0.035em;color:#FFFFFF">{{ s.name }}</span>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <span style="padding:6px 12px;border-radius:999px;background:{{ s.tint }};color:{{ s.ink }};font:600 11px 'Geist Mono',monospace;letter-spacing:0.14em">{{ s.label }}</span>
+              <sc-if value="{{ s.metal }}" hint-placeholder-val="{{ false }}">
+                <span style="padding:6px 12px;border-radius:999px;border:1px solid {{ s.rim }};color:#F3F4F7;font:600 11px 'Geist Mono',monospace;letter-spacing:0.14em">FINITION {{ s.finish }}</span>
+              </sc-if>
+            </div>
+          </div>
+          <span style="font:400 18px/1.55 'Geist',sans-serif;color:#C9CDD6;max-width:520px;text-wrap:pretty">{{ s.desc }}</span>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <span style="font:500 11px 'Geist Mono',monospace;letter-spacing:0.22em;color:#8C93A1">ZONES AUTORISÉES</span>
+            <div style="display:flex;flex-wrap:wrap;gap:8px">
+              <sc-for list="{{ s.zones }}" as="z" hint-placeholder-count="3">
+                <span style="display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:14px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);font:500 14px 'Geist',sans-serif;color:#F3F4F7"><span style="width:7px;height:7px;border-radius:50%;background:{{ s.dot }}"></span>{{ z.v }}</span>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <span style="font:500 11px 'Geist Mono',monospace;letter-spacing:0.22em;color:#8C93A1">PRIVILÈGES</span>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <sc-for list="{{ s.perks }}" as="p" hint-placeholder-count="3">
+                <div style="display:flex;align-items:center;gap:12px;font:500 15px 'Geist',sans-serif;color:#E4E7ED"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="{{ s.ink }}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M20 6 9 17l-5-5"></path></svg>{{ p.v }}</div>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08)">
+            <div style="flex-shrink:0;width:36px;height:36px;border-radius:50%;background:{{ s.dot }};box-shadow:0 0 0 6px {{ s.tint }}, 0 0 24px {{ s.glow }}"></div>
+            <span style="font:400 14px/1.45 'Geist',sans-serif;color:#C9CDD6">Au contrôle, le scanner affiche cette couleur et le nom du titulaire, en une seconde. Une seule entrée par pass.</span>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:4px">
+            <button style="height:52px;padding:0 24px;border-radius:26px;border:none;background:{{ s.ink }};color:#0B0E13;font:700 15px 'Geist',sans-serif;cursor:pointer" style-hover="filter:brightness(1.1)">Attribuer cet accès</button>
+            <button onClick="{{ close }}" style="height:52px;padding:0 24px;border-radius:26px;border:1px solid rgba(255,255,255,0.2);background:transparent;color:#F3F4F7;font:600 15px 'Geist',sans-serif;cursor:pointer" style-hover="background:rgba(255,255,255,0.08)">Fermer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</sc-if>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;cols&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;4&quot;,&quot;3&quot;,&quot;2&quot;],&quot;default&quot;:&quot;3&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Affichage&quot;},&quot;motion&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;,&quot;section&quot;:&quot;Affichage&quot;}}">
+class Component extends DCLogic {
+  state = { sel: null, shown: false, flip: false, filter: 'all', ready: false, entered: false };
+  componentDidMount() {
+    this._k = e => {
+      if (this.state.sel === null) return;
+      if (e.key === 'Escape') this.close();
+      if (e.key === 'ArrowRight') this.nav(1);
+      if (e.key === 'ArrowLeft') this.nav(-1);
+    };
+    window.addEventListener('keydown', this._k);
+    requestAnimationFrame(() => requestAnimationFrame(() => this.setState({ ready: true })));
+    this._r = setTimeout(() => this.setState({ ready: true }), 120);
+    this._e = setTimeout(() => this.setState({ entered: true }), 1600);
+  }
+  componentWillUnmount() { window.removeEventListener('keydown', this._k); clearTimeout(this._t); clearTimeout(this._e); clearTimeout(this._r); }
+  motion() {
+    const rm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return (this.props.motion ?? true) && !rm;
+  }
+  enter(e, tilt) { const el = e.currentTarget; el.style.setProperty('--hov', '1'); el.style.setProperty('--tilt', this.motion() ? String(tilt) : '0'); }
+  move(e) {
+    const el = e.currentTarget, r = el.getBoundingClientRect();
+    el.style.setProperty('--mx', Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)).toFixed(3));
+    el.style.setProperty('--my', Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)).toFixed(3));
+  }
+  leave(e) { const el = e.currentTarget; ['--hov', '--tilt'].forEach(p => el.style.setProperty(p, '0')); el.style.setProperty('--mx', '0.5'); el.style.setProperty('--my', '0.5'); }
+  open(i) {
+    clearTimeout(this._t);
+    this.setState({ sel: i, shown: false, flip: false }, () => requestAnimationFrame(() => requestAnimationFrame(() => this.setState({ shown: true }))));
+  }
+  close() { this.setState({ shown: false }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ sel: null, flip: false }), 260); }
+  nav(d) { const n = this._n || 17; if (this.state.sel !== null) this.setState({ sel: (this.state.sel + d + n) % n, flip: false }); }
+  qr(seed) {
+    const N = 25; let d = '', s = seed;
+    const rnd = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+    const inF = (x, y) => (x < 8 && y < 8) || (x > N - 9 && y < 8) || (x < 8 && y > N - 9);
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!inF(x, y) && rnd() < 0.5) d += 'M' + x + ' ' + y + 'h1v1h-1z';
+    [[0, 0], [N - 7, 0], [0, N - 7]].forEach(([x, y]) => { d += 'M' + x + ' ' + y + 'h7v7h-7zM' + (x + 1) + ' ' + (y + 1) + 'h5v5h-5zM' + (x + 2) + ' ' + (y + 2) + 'h3v3h-3z'; });
+    return d;
+  }
+  renderVals() {
+    const cols = +(this.props.cols ?? 3);
+    const minW = ({ 4: '280px', 3: '340px', 2: '440px' })[cols] || '340px';
+    const hx = h => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+    const mix = (a, b, t) => { const A = hx(a), B = hx(b); return 'rgb(' + A.map((v, i) => Math.round(v + (B[i] - v) * t)).join(',') + ')'; };
+    const ra = (h, a) => 'rgba(' + hx(h).join(',') + ',' + a + ')';
+    const PH = { inv: '50% 50%', fam: '50% 45%', vip: '50% 30%', vvip: '50% 35%', cnf: '50% 45%', for: '50% 50%', jry: '50% 50%', aut: '50% 45%', prs: '50% 45%', org: '62% 52%', sec: '50% 45%', pho: '50% 50%', vid: '50% 50%', tec: '50% 45%', ptn: '50% 50%', spo: '50% 50%', ben: '50% 50%' };
+    const MET = {
+      gold: ['#FFF1C4', '#E9C770', '#B8892E', 'OR'],
+      plat: ['#FFFFFF', '#D9D9E2', '#9A9AA6', 'PLATINE'],
+      copper: ['#FFD9B8', '#E59A5E', '#A9592A', 'CUIVRE'],
+      inst: ['#F4E2A8', '#D4B25A', '#8E6E26', 'OR OFFICIEL'],
+      iris: ['#F3E4FF', '#B388FF', '#7AB8E8', 'IRISÉ'],
+      pale: ['#FFFBF0', '#F0E3C2', '#C9B485', 'OR PÂLE']
+    };
+    const EDGE = {"inv":"#2f1a07","fam":"#b19a7e","vip":"#22150a","vvip":"#130901","prs":"#4c0404","pho":"#022b38","vid":"#1b023b","org":"#052a14","spo":"#261101","sec":"#020b1d","ben":"#500319","tec":"#010e3b","ptn":"#051944","cnf":"#28054d","for":"#3a0104","jry":"#241102","aut":"#274d81"};
+    const IC = {
+      inv: 'M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2',
+      fam: 'M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z',
+      vip: 'M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294zM5 21h14',
+      vvip: 'M6 3h12l4 6-10 13L2 9ZM11 3 8 9l4 13 4-13-3-6M2 9h20',
+      cnf: 'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v3',
+      for: 'M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z',
+      jry: 'M16 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2',
+      aut: 'M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4z',
+      prs: 'M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2M18 14h-8M15 18h-5M10 6h8v4h-8V6Z',
+      org: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8a4 4 0 1 0 0-8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+      sec: 'M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1zM9 12l2 2 4-4',
+      pho: 'M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3zM12 10a3 3 0 1 0 0 6a3 3 0 1 0 0-6',
+      vid: 'M16 13l5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5M4 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z',
+      tec: 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4',
+      ptn: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
+      spo: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
+      ben: 'M11 14h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16M7 20l1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9M2 15l6 6M19.5 8.5c.7-.7 1.5-1.6 1.5-2.7A2.73 2.73 0 0 0 16 4a2.78 2.78 0 0 0-5 1.8c0 1.2.8 2 1.5 2.8L16 12Z'
+    };
+    const LV = { inv: 1, fam: 2, vip: 4, vvip: 5, cnf: 3, for: 2, jry: 4, aut: 5, prs: 3, org: 5, sec: 4, pho: 3, vid: 3, tec: 3, ptn: 3, spo: 4, ben: 2 };
+    const TIER = ['', 'STANDARD', 'PLUS', 'PREMIUM', 'ÉLITE', 'LEGEND'];
+    const ZN = { inv: 'GÉNÉRALE', fam: 'FAMILLE', vip: 'VIP', vvip: 'PRESTIGE', cnf: 'SCÈNE', for: 'ATELIERS', jry: 'JURY', aut: 'TRIBUNE', prs: 'PRESSE', org: 'TOUTES', sec: 'TOUTES', pho: 'INVITÉS', vid: 'RÉGIE', tec: 'TECHNIQUE', ptn: 'PARTENAIRES', spo: 'SPONSOR', ben: 'ASSIGNÉE' };
+    const R = [
+      ['inv', 'Invité', 'ACCÈS GÉNÉRAL', '#E8B86A', null, 'inv', 'L’accès standard à l’événement, avec une place prévue selon le plan de salle.', ['Entrée principale', 'Salle de réception'], ['Invitation nominative', 'Placement en salle']],
+      ['fam', 'Famille', 'ACCÈS FAMILLE', '#E6C9A0', null, 'inv', 'Les proches de l’hôte, accueillis en priorité et placés près de lui.', ['Entrée principale', 'Salle de réception', 'Espace famille'], ['Accueil prioritaire', 'Table famille']],
+      ['vip', 'VIP', 'ACCÈS VIP', '#D4AF37', 'gold', 'inv', 'Les invités de marque : un circuit dédié et un service premium du début à la fin.', ['Entrée VIP', 'Salon VIP', 'Salle de réception'], ['File coupe-file', 'Salon et service dédiés', 'Placement premium']],
+      ['vvip', 'VVIP', 'ACCÈS TRÈS VIP', '#C8CDDA', 'plat', 'inv', 'Le niveau le plus élevé : un accès total et un accompagnement personnel.', ['Entrée prestige', 'Salon VVIP', 'Toutes zones invités'], ['Accueil personnalisé', 'Hôte dédié', 'Stationnement réservé']],
+      ['cnf', 'Conférencier', 'ACCÈS CONFÉRENCE', '#B04DFF', null, 'inv', 'Les intervenants du programme, de la loge à la scène.', ['Entrée intervenants', 'Loge', 'Scène'], ['Loge conférencier', 'Accès scène']],
+      ['for', 'Formateur', 'ACCÈS FORMATION', '#E5333F', null, 'inv', 'Les animateurs de formations et d’ateliers.', ['Salles d’atelier', 'Salle formateurs'], ['Accès aux salles', 'Matériel pédagogique']],
+      ['jry', 'Jury', 'ACCÈS JURY', '#C9A15A', 'pale', 'inv', 'Les membres du jury des concours et remises de prix.', ['Entrée VIP', 'Espace jury', 'Scène'], ['Placement jury', 'Salle de délibération']],
+      ['aut', 'Autorité', 'ACCÈS OFFICIEL', '#7F9CC4', 'inst', 'inv', 'Les officiels et représentants des institutions, reçus selon le protocole.', ['Entrée officielle', 'Tribune', 'Salon VIP'], ['Protocole officiel', 'Tribune d’honneur']],
+      ['prs', 'Presse', 'ACCÈS MÉDIA', '#EF3B3B', null, 'inv', 'Les journalistes accrédités, avec un accès aux espaces média.', ['Entrée presse', 'Espace presse', 'Zone interviews'], ['Accréditation officielle', 'Kit presse']],
+      ['org', 'Organisation / Staff', 'STAFF & COMITÉ', '#2FC85A', null, 'eq', 'Le comité d’organisation et l’équipe opérationnelle : ceux qui pilotent et font tourner l’événement.', ['Toutes zones', 'Coulisses', 'Régie'], ['Accès total', 'Tableau de bord en direct', 'Repas staff']],
+      ['sec', 'Sécurité', 'CONTRÔLE TERRAIN', '#A7AEBB', null, 'eq', 'La sécurité des lieux et des personnes, et le contrôle des accès sur le terrain.', ['Toutes zones', 'Points de contrôle', 'Périmètre extérieur'], ['Scanner terrain', 'Priorité d’intervention']],
+      ['pho', 'Photographe', 'PHOTOGRAPHE OFFICIEL', '#14C8C0', null, 'eq', 'La prise de vue officielle, dans toutes les zones prévues pour elle.', ['Toutes zones invités', 'Périmètre scène'], ['Droit de prise de vue', 'Circulation libre']],
+      ['vid', 'Vidéaste', 'CAPTATION', '#9B4DFF', null, 'eq', 'La captation vidéo autorisée, avec des positions caméra réservées.', ['Toutes zones invités', 'Régie', 'Positions caméra'], ['Droit de captation', 'Accès régie']],
+      ['tec', 'Technique', 'SON & LUMIÈRE', '#4F6BFF', null, 'eq', 'Le son, la lumière, la scène et toutes les installations.', ['Entrée technique', 'Scène', 'Régie'], ['Accès matériel', 'Coulisses']],
+      ['ptn', 'Partenaire', 'INSTITUTIONNEL', '#3D7BFF', 'iris', 'eq', 'Les partenaires institutionnels ou associatifs, avec leur badge équipe.', ['Entrée principale', 'Espace partenaires'], ['Espace partenaires', 'Networking']],
+      ['spo', 'Sponsor', 'FINANCIER', '#D98A4A', 'copper', 'eq', 'Les marques qui financent l’événement, reçues comme des hôtes.', ['Entrée VIP', 'Espace sponsor', 'Salon VIP'], ['Visibilité de marque', 'Salon sponsor']],
+      ['ben', 'Bénévole', 'SUPPORT TERRAIN', '#FF3D8B', null, 'eq', 'Les volontaires qui renforcent les équipes sur le terrain.', ['Entrée staff', 'Zones assignées'], ['Badge bénévole', 'Repas']]
+    ];
+    const F = [['all', 'Tous'], ['inv', 'Accès invités'], ['eq', 'Badges équipe']];
+    const SEC = { inv: ['Accès invités', 'Les personnes que vous recevez'], eq: ['Badges équipe', 'Celles et ceux qui font l’événement'] };
+    const fsel = this.state.filter, ready = this.state.ready, entered = this.state.entered;
+    const N = '#07090D';
+    const full = R.map(([key, name, label, c, met, grp, desc, zones, perks], i) => {
+      const m = met ? MET[met] : null;
+      return {
+        key, name, label, desc, col: c, num: String(i + 1).padStart(2, '0'),
+        bg: 'linear-gradient(125deg,' + mix(c, N, 0.88) + ' 0%,' + mix(c, N, 0.4) + ' 100%)',
+        passBg: 'linear-gradient(170deg,' + mix(c, N, 0.35) + ' 0%,' + mix(c, N, 0.7) + ' 48%,' + mix(c, N, 0.92) + ' 100%)',
+        glow: ra(m ? m[1] : c, 0.55), glowSoft: ra(c, 0.2), tint: ra(m ? m[1] : c, 0.18),
+        rim: m ? ra(m[1], 0.6) : 'rgba(255,255,255,0.1)',
+        ink: m ? m[1] : mix(c, '#FFFFFF', 0.3), dot: m ? m[1] : c,
+        metal: !!m, finish: m ? m[3] : '',
+        f1: m ? ra(m[0], 0.55) : '', f2: m ? ra(m[1], 0.65) : '', f3: m ? ra(m[2], 0.5) : '',
+        grp, isTile: true, isHead: false,
+        photo: 'assets/acces-hd2/' + key + '.jpg', pos: '50% 50%', edge: EDGE[key] || '#0B0E13', ad: '-' + (i * 2.3).toFixed(1) + 's',
+        op: ready ? 1 : 0, tr: ready ? 'none' : 'translateY(28px)', flt: ready ? 'none' : 'blur(10px)', ptr: 'auto',
+        dl: entered ? '0ms' : (i * 55) + 'ms',
+        serial: 'INV-' + (4210 + i * 37),
+        ic: IC[key] || '', lvl: LV[key] || 1, tier: TIER[LV[key] || 1], zone: ZN[key] || 'GÉNÉRALE',
+        rimHi: m ? m[0] : mix(c, '#FFFFFF', 0.35), rimLo: ra(m ? m[1] : c, 0.38),
+        passBg2: 'linear-gradient(180deg,' + mix(c, N, 0.74) + ' 0%,' + mix(c, N, 0.9) + ' 38%,#07090D 100%)',
+        bars: [1, 2, 3, 4, 5].map(k => ({ c: k <= (LV[key] || 1) ? (m ? m[1] : mix(c, '#FFFFFF', 0.3)) : 'rgba(255,255,255,0.1)', sh: k <= (LV[key] || 1) ? '0 0 10px ' + ra(m ? m[1] : c, 0.6) : 'none' })),
+        zones: zones.map(v => ({ v })), perks: perks.map(v => ({ v })),
+        open: () => this.open(i),
+        kd: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.open(i); } },
+        pe: e => this.enter(e, 9)
+      };
+    });
+    const filters = F.map(([id, l]) => {
+      const act = fsel === id;
+      return { l, n: id === 'all' ? R.length : R.filter(r => r[5] === id).length, bg: act ? '#F3F4F7' : 'rgba(255,255,255,0.05)', fg: act ? '#0B0E13' : '#C9CDD6', bd: act ? 'rgba(243,244,247,1)' : 'rgba(255,255,255,0.12)', pick: () => this.setState({ filter: id }) };
+    });
+    this._n = full.length;
+    const tiles = [];
+    ['inv', 'eq'].forEach((g, gi) => {
+      if (fsel !== 'all' && fsel !== g) return;
+      const items = full.filter(t => t.grp === g);
+      tiles.push({ isHead: true, isTile: false, title: SEC[g][0], sub: SEC[g][1], count: String(items.length), pt: gi && fsel === 'all' ? '28px' : '0px' });
+      items.forEach(t => tiles.push(t));
+    });
+    const sel = this.state.sel, has = sel !== null;
+    const s = has ? Object.assign({}, full[sel], { qr: this.qr(17 + sel * 31) }) : {};
+    return {
+      tiles, filters, cols, minW, hasSel: has, s,
+      pm: e => this.move(e), pl: e => this.leave(e), pePass: e => this.enter(e, 7),
+      flip: () => this.setState(st => ({ flip: !st.flip })),
+      flipDeg: this.state.flip ? '180deg' : '0deg', frontO: this.state.flip ? 0 : 1, backO: this.state.flip ? 1 : 0,
+      flipHint: this.state.flip ? 'TOUCHEZ POUR REVOIR LE PASS' : 'TOUCHEZ LE PASS POUR LE RETOURNER',
+      ovO: this.state.shown ? 1 : 0,
+      pT: this.state.shown ? 'translateY(0) scale(1)' : 'translateY(28px) scale(0.97)',
+      close: () => this.close(), stop: e => e.stopPropagation(),
+      prev: () => this.nav(-1), next: () => this.nav(1)
+    };
+  }
+}
+</script>
+</body>
+</html>

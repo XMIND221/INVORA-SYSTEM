@@ -1,0 +1,458 @@
+{
+  "version": 1,
+  "night": "#07090D",
+  "panel": "#0C0F15",
+  "gatePath": "M35 12.92A40 40 0 0 0 35 87.08M65 12.92A40 40 0 0 1 65 87.08M50 3V15M50 85V97",
+  "gateViewBox": "0 0 100 100",
+  "iconViewBox": "0 0 24 24",
+  "metals": {
+    "gold": {
+      "name": "OR",
+      "stops": [
+        "#FFF1C4",
+        "#E9C770",
+        "#B8892E",
+        "#F6E3A1"
+      ]
+    },
+    "plat": {
+      "name": "PLATINE",
+      "stops": [
+        "#FFFFFF",
+        "#D9D9E2",
+        "#9A9AA6",
+        "#F2F2F7"
+      ]
+    },
+    "copper": {
+      "name": "CUIVRE",
+      "stops": [
+        "#FFD9B8",
+        "#E59A5E",
+        "#A9592A",
+        "#F2B585"
+      ]
+    },
+    "inst": {
+      "name": "OR INSTITUTIONNEL",
+      "stops": [
+        "#F4E2A8",
+        "#D4B25A",
+        "#8E6E26",
+        "#E9CF86"
+      ]
+    },
+    "iris": {
+      "name": "VIOLET IRISÉ",
+      "stops": [
+        "#F3E4FF",
+        "#B388FF",
+        "#7AB8E8",
+        "#E6D2FF"
+      ]
+    },
+    "pale": {
+      "name": "OR PÂLE",
+      "stops": [
+        "#FFFBF0",
+        "#F0E3C2",
+        "#C9B485",
+        "#FFF4D8"
+      ]
+    }
+  },
+  "types": [
+    {
+      "key": "inv",
+      "order": 1,
+      "name": "Invité",
+      "label": "ACCÈS GÉNÉRAL",
+      "color": "#E8B86A",
+      "metal": null,
+      "icon": "mail",
+      "iconPath": "M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM22 6l-10 7L2 6",
+      "description": "L’accès standard à l’événement, avec une place prévue selon le plan de salle.",
+      "zones": [
+        "Entrée principale",
+        "Salle de réception"
+      ],
+      "perks": [
+        "Invitation nominative",
+        "Placement en salle"
+      ]
+    },
+    {
+      "key": "fam",
+      "order": 2,
+      "name": "Famille",
+      "label": "ACCÈS FAMILLE",
+      "color": "#E6C9A0",
+      "metal": null,
+      "icon": "users",
+      "iconPath": "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8a4 4 0 1 0 0-8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+      "description": "Les proches de l’hôte, accueillis en priorité et placés près de lui.",
+      "zones": [
+        "Entrée principale",
+        "Salle de réception",
+        "Espace famille"
+      ],
+      "perks": [
+        "Accueil prioritaire",
+        "Table famille"
+      ]
+    },
+    {
+      "key": "vip",
+      "order": 3,
+      "name": "VIP",
+      "label": "ACCÈS VIP",
+      "color": "#D4AF37",
+      "metal": "gold",
+      "icon": "crown",
+      "iconPath": "M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294zM5 21h14",
+      "description": "Les invités de marque : un circuit dédié et un service premium du début à la fin.",
+      "zones": [
+        "Entrée VIP",
+        "Salon VIP",
+        "Salle de réception"
+      ],
+      "perks": [
+        "File coupe-file",
+        "Salon et service dédiés",
+        "Placement premium"
+      ]
+    },
+    {
+      "key": "vvip",
+      "order": 4,
+      "name": "VVIP",
+      "label": "ACCÈS TRÈS VIP",
+      "color": "#C8CDDA",
+      "metal": "plat",
+      "icon": "gem",
+      "iconPath": "M6 3h12l4 6-10 13L2 9ZM11 3 8 9l4 13 4-13-3-6M2 9h20",
+      "description": "Le niveau le plus élevé : un accès total et un accompagnement personnel.",
+      "zones": [
+        "Entrée prestige",
+        "Salon VVIP",
+        "Toutes zones invités"
+      ],
+      "perks": [
+        "Accueil personnalisé",
+        "Hôte dédié",
+        "Stationnement réservé"
+      ]
+    },
+    {
+      "key": "par",
+      "order": 5,
+      "name": "Participant",
+      "label": "ACCÈS SESSIONS",
+      "color": "#3E7BFF",
+      "metal": null,
+      "icon": "cap",
+      "iconPath": "M22 10 12 5 2 10l10 5 10-5ZM6 12v5c3 3 9 3 12 0v-5",
+      "description": "L’accès aux sessions, ateliers et contenus du programme.",
+      "zones": [
+        "Accueil",
+        "Salles de conférence",
+        "Ateliers"
+      ],
+      "perks": [
+        "Badge programme",
+        "Accès aux sessions"
+      ]
+    },
+    {
+      "key": "prs",
+      "order": 6,
+      "name": "Presse",
+      "label": "ACCÈS MÉDIA",
+      "color": "#EF3B3B",
+      "metal": null,
+      "icon": "news",
+      "iconPath": "M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2M18 14h-8M15 18h-5M10 6h8v4h-8V6Z",
+      "description": "Les journalistes accrédités, avec un accès aux espaces média.",
+      "zones": [
+        "Entrée presse",
+        "Espace presse",
+        "Zone interviews"
+      ],
+      "perks": [
+        "Accréditation officielle",
+        "Kit presse"
+      ]
+    },
+    {
+      "key": "pho",
+      "order": 7,
+      "name": "Photographe",
+      "label": "ACCÈS PHOTO",
+      "color": "#14C8C0",
+      "metal": null,
+      "icon": "camera",
+      "iconPath": "M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3zM12 10a3 3 0 1 0 0 6a3 3 0 1 0 0-6",
+      "description": "La prise de vue autorisée dans toutes les zones prévues pour elle.",
+      "zones": [
+        "Toutes zones invités",
+        "Périmètre scène"
+      ],
+      "perks": [
+        "Droit de prise de vue",
+        "Circulation libre"
+      ]
+    },
+    {
+      "key": "vid",
+      "order": 8,
+      "name": "Vidéaste",
+      "label": "ACCÈS VIDÉO",
+      "color": "#9B4DFF",
+      "metal": null,
+      "icon": "video",
+      "iconPath": "M16 13l5.2 3.5a.5.5 0 0 0 .8-.4V7.9a.5.5 0 0 0-.8-.4L16 11M4 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z",
+      "description": "La captation vidéo autorisée, avec des positions caméra réservées.",
+      "zones": [
+        "Toutes zones invités",
+        "Régie",
+        "Positions caméra"
+      ],
+      "perks": [
+        "Droit de captation",
+        "Accès régie"
+      ]
+    },
+    {
+      "key": "stf",
+      "order": 9,
+      "name": "Staff",
+      "label": "ACCÈS STAFF",
+      "color": "#2FC85A",
+      "metal": null,
+      "icon": "idcard",
+      "iconPath": "M16 10h2M16 14h2M6.17 15a3 3 0 0 1 5.66 0M9 8a2 2 0 1 0 0 4a2 2 0 1 0 0-4M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z",
+      "description": "L’équipe opérationnelle qui fait tourner l’événement.",
+      "zones": [
+        "Entrée staff",
+        "Coulisses",
+        "Toutes zones"
+      ],
+      "perks": [
+        "Accès coulisses",
+        "Repas staff"
+      ]
+    },
+    {
+      "key": "org",
+      "order": 10,
+      "name": "Organisation",
+      "label": "ACCÈS ORGA",
+      "color": "#FF8A2A",
+      "metal": null,
+      "icon": "clipboard",
+      "iconPath": "M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01",
+      "description": "Le pilotage complet de l’événement, partout et à tout moment.",
+      "zones": [
+        "Toutes zones"
+      ],
+      "perks": [
+        "Accès total",
+        "Tableau de bord en direct"
+      ]
+    },
+    {
+      "key": "scn",
+      "order": 11,
+      "name": "Scanner",
+      "label": "CONTRÔLE",
+      "color": "#1FD6C4",
+      "metal": null,
+      "icon": "scan",
+      "iconPath": "M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10",
+      "description": "L’agent de contrôle qui valide chaque accès à l’entrée.",
+      "zones": [
+        "Points de contrôle"
+      ],
+      "perks": [
+        "Scanner terrain",
+        "Code agent personnel"
+      ]
+    },
+    {
+      "key": "sec",
+      "order": 12,
+      "name": "Sécurité",
+      "label": "ACCÈS SÉCURITÉ",
+      "color": "#A7AEBB",
+      "metal": null,
+      "icon": "shield",
+      "iconPath": "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1zM9 12l2 2 4-4",
+      "description": "La sécurité des lieux et des personnes, sur tout le périmètre.",
+      "zones": [
+        "Toutes zones",
+        "Périmètre extérieur"
+      ],
+      "perks": [
+        "Accès total",
+        "Priorité d’intervention"
+      ]
+    },
+    {
+      "key": "ben",
+      "order": 13,
+      "name": "Bénévole",
+      "label": "ACCÈS BÉNÉVOLE",
+      "color": "#FF3D8B",
+      "metal": null,
+      "icon": "heart",
+      "iconPath": "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.050 3 5.5l7 7Z",
+      "description": "Les volontaires qui renforcent les équipes sur le terrain.",
+      "zones": [
+        "Entrée staff",
+        "Zones assignées"
+      ],
+      "perks": [
+        "Badge bénévole",
+        "Repas"
+      ]
+    },
+    {
+      "key": "tec",
+      "order": 14,
+      "name": "Technique",
+      "label": "ACCÈS TECHNIQUE",
+      "color": "#4F6BFF",
+      "metal": null,
+      "icon": "wrench",
+      "iconPath": "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z",
+      "description": "Le son, la lumière, la scène et toutes les installations.",
+      "zones": [
+        "Entrée technique",
+        "Scène",
+        "Régie"
+      ],
+      "perks": [
+        "Accès matériel",
+        "Coulisses"
+      ]
+    },
+    {
+      "key": "spo",
+      "order": 15,
+      "name": "Sponsor",
+      "label": "ACCÈS SPONSOR",
+      "color": "#D98A4A",
+      "metal": "copper",
+      "icon": "hand",
+      "iconPath": "m11 17 2 2a1 1 0 1 0 3-3M14 14l2.5 2.5a1 1 0 1 0 3-3l-3.88-3.880a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4M21 3l1 11h-2M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3M3 4h8",
+      "description": "Les marques qui financent l’événement, reçues comme des hôtes.",
+      "zones": [
+        "Entrée VIP",
+        "Espace sponsor",
+        "Salon VIP"
+      ],
+      "perks": [
+        "Visibilité de marque",
+        "Salon sponsor"
+      ]
+    },
+    {
+      "key": "ptn",
+      "order": 16,
+      "name": "Partenaire",
+      "label": "ACCÈS PARTENAIRE",
+      "color": "#3D7BFF",
+      "metal": "iris",
+      "icon": "link",
+      "iconPath": "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
+      "description": "Les partenaires institutionnels ou associatifs de l’événement.",
+      "zones": [
+        "Entrée principale",
+        "Espace partenaires"
+      ],
+      "perks": [
+        "Espace partenaires",
+        "Networking"
+      ]
+    },
+    {
+      "key": "cnf",
+      "order": 17,
+      "name": "Conférencier",
+      "label": "ACCÈS CONFÉRENCE",
+      "color": "#B04DFF",
+      "metal": null,
+      "icon": "mic",
+      "iconPath": "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v3",
+      "description": "Les intervenants du programme, de la loge à la scène.",
+      "zones": [
+        "Entrée intervenants",
+        "Loge",
+        "Scène"
+      ],
+      "perks": [
+        "Loge conférencier",
+        "Accès scène"
+      ]
+    },
+    {
+      "key": "for",
+      "order": 18,
+      "name": "Formateur",
+      "label": "ACCÈS FORMATION",
+      "color": "#E5333F",
+      "metal": null,
+      "icon": "book",
+      "iconPath": "M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z",
+      "description": "Les animateurs de formations et d’ateliers.",
+      "zones": [
+        "Salles d’atelier",
+        "Salle formateurs"
+      ],
+      "perks": [
+        "Accès aux salles",
+        "Matériel pédagogique"
+      ]
+    },
+    {
+      "key": "jry",
+      "order": 19,
+      "name": "Jury",
+      "label": "ACCÈS JURY",
+      "color": "#C9A15A",
+      "metal": "pale",
+      "icon": "scale",
+      "iconPath": "M16 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2",
+      "description": "Les membres du jury des concours et remises de prix.",
+      "zones": [
+        "Entrée VIP",
+        "Espace jury",
+        "Scène"
+      ],
+      "perks": [
+        "Placement jury",
+        "Salle de délibération"
+      ]
+    },
+    {
+      "key": "aut",
+      "order": 20,
+      "name": "Autorité",
+      "label": "ACCÈS OFFICIEL",
+      "color": "#7F9CC4",
+      "metal": "inst",
+      "icon": "landmark",
+      "iconPath": "M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4z",
+      "description": "Les officiels et représentants des institutions, reçus selon le protocole.",
+      "zones": [
+        "Entrée officielle",
+        "Tribune",
+        "Salon VIP"
+      ],
+      "perks": [
+        "Protocole officiel",
+        "Tribune d’honneur"
+      ]
+    }
+  ]
+}

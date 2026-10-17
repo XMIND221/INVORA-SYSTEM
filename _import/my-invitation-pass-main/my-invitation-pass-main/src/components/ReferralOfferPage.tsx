@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { rpc } from "@/lib/invora";
+import { openedInsideWhatsApp, rpc } from "@/lib/invora";
 
 type Offer = {
   valid?: boolean;
@@ -29,6 +29,11 @@ export function ReferralOfferPage({ code }: { code: string }) {
   const clean = code.trim().toUpperCase();
   const [offer, setOffer] = useState<Offer | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [inWhatsApp, setInWhatsApp] = useState(false);
+
+  useEffect(() => {
+    setInWhatsApp(openedInsideWhatsApp());
+  }, []);
 
   useEffect(() => {
     if (!clean) {
@@ -70,12 +75,16 @@ export function ReferralOfferPage({ code }: { code: string }) {
           <p className="text-sm text-muted-foreground">
             Ouvrez INVORA pour acheter des crédits avec cette réduction. Attribution 12 mois.
           </p>
+          {inWhatsApp ? (
+            <p className="text-sm text-muted-foreground">Cette offre reste ouverte dans WhatsApp.</p>
+          ) : (
           <a
             href={`invora://r/${encodeURIComponent(offer.code ?? clean)}`}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
           >
             Ouvrir dans INVORA
           </a>
+          )}
         </>
       )}
     </main>

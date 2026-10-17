@@ -10,7 +10,7 @@ type Props = {
   planStatus?: string | null;
 };
 
-/** Présence gratuite — INVORA se rémunère sur les transactions (10 % / 4 %). */
+/** Présence gratuite — INVORA se rémunère sur les frais visiteur (10 %). Le lieu garde 100 %. */
 export function ProfessionalPricingBanner({ planCode: _planCode, planStatus: _planStatus }: Props) {
   useTheme();
 
@@ -20,7 +20,7 @@ export function ProfessionalPricingBanner({ planCode: _planCode, planStatus: _pl
       <Text style={styles.title}>Présence gratuite</Text>
       <Text style={styles.body}>
         Inscription, profil et présence : {formatFcfa(PROFESSIONAL_PACK_FCFA)}. INVORA se rémunère
-        sur les transactions (+10 % visiteur · 4 % établissement).
+        sur les frais de service visiteur (+10 %). L’établissement conserve 100 % du prix du billet.
       </Text>
       <View style={styles.row}>
         <Text style={styles.badge}>Gratuit</Text>

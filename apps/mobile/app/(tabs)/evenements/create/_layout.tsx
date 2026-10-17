@@ -15,6 +15,7 @@ export default function CreateExperienceLayout() {
         }}
       >
         <Stack.Screen name="index" />
+        <Stack.Screen name="brief" />
         <Stack.Screen name="intent" />
         <Stack.Screen name="gestion" />
         <Stack.Screen name="essentiel" />

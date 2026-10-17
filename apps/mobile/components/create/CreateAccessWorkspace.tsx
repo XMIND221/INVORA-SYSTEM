@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { AccessTeamPanel } from '@/components/create/AccessTeamPanel';
+import { AccessQuantityRow, AccessTeamPanel } from '@/components/create/AccessTeamPanel';
 import { CreateAccessAddSheet, type AccessCatalogBatchEntry } from '@/components/create/CreateAccessAddSheet';
 import { CreateAccessTypeRow } from '@/components/create/CreateAccessTypeRow';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIon } from '@/components/invora/IconSymbol';
-import type { AccessTypeItem } from '@/lib/access-types';
+import { ACCESS_ROLE_CODE, ACCESS_TYPES, type AccessType } from '@/lib/access-catalog/accessTheme';
+import { accessRoleMeta } from '@/lib/access-role-meta';
+import { PARTICIPANT_ROLES, defaultVendrePriceForCode, type AccessTypeItem } from '@/lib/access-types';
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import {
   applyTeamRoleQuantity,
@@ -23,6 +25,7 @@ import {
   totalPriceForCredits,
 } from '@/lib/invora-credits';
 import { hapticLight, hapticSelection } from '@/lib/haptics';
+import { TEAM_BADGE_CODES } from '@/lib/invora-supports';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
 import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -39,12 +42,15 @@ type DraftPreview = Pick<
   | 'organizer'
 >;
 
+const BADGE_CODE_SET = new Set<string>(TEAM_BADGE_CODES);
+const HIDDEN_GUEST_CODES = new Set(['participant', 'staff']);
+
 type AccessPaneId = 'types' | 'scanner' | 'badges';
 
 const ACCESS_PANES: { id: AccessPaneId; label: string }[] = [
-  { id: 'types', label: 'Types d’accès' },
-  { id: 'scanner', label: 'Scanner' },
-  { id: 'badges', label: 'Badges équipe' },
+  { id: 'types', label: 'Accès invités' },
+  { id: 'scanner', label: 'Agent scanner' },
+  { id: 'badges', label: 'Badges/équipes' },
 ];
 
 type Props = {
@@ -70,10 +76,6 @@ export function CreateAccessWorkspace({
   const [addOpen, setAddOpen] = useState(false);
   const [pane, setPane] = useState<AccessPaneId>('types');
 
-  const catalogItems = items
-    .filter((i) => !i.custom)
-    .slice()
-    .sort(compareCreateAccessItems);
   const customActive = items.filter((i) => i.custom && i.enabled);
   const availableCatalog = items
     .filter((i) => !i.custom && !i.enabled)
@@ -111,6 +113,51 @@ export function CreateAccessWorkspace({
       return;
     }
     updateItem(index, { enabled: false, quota: 0 });
+  }
+
+  function officialQty(type: AccessType): number {
+    const mapped = ACCESS_ROLE_CODE[type.key];
+    if (!mapped) return 0;
+    if (mapped.group === 'guest') {
+      const row = items.find((item) => item.code === mapped.code);
+      return row?.enabled ? row.quota : 0;
+    }
+    return teamRoles?.find((role) => role.code === mapped.code)?.quantity ?? 0;
+  }
+
+  function setOfficialQty(type: AccessType, quantity: number) {
+    const mapped = ACCESS_ROLE_CODE[type.key];
+    if (!mapped) return;
+    const next = Math.max(0, quantity);
+    if (mapped.group === 'guest') {
+      const index = items.findIndex((row) => row.code === mapped.code);
+      if (index >= 0) {
+        updateItem(index, { enabled: next > 0, quota: next, name: type.name });
+        return;
+      }
+      const template = PARTICIPANT_ROLES.find((role) => role.code === mapped.code);
+      onChangeItems([
+        ...items,
+        {
+          code: mapped.code,
+          name: type.name,
+          quota: next,
+          enabled: next > 0,
+          custom: false,
+          defaultQty: template?.defaultQty ?? 10,
+          icon: template?.icon,
+          price: universe === 'vendre' ? defaultVendrePriceForCode(mapped.code) : undefined,
+        },
+      ]);
+      return;
+    }
+    if (!onChangeTeam || !teamRoles) return;
+    const template = PARTICIPANT_ROLES.find((role) => role.code === mapped.code);
+    if (!teamRoles.some((role) => role.code === mapped.code) && template) {
+      onChangeTeam([...teamRoles, { ...template, label: type.name, quantity: next, enabled: next > 0 }]);
+      return;
+    }
+    onChangeTeam(applyTeamRoleQuantity(teamRoles, mapped.code, next));
   }
 
   function addFromCatalog(catalogIndex: number, title: string) {
@@ -159,7 +206,7 @@ export function CreateAccessWorkspace({
 
   const scannerTariff = scannerSeatTariff(false);
   const scannerRole = teamRoles?.find((r) => r.code === 'scanner');
-  const otherTeamRoles = (teamRoles ?? []).filter((r) => r.code !== 'scanner');
+  const otherTeamRoles = (teamRoles ?? []).filter((r) => r.code !== 'scanner' && r.code !== 'security');
   const scannerQty = Math.max(0, scannerRole?.quantity ?? 0);
   const scannerTotalFcfa = scannerQty * scannerTariff.fcfa;
   const badgeQty = otherTeamRoles.reduce((sum, r) => sum + r.quantity, 0);
@@ -223,28 +270,36 @@ export function CreateAccessWorkspace({
 
       {pane === 'types' ? (
         <View style={styles.paneBody}>
+          {universe === 'inviter' ? (
+            <Text style={styles.teamHint}>1 accès = 1 invité · même grille que les badges.</Text>
+          ) : null}
           <View style={styles.list}>
-            {catalogItems.map((item) => {
-              const index = items.findIndex((row) => row.code === item.code);
-              if (index < 0) return null;
+            {ACCESS_TYPES.filter((type) => {
+              const mapped = ACCESS_ROLE_CODE[type.key];
               return (
-                <CreateAccessTypeRow
-                  key={item.code}
-                  item={items[index]!}
-                  index={index}
-                  universe={universe}
-                  focused={item.enabled}
-                  unitPriceFcfa={universe === 'inviter' ? unitPriceFcfa : undefined}
-                  onActivate={() => activateItem(index)}
-                  onDeactivate={() => deactivateItem(index)}
-                  onChangeName={(name) => updateItem(index, { name })}
-                  onChangeQuota={(quota) =>
-                    updateItem(index, {
-                      quota,
-                      enabled: quota > 0 ? true : items[index]!.enabled,
-                    })
-                  }
-                  onChangePrice={(price) => updateItem(index, { price })}
+                mapped?.group === 'guest' &&
+                !BADGE_CODE_SET.has(mapped.code) &&
+                !HIDDEN_GUEST_CODES.has(mapped.code)
+              );
+            }).map((type) => {
+              const mapped = ACCESS_ROLE_CODE[type.key]!;
+              const qty = officialQty(type);
+              const template = PARTICIPANT_ROLES.find((role) => role.code === mapped.code);
+              const unit =
+                universe === 'vendre'
+                  ? items.find((row) => row.code === mapped.code)?.price ??
+                    defaultVendrePriceForCode(mapped.code)
+                  : unitPriceFcfa;
+              return (
+                <AccessQuantityRow
+                  key={type.key}
+                  label={type.name}
+                  description={type.label}
+                  accent={type.color}
+                  quantity={qty}
+                  defaultQty={template?.defaultQty ?? 10}
+                  unitPriceFcfa={unit}
+                  onChange={(quantity) => setOfficialQty(type, quantity)}
                 />
               );
             })}
@@ -285,24 +340,25 @@ export function CreateAccessWorkspace({
       {pane === 'scanner' ? (
         <View style={styles.paneBody}>
           <Text style={styles.teamHint}>
-            Sièges scanner Jour J — tarif dédié, hors places invités.
+            Tarif dédié, hors places invités.
           </Text>
           {teamRoles && onChangeTeam && scannerRole ? (
-            <ScannerSeatRow
+            <AccessQuantityRow
+              label="Agent scanner"
+              description={`${formatFcfa(scannerTariff.fcfa)} · ${scannerTariff.credits} crédit / siège`}
+              accent={accessRoleMeta('scanner').accent}
               quantity={scannerQty}
               defaultQty={scannerRole.defaultQty || 1}
-              unitFcfa={scannerTariff.fcfa}
-              unitCredits={scannerTariff.credits}
-              totalFcfa={scannerTotalFcfa}
+              unitPriceFcfa={scannerTariff.fcfa}
               onChange={(quantity) =>
                 onChangeTeam(applyTeamRoleQuantity(teamRoles, 'scanner', quantity))
               }
             />
           ) : (
             <View style={styles.paneEmpty}>
-              <Text style={styles.paneEmptyTitle}>Scanner Jour J</Text>
+              <Text style={styles.paneEmptyTitle}>Agent scanner</Text>
               <Text style={styles.paneEmptyTxt}>
-                Le scanner n’est pas proposé pour cette catégorie.
+                L’agent scanner n’est pas proposé pour cette catégorie.
               </Text>
             </View>
           )}
@@ -325,10 +381,10 @@ export function CreateAccessWorkspace({
             </>
           ) : (
             <View style={styles.paneEmpty}>
-              <Text style={styles.paneEmptyTitle}>Badges équipe</Text>
+              <Text style={styles.paneEmptyTitle}>Badges/équipes</Text>
               <Text style={styles.paneEmptyTxt}>
                 Aucun badge équipe pour cette catégorie. Les accès invités restent dans l’onglet
-                Types d’accès.
+                Accès invités.
               </Text>
             </View>
           )}
@@ -409,77 +465,6 @@ function AccessRecapBlock({
   );
 }
 
-function ScannerSeatRow({
-  quantity,
-  defaultQty,
-  unitFcfa,
-  unitCredits,
-  totalFcfa,
-  onChange,
-}: {
-  quantity: number;
-  defaultQty: number;
-  unitFcfa: number;
-  unitCredits: number;
-  totalFcfa: number;
-  onChange: (quantity: number) => void;
-}) {
-  const active = quantity > 0;
-  const seatLabel = `${formatFcfa(unitFcfa)} · ${unitCredits} crédit / siège`;
-
-  return (
-    <View style={[styles.scannerCard, active && styles.scannerCardOn]}>
-      <View style={styles.scannerRow}>
-        <View style={styles.scannerCopy}>
-          <Text style={styles.scannerTitle}>Scanner Jour J</Text>
-          <Text style={styles.scannerHint} numberOfLines={1}>
-            {seatLabel}
-          </Text>
-        </View>
-        {active ? (
-          <View style={styles.scannerStepper}>
-            <PressableClean
-              style={styles.scannerStepBtn}
-              onPress={() => {
-                hapticSelection();
-                onChange(Math.max(0, quantity - 1));
-              }}
-            >
-              <Text style={styles.scannerStepGlyph}>−</Text>
-            </PressableClean>
-            <Text style={styles.scannerQty}>{quantity}</Text>
-            <PressableClean
-              style={styles.scannerStepBtn}
-              onPress={() => {
-                hapticSelection();
-                onChange(quantity + 1);
-              }}
-            >
-              <Text style={styles.scannerStepGlyph}>+</Text>
-            </PressableClean>
-          </View>
-        ) : (
-          <PressableClean
-            style={styles.scannerActivate}
-            onPress={() => {
-              hapticLight();
-              onChange(Math.max(1, defaultQty));
-            }}
-            pressedOpacity={0.9}
-          >
-            <Text style={styles.scannerActivateTxt}>Activer</Text>
-          </PressableClean>
-        )}
-      </View>
-      {active ? (
-        <Text style={styles.scannerTotal}>
-          Sous-total · {formatFcfa(totalFcfa)}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
 const styles = createThemedStyles(() => ({
   wrap: {
     gap: spacing.sm,
@@ -553,43 +538,43 @@ const styles = createThemedStyles(() => ({
   },
   paneTabs: {
     flexDirection: 'row',
+    alignItems: 'center',
     marginTop: 4,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    padding: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceInteractive,
   },
   paneTab: {
     flex: 1,
-    minHeight: 40,
-    paddingVertical: 10,
-    paddingHorizontal: 2,
+    minHeight: 36,
+    paddingVertical: 8,
+    paddingHorizontal: 6,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
-    marginBottom: -1,
+    borderRadius: radius.pill,
   },
   paneTabOn: {
-    borderBottomColor: colors.goldSoft,
+    backgroundColor: colors.surfaceElevated,
   },
   paneTabTxt: {
     fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    color: colors.textMuted,
+    fontSize: 13,
+    color: colors.textPrimary,
     textAlign: 'center',
   },
   paneTabTxtOn: {
     fontFamily: fonts.sansSemiBold,
-    color: colors.foreground,
+    color: colors.accent,
   },
   paneTabCount: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 11,
-    color: colors.textMuted,
+    color: colors.textSecondary,
   },
   paneTabCountOn: {
-    color: colors.goldSoft,
+    color: colors.accent,
   },
   paneBody: {
     gap: spacing.sm,
@@ -614,7 +599,7 @@ const styles = createThemedStyles(() => ({
     color: colors.textMuted,
   },
   list: {
-    gap: spacing.sm,
+    gap: spacing.xs,
   },
   addTrigger: {
     flexDirection: 'row',
@@ -638,86 +623,5 @@ const styles = createThemedStyles(() => ({
     fontSize: 12,
     lineHeight: 17,
     color: colors.textMuted,
-  },
-  scannerCard: {
-    gap: 4,
-    paddingVertical: 8,
-    paddingHorizontal: spacing.sm + 2,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  scannerCardOn: {
-    borderColor: `${colors.gold}66`,
-    backgroundColor: colors.accentSubtle,
-  },
-  scannerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  scannerCopy: {
-    flex: 1,
-    minWidth: 0,
-    gap: 1,
-  },
-  scannerTitle: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 14,
-    color: colors.foreground,
-  },
-  scannerHint: {
-    fontFamily: fonts.sans,
-    fontSize: 11,
-    color: colors.textMuted,
-  },
-  scannerStepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    flexShrink: 0,
-  },
-  scannerStepBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.bgBase,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  scannerStepGlyph: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 16,
-    lineHeight: 18,
-    color: colors.foreground,
-  },
-  scannerQty: {
-    minWidth: 22,
-    textAlign: 'center',
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 14,
-    color: colors.goldSoft,
-  },
-  scannerActivate: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: `${colors.gold}66`,
-    backgroundColor: `${colors.gold}18`,
-  },
-  scannerActivateTxt: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 11,
-    color: colors.goldSoft,
-  },
-  scannerTotal: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    color: colors.goldSoft,
-    paddingLeft: 2,
   },
 }));

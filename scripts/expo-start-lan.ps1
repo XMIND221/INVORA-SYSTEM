@@ -19,12 +19,25 @@ foreach ($name in @('CI', 'CONTINUOUS_INTEGRATION', 'BUILD_ID', 'BUILD_NUMBER'))
 $env:EXPO_NO_DEPENDENCY_VALIDATION = '1'
 $env:EXPO_NO_TELEMETRY = '1'
 $env:EXPO_NO_METRO_WORKSPACE_ROOT = '1'
+$hideNics = Join-Path $PSScriptRoot 'expo-hide-hotspot-nics.cjs'
+$nodeOpts = @()
+if ($env:NODE_OPTIONS) { $nodeOpts += $env:NODE_OPTIONS }
+if (-not ($env:NODE_OPTIONS -match 'max-old-space-size')) {
+  $nodeOpts += '--max-old-space-size=8192'
+}
+if (Test-Path $hideNics) {
+  $hideNicsUnix = ($hideNics -replace '\\', '/')
+  $nodeOpts += "--require=$hideNicsUnix"
+}
+$env:NODE_OPTIONS = ($nodeOpts -join ' ').Trim()
 
 . (Join-Path $PSScriptRoot 'expo-lan-ip.ps1')
 $ip = Get-ExpoLanIp
 
 if ($ip) {
   $env:REACT_NATIVE_PACKAGER_HOSTNAME = $ip
+  $env:EXPO_PACKAGER_HOSTNAME = $ip
+  $env:RCT_METRO_HOST = $ip
 }
 
 $expUrl = if ($ip) { "exp://${ip}:${Port}" } else { "exp://192.168.1.4:${Port}" }

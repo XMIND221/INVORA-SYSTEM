@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { TicketQrDisplay } from '@/components/lovable/TicketQrDisplay';
+import { OfficialAccessPassWeb } from '@/components/claim/OfficialAccessPassWeb';
 import {
   LoadingPage,
   NetworkErrorState,
@@ -227,19 +227,24 @@ export default function InviteClaimBySlugPage() {
             {pass.eventLocation ? ` · ${pass.eventLocation}` : ''}
           </p>
 
-          <div className="mt-6 p-5 rounded-2xl bg-surface border border-border">
-            <p className="text-sm text-muted-foreground">Nom</p>
-            <p className="text-lg font-medium mt-1">{pass.holderName}</p>
-            <p className="text-[10px] uppercase tracking-[0.2em] mt-3 text-muted-foreground">
-              Type d&apos;accès · {pass.accessTypeLabel}
-            </p>
+          <div className="mt-6">
+            <OfficialAccessPassWeb
+              accessLabel={pass.accessTypeLabel}
+              eventTitle={pass.eventTitle}
+              eventWhen={[eventDateLabel, pass.eventLocation].filter(Boolean).join(' · ')}
+              holderName={pass.holderName}
+              serial={pass.reference}
+              qrPayload={pass.qrPayload}
+            />
           </div>
-
-          <div className="mt-6 p-6 flex flex-col items-center bg-[#0C0A12] border border-[rgba(212,175,55,0.28)] rounded-2xl">
-            <TicketQrDisplay payload={pass.qrPayload} codeLabel={pass.reference} size={196} />
-            <p className="text-[9px] text-muted-foreground mt-3 text-center max-w-xs">
-              Présentez ce QR à l&apos;entrée
+          <div className="mt-6 space-y-2 rounded-2xl border border-border bg-surface p-4">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Votre soirée</p>
+            <p className="text-sm leading-relaxed text-foreground">
+              {pass.holderName}, votre accès {pass.accessTypeLabel || 'Invité'} est prêt pour {pass.eventTitle}
+              {eventDateLabel ? ` · ${eventDateLabel}` : ''}
+              {pass.eventLocation ? ` · ${pass.eventLocation}` : ''}.
             </p>
+            <p className="text-[9px] text-muted-foreground">Présentez le QR circulaire à l&apos;entrée.</p>
           </div>
         </div>
       </div>

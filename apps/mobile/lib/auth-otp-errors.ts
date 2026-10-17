@@ -49,7 +49,7 @@ export function mapAuthPasswordError(message: string): string {
     return 'Compte déjà créé. Connectez-vous avec le même mot de passe — aucun mail n’est requis.';
   }
   if (m.includes('user already registered') || m.includes('already been registered')) {
-    return 'Ce compte existe déjà. Connectez-vous avec votre mot de passe.';
+    return 'Connexion impossible pour le moment. Si vous avez déjà un compte, connectez-vous. Sinon réessayez.';
   }
   if (m.includes('invalid login credentials') || m.includes('invalid_credentials')) {
     return 'Email ou mot de passe incorrect.';

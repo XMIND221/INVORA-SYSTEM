@@ -69,6 +69,7 @@ export function organizerEventToMockEvent(
           : 'published',
     phase: eventPhase(event.status, scansToday),
     coverUrl: cover,
+    startsAt,
     sent: extras?.inviter?.sent ?? event.metrics.accesses,
     totalAccess: extras?.inviter?.totalAccess ?? event.metrics.accessesMax,
     claimed: extras?.inviter?.claimed ?? event.analytics.invitationsAccepted,

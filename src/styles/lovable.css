@@ -1,6 +1,8 @@
 @import "tailwindcss" source(none);
 @source "../**/*.{ts,tsx}";
+@source "../modules/seating-plan";
 @import "tw-animate-css";
+@import "../modules/seating-plan/seating-planner.css";
 
 @custom-variant dark (&:is(.dark *));
 

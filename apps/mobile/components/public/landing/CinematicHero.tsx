@@ -93,7 +93,7 @@ export function CinematicHero({ onCommencer, onExistingAccess }: Props) {
         <Text style={styles.eyebrow}>
           {slide.label} · {slide.country}
         </Text>
-        <InvoraBrandMark variant="lockup" height={56} luminous style={styles.brandMark} />
+        <InvoraBrandMark variant="lockup" height={56} luminous chroma style={styles.brandMark} />
         <Text style={styles.tagline}>
           Créez.{'\n'}Invitez.{'\n'}Vendez.{'\n'}Contrôlez.
         </Text>

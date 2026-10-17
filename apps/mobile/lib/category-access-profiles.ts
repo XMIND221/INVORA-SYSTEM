@@ -6,9 +6,9 @@ import {
 } from '@/lib/category-event-matrix';
 import {
   cloneParticipantRoles,
-  defaultVendrePriceForCode,
   type AccessTypeItem,
 } from '@/lib/access-types';
+import { officialAccessName } from '@/lib/access-catalog/accessTheme';
 import {
   inviterAccessLabel,
   teamBadgeLabel,
@@ -72,6 +72,8 @@ function labelFor(
   group: 'guest' | 'team',
   guestLabel?: string,
 ): string {
+  const official = officialAccessName(code);
+  if (official) return official;
   if (group === 'team') return teamBadgeLabel(code);
   if (universe === 'vendre') return vendreTicketLabel(code);
   if (code === 'standard' && guestLabel) return guestLabel;
@@ -137,24 +139,13 @@ export function guestRolesForCategory(
   return participantRolesForCategory(universe, categorySlug).filter((r) => r.group === 'guest');
 }
 
-/** Active le premier type invité avec une quantité par défaut */
+/** Types invités proposés au choix — aucun n’est pré-activé. */
 export function defaultParticipantRoles(
   universe: ExperienceUniverse,
   categorySlug: CreativeCategorySlug,
-  capacity = 100,
+  _capacity = 100,
 ): AccessTypeItem[] {
-  const roles = participantRolesForCategory(universe, categorySlug);
-  const firstGuest = roles.find((r) => r.group === 'guest');
-  if (!firstGuest) return roles;
-
-  return roles.map((r) => {
-    if (r.code !== firstGuest.code) return r;
-    const base = { ...r, enabled: true, quantity: capacity };
-    if (universe === 'vendre') {
-      return { ...base, priceFcfa: defaultVendrePriceForCode(r.code) };
-    }
-    return base;
-  });
+  return participantRolesForCategory(universe, categorySlug);
 }
 
 export function categoryAccessProfile(

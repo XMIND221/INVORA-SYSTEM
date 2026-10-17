@@ -64,8 +64,9 @@ export default function AdminSettingsPage() {
 
         <p className="admin-eyebrow mt-6 mb-2">Établissement / VENDRE</p>
         <p className="text-sm text-zinc-300">
-          Présence {formatFcfa(OFFICIAL_VENDRE_PACK.monthlyFcfa)} · +{OFFICIAL_VENDRE_PACK.visitorFeeRate * 100} %
-          visiteur · {OFFICIAL_VENDRE_PACK.venueCommissionRate * 100} % établissement
+          Présence {formatFcfa(OFFICIAL_VENDRE_PACK.monthlyFcfa)} · frais visiteur +
+          {OFFICIAL_VENDRE_PACK.visitorFeeRate * 100} % · commission établissement{' '}
+          {OFFICIAL_VENDRE_PACK.venueCommissionRate * 100} % · le lieu conserve 100 % du billet
         </p>
         <p className="mt-2 text-xs text-zinc-500">
           Pas de commission partenaire sur le billet ({formatFcfa(OFFICIAL_VENDRE_PACK.partnerTicketFcfa)}).

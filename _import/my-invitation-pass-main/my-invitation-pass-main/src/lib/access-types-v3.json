@@ -1,0 +1,990 @@
+{
+  "name": "INVORA — Types d’accès",
+  "version": "3.0",
+  "updated": "2026-10-15",
+  "groups": [
+    {
+      "id": "guest",
+      "title": "Accès invités",
+      "subtitle": "Les personnes que vous recevez",
+      "keys": [
+        "inv",
+        "fam",
+        "vip",
+        "vvip",
+        "cnf",
+        "for",
+        "jry",
+        "aut",
+        "prs"
+      ]
+    },
+    {
+      "id": "team",
+      "title": "Badges équipe",
+      "subtitle": "Celles et ceux qui font l’événement",
+      "keys": [
+        "org",
+        "sec",
+        "pho",
+        "vid",
+        "tec",
+        "ptn",
+        "spo",
+        "ben"
+      ]
+    }
+  ],
+  "tiers": [
+    "STANDARD",
+    "PLUS",
+    "PREMIUM",
+    "ÉLITE",
+    "LEGEND"
+  ],
+  "status": {
+    "active": {
+      "label": "ACTIF",
+      "color": "#34D399"
+    },
+    "used": {
+      "label": "UTILISÉ",
+      "color": "#C9CDD6"
+    },
+    "expired": {
+      "label": "EXPIRÉ",
+      "color": "#F6C463"
+    },
+    "revoked": {
+      "label": "RÉVOQUÉ",
+      "color": "#FF5A5F"
+    }
+  },
+  "types": [
+    {
+      "key": "inv",
+      "appId": "invite",
+      "order": 1,
+      "num": "01",
+      "name": "Invité",
+      "label": "ACCÈS GÉNÉRAL",
+      "group": "guest",
+      "color": "#E8B86A",
+      "metal": null,
+      "description": "L’accès standard à l’événement, avec une place prévue selon le plan de salle.",
+      "zones": [
+        "Entrée principale",
+        "Salle de réception"
+      ],
+      "perks": [
+        "Invitation nominative",
+        "Placement en salle"
+      ],
+      "level": 1,
+      "tier": "STANDARD",
+      "zone": "GÉNÉRALE",
+      "icon": "M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2ZM13 5v2M13 17v2M13 11v2",
+      "lucide": "Ticket",
+      "image": "fonds/inv.jpg",
+      "tokens": {
+        "edge": "#2F1A07",
+        "ink": "#EFCD97",
+        "dot": "#E8B86A",
+        "rimTile": "rgba(255,255,255,0.1)",
+        "rimHi": "#F0D19E",
+        "rimLo": "rgba(232,184,106,0.38)",
+        "glow": "rgba(232,184,106,0.55)",
+        "glowSoft": "rgba(232,184,106,0.2)",
+        "tint": "rgba(232,184,106,0.18)",
+        "passBg": [
+          "#423725",
+          "#1E1B16",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#EFCD97",
+        "barGlow": "rgba(232,184,106,0.6)",
+        "foil": null
+      }
+    },
+    {
+      "key": "fam",
+      "appId": "famille",
+      "order": 2,
+      "num": "02",
+      "name": "Famille",
+      "label": "ACCÈS FAMILLE",
+      "group": "guest",
+      "color": "#E6C9A0",
+      "metal": null,
+      "description": "Les proches de l’hôte, accueillis en priorité et placés près de lui.",
+      "zones": [
+        "Entrée principale",
+        "Salle de réception",
+        "Espace famille"
+      ],
+      "perks": [
+        "Accueil prioritaire",
+        "Table famille"
+      ],
+      "level": 2,
+      "tier": "PLUS",
+      "zone": "FAMILLE",
+      "icon": "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z",
+      "lucide": "Heart",
+      "image": "fonds/fam.jpg",
+      "tokens": {
+        "edge": "#B19A7E",
+        "ink": "#EED9BD",
+        "dot": "#E6C9A0",
+        "rimTile": "rgba(255,255,255,0.1)",
+        "rimHi": "#EFDCC1",
+        "rimLo": "rgba(230,201,160,0.38)",
+        "glow": "rgba(230,201,160,0.55)",
+        "glowSoft": "rgba(230,201,160,0.2)",
+        "tint": "rgba(230,201,160,0.18)",
+        "passBg": [
+          "#413B33",
+          "#1D1C1C",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#EED9BD",
+        "barGlow": "rgba(230,201,160,0.6)",
+        "foil": null
+      }
+    },
+    {
+      "key": "vip",
+      "appId": "vip",
+      "order": 3,
+      "num": "03",
+      "name": "VIP",
+      "label": "ACCÈS VIP",
+      "group": "guest",
+      "color": "#D4AF37",
+      "metal": {
+        "id": "gold",
+        "label": "OR",
+        "hi": "#FFF1C4",
+        "mid": "#E9C770",
+        "lo": "#B8892E"
+      },
+      "description": "Les invités de marque : un circuit dédié et un service premium du début à la fin.",
+      "zones": [
+        "Entrée VIP",
+        "Salon VIP",
+        "Salle de réception"
+      ],
+      "perks": [
+        "File coupe-file",
+        "Salon et service dédiés",
+        "Placement premium"
+      ],
+      "level": 4,
+      "tier": "ÉLITE",
+      "zone": "VIP",
+      "icon": "M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294zM5 21h14",
+      "lucide": "Crown",
+      "image": "fonds/vip.jpg",
+      "tokens": {
+        "edge": "#22150A",
+        "ink": "#E9C770",
+        "dot": "#E9C770",
+        "rimTile": "rgba(233,199,112,0.6)",
+        "rimHi": "#FFF1C4",
+        "rimLo": "rgba(233,199,112,0.38)",
+        "glow": "rgba(233,199,112,0.55)",
+        "glowSoft": "rgba(212,175,55,0.2)",
+        "tint": "rgba(233,199,112,0.18)",
+        "passBg": [
+          "#3C3418",
+          "#1C1A11",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#E9C770",
+        "barGlow": "rgba(233,199,112,0.6)",
+        "foil": [
+          "rgba(255,241,196,0.55)",
+          "rgba(233,199,112,0.65)",
+          "rgba(184,137,46,0.5)"
+        ]
+      }
+    },
+    {
+      "key": "vvip",
+      "appId": "vvip",
+      "order": 4,
+      "num": "04",
+      "name": "VVIP",
+      "label": "ACCÈS TRÈS VIP",
+      "group": "guest",
+      "color": "#C8CDDA",
+      "metal": {
+        "id": "platinum",
+        "label": "PLATINE",
+        "hi": "#FFFFFF",
+        "mid": "#D9D9E2",
+        "lo": "#9A9AA6"
+      },
+      "description": "Le niveau le plus élevé : un accès total et un accompagnement personnel.",
+      "zones": [
+        "Entrée prestige",
+        "Salon VVIP",
+        "Toutes zones invités"
+      ],
+      "perks": [
+        "Accueil personnalisé",
+        "Hôte dédié",
+        "Stationnement réservé"
+      ],
+      "level": 5,
+      "tier": "LEGEND",
+      "zone": "PRESTIGE",
+      "icon": "M6 3h12l4 6-10 13L2 9ZM11 3 8 9l4 13 4-13-3-6M2 9h20",
+      "lucide": "Gem",
+      "image": "fonds/vvip.jpg",
+      "tokens": {
+        "edge": "#130901",
+        "ink": "#D9D9E2",
+        "dot": "#D9D9E2",
+        "rimTile": "rgba(217,217,226,0.6)",
+        "rimHi": "#FFFFFF",
+        "rimLo": "rgba(217,217,226,0.38)",
+        "glow": "rgba(217,217,226,0.55)",
+        "glowSoft": "rgba(200,205,218,0.2)",
+        "tint": "rgba(217,217,226,0.18)",
+        "passBg": [
+          "#393C42",
+          "#1A1D22",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#D9D9E2",
+        "barGlow": "rgba(217,217,226,0.6)",
+        "foil": [
+          "rgba(255,255,255,0.55)",
+          "rgba(217,217,226,0.65)",
+          "rgba(154,154,166,0.5)"
+        ]
+      }
+    },
+    {
+      "key": "cnf",
+      "appId": "conferencier",
+      "order": 5,
+      "num": "05",
+      "name": "Conférencier",
+      "label": "ACCÈS CONFÉRENCE",
+      "group": "guest",
+      "color": "#B04DFF",
+      "metal": null,
+      "description": "Les intervenants du programme, de la loge à la scène.",
+      "zones": [
+        "Entrée intervenants",
+        "Loge",
+        "Scène"
+      ],
+      "perks": [
+        "Loge conférencier",
+        "Accès scène"
+      ],
+      "level": 3,
+      "tier": "PREMIUM",
+      "zone": "SCÈNE",
+      "icon": "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM19 10v2a7 7 0 0 1-14 0v-2M12 19v3",
+      "lucide": "Mic",
+      "image": "fonds/cnf.jpg",
+      "tokens": {
+        "edge": "#28054D",
+        "ink": "#C882FF",
+        "dot": "#B04DFF",
+        "rimTile": "rgba(255,255,255,0.1)",
+        "rimHi": "#CC8BFF",
+        "rimLo": "rgba(176,77,255,0.38)",
+        "glow": "rgba(176,77,255,0.55)",
+        "glowSoft": "rgba(176,77,255,0.2)",
+        "tint": "rgba(176,77,255,0.18)",
+        "passBg": [
+          "#331B4C",
+          "#181025",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#C882FF",
+        "barGlow": "rgba(176,77,255,0.6)",
+        "foil": null
+      }
+    },
+    {
+      "key": "for",
+      "appId": "formateur",
+      "order": 6,
+      "num": "06",
+      "name": "Formateur",
+      "label": "ACCÈS FORMATION",
+      "group": "guest",
+      "color": "#E5333F",
+      "metal": null,
+      "description": "Les animateurs de formations et d’ateliers.",
+      "zones": [
+        "Salles d’atelier",
+        "Salle formateurs"
+      ],
+      "perks": [
+        "Accès aux salles",
+        "Matériel pédagogique"
+      ],
+      "level": 2,
+      "tier": "PLUS",
+      "zone": "ATELIERS",
+      "icon": "M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z",
+      "lucide": "BookOpen",
+      "image": "fonds/for.jpg",
+      "tokens": {
+        "edge": "#3A0104",
+        "ink": "#ED7079",
+        "dot": "#E5333F",
+        "rimTile": "rgba(255,255,255,0.1)",
+        "rimHi": "#EE7A82",
+        "rimLo": "rgba(229,51,63,0.38)",
+        "glow": "rgba(229,51,63,0.55)",
+        "glowSoft": "rgba(229,51,63,0.2)",
+        "tint": "rgba(229,51,63,0.18)",
+        "passBg": [
+          "#41141A",
+          "#1D0D12",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#ED7079",
+        "barGlow": "rgba(229,51,63,0.6)",
+        "foil": null
+      }
+    },
+    {
+      "key": "jry",
+      "appId": "jury",
+      "order": 7,
+      "num": "07",
+      "name": "Jury",
+      "label": "ACCÈS JURY",
+      "group": "guest",
+      "color": "#C9A15A",
+      "metal": {
+        "id": "paleGold",
+        "label": "OR PÂLE",
+        "hi": "#FFFBF0",
+        "mid": "#F0E3C2",
+        "lo": "#C9B485"
+      },
+      "description": "Les membres du jury des concours et remises de prix.",
+      "zones": [
+        "Entrée VIP",
+        "Espace jury",
+        "Scène"
+      ],
+      "perks": [
+        "Placement jury",
+        "Salle de délibération"
+      ],
+      "level": 4,
+      "tier": "ÉLITE",
+      "zone": "JURY",
+      "icon": "M16 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2",
+      "lucide": "Scale",
+      "image": "fonds/jry.jpg",
+      "tokens": {
+        "edge": "#241102",
+        "ink": "#F0E3C2",
+        "dot": "#F0E3C2",
+        "rimTile": "rgba(240,227,194,0.6)",
+        "rimHi": "#FFFBF0",
+        "rimLo": "rgba(240,227,194,0.38)",
+        "glow": "rgba(240,227,194,0.55)",
+        "glowSoft": "rgba(201,161,90,0.2)",
+        "tint": "rgba(240,227,194,0.18)",
+        "passBg": [
+          "#393121",
+          "#1A1815",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#F0E3C2",
+        "barGlow": "rgba(240,227,194,0.6)",
+        "foil": [
+          "rgba(255,251,240,0.55)",
+          "rgba(240,227,194,0.65)",
+          "rgba(201,180,133,0.5)"
+        ]
+      }
+    },
+    {
+      "key": "aut",
+      "appId": "autorite",
+      "order": 8,
+      "num": "08",
+      "name": "Autorité",
+      "label": "ACCÈS OFFICIEL",
+      "group": "guest",
+      "color": "#7F9CC4",
+      "metal": {
+        "id": "institutional",
+        "label": "OR OFFICIEL",
+        "hi": "#F4E2A8",
+        "mid": "#D4B25A",
+        "lo": "#8E6E26"
+      },
+      "description": "Les officiels et représentants des institutions, reçus selon le protocole.",
+      "zones": [
+        "Entrée officielle",
+        "Tribune",
+        "Salon VIP"
+      ],
+      "perks": [
+        "Protocole officiel",
+        "Tribune d’honneur"
+      ],
+      "level": 5,
+      "tier": "LEGEND",
+      "zone": "TRIBUNE",
+      "icon": "M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4z",
+      "lucide": "Landmark",
+      "image": "fonds/aut.jpg",
+      "tokens": {
+        "edge": "#274D81",
+        "ink": "#D4B25A",
+        "dot": "#D4B25A",
+        "rimTile": "rgba(212,178,90,0.6)",
+        "rimHi": "#F4E2A8",
+        "rimLo": "rgba(212,178,90,0.38)",
+        "glow": "rgba(212,178,90,0.55)",
+        "glowSoft": "rgba(127,156,196,0.2)",
+        "tint": "rgba(212,178,90,0.18)",
+        "passBg": [
+          "#262F3D",
+          "#13181F",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#D4B25A",
+        "barGlow": "rgba(212,178,90,0.6)",
+        "foil": [
+          "rgba(244,226,168,0.55)",
+          "rgba(212,178,90,0.65)",
+          "rgba(142,110,38,0.5)"
+        ]
+      }
+    },
+    {
+      "key": "prs",
+      "appId": "presse",
+      "order": 9,
+      "num": "09",
+      "name": "Presse",
+      "label": "ACCÈS MÉDIA",
+      "group": "guest",
+      "color": "#EF3B3B",
+      "metal": null,
+      "description": "Les journalistes accrédités, avec un accès aux espaces média.",
+      "zones": [
+        "Entrée presse",
+        "Espace presse",
+        "Zone interviews"
+      ],
+      "perks": [
+        "Accréditation officielle",
+        "Kit presse"
+      ],
+      "level": 3,
+      "tier": "PREMIUM",
+      "zone": "PRESSE",
+      "icon": "M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2M18 14h-8M15 18h-5M10 6h8v4h-8V6Z",
+      "lucide": "Newspaper",
+      "image": "fonds/prs.jpg",
+      "tokens": {
+        "edge": "#4C0404",
+        "ink": "#F47676",
+        "dot": "#EF3B3B",
+        "rimTile": "rgba(255,255,255,0.1)",
+        "rimHi": "#F58080",
+        "rimLo": "rgba(239,59,59,0.38)",
+        "glow": "rgba(239,59,59,0.55)",
+        "glowSoft": "rgba(239,59,59,0.2)",
+        "tint": "rgba(239,59,59,0.18)",
+        "passBg": [
+          "#431619",
+          "#1E0E12",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#F47676",
+        "barGlow": "rgba(239,59,59,0.6)",
+        "foil": null
+      }
+    },
+    {
+      "key": "org",
+      "appId": "organisation",
+      "order": 10,
+      "num": "10",
+      "name": "Organisation / Staff",
+      "label": "STAFF & COMITÉ",
+      "group": "team",
+      "color": "#2FC85A",
+      "metal": null,
+      "description": "Le comité d’organisation et l’équipe opérationnelle : ceux qui pilotent et font tourner l’événement.",
+      "zones": [
+        "Toutes zones",
+        "Coulisses",
+        "Régie"
+      ],
+      "perks": [
+        "Accès total",
+        "Tableau de bord en direct",
+        "Repas staff"
+      ],
+      "level": 5,
+      "tier": "LEGEND",
+      "zone": "TOUTES",
+      "icon": "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 3a4 4 0 1 0 0 8a4 4 0 1 0 0-8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
+      "lucide": "Users",
+      "image": "fonds/org.jpg",
+      "tokens": {
+        "edge": "#052A14",
+        "ink": "#6DD98C",
+        "dot": "#2FC85A",
+        "rimTile": "rgba(255,255,255,0.1)",
+        "rimHi": "#78DB94",
+        "rimLo": "rgba(47,200,90,0.38)",
+        "glow": "rgba(47,200,90,0.55)",
+        "glowSoft": "rgba(47,200,90,0.2)",
+        "tint": "rgba(47,200,90,0.18)",
+        "passBg": [
+          "#113B21",
+          "#0B1C15",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#6DD98C",
+        "barGlow": "rgba(47,200,90,0.6)",
+        "foil": null
+      }
+    },
+    {
+      "key": "sec",
+      "appId": "securite",
+      "order": 11,
+      "num": "11",
+      "name": "Sécurité",
+      "label": "CONTRÔLE TERRAIN",
+      "group": "team",
+      "color": "#A7AEBB",
+      "metal": null,
+      "description": "La sécurité des lieux et des personnes, et le contrôle des accès sur le terrain.",
+      "zones": [
+        "Toutes zones",
+        "Points de contrôle",
+        "Périmètre extérieur"
+      ],
+      "perks": [
+        "Scanner terrain",
+        "Priorité d’intervention"
+      ],
+      "level": 4,
+      "tier": "ÉLITE",
+      "zone": "TOUTES",
+      "icon": "M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1zM9 12l2 2 4-4",
+      "lucide": "ShieldCheck",
+      "image": "fonds/sec.jpg",
+      "tokens": {
+        "edge": "#020B1D",
+        "ink": "#C1C6CF",
+        "dot": "#A7AEBB",
+        "rimTile": "rgba(255,255,255,0.1)",
+        "rimHi": "#C6CAD3",
+        "rimLo": "rgba(167,174,187,0.38)",
+        "glow": "rgba(167,174,187,0.55)",
+        "glowSoft": "rgba(167,174,187,0.2)",
+        "tint": "rgba(167,174,187,0.18)",
+        "passBg": [
+          "#31343A",
+          "#171A1E",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#C1C6CF",
+        "barGlow": "rgba(167,174,187,0.6)",
+        "foil": null
+      }
+    },
+    {
+      "key": "pho",
+      "appId": "photographe",
+      "order": 12,
+      "num": "12",
+      "name": "Photographe",
+      "label": "PHOTOGRAPHE OFFICIEL",
+      "group": "team",
+      "color": "#14C8C0",
+      "metal": null,
+      "description": "La prise de vue officielle, dans toutes les zones prévues pour elle.",
+      "zones": [
+        "Toutes zones invités",
+        "Périmètre scène"
+      ],
+      "perks": [
+        "Droit de prise de vue",
+        "Circulation libre"
+      ],
+      "level": 3,
+      "tier": "PREMIUM",
+      "zone": "INVITÉS",
+      "icon": "M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3zM12 10a3 3 0 1 0 0 6a3 3 0 1 0 0-6",
+      "lucide": "Camera",
+      "image": "fonds/pho.jpg",
+      "tokens": {
+        "edge": "#022B38",
+        "ink": "#5BD9D3",
+        "dot": "#14C8C0",
+        "rimTile": "rgba(255,255,255,0.1)",
+        "rimHi": "#66DBD6",
+        "rimLo": "rgba(20,200,192,0.38)",
+        "glow": "rgba(20,200,192,0.55)",
+        "glowSoft": "rgba(20,200,192,0.2)",
+        "tint": "rgba(20,200,192,0.18)",
+        "passBg": [
+          "#0A3B3C",
+          "#081C1F",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#5BD9D3",
+        "barGlow": "rgba(20,200,192,0.6)",
+        "foil": null
+      }
+    },
+    {
+      "key": "vid",
+      "appId": "videaste",
+      "order": 13,
+      "num": "13",
+      "name": "Vidéaste",
+      "label": "CAPTATION",
+      "group": "team",
+      "color": "#9B4DFF",
+      "metal": null,
+      "description": "La captation vidéo autorisée, avec des positions caméra réservées.",
+      "zones": [
+        "Toutes zones invités",
+        "Régie",
+        "Positions caméra"
+      ],
+      "perks": [
+        "Droit de captation",
+        "Accès régie"
+      ],
+      "level": 3,
+      "tier": "PREMIUM",
+      "zone": "RÉGIE",
+      "icon": "M16 13l5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5M4 6h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z",
+      "lucide": "Video",
+      "image": "fonds/vid.jpg",
+      "tokens": {
+        "edge": "#1B023B",
+        "ink": "#B982FF",
+        "dot": "#9B4DFF",
+        "rimTile": "rgba(255,255,255,0.1)",
+        "rimHi": "#BE8BFF",
+        "rimLo": "rgba(155,77,255,0.38)",
+        "glow": "rgba(155,77,255,0.55)",
+        "glowSoft": "rgba(155,77,255,0.2)",
+        "tint": "rgba(155,77,255,0.18)",
+        "passBg": [
+          "#2D1B4C",
+          "#161025",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#B982FF",
+        "barGlow": "rgba(155,77,255,0.6)",
+        "foil": null
+      }
+    },
+    {
+      "key": "tec",
+      "appId": "technique",
+      "order": 14,
+      "num": "14",
+      "name": "Technique",
+      "label": "SON & LUMIÈRE",
+      "group": "team",
+      "color": "#4F6BFF",
+      "metal": null,
+      "description": "Le son, la lumière, la scène et toutes les installations.",
+      "zones": [
+        "Entrée technique",
+        "Scène",
+        "Régie"
+      ],
+      "perks": [
+        "Accès matériel",
+        "Coulisses"
+      ],
+      "level": 3,
+      "tier": "PREMIUM",
+      "zone": "TECHNIQUE",
+      "icon": "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M2 14h4M10 8h4M18 16h4",
+      "lucide": "SlidersVertical",
+      "image": "fonds/tec.jpg",
+      "tokens": {
+        "edge": "#010E3B",
+        "ink": "#8497FF",
+        "dot": "#4F6BFF",
+        "rimTile": "rgba(255,255,255,0.1)",
+        "rimHi": "#8D9FFF",
+        "rimLo": "rgba(79,107,255,0.38)",
+        "glow": "rgba(79,107,255,0.55)",
+        "glowSoft": "rgba(79,107,255,0.2)",
+        "tint": "rgba(79,107,255,0.18)",
+        "passBg": [
+          "#1A224C",
+          "#0E1325",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#8497FF",
+        "barGlow": "rgba(79,107,255,0.6)",
+        "foil": null
+      }
+    },
+    {
+      "key": "ptn",
+      "appId": "partenaire",
+      "order": 15,
+      "num": "15",
+      "name": "Partenaire",
+      "label": "INSTITUTIONNEL",
+      "group": "team",
+      "color": "#3D7BFF",
+      "metal": {
+        "id": "iridescent",
+        "label": "IRISÉ",
+        "hi": "#F3E4FF",
+        "mid": "#B388FF",
+        "lo": "#7AB8E8"
+      },
+      "description": "Les partenaires institutionnels ou associatifs, avec leur badge équipe.",
+      "zones": [
+        "Entrée principale",
+        "Espace partenaires"
+      ],
+      "perks": [
+        "Espace partenaires",
+        "Networking"
+      ],
+      "level": 3,
+      "tier": "PREMIUM",
+      "zone": "PARTENAIRES",
+      "icon": "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71",
+      "lucide": "Link",
+      "image": "fonds/ptn.jpg",
+      "tokens": {
+        "edge": "#051944",
+        "ink": "#B388FF",
+        "dot": "#B388FF",
+        "rimTile": "rgba(179,136,255,0.6)",
+        "rimHi": "#F3E4FF",
+        "rimLo": "rgba(179,136,255,0.38)",
+        "glow": "rgba(179,136,255,0.55)",
+        "glowSoft": "rgba(61,123,255,0.2)",
+        "tint": "rgba(179,136,255,0.18)",
+        "passBg": [
+          "#15274C",
+          "#0C1425",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#B388FF",
+        "barGlow": "rgba(179,136,255,0.6)",
+        "foil": [
+          "rgba(243,228,255,0.55)",
+          "rgba(179,136,255,0.65)",
+          "rgba(122,184,232,0.5)"
+        ]
+      }
+    },
+    {
+      "key": "spo",
+      "appId": "sponsor",
+      "order": 16,
+      "num": "16",
+      "name": "Sponsor",
+      "label": "FINANCIER",
+      "group": "team",
+      "color": "#D98A4A",
+      "metal": {
+        "id": "copper",
+        "label": "CUIVRE",
+        "hi": "#FFD9B8",
+        "mid": "#E59A5E",
+        "lo": "#A9592A"
+      },
+      "description": "Les marques qui financent l’événement, reçues comme des hôtes.",
+      "zones": [
+        "Entrée VIP",
+        "Espace sponsor",
+        "Salon VIP"
+      ],
+      "perks": [
+        "Visibilité de marque",
+        "Salon sponsor"
+      ],
+      "level": 4,
+      "tier": "ÉLITE",
+      "zone": "SPONSOR",
+      "icon": "M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z",
+      "lucide": "Star",
+      "image": "fonds/spo.jpg",
+      "tokens": {
+        "edge": "#261101",
+        "ink": "#E59A5E",
+        "dot": "#E59A5E",
+        "rimTile": "rgba(229,154,94,0.6)",
+        "rimHi": "#FFD9B8",
+        "rimLo": "rgba(229,154,94,0.38)",
+        "glow": "rgba(229,154,94,0.55)",
+        "glowSoft": "rgba(217,138,74,0.2)",
+        "tint": "rgba(229,154,94,0.18)",
+        "passBg": [
+          "#3E2B1D",
+          "#1C1613",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#E59A5E",
+        "barGlow": "rgba(229,154,94,0.6)",
+        "foil": [
+          "rgba(255,217,184,0.55)",
+          "rgba(229,154,94,0.65)",
+          "rgba(169,89,42,0.5)"
+        ]
+      }
+    },
+    {
+      "key": "ben",
+      "appId": "benevole",
+      "order": 17,
+      "num": "17",
+      "name": "Bénévole",
+      "label": "SUPPORT TERRAIN",
+      "group": "team",
+      "color": "#FF3D8B",
+      "metal": null,
+      "description": "Les volontaires qui renforcent les équipes sur le terrain.",
+      "zones": [
+        "Entrée staff",
+        "Zones assignées"
+      ],
+      "perks": [
+        "Badge bénévole",
+        "Repas"
+      ],
+      "level": 2,
+      "tier": "PLUS",
+      "zone": "ASSIGNÉE",
+      "icon": "M11 14h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 16M7 20l1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9M2 15l6 6M19.5 8.5c.7-.7 1.5-1.6 1.5-2.7A2.73 2.73 0 0 0 16 4a2.78 2.78 0 0 0-5 1.8c0 1.2.8 2 1.5 2.8L16 12Z",
+      "lucide": "HandHeart",
+      "image": "fonds/ben.jpg",
+      "tokens": {
+        "edge": "#500319",
+        "ink": "#FF77AE",
+        "dot": "#FF3D8B",
+        "rimTile": "rgba(255,255,255,0.1)",
+        "rimHi": "#FF81B4",
+        "rimLo": "rgba(255,61,139,0.38)",
+        "glow": "rgba(255,61,139,0.55)",
+        "glowSoft": "rgba(255,61,139,0.2)",
+        "tint": "rgba(255,61,139,0.18)",
+        "passBg": [
+          "#47172E",
+          "#200E1A",
+          "#07090D"
+        ],
+        "passBgLocations": [
+          0,
+          0.38,
+          1
+        ],
+        "barOn": "#FF77AE",
+        "barGlow": "rgba(255,61,139,0.6)",
+        "foil": null
+      }
+    }
+  ]
+}

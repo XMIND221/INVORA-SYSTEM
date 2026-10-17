@@ -7,6 +7,11 @@
     "scheme": "invora",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/brand/splash-dark.png",
+      "backgroundColor": "#0B0E13",
+      "resizeMode": "contain"
+    },
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.invora.mobile",
@@ -18,7 +23,8 @@
         "NSContactsUsageDescription": "INVORA accède à vos contacts pour enregistrer des invités rapidement.",
         "NSLocationWhenInUseUsageDescription": "INVORA utilise votre position pour proposer les meilleurs lieux à proximité.",
         "NSCalendarsUsageDescription": "INVORA peut ajouter vos événements à votre calendrier.",
-        "NSRemindersUsageDescription": "INVORA peut proposer des rappels liés à votre agenda."
+        "NSRemindersUsageDescription": "INVORA peut proposer des rappels liés à votre agenda.",
+        "LSApplicationQueriesSchemes": ["whatsapp", "whatsapp-business"]
       }
     },
     "android": {
@@ -45,7 +51,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash.png",
+          "image": "./assets/brand/splash-dark.png",
           "backgroundColor": "#0B0E13",
           "resizeMode": "contain",
           "enableFullScreenImage_legacy": true

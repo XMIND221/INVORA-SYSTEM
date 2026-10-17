@@ -85,6 +85,12 @@ export function getDeviceId(): string {
   return id;
 }
 
+/** Navigateur intégré de WhatsApp. Un lien invora:// ou target=_blank en sort. */
+export function openedInsideWhatsApp(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /WhatsApp/i.test(navigator.userAgent);
+}
+
 export function appDeepLink(slug: string): string {
   return slug.startsWith("pack.")
     ? `invora://party-seat/${slug.slice("pack.".length)}`
@@ -149,4 +155,96 @@ export function formatPassDate(value?: string): string | undefined {
   const dd = String(d.getDate()).padStart(2, "0");
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   return `${dd} · ${mm} · ${d.getFullYear()}`;
+}
+
+export type PublicOffer = {
+  id: string;
+  name: string;
+  priceFcfa: number;
+};
+
+export type PublicVenue = {
+  title: string | null;
+  description: string | null;
+  location: string | null;
+  coverUrl: string | null;
+  logoUrl: string | null;
+  openingHours: string | null;
+  minPriceFcfa: number | null;
+  afterPurchaseInvora: string | null;
+  onSiteOnly: string | null;
+  venueFlags: Record<string, unknown> | null;
+};
+
+export function comeWithMeBanner(title: string, fromName?: string | null): string {
+  const who = fromName?.trim();
+  return who ? `${who} t’invite à découvrir ${title}.` : `On t’invite à découvrir ${title}.`;
+}
+
+export function venueAppDeepLink(
+  eventId: string,
+  options?: { come?: boolean; fromName?: string | null },
+): string {
+  const q: string[] = [];
+  if (options?.come) q.push("come=1");
+  const from = options?.fromName?.trim();
+  if (from) q.push(`from=${encodeURIComponent(from)}`);
+  const qs = q.length ? `?${q.join("&")}` : "";
+  return `invora://explorer/etablissement/${encodeURIComponent(eventId)}${qs}`;
+}
+
+function textOrNull(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+export async function loadComeWithMe(
+  eventKey: string,
+): Promise<{ venue: PublicVenue | null; offers: PublicOffer[] }> {
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(eventKey);
+  let venue: PublicVenue | null = null;
+  if (uuid) {
+    const raw = unwrap(
+      await rpc<Record<string, unknown> | Record<string, unknown>[]>("get_published_venue", {
+        p_event_id: eventKey,
+      }),
+    );
+    if (raw) {
+      const flags = raw.venue_flags;
+      const cents = Number(raw.min_price_cents);
+      venue = {
+        title: textOrNull(raw.title),
+        description: textOrNull(raw.description) ?? textOrNull(raw.about),
+        location: [textOrNull(raw.location_address), textOrNull(raw.city)].filter(Boolean).join(" · ") || null,
+        coverUrl: textOrNull(raw.cover_url),
+        logoUrl: textOrNull(raw.logo_url),
+        openingHours: textOrNull(raw.opening_hours),
+        minPriceFcfa: Number.isFinite(cents) ? cents : null,
+        afterPurchaseInvora: textOrNull(raw.after_purchase_invora),
+        onSiteOnly: textOrNull(raw.on_site_only),
+        venueFlags: flags && typeof flags === "object" ? (flags as Record<string, unknown>) : null,
+      };
+    }
+  }
+
+  let offers: PublicOffer[] = [];
+  try {
+    const listed = await rpc<Record<string, unknown>>("list_public_ticket_types", {
+      p_event_key: eventKey,
+    });
+    const types = Array.isArray(listed?.types) ? listed.types : [];
+    offers = types
+      .map((item) => {
+        const row = item && typeof item === "object" ? (item as Record<string, unknown>) : {};
+        return {
+          id: String(row.id ?? ""),
+          name: String(row.name ?? ""),
+          priceFcfa: Number(row.priceFcfa ?? row.price_cents ?? 0),
+        };
+      })
+      .filter((row) => row.id && row.name);
+  } catch {
+    offers = [];
+  }
+
+  return { venue, offers };
 }

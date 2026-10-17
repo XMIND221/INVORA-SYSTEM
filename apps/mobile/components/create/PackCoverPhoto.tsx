@@ -22,13 +22,21 @@ function displaySource(
   return raw;
 }
 
-/** Remplit le cadre de la tuile (`cover`), à la taille du cadre pas du fichier. */
+function sourceKey(source: ImageSourcePropType): string {
+  if (typeof source === 'number') return `mod-${source}`;
+  if (typeof source === 'object' && source && 'uri' in source && typeof source.uri === 'string') {
+    return source.uri;
+  }
+  return 'cover';
+}
+
+/** Couverture propre au fichier du pack — une vue par asset, pas de recyclage. */
 export function PackCoverPhoto({ assetModule, fallbackUri }: Props) {
   const source = displaySource(assetModule, fallbackUri);
   if (!source) return null;
   return (
-    <View style={styles.slot} pointerEvents="none">
-      <Image source={source} style={styles.img} resizeMode="cover" />
+    <View style={styles.slot} pointerEvents="none" collapsable={false}>
+      <Image key={sourceKey(source)} source={source} style={styles.img} resizeMode="cover" />
     </View>
   );
 }

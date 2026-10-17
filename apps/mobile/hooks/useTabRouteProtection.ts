@@ -41,7 +41,7 @@ export function useTabRouteProtection() {
         routeKey.startsWith('scanner') ||
         routeKey.startsWith('finance') ||
         routeKey.startsWith('compte/credits') ||
-        routeKey.startsWith('compte/admin')
+        routeKey.startsWith('compte/admin-paiements')
       ) {
         void logSecurityEvent('route_denied', { route: routeKey, reason: 'visitor_space' });
         router.replace('/(tabs)/accueil' as never);

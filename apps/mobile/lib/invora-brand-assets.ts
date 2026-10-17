@@ -9,6 +9,8 @@ export const INVORA_BRAND = {
   logoLockup: require('@/assets/brand/invora-logo-lockup.png') as ImageSourcePropType,
   /** Lockup carte / pass — contraste plein Braise. */
   logoLockupCard: require('@/assets/brand/invora-logo-lockup-card.png') as ImageSourcePropType,
+  /** Pass visiteur — lockup horizontal clair. */
+  venueLockup: require('@/assets/brand/venue/logo-lockup.png') as ImageSourcePropType,
   logoComplet: require('@/assets/brand/invora-logo-complet-transparent.png') as ImageSourcePropType,
   logoCompletBlanc: require('@/assets/brand/invora-logo-complet-blanc.png') as ImageSourcePropType,
   logoCompletNoir: require('@/assets/brand/invora-logo-complet-noir.png') as ImageSourcePropType,
@@ -27,17 +29,13 @@ export const INVORA_BRAND = {
   iconeApp: require('@/assets/brand/invora-icone-app.png') as ImageSourcePropType,
   iconeMaster: require('@/assets/brand/invora-icone-master.png') as ImageSourcePropType,
   iconeLockup: require('@/assets/brand/invora-icone-lockup-1024.png') as ImageSourcePropType,
-  /** Chrome sombre — faucon carte (stand-in tant que le ZIP chrome officiel n’est pas là). */
-  logoDarkComplet: require('@/assets/brand/invora-symbole-card.png') as ImageSourcePropType,
-  /**
-   * Lockup chrome sombre — même faucon, pas le lockup Braise / complet-blanc.
-   */
-  logoDarkLockup: require('@/assets/brand/invora-symbole-card.png') as ImageSourcePropType,
+  logoDarkComplet: require('@/assets/brand/invora-logo-complet-transparent.png') as ImageSourcePropType,
+  logoDarkLockup: require('@/assets/brand/invora-logo-lockup.png') as ImageSourcePropType,
   symboleDark: require('@/assets/brand/access/vvip/invora-symbole-chrome.png') as ImageSourcePropType,
 } as const;
 
 /** Tagline officielle — le mot INVORA reste l’image lockup, jamais tapé. */
-export const INVORA_TAGLINE = 'THE NEW ERA OF ACCESS';
+export const INVORA_TAGLINE = 'THE NEW ERA OF DIGITAL ACCESS';
 
 /** Palette brand alignée sur INVORA Braise (app) + rampe pack. */
 export const INVORA_BRAND_COLORS = {

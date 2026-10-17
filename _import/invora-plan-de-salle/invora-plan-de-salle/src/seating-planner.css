@@ -1,0 +1,77 @@
+/* INVORA · Plan de salle — styles du module, à importer dans la feuille Tailwind 4 de l'application hôte :
+ *   @import "tailwindcss";
+ *   @import "./modules/seating-plan/seating-planner.css";
+ * Tous les jetons sont préfixés (ink, copper, inv-*) : ils n'écrasent ni les couleurs, ni la police, ni les arrondis de l'hôte.
+ * Thème : Nocturne (v1) recoloré INVORA — fond #0B0E13, accents cuivre. */
+@theme {
+  --color-inv-bg: #0B0E13;
+  --color-inv-surface: #11151C;
+  --color-inv-text: #e9e9ed;
+  --color-inv-divider: color-mix(in srgb, #e9e9ed 11%, transparent);
+
+  --color-ink-100: #f3f5fe;
+  --color-ink-200: #e4e7f5;
+  --color-ink-300: #cfd3e5;
+  --color-ink-400: #b2b6ca;
+  --color-ink-500: #9397ab;
+  --color-ink-600: #75798c;
+  --color-ink-700: #595d6c;
+  --color-ink-800: #3f424d;
+  --color-ink-900: #292b31;
+
+  --color-copper: oklch(0.70 0.13 52);
+  --color-copper-100: oklch(0.965 0.014 62);
+  --color-copper-200: oklch(0.925 0.035 60);
+  --color-copper-300: oklch(0.865 0.065 58);
+  --color-copper-400: oklch(0.78 0.105 55);
+  --color-copper-500: oklch(0.70 0.13 52);
+  --color-copper-600: oklch(0.60 0.125 50);
+  --color-copper-700: oklch(0.50 0.105 48);
+  --color-copper-800: oklch(0.38 0.075 46);
+  --color-copper-900: oklch(0.27 0.045 46);
+}
+
+:root {
+  --inv-font: "Inter", system-ui, sans-serif;
+  --inv-shadow-sm: 0 0 0 1px #3f424d;
+
+  /* Salle */
+  --inv-room: #0E1117;
+  --inv-wall: color-mix(in srgb, #e9e9ed 13%, transparent);
+  --inv-grid: color-mix(in srgb, #e9e9ed 9%, transparent);
+  --inv-stage: #141820;
+  --inv-table: #1A1E27;
+  --inv-table-line: #4b4f5c;
+  --inv-free: #161A22;
+  --inv-seat-off: #13161C;
+
+  /* Zones : trait / remplissage */
+  --z-std: oklch(0.78 0.105 55);
+  --z-std-fill: oklch(0.34 0.065 48);
+  --z-vip: oklch(0.85 0.12 92);
+  --z-vip-fill: oklch(0.36 0.06 90);
+  --z-presse: oklch(0.77 0.09 235);
+  --z-presse-fill: oklch(0.33 0.05 235);
+  --z-pmr: oklch(0.79 0.10 160);
+  --z-pmr-fill: oklch(0.33 0.05 160);
+  --z-loge: oklch(0.75 0.11 345);
+  --z-loge-fill: oklch(0.34 0.06 345);
+}
+
+/* Tout le style global du module est limité à son conteneur. */
+.inv-planner {
+  color-scheme: dark;
+  font-family: var(--inv-font);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+.inv-planner :focus { outline: none; }
+.inv-planner :focus-visible { outline: 2px solid var(--color-copper); outline-offset: 2px; }
+.inv-planner ::selection { background: color-mix(in srgb, var(--color-copper) 30%, transparent); }
+.inv-planner button:disabled { opacity: 0.45; cursor: not-allowed; }
+.inv-no-scrollbar { scrollbar-width: none; }
+.inv-no-scrollbar::-webkit-scrollbar { display: none; }
+
+@keyframes invFadeIn { from { opacity: 0 } }
+@keyframes invTableIn { from { opacity: 0; transform: scale(.86) } }

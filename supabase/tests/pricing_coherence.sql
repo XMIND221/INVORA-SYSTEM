@@ -1,4 +1,4 @@
--- Pricing coherence — INVITER quantity-flat + VENDRE 10%/4%
+-- Pricing coherence — INVITER quantity-flat + VENDRE 10 % visiteur, 0 % lieu
 -- Run: npx supabase db query --linked -f supabase/tests/pricing_coherence.sql
 
 WITH
@@ -43,18 +43,18 @@ inviter_zero AS (
 vendre_cases(price, fee, visitor_total, venue_fee, venue_net, invora_gross) AS (
   VALUES
     (0, 0, 0, 0, 0, 0),
-    (500, 50, 550, 20, 480, 70),
-    (1000, 100, 1100, 40, 960, 140),
-    (2000, 200, 2200, 80, 1920, 280),
-    (5000, 500, 5500, 200, 4800, 700),
-    (10000, 1000, 11000, 400, 9600, 1400),
-    (20000, 2000, 22000, 800, 19200, 2800),
-    (50000, 5000, 55000, 2000, 48000, 7000),
-    (100000, 10000, 110000, 4000, 96000, 14000),
-    (15, 2, 17, 1, 14, 3),
-    (25, 3, 28, 1, 24, 4),
+    (500, 50, 550, 0, 500, 50),
+    (1000, 100, 1100, 0, 1000, 100),
+    (2000, 200, 2200, 0, 2000, 200),
+    (5000, 500, 5500, 0, 5000, 500),
+    (10000, 1000, 11000, 0, 10000, 1000),
+    (20000, 2000, 22000, 0, 20000, 2000),
+    (50000, 5000, 55000, 0, 50000, 5000),
+    (100000, 10000, 110000, 0, 100000, 10000),
+    (15, 2, 17, 0, 15, 2),
+    (25, 3, 28, 0, 25, 3),
     (12, 1, 13, 0, 12, 1),
-    (13, 1, 14, 1, 12, 2)
+    (13, 1, 14, 0, 13, 1)
 ),
 vendre_got AS (
   SELECT
@@ -85,7 +85,7 @@ plan_row AS (
     'PLAN_PRO_ONLY'::text AS test_id,
     EXISTS (
       SELECT 1 FROM public.professional_plans
-      WHERE code = 'pro' AND is_active AND monthly_price_fcfa = 0 AND commission_rate = 0.0400
+      WHERE code = 'pro' AND is_active AND monthly_price_fcfa = 0 AND commission_rate = 0
     )
     AND EXISTS (
       SELECT 1 FROM public.professional_plans
@@ -97,7 +97,8 @@ versions AS (
   SELECT
     'PRICING_VERSIONS'::text AS test_id,
     EXISTS (SELECT 1 FROM public.pricing_versions WHERE version_code = 'inviter-v2' AND is_active)
-    AND EXISTS (SELECT 1 FROM public.pricing_versions WHERE version_code = 'vendre-v2' AND is_active)
+    AND EXISTS (SELECT 1 FROM public.pricing_versions WHERE version_code = 'vendre-v3' AND is_active)
+    AND EXISTS (SELECT 1 FROM public.pricing_versions WHERE version_code = 'vendre-v2' AND is_active = FALSE)
     AND EXISTS (SELECT 1 FROM public.pricing_versions WHERE version_code = 'inviter-v1' AND is_active = FALSE)
     AND EXISTS (SELECT 1 FROM public.pricing_versions WHERE version_code = 'vendre-v1' AND is_active = FALSE)
     AND EXISTS (SELECT 1 FROM public.commission_versions WHERE version_code = 'partner-inviter-v1')
@@ -181,6 +182,51 @@ scanner_rpc AS (
     ) LIKE '%scanner_seat_tariff%'
     AS ok
 ),
+venue_keeps_ticket AS (
+  SELECT
+    'VENUE_KEEPS_TICKET'::text AS test_id,
+    public.calculate_venue_commission(10000) = 0
+      AND public.calculate_venue_net(10000) = 10000
+      AND public.calculate_invora_gross(10000) = 1000
+      AND public.calculate_visitor_fee(5000) = 500
+      AND public.calculate_venue_net(5000) = 5000
+      AND COALESCE((public.get_pricing_constants()->>'venueCommissionRate')::NUMERIC, 1) = 0
+      AND pg_get_functiondef('public.calculate_venue_commission(integer)'::regprocedure) NOT LIKE '%* 4%'
+    AS ok
+),
+brief_fee AS (
+  SELECT
+    'BRIEF_FEE_ONCE'::text AS test_id,
+    public.brief_order_fee_fcfa() = 2000
+      AND COALESCE((public.get_pricing_constants()->>'briefOrderFeeFcfa')::INTEGER, -1) = 2000
+      AND pg_get_functiondef('public.process_paytech_credit_webhook(text, text, text, text, integer, jsonb, boolean)'::regprocedure)
+        LIKE '%brief_order_fee%'
+      AND pg_get_functiondef('public.process_paytech_credit_webhook(text, text, text, text, integer, jsonb, boolean)'::regprocedure)
+        LIKE '%creditsAdded'', 0%'
+    AS ok
+),
+referral_edges AS (
+  SELECT
+    'REFERRAL_CREDIT_EDGES'::text AS test_id,
+    public.referral_discount_bps(15) = 500
+      AND public.referral_discount_bps(99) = 500
+      AND public.referral_discount_bps(100) = 700
+      AND public.referral_discount_bps(300) = 700
+      AND public.referral_discount_bps(301) = 1000
+      AND public.referral_commission_bps(15) = 900
+      AND public.referral_commission_bps(16) = 1100
+      AND public.referral_commission_bps(31) = 1300
+      AND public.referral_commission_bps(99) = 1300
+      AND public.referral_commission_bps(100) = 2000
+      AND public.referral_commission_bps(150) = 2000
+      AND public.referral_commission_bps(151) = 2200
+      AND public.referral_commission_bps(300) = 2200
+      AND public.referral_commission_bps(301) = 2400
+      AND public.referral_commission_bps(500) = 2400
+      AND public.referral_commission_bps(501) = 2600
+      AND public.calculate_partner_commission_vendre(10000) = 0
+    AS ok
+),
 all_tests AS (
   SELECT * FROM inviter_got
   UNION ALL SELECT * FROM inviter_zero
@@ -194,6 +240,9 @@ all_tests AS (
   UNION ALL SELECT * FROM approval_plan
   UNION ALL SELECT * FROM scanner_seats
   UNION ALL SELECT * FROM scanner_rpc
+  UNION ALL SELECT * FROM venue_keeps_ticket
+  UNION ALL SELECT * FROM brief_fee
+  UNION ALL SELECT * FROM referral_edges
 )
 SELECT test_id, ok FROM all_tests ORDER BY test_id;
 

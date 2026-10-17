@@ -9,6 +9,7 @@ import {
   type AccessTypeItem,
 } from '@/lib/access-types';
 import type { InvoraIconName } from '@/lib/invora-icon-registry';
+import { TEAM_BADGE_CODES } from '@/lib/invora-supports';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
 
 export type CreateAccessItem = {
@@ -70,8 +71,15 @@ export function buildAccessItemsFromDraft(draft: ExperienceCreateDraft): CreateA
     };
   });
 
+  const badgeCodes = new Set<string>(TEAM_BADGE_CODES);
   const customItems = saved
-    .filter((r) => r.enabled && r.quantity > 0 && (isCustomAccessCode(r.code) || !catalogCodes.has(r.code)))
+    .filter(
+      (r) =>
+        r.enabled &&
+        r.quantity > 0 &&
+        !badgeCodes.has(r.code) &&
+        (isCustomAccessCode(r.code) || !catalogCodes.has(r.code)),
+    )
     .map((r) => ({
       code: r.code,
       name: r.label,
@@ -92,8 +100,9 @@ export function teamRolesFromDraft(draft: ExperienceCreateDraft): AccessTypeItem
   if (!slug) return [];
   const catalog = participantRolesForCategory(universe, slug).filter((r) => r.group === 'team');
   const saved = draft.participantRoles.filter((r) => r.group === 'team');
+  const savedByCode = new Map(draft.participantRoles.map((r) => [r.code, r]));
   return catalog.map((role) => {
-    const match = saved.find((r) => r.code === role.code);
+    const match = saved.find((r) => r.code === role.code) ?? savedByCode.get(role.code);
     const quantity = match?.quantity ?? 0;
     return {
       ...role,

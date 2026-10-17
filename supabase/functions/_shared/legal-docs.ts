@@ -10,7 +10,7 @@ export type LegalDocument = {
   sections: LegalSection[];
 };
 
-const UPDATED = '22 août 2026';
+const UPDATED = '7 octobre 2026';
 
 export const PRIVACY_DOCUMENT: LegalDocument = {
   id: 'privacy',
@@ -46,6 +46,14 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
     {
       heading: 'Conservation',
       body: 'Tant que le compte existe. Après suppression, le profil est anonymisé. Les scans et invitations déjà émis peuvent rester pour l’historique de l’événement, sans vos coordonnées personnelles.',
+    },
+    {
+      heading: 'Cookies et traceurs',
+      body: 'L’application mobile n’affiche pas de bandeau cookies. Sur le web, seuls les cookies nécessaires à la session et à la sécurité sont utilisés. Aucun cookie publicitaire n’est chargé. Un outil d’analyse n’est activé que s’il est configuré, et seulement après consentement lorsqu’il n’est pas strictement nécessaire.',
+    },
+    {
+      heading: 'Contact',
+      body: 'Pour exercer vos droits ou signaler un problème : Profil → Support dans l’application INVORA.',
     },
   ],
 };

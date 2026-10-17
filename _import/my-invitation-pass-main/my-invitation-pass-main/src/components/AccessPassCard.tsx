@@ -4,6 +4,7 @@ import { accessChromeCompletPath } from "@/lib/access-chrome-logos";
 
 type Props = {
   qrDataUrl: string | null;
+  qrValue?: string | null;
   holderName: string;
   accessTypeLabel: string;
   eventTitle: string;
@@ -35,6 +36,7 @@ function initialsFromName(name: string): string {
 
 export function AccessPassCard({
   qrDataUrl,
+  qrValue,
   holderName,
   accessTypeLabel,
   eventTitle,
@@ -278,7 +280,7 @@ export function AccessPassCard({
         </div>
 
         <div style={{ display: "flex", gap: 10, alignItems: "center", flex: 1, minHeight: 0 }}>
-          <InvoraSealQr src={qrDataUrl} size={96} accent={cfg.qrRing || cfg.accent} label={false} />
+          <InvoraSealQr value={qrValue} src={qrDataUrl} size={96} accent={cfg.qrRing || cfg.accent} label={false} />
           <div
             style={{
               flex: 1,

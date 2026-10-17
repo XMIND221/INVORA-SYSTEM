@@ -10,6 +10,8 @@ type Props = {
   serial?: string | null;
   subtitle?: string | null;
   ink?: string;
+  /** Accent de la carte — voile sur le faucon, le dessin reste celui du pack. */
+  tint?: string;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -22,24 +24,43 @@ export function MotherCardInvoraMark({
   serial,
   subtitle,
   ink = 'rgba(245,240,230,0.96)',
+  tint,
   style,
 }: Props) {
   const source = variant === 'lockup' ? INVORA_BRAND.logoLockupCard : INVORA_BRAND.symboleCard;
   const width =
-    variant === 'lockup' ? Math.round(size * (1800 / 1511)) : size;
+    variant === 'lockup' ? Math.round(size * (2190 / 600)) : size;
   const showMeta = Boolean(serial || subtitle);
 
   return (
     <View style={[styles.wrap, style]} pointerEvents="none">
-      <Image
-        source={source}
-        style={{
-          width,
-          height: size,
-          resizeMode: 'contain',
-        }}
-        accessible={false}
-      />
+      <View style={{ width, height: size }}>
+        <Image
+          source={source}
+          style={{
+            width,
+            height: size,
+            resizeMode: 'contain',
+          }}
+          accessible={false}
+        />
+        {tint ? (
+          <Image
+            source={source}
+            style={{
+              position: 'absolute',
+              left: 0,
+              top: 0,
+              width,
+              height: size,
+              resizeMode: 'contain',
+              tintColor: tint,
+              opacity: 0.55,
+            }}
+            accessible={false}
+          />
+        ) : null}
+      </View>
       {showMeta ? (
         <View style={styles.meta}>
           {subtitle ? (

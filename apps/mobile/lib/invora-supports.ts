@@ -1,3 +1,4 @@
+import { officialAccessName } from '@/lib/access-catalog/accessTheme';
 import type { ExperienceUniverse } from '@/types/experience-create';
 
 /** Signature visuelle unique — 1 événement = 1 Mother Card */
@@ -47,7 +48,7 @@ const VENDRE_TICKET_LABELS: Record<(typeof VENDRE_TICKET_CODES)[number], string>
 };
 
 const TEAM_BADGE_LABELS: Record<(typeof TEAM_BADGE_CODES)[number], string> = {
-  organization: 'Organisation',
+  organization: 'Organisation/Staff',
   scanner: 'Scanner',
   security: 'Sécurité',
   press: 'Presse',
@@ -70,15 +71,27 @@ export function invoraSupportsSummary(universe: ExperienceUniverse): string {
 }
 
 export function inviterAccessLabel(code: string): string {
-  return INVITER_ACCESS_LABELS[code as (typeof INVITER_ACCESS_CODES)[number]] ?? code;
+  return (
+    officialAccessName(code) ??
+    INVITER_ACCESS_LABELS[code as (typeof INVITER_ACCESS_CODES)[number]] ??
+    code
+  );
 }
 
 export function vendreTicketLabel(code: string): string {
-  return VENDRE_TICKET_LABELS[code as (typeof VENDRE_TICKET_CODES)[number]] ?? code;
+  return (
+    officialAccessName(code) ??
+    VENDRE_TICKET_LABELS[code as (typeof VENDRE_TICKET_CODES)[number]] ??
+    code
+  );
 }
 
 export function teamBadgeLabel(code: string): string {
-  return TEAM_BADGE_LABELS[code as (typeof TEAM_BADGE_CODES)[number]] ?? code;
+  return (
+    officialAccessName(code) ??
+    TEAM_BADGE_LABELS[code as (typeof TEAM_BADGE_CODES)[number]] ??
+    code
+  );
 }
 
 export function guestCodesForUniverse(universe: ExperienceUniverse): readonly string[] {

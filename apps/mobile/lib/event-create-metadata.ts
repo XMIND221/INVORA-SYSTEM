@@ -14,6 +14,8 @@ export type EventCreateMetadata = {
   dressCode?: string;
   guestNotes?: string;
   categorySlug?: string;
+  /** Création rapide (chat) — 2 crédits / invitation et 2 000 FCFA une fois. */
+  briefTariff?: boolean;
 };
 
 const TAG_RE = /\[([a-z_]+):([^\]]*)\]/gi;
@@ -42,6 +44,7 @@ export function serializeCreateMetadataInDescription(
     draft.subtitle?.trim() ? tag('subtitle', draft.subtitle) : '',
     draft.dressCode?.trim() ? tag('dress_code', draft.dressCode) : '',
     draft.guestNotes?.trim() ? tag('guest_notes', draft.guestNotes) : '',
+    draft.briefTariff ? tag('brief_tariff', '1') : '',
   ].filter(Boolean);
 
   const base = descriptionBody.trim();
@@ -95,6 +98,9 @@ export function parseEventCreateMetadata(
         break;
       case 'guest_notes':
         meta.guestNotes = value;
+        break;
+      case 'brief_tariff':
+        meta.briefTariff = value === '1' || value.toLowerCase() === 'true';
         break;
       default:
         break;

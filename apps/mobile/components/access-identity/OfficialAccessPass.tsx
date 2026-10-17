@@ -10,7 +10,7 @@ import {
 import Svg, { Circle, Ellipse, Line, Path, Polygon, Rect } from 'react-native-svg';
 import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import { accessChromeLogo } from '@/lib/invora-access-logos';
-import { INVORA_BRAND, INVORA_TAGLINE } from '@/lib/invora-brand-assets';
+import { INVORA_TAGLINE } from '@/lib/invora-brand-assets';
 import { fonts, radius } from '@/constants/theme';
 import {
   PRESTIGE_LEVEL_ORDER,
@@ -52,15 +52,15 @@ type ChromeLogoProps = {
   height: number;
 };
 
-/** Logo chrome officiel du pack — Image simple (pas Animated : sinon vide sur web). */
+/** Logo officiel du type d’accès — couleur déjà dans le fichier, sans reteinte. */
 function AccessChromeLogo({ type, width, height }: ChromeLogoProps) {
-  const source = accessChromeLogo(type).complet;
   return (
     <Image
-      source={source}
+      source={accessChromeLogo(type).complet}
       style={{ width, height }}
       resizeMode="contain"
       accessible={false}
+      accessibilityLabel="INVORA"
     />
   );
 }
@@ -466,13 +466,7 @@ export function OfficialAccessPass({ type, live, size = 'md', style }: Props) {
       </View>
 
       <View style={[styles.footer, { paddingHorizontal: 14 * scale, paddingBottom: 12 * scale }]}>
-        <Image
-          source={INVORA_BRAND.logoLockupCard}
-          style={{ width: 148 * scale, height: 28 * scale }}
-          resizeMode="contain"
-          accessible
-          accessibilityLabel="INVORA"
-        />
+        <AccessChromeLogo type={type} width={148 * scale} height={28 * scale} />
         <Text
           style={{
             color: t.accent,

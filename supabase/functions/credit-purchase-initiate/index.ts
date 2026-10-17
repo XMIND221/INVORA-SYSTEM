@@ -27,6 +27,7 @@ Deno.serve(async (req) => {
       packId?: string;
       quantity?: number;
       referralCode?: string;
+      briefEventId?: string;
     };
     const quantity =
       typeof body.quantity === 'number' && Number.isFinite(body.quantity)
@@ -37,8 +38,10 @@ Deno.serve(async (req) => {
       typeof body.referralCode === 'string' && body.referralCode.trim().length > 0
         ? body.referralCode.trim()
         : null;
+    const briefEventId =
+      typeof body.briefEventId === 'string' && body.briefEventId.length > 0 ? body.briefEventId : null;
 
-    if (!packId && (quantity == null || quantity < 1)) {
+    if (!briefEventId && !packId && (quantity == null || quantity < 1)) {
       return new Response(JSON.stringify({ error: 'pack_id_or_quantity_required' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -59,15 +62,17 @@ Deno.serve(async (req) => {
       });
     }
 
-    const purchaseRpc = packId
-      ? supabaseUser.rpc('create_credit_purchase', {
-          p_pack_id: packId,
-          p_referral_code: referralCode,
-        })
-      : supabaseUser.rpc('create_credit_purchase_by_quantity', {
-          p_quantity: quantity,
-          p_referral_code: referralCode,
-        });
+    const purchaseRpc = briefEventId
+      ? supabaseUser.rpc('create_brief_order_fee_checkout', { p_event_id: briefEventId })
+      : packId
+        ? supabaseUser.rpc('create_credit_purchase', {
+            p_pack_id: packId,
+            p_referral_code: referralCode,
+          })
+        : supabaseUser.rpc('create_credit_purchase_by_quantity', {
+            p_quantity: quantity,
+            p_referral_code: referralCode,
+          });
 
     const { data: purchase, error: purchaseError } = await purchaseRpc;
 
@@ -79,11 +84,27 @@ Deno.serve(async (req) => {
     }
 
     const row = purchase as Record<string, unknown>;
-    const paymentTransactionId = String(row.paymentTransactionId);
-    const refCommand = String(row.refCommand);
-    const credits = Number(row.credits);
+    const paymentTransactionId = row.paymentTransactionId ? String(row.paymentTransactionId) : '';
+    const refCommand = row.refCommand ? String(row.refCommand) : '';
+    const credits = Number(row.credits ?? 0);
     const amountFcfa = Number(row.amountFcfa);
-    const packLabel = String(row.packLabel ?? `${credits} crédits INVORA`);
+    const packLabel = String(row.packLabel ?? (briefEventId ? 'Frais de création rapide' : `${credits} crédits INVORA`));
+    const alreadyPaid = row.alreadyPaid === true;
+
+    if (alreadyPaid) {
+      return new Response(
+        JSON.stringify({
+          alreadyPaid: true,
+          paymentTransactionId,
+          checkoutUrl: null,
+          refCommand,
+          credits: 0,
+          amountFcfa,
+          currency: 'XOF',
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
 
     const config = readPayTechConfig();
     const session = await createPayTechCheckoutSession({
@@ -94,6 +115,8 @@ Deno.serve(async (req) => {
       credits,
       paymentTransactionId,
       userId: userData.user.id,
+      commandName: briefEventId ? 'Frais de création rapide INVORA' : undefined,
+      purpose: briefEventId ? 'invora_brief_order_fee' : undefined,
     });
 
     const supabaseAdmin = createClient(

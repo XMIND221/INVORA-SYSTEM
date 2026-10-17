@@ -14,6 +14,8 @@ import {
 import { VenueSocialExportDeck } from '@/components/professional/VenueSocialExportDeck';
 import { VenueSocialNetworkMark } from '@/components/professional/VenueSocialNetworkMark';
 import { VenueSocialNetworkSheet } from '@/components/professional/VenueSocialNetworkSheet';
+import { SocialPalettePicker } from '@/components/glass/SocialPalettePicker';
+import type { SocialPaletteId } from '@/lib/glass/social-palette';
 import { useOrganizerDashboard } from '@/hooks/useOrganizerDashboard';
 import { feedback } from '@/lib/feedback';
 import { hapticSelection } from '@/lib/haptics';
@@ -63,6 +65,7 @@ export const VenueSocialAtelierWorkspace = forwardRef<VenueSocialAtelierHandle>(
   const [uploadUri, setUploadUri] = useState<string | null>(null);
   const [capturing, setCapturing] = useState(false);
   const [variantIndex, setVariantIndex] = useState(0);
+  const [paletteId, setPaletteId] = useState<SocialPaletteId>('auto');
   const [posted, setPosted] = useState<number[]>([]);
   const [exportPage, setExportPage] = useState<VenueSocialPage | null>(null);
   const venueSeed = useRef<string | null>(null);
@@ -311,6 +314,7 @@ export const VenueSocialAtelierWorkspace = forwardRef<VenueSocialAtelierHandle>(
             page={capturePage}
             copy={copy}
             atmosphere={look.atmosphere}
+            paletteId={paletteId}
             width={network.width}
             height={network.height}
             capture
@@ -342,6 +346,7 @@ export const VenueSocialAtelierWorkspace = forwardRef<VenueSocialAtelierHandle>(
           <Text style={styles.composeHint}>
             Balayez Invitation · Offre · chaque variante change photo et texte
           </Text>
+          <SocialPalettePicker familyId={live.familyId} value={paletteId} onChange={setPaletteId} />
         </View>
       )}
 
@@ -352,6 +357,7 @@ export const VenueSocialAtelierWorkspace = forwardRef<VenueSocialAtelierHandle>(
           live={live}
           copy={copy}
           atmosphere={look.atmosphere}
+          paletteId={paletteId}
           pages={pages}
           posted={phase === 'export' ? posted : []}
           onIndexChange={setPageIndex}
@@ -483,6 +489,7 @@ const styles = createThemedStyles(() => ({
   composeHead: {
     paddingHorizontal: 16,
     paddingBottom: 6,
+    gap: 8,
   },
   composeHint: {
     fontFamily: fonts.sans,

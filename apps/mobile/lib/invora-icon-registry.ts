@@ -285,6 +285,7 @@ export const HUB_SECTION_ICON: Record<string, InvoraIconName> = {
   communication: 'studio',
   supports: 'supports',
   settings: 'pencil',
+  'plan-de-salle': 'grid',
 };
 
 export function ionNameForIcon(name: InvoraIconName, variant: 'duotone' | 'filled'): string {

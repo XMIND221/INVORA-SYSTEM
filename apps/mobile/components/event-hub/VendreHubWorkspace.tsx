@@ -225,6 +225,13 @@ export function VendreHubWorkspace({ event, hub }: Props) {
 
   const opsActions: Action[] = [
     {
+      id: 'seating',
+      icon: 'grid',
+      title: 'Plan de salle',
+      subtitle: 'Pilotez tables et places',
+      route: 'plan-de-salle',
+    },
+    {
       id: 'terrain',
       icon: 'scan',
       title: 'Terrain',

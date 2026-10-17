@@ -1,6 +1,5 @@
 import { memo } from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Image } from 'expo-image';
+import { Image, StyleSheet, View, type ImageSourcePropType, type StyleProp, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import type { InvoraIconName } from '@/lib/invora-icon-registry';
@@ -64,7 +63,12 @@ function ZipCoverThumbInner({
         style={StyleSheet.absoluteFill}
       />
       {source ? (
-        <Image source={source} style={StyleSheet.absoluteFill} contentFit="cover" />
+        <Image
+          key={coverKey(source)}
+          source={source}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+        />
       ) : (
         <View style={styles.iconCenter} pointerEvents="none">
           <InvoraIcon name={icon} size={fill ? 28 : 18} color="#FFFFFF" variant="filled" />
@@ -72,6 +76,14 @@ function ZipCoverThumbInner({
       )}
     </View>
   );
+}
+
+function coverKey(source: ImageSourcePropType): string {
+  if (typeof source === 'number') return `mod-${source}`;
+  if (typeof source === 'object' && source && 'uri' in source && typeof source.uri === 'string') {
+    return source.uri;
+  }
+  return 'cover';
 }
 
 export const ZipCoverThumb = memo(ZipCoverThumbInner);

@@ -42,6 +42,7 @@ export function hubGroupsForUniverse(universe: MotherCardUniverse): HubGroup[] {
         label: 'Hub',
         items: [
           { id: 'mes-acces', label: 'Billets', route: 'mes-acces', hint: 'Types · stock · ventes' },
+          { id: 'plan-de-salle', label: 'Plan de salle', route: 'plan-de-salle', hint: 'Pilotez tables et places' },
           { id: 'revenus', label: 'Revenus', route: 'wallet', hint: 'Encaissements & suivi' },
           { id: 'communication', label: 'Communication', route: 'studio', hint: 'Invitation · QR Achat' },
           { id: 'jour-j', label: 'Terrain', route: 'jour-j', hint: 'Live · agents · scanner' },
@@ -58,6 +59,7 @@ export function hubGroupsForUniverse(universe: MotherCardUniverse): HubGroup[] {
       label: 'Hub',
       items: [
         { id: 'mes-acces', label: 'Invités', route: 'mes-acces', hint: 'Liste · types · quotas' },
+        { id: 'plan-de-salle', label: 'Plan de salle', route: 'plan-de-salle', hint: 'Pilotez tables et places' },
         { id: 'communication', label: 'Distribution', route: 'mes-acces/distribute', hint: 'WhatsApp · in-app · badges équipe' },
         { id: 'jour-j', label: 'Terrain', route: 'jour-j', hint: 'Live · agents · scanner' },
         { id: 'stats', label: 'Suivi', route: 'statistiques', hint: 'Bilan & présence' },

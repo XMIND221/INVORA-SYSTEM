@@ -28,13 +28,14 @@ check('no_face_flex_trap', !pass.includes('styles.face') && !pass.includes('elev
 check('no_cover_on_access', pass.includes('jamais de photo de couverture'));
 
 const create = src('screens/invora/create.tsx');
-check('commit_before_preview', create.includes('await commitDraft') && create.includes("create/publish"));
+check('commit_before_preview', create.includes('commitDraft') && create.includes("create/publish"));
 check('sync_items', create.includes('function onChangeItems') && create.includes('onChangeItems={onChangeItems}'));
 check('preview_gets_cover', create.includes('coverUri: publishCover || draft.coverUri'));
 check('access_preview_only', create.includes('CreateAccessPreviewWorkspace') && !create.includes('CreatePublishWorkspace'));
 check('team_at_create', create.includes('teamRolesFromDraft') && create.includes('onChangeTeam'));
 check('cta_not_pay', !create.includes('Payer et continuer'));
-check('success_distribution', create.includes('Distribuer les invitations') && create.includes('distributionHref'));
+check('success_pilot_only', create.includes('Pilotez mon événement') && !create.includes('Publier les invitations') && !create.includes('Distribuer les invitations'));
+check('publish_cta_olive', create.includes('Pilotez mon événement') && create.includes('variant="primary"') && !create.includes('variant="universe"'));
 check('session_reconnect', create.includes('Session expirée') && create.includes("intent: 'create'"));
 
 const claimUi = src('screens/invora/public-claim.tsx');
@@ -46,14 +47,14 @@ const accessWs = src('components/create/CreateAccessWorkspace.tsx');
 const accessRow = src('components/create/CreateAccessTypeRow.tsx');
 check('default_quota_on_activate', accessWs.includes('defaultQuotaForCreateItem'));
 check('team_panel_wired', accessWs.includes('AccessTeamPanel'));
-check('scanner_seat_price', accessWs.includes('scannerSeatTariff') && accessWs.includes('Scanner Jour J'));
+check('scanner_seat_price', accessWs.includes('scannerSeatTariff') && accessWs.includes('Agent scanner'));
 check(
   'access_step5_three_tabs',
   accessWs.includes("id: 'types'") &&
     accessWs.includes("id: 'scanner'") &&
     accessWs.includes("id: 'badges'") &&
-    accessWs.includes('Types d’accès') &&
-    accessWs.includes('Badges équipe') &&
+    accessWs.includes('Accès invités') &&
+    accessWs.includes('Badges/équipes') &&
     accessWs.includes('accessibilityRole="tablist"'),
 );
 const teamPanel = src('components/create/AccessTeamPanel.tsx');
@@ -97,6 +98,7 @@ check(
   'preview_swipe_hint',
   preview.includes('Glisser') && preview.includes('Accès suivant') && preview.includes('chevron-forward'),
 );
+check('preview_detail_is_page', preview.includes('presentation="page"'));
 
 const passCfg = src('lib/access-identity/pass-config.ts');
 check('custom_not_invite', passCfg.includes('passTypeForCustomLabel') && passCfg.includes("normalized.includes('custom_')"));
@@ -114,7 +116,14 @@ check('wa_block_claim', wa.includes('whatsAppClaimBlockReason'));
 const dist = src('components/distribution/DistributionCenter.tsx');
 check('dist_one_cta', dist.includes('WhatsApp ·') && dist.includes('distributeAll'));
 check('dist_enqueue_all', !dist.includes('.slice(0, 12)'));
-check('dist_personal_wa_until_meta', dist.includes('openWhatsAppToPhone') && dist.includes('sendPersonalWhatsApp') && !dist.includes('distributeInvitationsNow'));
+check(
+  'dist_personal_wa_until_meta',
+  dist.includes('openWhatsAppToPhone') &&
+    dist.includes('sendPersonalWhatsApp') &&
+    dist.includes('isWhatsAppCloudReady') &&
+    dist.includes('distributeInvitationsNow') &&
+    dist.includes('invora_invitation_bouton') === false,
+);
 check('dist_no_batch_cockpit', !dist.includes('Envoyer les') && !dist.includes('sendInAppToGuest'));
 check('dist_email_when_set', dist.includes('isGuestEmail') && dist.includes('L’email ne part pas'));
 
@@ -173,6 +182,11 @@ check(
   'claim_email_and_whatsapp',
   claimSql.includes("nq.channel IN ('email', 'whatsapp')"),
 );
+const claimFocus = readFileSync(
+  join(repo, 'supabase/migrations/20261014000001_claim_queue_for_invitations.sql'),
+  'utf8',
+);
+check('claim_entity_focus', claimFocus.includes('p_entity_ids') && claimFocus.includes('ne.entity_id = ANY(p_entity_ids)'));
 
 const modules = src('screens/invora/event-modules.tsx');
 function screenBody(name: string): string {

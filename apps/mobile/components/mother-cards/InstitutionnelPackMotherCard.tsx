@@ -104,8 +104,7 @@ function CornerFrame({ accent }: { accent: string }) {
 }
 
 function InvoraLogo({ accent }: { accent: string }) {
-  void accent;
-  return <MotherCardInvoraMark size={38} variant="lockup" style={styles.logo} />;
+  return <MotherCardInvoraMark size={38} variant="lockup" tint={accent} style={styles.logo} />;
 }
 
 function InvoraSignature({ serial, accent }: { serial: string; accent: string }) {

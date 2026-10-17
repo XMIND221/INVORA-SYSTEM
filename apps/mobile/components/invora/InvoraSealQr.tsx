@@ -1,6 +1,7 @@
-import { LinearGradient } from 'expo-linear-gradient';
+import { useId, useMemo } from 'react';
 import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import QRCode from 'react-native-qrcode-svg';
+import QRCode from 'qrcode';
+import Svg, { Circle, ClipPath, Defs, G, Path, Rect } from 'react-native-svg';
 import { INVORA_BRAND } from '@/lib/invora-brand-assets';
 import { fonts } from '@/constants/theme';
 import { buildInvoraSealQrValue } from '@/lib/invora-seal-qr';
@@ -18,11 +19,13 @@ type Props = {
   /** Légende sous le sceau. `false` = masquée ; omit = défaut selon variant. */
   label?: string | false | null;
   variant?: InvoraSealQrVariant;
+  /** Anneau sombre autour du sceau. Désactivé dans le disque du pass. */
+  framed?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-const IVORY = '#F5EFE0';
-const NIGHT = '#0C0A12';
+const PAPER = '#F6F4EF';
+const INK = '#0B0E13';
 const GOLD = '#D4AF37';
 
 function hexAlpha(hex: string, alpha: number): string {
@@ -34,19 +37,83 @@ function hexAlpha(hex: string, alpha: number): string {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
-function InvoraMark({ size }: { size: number }) {
+function isFinder(row: number, col: number, n: number): boolean {
+  const hit = (br: number, bc: number) => row >= br && row < br + 7 && col >= bc && col < bc + 7;
+  return hit(0, 0) || hit(0, n - 7) || hit(n - 7, 0);
+}
+
+function circlePath(cx: number, cy: number, r: number): string {
+  return `M ${cx - r} ${cy}a ${r} ${r} 0 1 1 ${r * 2} 0a ${r} ${r} 0 1 1 ${-r * 2} 0`;
+}
+
+function roundBox(x: number, y: number, w: number, h: number, r: number): string {
+  return `M ${x + r} ${y}H ${x + w - r}A ${r} ${r} 0 0 1 ${x + w} ${y + r}V ${y + h - r}A ${r} ${r} 0 0 1 ${x + w - r} ${y + h}H ${x + r}A ${r} ${r} 0 0 1 ${x} ${y + h - r}V ${y + r}A ${r} ${r} 0 0 1 ${x + r} ${y}Z`;
+}
+
+/** QR réel (correction H). Pastilles, grille inscrite dans un cercle, trou central. */
+function CircularDotQr({ value, size }: { value: string; size: number }) {
+  const clipId = useId().replace(/:/g, '');
+  const drawn = useMemo(() => {
+    const created = QRCode.create(value, { errorCorrectionLevel: 'H' });
+    const n = created.modules.size;
+    const bits = created.modules.data;
+    const quiet = 3;
+    const cells = n + quiet * 2;
+    const grid = size / Math.SQRT2;
+    const cell = grid / cells;
+    const origin = (size - cell * cells) / 2;
+    const cx = size / 2;
+    const cy = size / 2;
+    const hole = cell * 4.6;
+    const clipR = size / 2 - 0.5;
+    let dots = '';
+    let finders = '';
+    const corners: Array<[number, number]> = [
+      [0, 0],
+      [0, n - 7],
+      [n - 7, 0],
+    ];
+    for (const [row, col] of corners) {
+      const x = origin + (col + quiet) * cell;
+      const y = origin + (row + quiet) * cell;
+      finders += roundBox(x, y, cell * 7, cell * 7, cell * 1.45);
+      finders += roundBox(x + cell, y + cell, cell * 5, cell * 5, cell * 1);
+      finders += roundBox(x + cell * 2, y + cell * 2, cell * 3, cell * 3, cell * 0.55);
+    }
+    for (let row = 0; row < n; row += 1) {
+      for (let col = 0; col < n; col += 1) {
+        if (!bits[row * n + col] || isFinder(row, col, n)) continue;
+        const mx = origin + (col + quiet + 0.5) * cell;
+        const my = origin + (row + quiet + 0.5) * cell;
+        const dx = mx - cx;
+        const dy = my - cy;
+        if (dx * dx + dy * dy <= hole * hole) continue;
+        if (Math.sqrt(dx * dx + dy * dy) + cell * 0.4 > clipR) continue;
+        dots += circlePath(mx, my, cell * 0.38);
+      }
+    }
+    return { dots, finders, hole, cx, cy, clipR };
+  }, [value, size]);
+
   return (
-    <Image
-      source={INVORA_BRAND.symboleCard}
-      style={{ width: size, height: size, resizeMode: 'contain' }}
-      accessible={false}
-    />
+    <Svg width={size} height={size}>
+      <Defs>
+        <ClipPath id={clipId}>
+          <Circle cx={drawn.cx} cy={drawn.cy} r={drawn.clipR} />
+        </ClipPath>
+      </Defs>
+      <G clipPath={`url(#${clipId})`}>
+        <Rect width={size} height={size} fill={PAPER} />
+        <Path d={drawn.finders} fill={INK} fillRule="evenodd" />
+        <Path d={drawn.dots} fill={INK} />
+        <Circle cx={drawn.cx} cy={drawn.cy} r={drawn.hole} fill={PAPER} />
+      </G>
+    </Svg>
   );
 }
 
 /**
- * INVORA Seal QR — QR réel (ECC H) + chrome pin (nuit / or / faucon).
- * Modules ivoire sur nuit ; l’accent or ne touche jamais les modules.
+ * Sceau INVORA — QR réel (ECC H) circulaire, symbole au centre.
  */
 export function InvoraSealQr({
   value,
@@ -55,15 +122,14 @@ export function InvoraSealQr({
   accent = GOLD,
   label,
   variant = 'card',
+  framed = true,
   style,
 }: Props) {
   const qrValue = buildInvoraSealQrValue({ payload: value, serial });
-  const padRatio = variant === 'card' ? 0.09 : variant === 'scan' ? 0.085 : 0.075;
-  const pad = Math.max(4, Math.round(size * padRatio));
-  const qrSize = Math.max(24, size - pad * 2);
-  const logoSize = Math.round(qrSize * 0.2);
-  const cornerLen = Math.max(6, Math.round(size * 0.1));
-  const hairline = size >= 90 ? 1.6 : 1.15;
+  const pad = framed ? Math.max(3, Math.round(size * 0.08)) : 0;
+  const disc = Math.max(18, size - pad * 2);
+  const well = Math.round(disc * 0.22);
+  const mark = Math.max(10, Math.round(well * 0.58));
   const caption =
     label === false
       ? null
@@ -75,93 +141,60 @@ export function InvoraSealQr({
             ? 'SCAN · INVORA'
             : 'INVORA · ID';
 
-  return (
-    <View style={[styles.root, style]} pointerEvents="none">
+  const seal = (
+    <View
+      style={{
+        width: disc,
+        height: disc,
+        borderRadius: disc / 2,
+        overflow: 'hidden',
+        backgroundColor: PAPER,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <CircularDotQr value={qrValue} size={disc} />
       <View
+        pointerEvents="none"
         style={[
-          styles.ring,
+          styles.centerMark,
           {
-            borderColor: hexAlpha(accent, 0.92),
-            shadowColor: accent,
-            padding: 1.5,
+            width: well,
+            height: well,
+            borderRadius: well / 2,
+            borderColor: hexAlpha(accent, 0.35),
           },
         ]}
       >
+        <Image
+          source={INVORA_BRAND.symbole}
+          style={{ width: mark, height: mark, resizeMode: 'contain' }}
+          accessible={false}
+        />
+      </View>
+    </View>
+  );
+
+  return (
+    <View style={[styles.root, style]} pointerEvents="none">
+      {framed ? (
         <View
           style={[
-            styles.seal,
+            styles.ring,
             {
-              borderColor: hexAlpha(accent, 0.42),
-              padding: pad,
+              width: size,
+              height: size,
+              borderRadius: size / 2,
+              borderColor: hexAlpha(accent, 0.92),
+              shadowColor: accent,
             },
           ]}
         >
-          <LinearGradient
-            colors={[hexAlpha(accent, 0.38), hexAlpha(accent, 0.08), 'rgba(8,6,10,0.55)']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={StyleSheet.absoluteFill}
-            pointerEvents="none"
-          />
-          <View style={[styles.qrPlate, { backgroundColor: NIGHT }]}>
-            <QRCode
-              value={qrValue}
-              size={qrSize}
-              backgroundColor={NIGHT}
-              color={IVORY}
-              ecl="H"
-              quietZone={2}
-            />
-            <View style={styles.logoOverlay} pointerEvents="none">
-              <View
-                style={[
-                  styles.markWell,
-                  {
-                    width: logoSize + 6,
-                    height: logoSize + 6,
-                    borderRadius: (logoSize + 6) / 2,
-                    borderColor: hexAlpha(accent, 0.7),
-                    backgroundColor: 'rgba(12,10,18,0.82)',
-                  },
-                ]}
-              >
-                <InvoraMark size={logoSize} />
-              </View>
-            </View>
-          </View>
-          <View
-            style={[
-              styles.corner,
-              styles.tl,
-              { width: cornerLen, height: cornerLen, borderColor: accent, borderTopWidth: hairline, borderLeftWidth: hairline },
-            ]}
-          />
-          <View
-            style={[
-              styles.corner,
-              styles.tr,
-              { width: cornerLen, height: cornerLen, borderColor: accent, borderTopWidth: hairline, borderRightWidth: hairline },
-            ]}
-          />
-          <View
-            style={[
-              styles.corner,
-              styles.bl,
-              { width: cornerLen, height: cornerLen, borderColor: accent, borderBottomWidth: hairline, borderLeftWidth: hairline },
-            ]}
-          />
-          <View
-            style={[
-              styles.dot,
-              {
-                backgroundColor: accent,
-                width: Math.max(4, Math.round(size * 0.045)),
-                height: Math.max(4, Math.round(size * 0.045)),
-              },
-            ]}
-          />
+          {seal}
         </View>
-      </View>
+      ) : (
+        seal
+      )}
       {caption ? (
         <Text style={[styles.caption, { color: hexAlpha(accent, 0.78) }]} numberOfLines={1}>
           {caption}
@@ -177,7 +210,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   ring: {
-    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
     borderWidth: 1.5,
     backgroundColor: 'rgba(8,6,10,0.88)',
     shadowOpacity: 0.4,
@@ -185,40 +219,12 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 5,
   },
-  seal: {
-    borderRadius: 11,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  qrPlate: {
-    borderRadius: 6,
-    overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logoOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  markWell: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-  },
-  corner: {
+  centerMark: {
     position: 'absolute',
-    borderRightWidth: 0,
-    borderBottomWidth: 0,
-  },
-  tl: { top: 3, left: 3, borderRightWidth: 0, borderBottomWidth: 0 },
-  tr: { top: 3, right: 3, borderLeftWidth: 0, borderBottomWidth: 0 },
-  bl: { bottom: 3, left: 3, borderTopWidth: 0, borderRightWidth: 0 },
-  dot: {
-    position: 'absolute',
-    right: 5,
-    bottom: 5,
-    borderRadius: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: PAPER,
+    borderWidth: 1,
   },
   caption: {
     fontFamily: fonts.sansMedium,

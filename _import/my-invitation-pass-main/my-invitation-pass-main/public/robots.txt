@@ -11,4 +11,9 @@ User-agent: facebookexternalhit
 Allow: /
 
 User-agent: *
-Allow: /
+Allow: /i/
+Allow: /r/
+Allow: /explorer/
+Disallow: /admin
+Disallow: /compte
+Disallow: /dashboard

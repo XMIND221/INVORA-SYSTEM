@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { AddGuestPanel } from '@/components/invitations/AddGuestPanel';
@@ -24,6 +24,8 @@ type Props = {
   categorySlug?: string;
   readOnly?: boolean;
   onRefresh: () => void;
+  /** Hub « Enregistrer les invités » → ouvrir le formulaire, pas Types / liste vide. */
+  openOnAdd?: boolean;
 };
 
 const MODE_OPTIONS: { value: HubMode; label: string }[] = [
@@ -43,13 +45,18 @@ export function AccesIntelligentHub({
   categorySlug,
   readOnly = false,
   onRefresh,
+  openOnAdd = false,
 }: Props) {
   useTheme();
   const router = useRouter();
-  const [mode, setMode] = useState<HubMode>(() => (rows.length === 0 ? 'types' : 'liste'));
+  const issuedTotal = rows.reduce((s, r) => s + r.issued, 0);
+  const [mode, setMode] = useState<HubMode>(() =>
+    rows.length === 0 ? 'types' : openOnAdd || issuedTotal === 0 ? 'ajouter' : 'liste',
+  );
   const [selectedCode, setSelectedCode] = useState<string | null>(rows[0]?.code ?? null);
   /** Évite de forcer Types juste après Enregistrer, le temps que `rows` se recharge. */
   const [pendingAfterSave, setPendingAfterSave] = useState(false);
+  const appliedAddIntent = useRef(false);
 
   useEffect(() => {
     if (rows.length === 0) {
@@ -57,11 +64,19 @@ export function AccesIntelligentHub({
       if (!pendingAfterSave) setMode('types');
       return;
     }
-    if (pendingAfterSave) setPendingAfterSave(false);
+    if (pendingAfterSave) {
+      setPendingAfterSave(false);
+      return;
+    }
     if (!selectedCode || !rows.some((r) => r.code === selectedCode)) {
       setSelectedCode(rows[0]!.code);
     }
-  }, [rows, selectedCode, pendingAfterSave]);
+    const noneIssued = rows.every((r) => r.issued === 0);
+    if (!appliedAddIntent.current && (openOnAdd || noneIssued)) {
+      appliedAddIntent.current = true;
+      if (!readOnly) setMode('ajouter');
+    }
+  }, [rows, selectedCode, pendingAfterSave, openOnAdd, readOnly]);
 
   const selected = useMemo(
     () => rows.find((r) => r.code === selectedCode) ?? null,
@@ -108,6 +123,7 @@ export function AccesIntelligentHub({
 
   function onGuestAdded() {
     hapticSuccess();
+    setMode('liste');
     refreshAll();
   }
 
@@ -147,22 +163,39 @@ export function AccesIntelligentHub({
 
       {mode === 'liste' ? (
         <View style={styles.modeBlock}>
-          <View style={styles.kpiRow}>
-            <Kpi label="Inscrits" value={String(totals.issued)} />
-            <Kpi label="À envoyer" value={String(totals.toSend)} accent={totals.toSend > 0} />
-            <Kpi
-              label="Places"
-              value={totals.configured > 0 ? String(totals.configured) : '—'}
-            />
+          <View style={styles.addIntro}>
+            <Text style={styles.addTitle}>Vos invités</Text>
+            <Text style={styles.addHint}>
+              {rows.length === 0
+                ? 'D’abord les types d’accès (VIP, Famille…). Ensuite vous remplissez la liste.'
+                : guests.length === 0
+                  ? 'Personne n’est encore enregistré. Passez par Ajouter : carnet, liste collée ou saisie.'
+                  : totals.toSend > 0
+                    ? `${totals.issued} sur la liste · ${totals.toSend} invitation${totals.toSend > 1 ? 's' : ''} pas encore envoyée${totals.toSend > 1 ? 's' : ''}.`
+                    : `${totals.issued} personne${totals.issued > 1 ? 's' : ''} enregistrée${totals.issued > 1 ? 's' : ''}. Les invitations sont parties.`}
+            </Text>
           </View>
 
-          <View style={styles.rule} />
+          {rows.length > 0 ? (
+            <View style={styles.kpiRow}>
+              <Kpi label="Enregistrés" value={String(totals.issued)} />
+              <Kpi
+                label="Pas encore envoyé"
+                value={String(totals.toSend)}
+                accent={totals.toSend > 0}
+              />
+              <Kpi
+                label="Places"
+                value={totals.configured > 0 ? String(totals.configured) : '—'}
+              />
+            </View>
+          ) : null}
 
           {rows.length === 0 ? (
             <View style={styles.emptyBlock}>
-              <Text style={styles.emptyTitle}>Aucun type actif</Text>
+              <Text style={styles.emptyTitle}>Aucun type d’accès</Text>
               <Text style={styles.emptyHint}>
-                Configurez les capacités pour commencer à enregistrer des invités.
+                Activez Famille, VIP, Invité… dans Types avant d’enregistrer des noms.
               </Text>
               {!readOnly ? (
                 <CtaButton
@@ -173,16 +206,16 @@ export function AccesIntelligentHub({
               ) : null}
             </View>
           ) : guestsQuery.isLoading ? (
-            <Text style={styles.emptyHint}>Chargement…</Text>
+            <Text style={styles.emptyHint}>Chargement de la liste…</Text>
           ) : guests.length === 0 ? (
             <View style={styles.emptyBlock}>
-              <Text style={styles.emptyTitle}>Aucun invité</Text>
+              <Text style={styles.emptyTitle}>La liste est vide</Text>
               <Text style={styles.emptyHint}>
-                Ajoutez un invité pour le voir apparaître ici.
+                Enregistrez un nom et un WhatsApp. L’envoi se fait ensuite dans Distribuer.
               </Text>
               {!readOnly ? (
                 <CtaButton
-                  label="Ajouter un invité"
+                  label="Enregistrer un invité"
                   variant="braise"
                   onPress={() => setMode('ajouter')}
                 />
@@ -191,6 +224,7 @@ export function AccesIntelligentHub({
           ) : (
             <GuestListPanel
               guests={guests}
+              hideTitle
               onAddGuest={readOnly ? undefined : () => setMode('ajouter')}
             />
           )}
@@ -217,6 +251,13 @@ export function AccesIntelligentHub({
             </View>
           ) : (
             <>
+              <View style={styles.addIntro}>
+                <Text style={styles.addTitle}>Qui invitez-vous ?</Text>
+                <Text style={styles.addHint}>
+                  Choisissez le type d’accès, puis enregistrez la personne. Rien n’est envoyé ici.
+                </Text>
+              </View>
+
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -226,6 +267,8 @@ export function AccesIntelligentHub({
               >
                 {rows.map((row) => {
                   const on = selected?.code === row.code;
+                  const left =
+                    row.configured > 0 ? Math.max(0, row.configured - row.issued) : null;
                   return (
                     <PressableClean
                       key={row.code}
@@ -239,6 +282,11 @@ export function AccesIntelligentHub({
                       <Text style={[styles.chipLabel, on && styles.chipLabelOn]} numberOfLines={1}>
                         {row.label}
                       </Text>
+                      {left != null ? (
+                        <Text style={[styles.chipMeta, on && styles.chipMetaOn]}>
+                          {left} place{left > 1 ? 's' : ''}
+                        </Text>
+                      ) : null}
                     </PressableClean>
                   );
                 })}
@@ -247,12 +295,11 @@ export function AccesIntelligentHub({
               {selected ? (
                 <>
                   <Text style={styles.formLead}>
-                    {selected.label}
                     {remaining === 0
-                      ? ' · quota plein'
+                      ? `${selected.label} — plus de place`
                       : remaining != null
-                        ? ` · ${remaining} place${remaining > 1 ? 's' : ''}`
-                        : ''}
+                        ? `Enregistrement en ${selected.label} · ${remaining} place${remaining > 1 ? 's' : ''} restante${remaining > 1 ? 's' : ''}`
+                        : `Enregistrement en ${selected.label}`}
                   </Text>
 
                   <AddGuestPanel
@@ -283,7 +330,9 @@ export function AccesIntelligentHub({
                       />
                     </>
                   ) : (
-                    <Text style={styles.emptyHint}>Aucun invité pour {selected.label}.</Text>
+                    <Text style={styles.emptyHint}>
+                      Personne enregistrée en {selected.label} pour l’instant.
+                    </Text>
                   )}
 
                   {totals.issued > 0 ? (
@@ -371,10 +420,6 @@ const styles = createThemedStyles(() => ({
     fontSize: 12,
     color: colors.textSecondary,
   },
-  rule: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.borderStrong,
-  },
   chipRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -386,6 +431,7 @@ const styles = createThemedStyles(() => ({
     paddingVertical: 8,
     borderBottomWidth: 2,
     borderBottomColor: 'transparent',
+    alignItems: 'flex-start',
   },
   chipOn: {
     borderBottomColor: colors.accentText,
@@ -397,6 +443,28 @@ const styles = createThemedStyles(() => ({
   },
   chipLabelOn: {
     fontFamily: fonts.sansSemiBold,
+    color: colors.accentText,
+  },
+  addIntro: { gap: 4 },
+  addTitle: {
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 22,
+    letterSpacing: -0.3,
+    color: colors.textPrimary,
+  },
+  addHint: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textSecondary,
+  },
+  chipMeta: {
+    marginTop: 2,
+    fontFamily: fonts.sans,
+    fontSize: 11,
+    color: colors.textMuted,
+  },
+  chipMetaOn: {
     color: colors.accentText,
   },
   formLead: {

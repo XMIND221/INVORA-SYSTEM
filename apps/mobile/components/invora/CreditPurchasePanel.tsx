@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Linking,
   Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { PaytechCheckoutSheet } from '@/components/invora/PaytechCheckoutSheet';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { colors, fonts, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -33,6 +33,7 @@ import {
 } from '@/services/credit-purchase.service';
 import { quoteReferralCreditPurchase, type ReferralQuote } from '@/services/referral.service';
 import { peekPendingReferralCode } from '@/lib/referral-pending';
+import { formatUserError } from '@/lib/user-error';
 import {
   formatReferralParrainageCode,
   formatReferralParrainageInput,
@@ -145,6 +146,8 @@ export function CreditPurchasePanel({
   );
   const [busy, setBusy] = useState(false);
   const [pollingId, setPollingId] = useState<string | null>(null);
+  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
+  const checkoutTx = useRef<string | null>(null);
   const [activityTab, setActivityTab] = useState<ActivityTab>('purchases');
   const [referralCode, setReferralCode] = useState('');
   const [quote, setQuote] = useState<ReferralQuote | null>(null);
@@ -189,7 +192,7 @@ export function CreditPurchasePanel({
   const unitPrice = totalCredits > 0 ? pricePerCreditForQuantity(totalCredits) : 0;
   const cliff = totalCredits > 0 ? inviterCliffHint(totalCredits) : null;
   const nextTier = totalCredits > 0 ? inviterNextTierHint(totalCredits) : null;
-  const locked = busy || pollingId != null;
+  const locked = busy || pollingId != null || Boolean(checkoutUrl);
 
   function setTypeQty(code: string, raw: string) {
     setQtyByType((prev) => ({ ...prev, [code]: raw }));
@@ -224,9 +227,7 @@ export function CreditPurchasePanel({
         'Votre paiement est en traitement. Le solde sera mis à jour sous peu.',
       );
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Impossible de vérifier le paiement.';
-      Alert.alert('Erreur', message);
+      Alert.alert('Erreur', formatUserError(err, 'payment'));
     } finally {
       setPollingId(null);
     }
@@ -247,15 +248,13 @@ export function CreditPurchasePanel({
         totalCredits,
         referralCode.trim() || undefined,
       );
-      const canOpen = await Linking.canOpenURL(session.checkoutUrl);
-      if (!canOpen) {
-        throw new Error('Impossible d’ouvrir la page de paiement PayTech.');
+      if (!session.checkoutUrl) {
+        throw new Error('La page de paiement PayTech est indisponible.');
       }
-      await Linking.openURL(session.checkoutUrl);
-      void pollUntilSettled(session.paymentTransactionId);
+      checkoutTx.current = session.paymentTransactionId;
+      setCheckoutUrl(session.checkoutUrl);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Achat impossible';
-      Alert.alert('Erreur', message);
+      Alert.alert('Erreur', formatUserError(err, 'payment'));
     } finally {
       setBusy(false);
     }
@@ -365,10 +364,11 @@ export function CreditPurchasePanel({
             pressed && styles.pressed,
           ]}
           accessibilityRole="button"
-          accessibilityLabel="Payer et recharger"
+          accessibilityLabel={locked ? 'Action en cours' : 'Payer et recharger'}
+          accessibilityState={{ disabled: locked || totalCredits < 1 || !isPaytechConfigured() }}
         >
           {locked ? (
-            <ActivityIndicator color={colors.textOnAccent} />
+            <ActivityIndicator color={colors.buttonText} />
           ) : (
             <Text style={styles.payBtnText}>
               {!isPaytechConfigured()
@@ -383,8 +383,21 @@ export function CreditPurchasePanel({
     </View>
   );
 
+  function closeCheckout() {
+    const tx = checkoutTx.current;
+    setCheckoutUrl(null);
+    if (tx) void pollUntilSettled(tx);
+  }
+
+  const checkout = <PaytechCheckoutSheet url={checkoutUrl} onClose={closeCheckout} />;
+
   if (compact) {
-    return <View style={styles.compact}>{composer}</View>;
+    return (
+      <View style={styles.compact}>
+        {composer}
+        {checkout}
+      </View>
+    );
   }
 
   return (
@@ -478,6 +491,7 @@ export function CreditPurchasePanel({
           <Text style={styles.refreshText}>Actualiser</Text>
         </Pressable>
       </View>
+      {checkout}
     </View>
   );
 }
@@ -666,7 +680,7 @@ const styles = createThemedStyles(() => ({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accent,
+    backgroundColor: colors.button,
     paddingHorizontal: 16,
   },
   payBtnDisabled: {
@@ -675,7 +689,7 @@ const styles = createThemedStyles(() => ({
   payBtnText: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 15,
-    color: colors.textOnAccent,
+    color: colors.buttonText,
   },
   activityHead: {
     flexDirection: 'row',

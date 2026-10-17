@@ -152,6 +152,9 @@
       show($('doors'), false);
       show($('form'), false);
       show($('pass'), false);
+    } else if (/WhatsApp/i.test(navigator.userAgent)) {
+      show($('btn-app'), false);
+      show($('btn-app-2'), false);
     } else {
       $('btn-app').href = BOOT.deepLink;
       $('btn-app-2').href = BOOT.deepLink;

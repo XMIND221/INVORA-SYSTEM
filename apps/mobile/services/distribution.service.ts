@@ -262,14 +262,19 @@ export async function distributeInvitationsNow(
   const channels: DistributionChannel[] =
     options?.channels && options.channels.length > 0 ? options.channels : ['whatsapp'];
 
-  const { data, error } = await supabase.functions.invoke('invite-distribute', {
-    body: {
-      eventId,
-      invitationIds,
-      claimUrl: options?.claimUrl?.trim() || null,
-      channels,
-    },
-  });
+  const { data, error } = await Promise.race([
+    supabase.functions.invoke('invite-distribute', {
+      body: {
+        eventId,
+        invitationIds,
+        claimUrl: options?.claimUrl?.trim() || null,
+        channels,
+      },
+    }),
+    new Promise<{ data: null; error: { message: string } }>((resolve) =>
+      setTimeout(() => resolve({ data: null, error: { message: 'Envoi WhatsApp trop long' } }), 10000),
+    ),
+  ]);
 
   if (error) {
     const { queued } = await enqueueInviterDistributions(eventId, invitationIds, channels, options);

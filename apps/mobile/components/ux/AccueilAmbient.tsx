@@ -23,9 +23,9 @@ export function AccueilAmbient({ pulse = true }: { pulse?: boolean }) {
     return () => loop.stop();
   }, [glowPulse, pulse]);
 
-  const braiseRange = isDark ? [0.1, 0.2] : [0.04, 0.08];
-  const goldRange = isDark ? [0.04, 0.08] : [0.03, 0.06];
-  const laguneRange = isDark ? [0.03, 0.06] : [0.02, 0.04];
+  const braiseRange = isDark ? [0.1, 0.2] : [0.12, 0.2];
+  const goldRange = isDark ? [0.04, 0.08] : [0.08, 0.14];
+  const laguneRange = isDark ? [0.03, 0.06] : [0.06, 0.11];
 
   return (
     <View style={styles.ambient} pointerEvents="none">

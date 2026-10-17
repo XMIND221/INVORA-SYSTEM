@@ -17,18 +17,37 @@ export async function loadInvoraOpeningHtml(): Promise<string> {
 
 export async function loadInvoraOpeningSource(): Promise<InvoraOpeningSource> {
   // Static require so Metro ships HTML as an asset, not a Hermes string literal.
-  let mod: unknown;
+  // The phone must play a local file. A Metro http URL stays blank in the WebView.
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    mod = require('../assets/intro/opening.html') as unknown;
+    const core = require('expo-modules-core') as {
+      requireOptionalNativeModule?: (name: string) => unknown;
+    };
+    if (!core.requireOptionalNativeModule?.('ExpoAsset')) {
+      throw new Error('ExpoAsset not ready');
+    }
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { Asset } = require('expo-asset') as typeof import('expo-asset');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('../assets/intro/opening/invora-intro.inline.html') as number;
+    const asset = Asset.fromModule(mod);
+    await asset.downloadAsync();
+    const uri = asset.localUri || asset.uri;
+    if (uri) return { html: '', uri };
   } catch {
-    return fetchFromMetroOrigin();
+    // fall through
   }
   try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = require('../assets/intro/opening/invora-intro.inline.html') as unknown;
     return await readBundledSource(mod);
   } catch {
     return fetchFromMetroOrigin();
   }
+}
+
+function isOpeningDocument(text: string): boolean {
+  return text.includes('invora-intro-done') || text.includes('<invora-splash');
 }
 
 function metroOrigin(): string {
@@ -48,7 +67,7 @@ function metroOrigin(): string {
 async function fetchFromMetroOrigin(): Promise<InvoraOpeningSource> {
   const origin = metroOrigin();
   if (!origin) return { html: '' };
-  const uri = `${origin}/assets/intro/opening.html`;
+  const uri = `${origin}/assets/intro/opening/invora-intro.inline.html`;
   const html = (await fetchHtmlOptional(uri)) ?? '';
   return { html, uri: html ? uri : undefined };
 }
@@ -63,7 +82,7 @@ async function fetchHtmlOptional(uri: string): Promise<string | undefined> {
     const res = await fetch(uri);
     if (!res.ok) return undefined;
     const text = await res.text();
-    return text.includes('<invora-splash') ? text : undefined;
+    return isOpeningDocument(text) ? text : undefined;
   } catch {
     return undefined;
   }
@@ -76,7 +95,7 @@ async function readFileHtml(uri: string): Promise<string | undefined> {
       readAsStringAsync: (p: string) => Promise<string>;
     };
     const html = await FileSystem.readAsStringAsync(uri);
-    return html.includes('<invora-splash') ? html : undefined;
+    return isOpeningDocument(html) ? html : undefined;
   } catch {
     return undefined;
   }
@@ -97,7 +116,7 @@ async function resolveAssetUri(mod: unknown, current: string): Promise<string> {
   }
   if (!uri) {
     const origin = metroOrigin();
-    if (origin) uri = `${origin}/assets/intro/opening.html`;
+    if (origin) uri = `${origin}/assets/intro/opening/invora-intro.inline.html`;
   }
   return uri;
 }

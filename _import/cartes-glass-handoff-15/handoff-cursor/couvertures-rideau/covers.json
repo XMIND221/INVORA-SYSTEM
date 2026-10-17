@@ -1,0 +1,122 @@
+{
+  "style": "rideau",
+  "grid": {
+    "columns": 2,
+    "gap": 10,
+    "paddingX": 12
+  },
+  "categories": [
+    {
+      "id": "01",
+      "slug": "famille-celebrations",
+      "title": "Famille & Célébrations",
+      "typesCount": 5,
+      "subtitleShort": "Mariage · Baptême · +3",
+      "subtitleLong": "Mariage · Baptême · Anniversaire · Baby shower · Communion",
+      "layout": "wide",
+      "height": 214,
+      "image": {
+        "wide": "images/cover-01-famille-celebrations-wide-3x.png",
+        "tile": "images/cover-01-famille-celebrations-tile-3x.png"
+      }
+    },
+    {
+      "id": "02",
+      "slug": "religion-spiritualite",
+      "title": "Religion & Spiritualité",
+      "typesCount": 8,
+      "subtitleShort": "Cérémonie · Veillée · +6",
+      "subtitleLong": "Cérémonie religieuse · Conférence · Veillée · Retraite · Mawlid · Iftar",
+      "layout": "tile",
+      "height": 190,
+      "image": {
+        "wide": "images/cover-02-religion-spiritualite-wide-3x.png",
+        "tile": "images/cover-02-religion-spiritualite-tile-3x.png"
+      }
+    },
+    {
+      "id": "03",
+      "slug": "business-professionnel",
+      "title": "Business & Professionnel",
+      "typesCount": 8,
+      "subtitleShort": "Entreprise · Séminaire · +6",
+      "subtitleLong": "Entreprise · Séminaire · Conférence · Formation · Networking",
+      "layout": "tile",
+      "height": 190,
+      "image": {
+        "wide": "images/cover-03-business-professionnel-wide-3x.png",
+        "tile": "images/cover-03-business-professionnel-tile-3x.png"
+      }
+    },
+    {
+      "id": "04",
+      "slug": "education-jeunesse",
+      "title": "Éducation & Jeunesse",
+      "typesCount": 7,
+      "subtitleShort": "Scolaire · Concours · +5",
+      "subtitleLong": "Journée scolaire · Concours · Remise de prix · Forum · Soutenance",
+      "layout": "tile",
+      "height": 190,
+      "image": {
+        "wide": "images/cover-04-education-jeunesse-wide-3x.png",
+        "tile": "images/cover-04-education-jeunesse-tile-3x.png"
+      }
+    },
+    {
+      "id": "05",
+      "slug": "prestige-prive",
+      "title": "Prestige & Privé",
+      "typesCount": 7,
+      "subtitleShort": "Gala · Dîner privé · +5",
+      "subtitleLong": "Gala privé · Dîner privé · Soirée VIP · Réception · Cocktail",
+      "layout": "tile",
+      "height": 190,
+      "image": {
+        "wide": "images/cover-05-prestige-prive-wide-3x.png",
+        "tile": "images/cover-05-prestige-prive-tile-3x.png"
+      }
+    },
+    {
+      "id": "06",
+      "slug": "associations-communautes",
+      "title": "Associations & Communautés",
+      "typesCount": 7,
+      "subtitleShort": "Réunion · ONG · +5",
+      "subtitleLong": "Réunion associative · Assemblée · Quartier · ONG · Coopérative",
+      "layout": "tile",
+      "height": 190,
+      "image": {
+        "wide": "images/cover-06-associations-communautes-wide-3x.png",
+        "tile": "images/cover-06-associations-communautes-tile-3x.png"
+      }
+    },
+    {
+      "id": "07",
+      "slug": "culture-tradition",
+      "title": "Culture & Tradition",
+      "typesCount": 5,
+      "subtitleShort": "Tradition · Soirée · +3",
+      "subtitleLong": "Cérémonie traditionnelle · Soirée culturelle · Ressortissants · Patrimoine",
+      "layout": "tile",
+      "height": 190,
+      "image": {
+        "wide": "images/cover-07-culture-tradition-wide-3x.png",
+        "tile": "images/cover-07-culture-tradition-tile-3x.png"
+      }
+    },
+    {
+      "id": "08",
+      "slug": "institutionnel-officiel",
+      "title": "Institutionnel & Officiel",
+      "typesCount": 6,
+      "subtitleShort": "Cérémonie · Inauguration · +4",
+      "subtitleLong": "Cérémonie officielle · Inauguration · Diplomatique · Forum",
+      "layout": "wide",
+      "height": 176,
+      "image": {
+        "wide": "images/cover-08-institutionnel-officiel-wide-3x.png",
+        "tile": "images/cover-08-institutionnel-officiel-tile-3x.png"
+      }
+    }
+  ]
+}

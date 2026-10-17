@@ -32,5 +32,6 @@ export function formatNetworkError(message: string): string {
     return `Impossible de joindre Supabase local (${target}). Sur le PC : démarrez Docker Desktop, puis npm run supabase:local:start. Même Wi‑Fi que l'iPhone.`;
   }
 
-  return `Impossible de joindre Supabase (${target}). Vérifiez votre connexion internet.`;
+  void target;
+  return 'Impossible de joindre le service. Vérifiez votre connexion internet.';
 }

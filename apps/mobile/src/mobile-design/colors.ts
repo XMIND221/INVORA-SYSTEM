@@ -57,6 +57,9 @@ const sharedAccents = {
   vendre: '#3B82F6',
   vendreSoft: '#6B8EFF',
   whatsapp: '#25D366',
+  /** Boutons d’action — olive profond, mat, texte crème. */
+  button: '#2A3124',
+  buttonText: '#F7F3EA',
 } as const;
 
 function withAliases(semantic: {
@@ -111,6 +114,8 @@ function withAliases(semantic: {
   vendre: string;
   vendreSoft: string;
   whatsapp: string;
+  button: string;
+  buttonText: string;
 }) {
   return {
     ...semantic,
@@ -178,51 +183,51 @@ const darkSemantic = {
 };
 
 const lightSemantic = {
-  /** Ivoire INVORA — même chrome que la nuit, lisible, sans voile pêche. */
-  bgBase: '#F3EFE8',
-  bgSecondary: '#EBE6DE',
-  surface: '#FFFCF8',
-  surfaceElevated: '#FFFFFF',
-  surfaceRaised: '#FFFCF8',
-  surfaceInteractive: '#E8E1D6',
+  /** Ivoire plus tenu — plus de valeur, toujours lisible, sans voile pêche. */
+  bgBase: '#E4D9C8',
+  bgSecondary: '#D9CCB8',
+  surface: '#F3E9DC',
+  surfaceElevated: '#FBF4EA',
+  surfaceRaised: '#F3E9DC',
+  surfaceInteractive: '#CFC0AC',
   surfaceInverse: '#16110E',
-  border: '#D8D0C4',
-  borderStrong: '#C4B8A8',
+  border: '#BBA890',
+  borderStrong: '#9C8872',
   borderAccent: '#C2562A',
   text: '#16110E',
   textPrimary: '#16110E',
   textSecondary: '#4A3D36',
-  textMuted: '#6A5A50',
-  textDisabled: '#A8988A',
+  textMuted: '#5A4A40',
+  textDisabled: '#8F7D70',
   textOnAccent: '#FFFFFF',
-  textOnInverse: '#F3EFE8',
+  textOnInverse: '#E4D9C8',
   accent: '#E4703A',
   accentHover: '#EE8F5F',
   accentPressed: '#C2562A',
-  accentSubtle: '#F3E0D2',
+  accentSubtle: '#F0C4A8',
   accentText: '#A84820',
   accentSecondary: '#1F827A',
   accent2: '#1F827A',
-  accent2Subtle: '#D4F0EC',
+  accent2Subtle: '#C8E6E1',
   accent2Text: '#17635D',
   success: '#1A7A4A',
-  successSubtle: '#E6F6EE',
+  successSubtle: '#D4EEDF',
   warning: '#8B7320',
-  warningSubtle: '#F4ECD0',
+  warningSubtle: '#EDE0B4',
   danger: '#B4342C',
   error: '#B4342C',
-  errorSubtle: '#FDECEA',
+  errorSubtle: '#F8D6D2',
   info: '#17635D',
-  infoSubtle: '#D4F0EC',
+  infoSubtle: '#C8E6E1',
   scannerValidBg: '#2A2410',
   scannerValidInk: '#C9A227',
   scannerDeniedBg: '#3E1512',
   scannerDeniedInk: '#FF9384',
   scrim: 'rgba(22, 17, 14, 0.52)',
-  skeleton: '#EBE6DE',
-  skeletonHighlight: '#FFFCF8',
-  glass: 'rgba(255, 252, 248, 0.86)',
-  glassBorder: 'rgba(196, 184, 168, 0.7)',
+  skeleton: '#D9CCB8',
+  skeletonHighlight: '#F3E9DC',
+  glass: 'rgba(243, 233, 220, 0.94)',
+  glassBorder: 'rgba(156, 136, 114, 0.65)',
   ...sharedAccents,
   gold: '#8B7320',
   goldSoft: '#A6861F',

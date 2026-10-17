@@ -10,11 +10,23 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BilletterieEventIdRouteImport } from './routes/billetterie.$eventId'
 import { Route as ISlugRouteImport } from './routes/i.$slug'
+import { Route as RCodeRouteImport } from './routes/r.$code'
+import { Route as BilletterieEventIdIndexRouteImport } from './routes/billetterie.$eventId.index'
+import { Route as BilletterieEventIdAcheterRouteImport } from './routes/billetterie.$eventId.acheter'
+import { Route as ExplorerEtablissementEventIdRouteImport } from './routes/explorer.etablissement.$eventId'
+import { Route as BilletterieEventIdAchatAnnuleRouteImport } from './routes/billetterie.$eventId.achat.annule'
+import { Route as BilletterieEventIdAchatSuccessRouteImport } from './routes/billetterie.$eventId.achat.success'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BilletterieEventIdRoute = BilletterieEventIdRouteImport.update({
+  id: '/billetterie/$eventId',
+  path: '/billetterie/$eventId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ISlugRoute = ISlugRouteImport.update({
@@ -22,31 +34,115 @@ const ISlugRoute = ISlugRouteImport.update({
   path: '/i/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RCodeRoute = RCodeRouteImport.update({
+  id: '/r/$code',
+  path: '/r/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BilletterieEventIdIndexRoute = BilletterieEventIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => BilletterieEventIdRoute,
+} as any)
+const BilletterieEventIdAcheterRoute =
+  BilletterieEventIdAcheterRouteImport.update({
+    id: '/acheter',
+    path: '/acheter',
+    getParentRoute: () => BilletterieEventIdRoute,
+  } as any)
+const ExplorerEtablissementEventIdRoute =
+  ExplorerEtablissementEventIdRouteImport.update({
+    id: '/explorer/etablissement/$eventId',
+    path: '/explorer/etablissement/$eventId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const BilletterieEventIdAchatAnnuleRoute =
+  BilletterieEventIdAchatAnnuleRouteImport.update({
+    id: '/achat/annule',
+    path: '/achat/annule',
+    getParentRoute: () => BilletterieEventIdRoute,
+  } as any)
+const BilletterieEventIdAchatSuccessRoute =
+  BilletterieEventIdAchatSuccessRouteImport.update({
+    id: '/achat/success',
+    path: '/achat/success',
+    getParentRoute: () => BilletterieEventIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/billetterie/$eventId': typeof BilletterieEventIdRouteWithChildren
   '/i/$slug': typeof ISlugRoute
+  '/r/$code': typeof RCodeRoute
+  '/billetterie/$eventId/acheter': typeof BilletterieEventIdAcheterRoute
+  '/explorer/etablissement/$eventId': typeof ExplorerEtablissementEventIdRoute
+  '/billetterie/$eventId/': typeof BilletterieEventIdIndexRoute
+  '/billetterie/$eventId/achat/annule': typeof BilletterieEventIdAchatAnnuleRoute
+  '/billetterie/$eventId/achat/success': typeof BilletterieEventIdAchatSuccessRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/i/$slug': typeof ISlugRoute
+  '/r/$code': typeof RCodeRoute
+  '/billetterie/$eventId/acheter': typeof BilletterieEventIdAcheterRoute
+  '/explorer/etablissement/$eventId': typeof ExplorerEtablissementEventIdRoute
+  '/billetterie/$eventId': typeof BilletterieEventIdIndexRoute
+  '/billetterie/$eventId/achat/annule': typeof BilletterieEventIdAchatAnnuleRoute
+  '/billetterie/$eventId/achat/success': typeof BilletterieEventIdAchatSuccessRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/billetterie/$eventId': typeof BilletterieEventIdRouteWithChildren
   '/i/$slug': typeof ISlugRoute
+  '/r/$code': typeof RCodeRoute
+  '/billetterie/$eventId/acheter': typeof BilletterieEventIdAcheterRoute
+  '/explorer/etablissement/$eventId': typeof ExplorerEtablissementEventIdRoute
+  '/billetterie/$eventId/': typeof BilletterieEventIdIndexRoute
+  '/billetterie/$eventId/achat/annule': typeof BilletterieEventIdAchatAnnuleRoute
+  '/billetterie/$eventId/achat/success': typeof BilletterieEventIdAchatSuccessRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/i/$slug'
+  fullPaths:
+    | '/'
+    | '/billetterie/$eventId'
+    | '/i/$slug'
+    | '/r/$code'
+    | '/billetterie/$eventId/acheter'
+    | '/explorer/etablissement/$eventId'
+    | '/billetterie/$eventId/'
+    | '/billetterie/$eventId/achat/annule'
+    | '/billetterie/$eventId/achat/success'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/i/$slug'
-  id: '__root__' | '/' | '/i/$slug'
+  to:
+    | '/'
+    | '/i/$slug'
+    | '/r/$code'
+    | '/billetterie/$eventId/acheter'
+    | '/explorer/etablissement/$eventId'
+    | '/billetterie/$eventId'
+    | '/billetterie/$eventId/achat/annule'
+    | '/billetterie/$eventId/achat/success'
+  id:
+    | '__root__'
+    | '/'
+    | '/billetterie/$eventId'
+    | '/i/$slug'
+    | '/r/$code'
+    | '/billetterie/$eventId/acheter'
+    | '/explorer/etablissement/$eventId'
+    | '/billetterie/$eventId/'
+    | '/billetterie/$eventId/achat/annule'
+    | '/billetterie/$eventId/achat/success'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BilletterieEventIdRoute: typeof BilletterieEventIdRouteWithChildren
   ISlugRoute: typeof ISlugRoute
+  RCodeRoute: typeof RCodeRoute
+  ExplorerEtablissementEventIdRoute: typeof ExplorerEtablissementEventIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,6 +154,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/billetterie/$eventId': {
+      id: '/billetterie/$eventId'
+      path: '/billetterie/$eventId'
+      fullPath: '/billetterie/$eventId'
+      preLoaderRoute: typeof BilletterieEventIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/i/$slug': {
       id: '/i/$slug'
       path: '/i/$slug'
@@ -65,12 +168,74 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ISlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/r/$code': {
+      id: '/r/$code'
+      path: '/r/$code'
+      fullPath: '/r/$code'
+      preLoaderRoute: typeof RCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/billetterie/$eventId/': {
+      id: '/billetterie/$eventId/'
+      path: '/'
+      fullPath: '/billetterie/$eventId/'
+      preLoaderRoute: typeof BilletterieEventIdIndexRouteImport
+      parentRoute: typeof BilletterieEventIdRoute
+    }
+    '/billetterie/$eventId/acheter': {
+      id: '/billetterie/$eventId/acheter'
+      path: '/acheter'
+      fullPath: '/billetterie/$eventId/acheter'
+      preLoaderRoute: typeof BilletterieEventIdAcheterRouteImport
+      parentRoute: typeof BilletterieEventIdRoute
+    }
+    '/explorer/etablissement/$eventId': {
+      id: '/explorer/etablissement/$eventId'
+      path: '/explorer/etablissement/$eventId'
+      fullPath: '/explorer/etablissement/$eventId'
+      preLoaderRoute: typeof ExplorerEtablissementEventIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/billetterie/$eventId/achat/annule': {
+      id: '/billetterie/$eventId/achat/annule'
+      path: '/achat/annule'
+      fullPath: '/billetterie/$eventId/achat/annule'
+      preLoaderRoute: typeof BilletterieEventIdAchatAnnuleRouteImport
+      parentRoute: typeof BilletterieEventIdRoute
+    }
+    '/billetterie/$eventId/achat/success': {
+      id: '/billetterie/$eventId/achat/success'
+      path: '/achat/success'
+      fullPath: '/billetterie/$eventId/achat/success'
+      preLoaderRoute: typeof BilletterieEventIdAchatSuccessRouteImport
+      parentRoute: typeof BilletterieEventIdRoute
+    }
   }
 }
 
+interface BilletterieEventIdRouteChildren {
+  BilletterieEventIdAcheterRoute: typeof BilletterieEventIdAcheterRoute
+  BilletterieEventIdIndexRoute: typeof BilletterieEventIdIndexRoute
+  BilletterieEventIdAchatAnnuleRoute: typeof BilletterieEventIdAchatAnnuleRoute
+  BilletterieEventIdAchatSuccessRoute: typeof BilletterieEventIdAchatSuccessRoute
+}
+
+const BilletterieEventIdRouteChildren: BilletterieEventIdRouteChildren = {
+  BilletterieEventIdAcheterRoute: BilletterieEventIdAcheterRoute,
+  BilletterieEventIdIndexRoute: BilletterieEventIdIndexRoute,
+  BilletterieEventIdAchatAnnuleRoute: BilletterieEventIdAchatAnnuleRoute,
+  BilletterieEventIdAchatSuccessRoute: BilletterieEventIdAchatSuccessRoute,
+}
+
+const BilletterieEventIdRouteWithChildren =
+  BilletterieEventIdRoute._addFileChildren(BilletterieEventIdRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BilletterieEventIdRoute: BilletterieEventIdRouteWithChildren,
   ISlugRoute: ISlugRoute,
+  RCodeRoute: RCodeRoute,
+  ExplorerEtablissementEventIdRoute: ExplorerEtablissementEventIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

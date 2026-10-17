@@ -58,9 +58,11 @@ export type VisitorShareEventInput = {
 };
 
 function publicWebBase(): string {
-  return resolvePublicShareBase(
-    process.env.EXPO_PUBLIC_APP_URL || '',
-    process.env.EXPO_PUBLIC_PUBLIC_CLAIM_URL || '',
+  return (
+    resolvePublicShareBase(
+      process.env.EXPO_PUBLIC_PUBLIC_CLAIM_URL || '',
+      'https://invora-claim.vercel.app',
+    ) || 'https://invora-claim.vercel.app'
   );
 }
 

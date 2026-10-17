@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { BottomTabBarProps } from 'expo-router/tabs';
@@ -7,7 +7,6 @@ import { Animated, Easing, Image, Platform, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
-import { INVORA_CHROMA, invoraChromaAt } from '@/components/ux/InvoraBrandMark';
 import { useAuth } from '@/contexts/AuthContext';
 import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
 import { useHideAppTabBar } from '@/hooks/useCreateFlowRoute';
@@ -33,14 +32,14 @@ import {
 import { LeaveVenueSpacesButton } from '@/components/professional/LeaveVenueSpacesButton';
 import { hapticSelection } from '@/lib/haptics';
 import { resolveRouteKey } from '@/lib/navigation-engine';
-import { INVORA_BRAND, INVORA_BRAND_COLORS } from '@/lib/invora-brand-assets';
+import { INVORA_BRAND } from '@/lib/invora-brand-assets';
 import { TourTarget } from '@/lib/guided-tour-targets';
 import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import {
   colors,
   fonts,
-  palettes,
   radius,
+  isLightCanvas,
   shadows,
   spacing,
   createThemedStyles,
@@ -109,7 +108,7 @@ function TabButton({
       <InvoraIcon
         name={icon}
         size={compact ? 17 : 19}
-        color={active ? palettes.dark.gold : palettes.dark.textMuted}
+        color={active ? colors.gold : colors.textMuted}
         variant={active ? 'filled' : 'duotone'}
       />
       <Text
@@ -124,54 +123,12 @@ function TabButton({
 
 /** Sceau central — commutateur d’espace, chrome instrument. */
 function SpaceModeOrb() {
+  const { isDark } = useTheme();
   const { session } = useAuth();
   const { experience, setExperience } = useInvoraExperience();
-  const [sealTint, setSealTint] = useState<string>(INVORA_CHROMA[0]);
   const lock = useRef(false);
-  const chromaAnim = useRef(new Animated.Value(0)).current;
   const contentOpacity = useRef(new Animated.Value(1)).current;
-  const glow = useRef(new Animated.Value(0.35)).current;
-
-  useEffect(() => {
-    let lastTint = 0;
-    const listener = chromaAnim.addListener(({ value }) => {
-      const now = Date.now();
-      if (now - lastTint < 280) return;
-      lastTint = now;
-      setSealTint(invoraChromaAt(value));
-    });
-    const chromaLoop = Animated.loop(
-      Animated.timing(chromaAnim, {
-        toValue: 1,
-        duration: 7500,
-        easing: Easing.inOut(Easing.sin),
-        useNativeDriver: false,
-      }),
-    );
-    const glowLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(glow, {
-          toValue: 0.55,
-          duration: 2200,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: false,
-        }),
-        Animated.timing(glow, {
-          toValue: 0.28,
-          duration: 2200,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: false,
-        }),
-      ]),
-    );
-    chromaLoop.start();
-    glowLoop.start();
-    return () => {
-      chromaLoop.stop();
-      glowLoop.stop();
-      chromaAnim.removeListener(listener);
-    };
-  }, [chromaAnim, glow]);
+  const mark = isDark ? INVORA_BRAND.symboleNoir : INVORA_BRAND.symbole;
 
   useEffect(() => {
     Animated.sequence([
@@ -208,15 +165,7 @@ function SpaceModeOrb() {
 
   return (
     <TourTarget id="space-switch">
-      <Animated.View
-        style={[
-          styles.orbGlow,
-          {
-            shadowOpacity: glow,
-            borderColor: sealTint,
-          },
-        ]}
-      >
+      <View style={styles.orbGlow}>
         <PressableClean
           style={styles.orb}
           onPress={onToggle}
@@ -232,16 +181,16 @@ function SpaceModeOrb() {
         >
           <Animated.View style={[styles.orbContent, { opacity: contentOpacity }]}>
             <Image
-              source={INVORA_BRAND.symboleNoir}
-              style={[styles.orbLogo, { tintColor: sealTint }]}
+              source={mark}
+              style={styles.orbLogo}
               accessibilityIgnoresInvertColors
             />
-            <Text style={[styles.orbLabel, { color: sealTint }]} numberOfLines={1}>
+            <Text style={styles.orbLabel} numberOfLines={1}>
               {modeShort}
             </Text>
           </Animated.View>
         </PressableClean>
-      </Animated.View>
+      </View>
     </TourTarget>
   );
 }
@@ -271,6 +220,10 @@ export function BottomNav({ state, navigation }: BottomTabBarProps) {
     return null;
   }
 
+  const lipColors = isDark
+    ? (['rgba(212,175,55,0.55)', 'rgba(212,175,55,0.08)', 'transparent'] as const)
+    : (['rgba(139,115,32,0.62)', 'rgba(166,134,31,0.18)', 'transparent'] as const);
+
   const venueActive = venueChromeTabForRoute(resolveRouteKey(segments as string[]));
 
   function openVenueTab(id: VenueChromeTabId) {
@@ -293,7 +246,7 @@ export function BottomNav({ state, navigation }: BottomTabBarProps) {
             experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
           >
             <LinearGradient
-              colors={['rgba(212,175,55,0.55)', 'rgba(212,175,55,0.08)', 'transparent']}
+              colors={lipColors}
               locations={[0, 0.12, 0.28]}
               style={styles.goldLip}
               pointerEvents="none"
@@ -329,12 +282,13 @@ export function BottomNav({ state, navigation }: BottomTabBarProps) {
             experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
           >
             <LinearGradient
-              colors={['rgba(212,175,55,0.55)', 'rgba(212,175,55,0.08)', 'transparent']}
+              colors={lipColors}
               locations={[0, 0.12, 0.28]}
               style={styles.goldLip}
               pointerEvents="none"
             />
             <View style={[styles.inner, styles.innerCompact, styles.venueInner]} pointerEvents="box-none">
+              <LeaveVenueSpacesButton placement="dock" label="Accueil" />
               {EVENT_HUB_CHROME_TABS.map((tab) => (
                 <TabButton
                   key={tab.id}
@@ -355,6 +309,7 @@ export function BottomNav({ state, navigation }: BottomTabBarProps) {
   const allowedIds = new Set(resolvedNav.tabs.map((t) => t.id));
   const visibleRoutes = state.routes.filter((r) => allowedIds.has(r.name));
   const compact = visibleRoutes.length >= 5;
+  const grouped = visibleRoutes.length <= 3;
   const mid = Math.ceil(visibleRoutes.length / 2);
   const leftTabs = visibleRoutes.slice(0, mid);
   const rightTabs = visibleRoutes.slice(mid);
@@ -374,7 +329,7 @@ export function BottomNav({ state, navigation }: BottomTabBarProps) {
     const tabDef = resolvedNav.tabs.find((t) => t.id === route.name);
     const icons = ICON_MAP[route.name] ?? ICON_MAP.accueil;
     return (
-      <TourTarget key={route.key} id={`tab-${route.name}`} style={styles.tabSlot}>
+      <TourTarget key={route.key} id={`tab-${route.name}`} style={grouped ? styles.tabSlotTight : styles.tabSlot}>
         <TabButton
           active={active}
           label={tabDef?.label ?? route.name}
@@ -387,7 +342,7 @@ export function BottomNav({ state, navigation }: BottomTabBarProps) {
   };
 
   return (
-    <View style={[styles.outer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+    <View style={[styles.outer, !grouped && styles.outerWide, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
       <View style={styles.dock}>
         <BlurView
           intensity={Platform.OS === 'ios' ? 72 : 48}
@@ -396,14 +351,16 @@ export function BottomNav({ state, navigation }: BottomTabBarProps) {
           experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
         >
           <LinearGradient
-            colors={['rgba(212,175,55,0.55)', 'rgba(212,175,55,0.08)', 'transparent']}
+            colors={lipColors}
             locations={[0, 0.12, 0.28]}
             style={styles.goldLip}
             pointerEvents="none"
           />
-          <View style={[styles.inner, compact && styles.innerCompact]}>
+          <View style={[styles.inner, compact && styles.innerCompact, grouped ? styles.innerGrouped : styles.innerSpread]}>
             {leftTabs.map(renderTab)}
-            <SpaceModeOrb />
+            <View style={grouped ? undefined : styles.orbSpread}>
+              <SpaceModeOrb />
+            </View>
             {rightTabs.map(renderTab)}
           </View>
         </BlurView>
@@ -422,12 +379,15 @@ const styles = createThemedStyles(() => ({
     paddingTop: spacing.sm,
     ...shadows.nav,
   },
+  outerWide: {
+    paddingHorizontal: spacing.xs,
+  },
   dock: {
     borderRadius: radius.lg,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: 'rgba(212,175,55,0.32)',
-    backgroundColor: 'rgba(11,14,19,0.55)',
+    borderColor: isLightCanvas() ? colors.borderStrong : 'rgba(212,175,55,0.32)',
+    backgroundColor: isLightCanvas() ? colors.surfaceElevated : 'rgba(11,14,19,0.55)',
   },
   blur: {
     borderRadius: radius.lg,
@@ -446,11 +406,29 @@ const styles = createThemedStyles(() => ({
     justifyContent: 'space-between',
     height: 64,
     paddingHorizontal: 6,
-    backgroundColor: 'rgba(11,14,19,0.42)',
+    backgroundColor: isLightCanvas() ? colors.glass : 'rgba(11,14,19,0.42)',
   },
   innerCompact: {
     height: 58,
     paddingHorizontal: 4,
+  },
+  innerGrouped: {
+    justifyContent: 'center',
+    gap: 2,
+    paddingHorizontal: 10,
+  },
+  innerSpread: {
+    justifyContent: 'space-evenly',
+    gap: 10,
+    paddingHorizontal: 8,
+  },
+  orbSpread: {
+    marginHorizontal: 6,
+  },
+  tabSlotTight: {
+    width: 76,
+    flexGrow: 0,
+    flexShrink: 0,
   },
   venueInner: {
     overflow: 'hidden',
@@ -483,8 +461,9 @@ const styles = createThemedStyles(() => ({
   },
   label: {
     fontSize: 9,
+    lineHeight: 12,
     letterSpacing: 0.15,
-    color: palettes.dark.textMuted,
+    color: colors.textMuted,
     fontFamily: fonts.sansMedium,
   },
   labelCompact: {
@@ -492,29 +471,28 @@ const styles = createThemedStyles(() => ({
     letterSpacing: 0.1,
   },
   labelActive: {
-    color: palettes.dark.gold,
+    color: colors.gold,
     fontFamily: fonts.sansSemiBold,
   },
   orbGlow: {
     flexShrink: 0,
     marginHorizontal: 2,
-    borderRadius: 24,
-    borderWidth: 1,
-    padding: 1,
-    shadowColor: INVORA_BRAND_COLORS.gold,
-    shadowOffset: { width: 0, height: 0 },
+    borderRadius: 26,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.22,
     shadowRadius: 8,
-    elevation: 6,
+    elevation: 5,
   },
   orb: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.surfaceInverse,
     borderWidth: 1,
-    borderColor: 'rgba(212,175,55,0.42)',
+    borderColor: isLightCanvas() ? 'rgba(255,255,255,0.14)' : 'rgba(22,17,14,0.12)',
   },
   orbContent: {
     alignItems: 'center',
@@ -526,10 +504,11 @@ const styles = createThemedStyles(() => ({
     fontSize: 7,
     letterSpacing: 1.1,
     textAlign: 'center',
+    color: colors.textOnInverse,
   },
   orbLogo: {
-    width: 22,
-    height: 22,
+    width: 24,
+    height: 24,
     resizeMode: 'contain',
   },
 }));

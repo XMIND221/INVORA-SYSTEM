@@ -71,6 +71,8 @@ export type ExperienceCreateDraft = {
   managementMode?: EventManagementMode;
   /** Invitations collaborateurs saisies pendant la création */
   pendingCollaborators: EventCollaboratorDraft[];
+  /** Création rapide — 2 crédits / invitation, plus 2 000 FCFA une fois. */
+  briefTariff?: boolean;
 };
 
 export const EMPTY_EXPERIENCE_DRAFT: ExperienceCreateDraft = {
@@ -115,4 +117,5 @@ export const EMPTY_EXPERIENCE_DRAFT: ExperienceCreateDraft = {
   packThemeColor: null,
   packThemeName: null,
   pendingCollaborators: [],
+  briefTariff: false,
 };

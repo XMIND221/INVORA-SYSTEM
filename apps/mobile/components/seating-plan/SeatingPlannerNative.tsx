@@ -1,0 +1,426 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { hapticSelection } from '@/lib/haptics';
+import {
+  LAYOUT_BY,
+  computePlan,
+  normalizeConfig,
+  planStats,
+  validatePlan,
+  usePlannerState,
+  type PlannerConfig,
+  type PlanSeat,
+  type Viewport,
+} from '@/modules/seating-plan';
+import type { AccessTypeItem } from '@/lib/access-types';
+import { useReducedMotion } from '@/components/access-catalog/useReducedMotion';
+import { Badge } from '@/components/ux/Badge';
+import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
+import { useTheme } from '@/hooks/useTheme';
+import { revivePlannerConfig } from '@/services/seating-plan.service';
+import {
+  arrangeReservedPlan,
+  buildGuestSeatCatalog,
+  configForReservedPage,
+  eventReservedRoles,
+  numberSeatsSequentially,
+  paintAllSeats,
+  seedReserved,
+  tagSeatsByAccess,
+  zonesFromReserved,
+  type GuestSeatCatalogEntry,
+} from './accessReserved';
+import { PilotDock } from './NativeConfigBar';
+import { NativePlanView } from './NativePlanView';
+import { useCountMotion } from './planMotion';
+import { SEAT_THEME } from './tokens';
+
+export function SeatingPlannerNative({
+  initialConfig,
+  initialReserved,
+  accessRoles = [],
+  onConfigChange,
+}: {
+  initialConfig?: Partial<PlannerConfig>;
+  initialReserved?: Record<string, number>;
+  accessRoles?: AccessTypeItem[];
+  hasSavedConfig?: boolean;
+  onConfigChange?: (
+    config: PlannerConfig,
+    reserved: Record<string, number>,
+    guestSeats: GuestSeatCatalogEntry[],
+  ) => void;
+}) {
+  useTheme();
+  const reduce = useReducedMotion();
+  const reservedRoles = useMemo(() => eventReservedRoles(accessRoles), [accessRoles]);
+  const bootReserved = useMemo(() => {
+    const seeded = seedReserved(reservedRoles);
+    if (!initialReserved || Object.keys(initialReserved).length === 0) return seeded;
+    const next = { ...seeded };
+    for (const role of reservedRoles) {
+      const qty = initialReserved[role.code];
+      if (typeof qty === 'number' && Number.isFinite(qty)) next[role.code] = Math.max(0, Math.round(qty));
+    }
+    return next;
+  }, [initialReserved, reservedRoles]);
+  const boot = useMemo(() => {
+    const base = revivePlannerConfig(initialConfig);
+    return normalizeConfig({
+      ...base,
+      venue: 'free',
+      zones: zonesFromReserved(bootReserved, base.layout),
+    });
+  }, [bootReserved, initialConfig]);
+  const [state, dispatch] = usePlannerState(boot);
+  const [reserved, setReserved] = useState<Record<string, number>>(bootReserved);
+  const [vp, setVp] = useState<Viewport | null>(null);
+  const [hover, setHover] = useState<PlanSeat | null>(null);
+  const [page, setPage] = useState(0);
+  const pagerRef = useRef<FlatList>(null);
+  const pageCodes = useRef<string[]>([]);
+  const seeded = useRef(Object.keys(bootReserved).length > 0);
+
+  useEffect(() => {
+    if (seeded.current) return;
+    if (reservedRoles.length === 0) return;
+    setReserved(bootReserved);
+    seeded.current = true;
+  }, [bootReserved, reservedRoles]);
+
+  const engineConfig = useMemo(() => {
+    const hasReserved = Object.keys(reserved).length > 0;
+    const canTables = Boolean(LAYOUT_BY[state.config.layout]?.count);
+    return normalizeConfig({
+      ...state.config,
+      venue: 'free',
+      mode: hasReserved && canTables ? 'tables' : state.config.mode,
+      zones: zonesFromReserved(reserved, state.config.layout),
+    });
+  }, [reserved, state.config]);
+
+  const plan = useMemo(() => {
+    if (!vp) return null;
+    try {
+      return numberSeatsSequentially(computePlan(engineConfig, vp, state.blocked, state.zoom));
+    } catch {
+      return null;
+    }
+  }, [engineConfig, state.blocked, state.zoom, vp]);
+  const accessPaint = useMemo(
+    () => (plan ? tagSeatsByAccess(plan.seats, reservedRoles, reserved, engineConfig.layout) : undefined),
+    [engineConfig.layout, plan, reserved, reservedRoles],
+  );
+  const previewPages = useMemo(() => {
+    if (!vp) return [];
+    return reservedRoles
+      .filter((r) => (reserved[r.code] ?? 0) > 0)
+      .map((r) => {
+        const count = Math.round(reserved[r.code] ?? 0);
+        let pagePlan = null;
+        try {
+          pagePlan = arrangeReservedPlan(
+            computePlan(configForReservedPage(engineConfig, r.code, count), vp, {}, state.zoom),
+            count,
+          );
+        } catch {
+          pagePlan = null;
+        }
+        return {
+          code: r.code,
+          label: r.label,
+          color: r.color,
+          count,
+          plan: pagePlan,
+          paint: pagePlan ? paintAllSeats(pagePlan.seats, r) : undefined,
+        };
+      });
+  }, [engineConfig, reserved, reservedRoles, state.zoom, vp]);
+
+  const guestSeats = useMemo(() => {
+    const plans = new Map(previewPages.filter((p) => p.plan).map((p) => [p.code, p.plan!]));
+    return buildGuestSeatCatalog(reservedRoles, reserved, plans);
+  }, [previewPages, reserved, reservedRoles]);
+
+  useEffect(() => {
+    onConfigChange?.(engineConfig, reserved, guestSeats);
+  }, [engineConfig, guestSeats, onConfigChange, reserved]);
+
+  useEffect(() => {
+    const codes = previewPages.map((p) => p.code);
+    const prev = pageCodes.current;
+    const added = codes.filter((c) => !prev.includes(c));
+    pageCodes.current = codes;
+    if (codes.length === 0) {
+      setPage(0);
+      return;
+    }
+    if (prev.length === 0) {
+      setPage(0);
+      return;
+    }
+    if (added.length > 0) {
+      const idx = codes.lastIndexOf(added[added.length - 1]!);
+      setPage(idx);
+      requestAnimationFrame(() => {
+        pagerRef.current?.scrollToIndex({ index: idx, animated: true });
+      });
+      return;
+    }
+    if (page >= codes.length) {
+      const idx = Math.max(0, codes.length - 1);
+      setPage(idx);
+      requestAnimationFrame(() => {
+        pagerRef.current?.scrollToIndex({ index: idx, animated: true });
+      });
+    }
+  }, [page, previewPages]);
+
+  const stats = useMemo(() => (plan ? planStats(plan) : null), [plan]);
+  const check = useMemo(() => (plan ? validatePlan(plan) : null), [plan]);
+  const onToggle = useCallback(
+    (seat: PlanSeat) => {
+      setHover(seat);
+      dispatch({ type: 'toggleSeat', id: seat.id });
+    },
+    [dispatch],
+  );
+
+  const n = (v: number) => v.toLocaleString('fr-FR');
+  const shownAvailable = useCountMotion(stats?.available ?? 0, reduce);
+  const shownCapacity = useCountMotion(stats?.capacity ?? 0, reduce);
+  const shownGroups = useCountMotion(stats?.groups?.value ?? 0, reduce);
+  const layout = plan?.layout ?? null;
+  const brief =
+    stats && layout
+      ? layout.kind === 'grid' && stats.groups
+        ? `${n(shownGroups)} ${stats.groups.label.toLowerCase()} · ${n(shownCapacity)} places`
+        : `${n(shownCapacity)} places`
+      : 'Choisissez une disposition';
+  const hoverPaint = hover ? accessPaint?.get(hover.id) : undefined;
+  const hint = hover
+    ? `${hoverPaint ? `${hoverPaint.label} · ` : ''}${hover.name} · ${hover.state === 'off' ? 'indisponible' : hover.state === 'free' ? 'libre' : 'disponible'}`
+    : stats?.blocked
+      ? `${stats.blocked} siège${stats.blocked > 1 ? 's' : ''} bloqué${stats.blocked > 1 ? 's' : ''} · touchez pour rétablir`
+      : 'Touchez un siège pour le bloquer';
+  const legend = useMemo(() => {
+    if (!accessPaint) return [];
+    const seen = new Map<string, { label: string; color: string }>();
+    accessPaint.forEach((p) => {
+      if (!seen.has(p.code)) seen.set(p.code, { label: p.label, color: p.color });
+    });
+    return [...seen.values()];
+  }, [accessPaint]);
+
+  return (
+    <View style={styles.root}>
+      <View
+        style={styles.stage}
+        onLayout={(e) => {
+          const { width, height } = e.nativeEvent.layout;
+          const next = { w: Math.round(width), h: Math.round(height) };
+          if (next.w < 8 || next.h < 8) return;
+          setVp((prev) => (prev && prev.w === next.w && prev.h === next.h ? prev : next));
+        }}
+      >
+        {plan && vp ? (
+          previewPages.length > 0 ? (
+            <>
+              <FlatList
+                ref={pagerRef}
+                data={previewPages}
+                keyExtractor={(item) => item.code}
+                horizontal
+                pagingEnabled
+                style={styles.pager}
+                showsHorizontalScrollIndicator={false}
+                decelerationRate="fast"
+                bounces={previewPages.length > 1}
+                extraData={`${vp.w}x${vp.h}`}
+                getItemLayout={(_, index) => ({ length: vp.w, offset: vp.w * index, index })}
+                windowSize={3}
+                initialNumToRender={1}
+                onScrollToIndexFailed={({ index }) => {
+                  setTimeout(() => pagerRef.current?.scrollToIndex({ index, animated: false }), 80);
+                }}
+                onMomentumScrollEnd={(e: NativeSyntheticEvent<NativeScrollEvent>) => {
+                  const next = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, vp.w));
+                  if (next === page) return;
+                  hapticSelection();
+                  setPage(next);
+                }}
+                renderItem={({ item }) => (
+                  <View style={{ width: vp.w, height: vp.h }}>
+                    {item.plan ? (
+                      <NativePlanView
+                        plan={item.plan}
+                        viewport={vp}
+                        onToggle={onToggle}
+                        accessPaint={item.paint}
+                        topInset={56}
+                      />
+                    ) : (
+                      <View style={styles.stageEmpty}>
+                        <Text style={styles.stageEmptyTxt}>Le plan apparaît ici.</Text>
+                      </View>
+                    )}
+                    <View style={styles.overlay} pointerEvents="none">
+                      <Text style={[styles.typeTitle, { color: item.color }]} numberOfLines={1}>
+                        {item.label}
+                      </Text>
+                      <Text style={styles.typeCount}>
+                        {item.plan
+                          ? item.plan.seats.length < item.count
+                            ? `${n(item.plan.seats.length)} / ${n(item.count)} places`
+                            : `${n(item.plan.seats.length)} place${item.plan.seats.length > 1 ? 's' : ''}`
+                          : `${n(item.count)} place${item.count > 1 ? 's' : ''}`}
+                      </Text>
+                    </View>
+                  </View>
+                )}
+              />
+              {previewPages.length > 1 ? (
+                <View style={styles.dots} pointerEvents="none">
+                  {previewPages.map((item, i) => (
+                    <View
+                      key={item.code}
+                      style={[
+                        styles.dot,
+                        i === page && styles.dotOn,
+                        i === page ? { backgroundColor: item.color } : null,
+                      ]}
+                    />
+                  ))}
+                </View>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <NativePlanView
+                plan={plan}
+                viewport={vp}
+                onToggle={onToggle}
+                accessPaint={accessPaint}
+              />
+              <View style={styles.overlay} pointerEvents="none">
+                <View style={styles.overlayTop}>
+                  <Text style={styles.capacity}>{stats ? n(shownAvailable) : '—'}</Text>
+                  <View style={styles.missionCopy}>
+                    <Text style={styles.brief} numberOfLines={1}>
+                      {hover ? hint : brief}
+                    </Text>
+                  </View>
+                  {check ? (
+                    <Badge
+                      label={check.ok ? 'Conforme' : `${check.issues} conflit${check.issues > 1 ? 's' : ''}`}
+                      tone={check.ok ? 'pro' : 'warning'}
+                    />
+                  ) : null}
+                </View>
+                {legend.length > 1 ? (
+                  <View style={styles.legend}>
+                    {legend.slice(0, 4).map((item) => (
+                      <View key={item.label} style={styles.legendItem}>
+                        <View style={[styles.legendDot, { backgroundColor: item.color }]} />
+                        <Text style={styles.legendTxt}>{item.label}</Text>
+                      </View>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            </>
+          )
+        ) : (
+          <View style={styles.stageEmpty}>
+            <Text style={styles.stageEmptyTxt}>Le plan apparaît ici.</Text>
+          </View>
+        )}
+      </View>
+
+      <PilotDock
+        config={engineConfig}
+        stats={stats}
+        dispatch={dispatch}
+        roles={reservedRoles}
+        reserved={reserved}
+        onReservedChange={(code, value) =>
+          setReserved((prev) => ({ ...prev, [code]: Math.max(1, Math.round(value)) }))
+        }
+      />
+    </View>
+  );
+}
+
+const styles = createThemedStyles(() => ({
+  root: {
+    flex: 1,
+    backgroundColor: colors.background,
+    paddingHorizontal: spacing.sm,
+    paddingTop: 4,
+    paddingBottom: 8,
+    gap: 8,
+  },
+  overlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    left: 0,
+    paddingHorizontal: 12,
+    paddingTop: 10,
+    gap: 6,
+  },
+  typeTitle: {
+    fontFamily: fonts.sansBold,
+    fontSize: 18,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+  },
+  typeCount: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: SEAT_THEME.ink300,
+    marginTop: 1,
+  },
+  dots: {
+    position: 'absolute',
+    bottom: 10,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(233,233,237,0.28)',
+  },
+  dotOn: { width: 16, borderRadius: 3 },
+  overlayTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  capacity: {
+    fontFamily: fonts.sansBold,
+    fontSize: 22,
+    color: SEAT_THEME.ink100,
+    fontVariant: ['tabular-nums'],
+    minWidth: 36,
+  },
+  missionCopy: { flex: 1 },
+  brief: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: SEAT_THEME.ink200 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  legendDot: { width: 7, height: 7, borderRadius: 4 },
+  legendTxt: { fontFamily: fonts.sansMedium, fontSize: 10, color: SEAT_THEME.ink400 },
+  stage: {
+    flex: 1,
+    minHeight: 0,
+    borderRadius: radius.lg,
+    overflow: 'hidden',
+    backgroundColor: SEAT_THEME.room,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  pager: { flex: 1 },
+  stageEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  stageEmptyTxt: { color: SEAT_THEME.ink400, fontFamily: fonts.sans, fontSize: 13 },
+}));

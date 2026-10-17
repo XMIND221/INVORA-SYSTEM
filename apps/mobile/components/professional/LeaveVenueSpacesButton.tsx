@@ -11,10 +11,12 @@ import { useTheme } from '@/hooks/useTheme';
 type Props = {
   /** Compact = sceau dans le dock lieu. Header = bouton barre du haut. */
   placement?: 'dock' | 'header';
+  /** Libellé du dock. « Espaces » pour un lieu, « Accueil » pour le hub Mother Card. */
+  label?: string;
 };
 
-/** Sortie de l’espace établissement → Accueil Organisateur / Visiteur. */
-export function LeaveVenueSpacesButton({ placement = 'header' }: Props) {
+/** Sortie de l’espace établissement ou du hub → Accueil. */
+export function LeaveVenueSpacesButton({ placement = 'header', label = 'Espaces' }: Props) {
   useTheme();
   const router = useRouter();
   const { experience } = useInvoraExperience();
@@ -30,8 +32,8 @@ export function LeaveVenueSpacesButton({ placement = 'header' }: Props) {
       onPress={leave}
       pressedOpacity={0.88}
       accessibilityRole="button"
-      accessibilityLabel="Retour aux espaces INVORA"
-      accessibilityHint="Quitter l’établissement et revenir à Accueil"
+      accessibilityLabel={label === 'Accueil' ? 'Retour à l’accueil' : 'Retour aux espaces INVORA'}
+      accessibilityHint="Revenir à Accueil"
       style={dock ? styles.dockBtn : styles.headerBtn}
     >
       {dock ? (
@@ -42,11 +44,11 @@ export function LeaveVenueSpacesButton({ placement = 'header' }: Props) {
             accessibilityIgnoresInvertColors
           />
           <Text style={styles.dockLabel} numberOfLines={1}>
-            Espaces
+            {label}
           </Text>
         </View>
       ) : (
-        <Text style={styles.headerLabel}>Espaces</Text>
+        <Text style={styles.headerLabel}>{label}</Text>
       )}
     </PressableClean>
   );

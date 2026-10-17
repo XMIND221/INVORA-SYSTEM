@@ -51,6 +51,15 @@ try {
 
 const config = getDefaultConfig(projectRoot);
 
+// Expo turns worker threads on. Cloning a 3000-module iOS graph across them
+// throws DataCloneError: out of memory. Child processes serialize without that clone.
+config.transformer = {
+  ...config.transformer,
+  unstable_workerThreads: false,
+};
+// One transform at a time. This PC has 6 GB of RAM; parallel workers exhaust it at the end of the iOS bundle.
+config.maxWorkers = 1;
+
 config.watchFolders = [path.resolve(workspaceRoot, 'src/types')];
 config.resolver.nodeModulesPaths = [
   path.resolve(projectRoot, 'node_modules'),

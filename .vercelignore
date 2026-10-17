@@ -1,0 +1,6 @@
+node_modules
+apps/mobile
+_import
+.git
+supabase/.temp
+**/*.md

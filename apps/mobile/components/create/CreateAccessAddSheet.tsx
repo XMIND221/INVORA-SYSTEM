@@ -369,13 +369,13 @@ const styles = createThemedStyles(() => ({
     justifyContent: 'center',
     minHeight: 44,
     borderRadius: radius.lg,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.button,
     marginTop: spacing.xs,
   },
   addBtnDisabled: { opacity: 0.45 },
   addBtnTxt: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 14,
-    color: colors.background,
+    color: colors.buttonText,
   },
 }));

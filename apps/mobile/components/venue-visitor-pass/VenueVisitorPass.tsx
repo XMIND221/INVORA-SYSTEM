@@ -98,12 +98,28 @@ function FalconSeal({
         justifyContent: 'center',
       }}
     >
-      <Image
-        source={INVORA_BRAND.symboleCard}
-        style={{ width: s(28), height: s(28) }}
-        resizeMode="contain"
-        accessible={false}
-      />
+      <View style={{ width: s(28), height: s(28) }}>
+        <Image
+          source={INVORA_BRAND.symboleCard}
+          style={{ width: s(28), height: s(28) }}
+          resizeMode="contain"
+          accessible={false}
+        />
+        <Image
+          source={INVORA_BRAND.symboleCard}
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            width: s(28),
+            height: s(28),
+            resizeMode: 'contain',
+            tintColor: accent,
+            opacity: 0.55,
+          }}
+          accessible={false}
+        />
+      </View>
     </PressableClean>
   );
 }
@@ -351,7 +367,7 @@ function CoverBlock({
           ) : (
             <Image
               source={INVORA_BRAND.symboleCard}
-              style={{ width: '62%', height: '62%' }}
+              style={{ width: '62%', height: '62%', tintColor: t.accent }}
               resizeMode="contain"
             />
           )}
@@ -529,7 +545,7 @@ function PassBack({
         }}
       >
         <Image
-          source={INVORA_BRAND.logoLockupCard}
+          source={INVORA_BRAND.venueLockup}
           style={{ width: s(148), height: s(36) }}
           resizeMode="contain"
           accessible

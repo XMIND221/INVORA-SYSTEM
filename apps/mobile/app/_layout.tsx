@@ -3,7 +3,7 @@ import * as Linking from 'expo-linking';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { InteractionManager, Platform, StyleSheet, View } from 'react-native';
+import { Dimensions, InteractionManager, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import {
@@ -11,6 +11,7 @@ import {
   useInvoraExperience,
 } from '@/contexts/InvoraExperienceContext';
 import { RoleProvider, useRole } from '@/contexts/RoleContext';
+import { InvoraWayfinderProvider } from '@/contexts/WayfinderContext';
 import { QueryProvider } from '@/contexts/QueryProvider';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { INVORA_OPENING_BG } from '@/lib/invora-opening';
@@ -26,14 +27,13 @@ import { colors,
 } from '@/constants/theme';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import { useTheme } from '@/hooks/useTheme';
+import InvoraBrandOpening, {
+  BRAND_OPENING_VERSION,
+  hasPlayedBrandOpening,
+  markBrandOpeningPlayed,
+} from '@/src/components/brand/InvoraBrandOpening';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
-
-/**
- * Une seule intro officielle <invora-splash> par cold start JS.
- * Ne pas la rejouer sur Fast Refresh : ça relançait le pack en boucle.
- */
-let brandOpeningPlayedThisSession = false;
 
 /** Ne pas bloquer l’ouverture : Manrope suffit pour peindre. Le reste charge après. */
 const CRITICAL_FONT_TIMEOUT_MS = 900;
@@ -71,9 +71,11 @@ function AuthGate({ children }: { children: ReactNode }) {
   return (
     <RoleProvider>
       <InvoraExperienceProvider>
-        <IncomingLinkBridge />
-        <PostLoginRedirect />
-        {children}
+        <InvoraWayfinderProvider>
+          <IncomingLinkBridge />
+          <PostLoginRedirect />
+          {children}
+        </InvoraWayfinderProvider>
       </InvoraExperienceProvider>
     </RoleProvider>
   );
@@ -168,7 +170,6 @@ function PostLoginRedirect() {
   return null;
 }
 
-/** iOS native stack sits above a sibling RN view — the intro must own its own window. */
 function OpeningLayer({ children }: { children: ReactNode }) {
   if (Platform.OS === 'ios') {
     try {
@@ -178,9 +179,10 @@ function OpeningLayer({ children }: { children: ReactNode }) {
       };
       const Overlay = screens.FullWindowOverlay;
       if (Overlay) {
+        const { width, height } = Dimensions.get('window');
         return (
           <Overlay>
-            <View style={styles.openingFill}>{children}</View>
+            <View style={[styles.openingFill, { width, height }]}>{children}</View>
           </Overlay>
         );
       }
@@ -198,18 +200,8 @@ function OpeningLayer({ children }: { children: ReactNode }) {
 export default function RootLayout() {
   const [fontsReady, setFontsReady] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
-  const [showBrandOpening, setShowBrandOpening] = useState(() => !brandOpeningPlayedThisSession);
-  const [BrandOpening, setBrandOpening] = useState<typeof import('@/components/landing/InvoraBrandOpening').InvoraBrandOpening | null>(null);
+  const [showIntro, setShowIntro] = useState<boolean | null>(null);
   const firstPaintReady = fontsReady || timedOut;
-
-  const onBrandOpeningFinished = useCallback(() => {
-    brandOpeningPlayedThisSession = true;
-    setShowBrandOpening(false);
-  }, []);
-
-  const onOpeningReady = useCallback(() => {
-    void SplashScreen.hideAsync();
-  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => setTimedOut(true), CRITICAL_FONT_TIMEOUT_MS);
@@ -225,11 +217,6 @@ export default function RootLayout() {
         .finally(() => {
           if (!cancelled) setFontsReady(true);
         });
-      void import('@/components/landing/InvoraBrandOpening')
-        .then((m) => {
-          if (!cancelled) setBrandOpening(() => m.InvoraBrandOpening);
-        })
-        .catch(() => undefined);
     }, 48);
     return () => {
       cancelled = true;
@@ -238,11 +225,15 @@ export default function RootLayout() {
   }, []);
 
   useEffect(() => {
+    hasPlayedBrandOpening().then((played) => setShowIntro(!played));
+  }, [BRAND_OPENING_VERSION]);
+
+  useEffect(() => {
     if (!firstPaintReady) return;
     assertEnv();
     initSentryMobile(process.env.EXPO_PUBLIC_SENTRY_DSN);
 
-    if (!showBrandOpening) {
+    if (showIntro === false) {
       void SplashScreen.hideAsync();
     }
 
@@ -252,28 +243,53 @@ export default function RootLayout() {
         .catch(() => undefined);
     });
     return () => handle.cancel();
-  }, [firstPaintReady, showBrandOpening]);
-
-  if (!firstPaintReady && !showBrandOpening) {
-    return <View style={styles.bootNight} />;
-  }
+  }, [firstPaintReady, showIntro]);
 
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <View style={styles.rootShell}>
+        <ChromeRoot>
           {firstPaintReady ? <ThemedRoot /> : <View style={styles.bootNight} />}
-          {showBrandOpening && BrandOpening ? (
+          {showIntro && (
             <OpeningLayer>
-              <BrandOpening
-                onFinished={onBrandOpeningFinished}
-                onReady={onOpeningReady}
+              <StatusBar style="light" backgroundColor="transparent" translucent />
+              <InvoraBrandOpening
+                onReady={() => SplashScreen.hideAsync().catch(() => {})}
+                onFinished={() => {
+                  void markBrandOpeningPlayed();
+                  setShowIntro(false);
+                }}
               />
             </OpeningLayer>
-          ) : null}
-        </View>
+          )}
+        </ChromeRoot>
       </ThemeProvider>
     </SafeAreaProvider>
+  );
+}
+
+function ChromeRoot({ children }: { children: ReactNode }) {
+  useTheme();
+  const [viewport, setViewport] = useState(() => Dimensions.get('window'));
+
+  useEffect(() => {
+    const sub = Dimensions.addEventListener('change', ({ window }) => setViewport(window));
+    return () => sub.remove();
+  }, []);
+
+  if (Platform.OS !== 'web') {
+    return <View style={[styles.rootShell, { backgroundColor: colors.bgBase }]}>{children}</View>;
+  }
+
+  const width = Math.min(390, viewport.width);
+  const height = Math.min(844, viewport.height);
+
+  return (
+    <View style={[styles.webStage, { minHeight: viewport.height }]}>
+      <View style={[styles.phoneFrame, { width, height, backgroundColor: colors.bgBase }]}>
+        {children}
+      </View>
+    </View>
   );
 }
 
@@ -316,6 +332,20 @@ function ThemedRoot() {
 const styles = createThemedStyles(() => ({
   rootShell: {
     flex: 1,
+  },
+  webStage: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#0B0E13',
+  },
+  phoneFrame: {
+    overflow: 'hidden',
+    borderRadius: 28,
+    borderWidth: 1,
+    borderColor: 'rgba(212,175,55,0.22)',
   },
   bootNight: {
     flex: 1,

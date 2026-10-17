@@ -1,7 +1,7 @@
-import { useRouter, useLocalSearchParams, Redirect } from 'expo-router';
+import { useRouter, Redirect } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Alert,
   Pressable,
@@ -13,14 +13,11 @@ import {
 } from 'react-native';
 import { CreateAccessWorkspace } from '@/components/create/CreateAccessWorkspace';
 import { CreateAccessPreviewWorkspace } from '@/components/create/CreateAccessPreviewWorkspace';
-import { CreateCategoryPicker } from '@/components/create/CreateCategoryPicker';
-import { CreateDraftOfficialCard } from '@/components/create/CreateDraftOfficialCard';
+import { CreateGlassInvitationPreview } from '@/components/create/CreateGlassInvitationPreview';
 import { CreateEssentielWorkspace } from '@/components/create/CreateEssentielWorkspace';
-import { PackMotherCard } from '@/components/mother-cards/PackMotherCard';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { CreateStudioShell } from '@/components/invora/CreateStudioShell';
 import { InvoraIon } from '@/components/invora/IconSymbol';
-import { MobileShell } from '@/components/invora/MobileShell';
 import { IconWell } from '@/components/invora/Primitives';
 import { SurfaceCard } from '@/components/ux/SurfaceCard';
 import { useAuth } from '@/contexts/AuthContext';
@@ -37,11 +34,8 @@ import {
   teamRolesFromDraft,
   type CreateAccessItem,
 } from '@/lib/create-access-flow';
-import { distributionHref } from '@/lib/mes-acces-routes';
-import { subcategoryImageForSlug, type SubcategoryVariant } from '@/lib/event-subcategory-families';
-import { categoryFamiliesForUniverse } from '@/lib/mode-operating-system';
+import { subcategoryImageForSlug } from '@/lib/event-subcategory-families';
 import { invoraCardDraftIdentity } from '@/lib/invora-card/default-variant';
-import { applyCategorySmartDefaults } from '@/lib/smart-create-engine';
 import { savePostAuthParams } from '@/lib/post-auth-route';
 import { createMotherCard } from '@/services/mother-card.service';
 import { defaultCreateUniverse, INVORA_V1 } from '@/lib/invora-v1';
@@ -56,9 +50,8 @@ import {
   teamBadgeQuantity,
 } from '@/lib/invora-credits';
 import { useInvoraCredits } from '@/hooks/useInvoraCredits';
-import { motherLiveFromDraft } from '@/lib/mother-cards/mother-live-from-draft';
+import { glassTypePhotoUri, resolveGlassTypeId } from '@/lib/glass/resolve-type';
 import { officialMotherCardByLabel } from '@/lib/mother-cards';
-import { packMotherCardCoverUri } from '@/lib/mother-cards/resolve-asset-uri';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
 import { colors, fonts, gradients, radius, spacing,
   createThemedStyles,
@@ -70,13 +63,11 @@ type AccessItem = CreateAccessItem;
 function draftCoverUrl(draft: ExperienceCreateDraft): string {
   const custom = draft.coverUri?.trim();
   if (custom) return custom;
-  if (draft.photoSkipped && draft.categoryLabel) {
-    const pack = officialMotherCardByLabel(draft.categoryLabel);
-    const packUri = pack ? packMotherCardCoverUri(pack.assetModule) : '';
-    if (packUri) return packUri;
-  }
+  const glassUri = glassTypePhotoUri(resolveGlassTypeId(draft.categorySlug, draft.categoryLabel));
+  if (draft.photoSkipped && glassUri) return glassUri;
   return (
     draft.coverUrl?.trim() ||
+    glassUri ||
     (draft.categorySlug && draft.universe
       ? subcategoryImageForSlug(draft.categorySlug, draft.universe, draft.categoryLabel) ?? ''
       : '')
@@ -159,69 +150,13 @@ export function CreateIntentScreen() {
   );
 }
 
-export function CreateCategoryScreen() {
-  useTheme();
-  const router = useRouter();
-  const { draft, updateDraft } = useExperienceCreate();
-  const universe = INVORA_V1.inviterOnly
-    ? defaultCreateUniverse()
-    : (draft.universe ?? defaultCreateUniverse());
-
-  useEffect(() => {
-    if (INVORA_V1.inviterOnly && draft.universe !== defaultCreateUniverse()) {
-      updateDraft({ universe: defaultCreateUniverse() });
-    }
-  }, [draft.universe, updateDraft]);
-
-  const families = useMemo(
-    () => categoryFamiliesForUniverse(universe),
-    [universe],
-  );
-
-  const createBackRoute = INVORA_V1.inviterOnly
-    ? '/(tabs)/evenements'
-    : '/(tabs)/evenements/create/intent';
-
-  function onSelectVariant(variant: SubcategoryVariant) {
-    const defaults = applyCategorySmartDefaults(variant.slug, variant.label, { universe });
-    const packCover = variant.image?.trim() || '';
-    updateDraft({
-      ...defaults,
-      // Mother Card ZIP préremplie — personnalisable à l'étape Photo
-      coverUrl: packCover || null,
-      coverUri: null,
-      photoSkipped: Boolean(packCover),
-      packThemeColor: null,
-      packThemeName: null,
-    });
-    router.push('/(tabs)/evenements/create/gestion');
-  }
-
-  return (
-    <CreateStudioShell
-      step={createFlowStepNumber('category')}
-      back={createBackRoute}
-      scroll={false}
-    >
-      <Text style={styles.stepTitleCompact}>Type d&apos;événement</Text>
-      <View style={styles.categoryFill}>
-        <CreateCategoryPicker
-          families={families}
-          selectedSlug={draft.categorySlug}
-          selectedLabel={draft.categoryLabel}
-          onSelect={onSelectVariant}
-        />
-      </View>
-    </CreateStudioShell>
-  );
-}
-
 export function CreatePhotoScreen() {
   useTheme();
   const router = useRouter();
   const { draft, updateDraft } = useExperienceCreate();
   const universe = draft.universe ?? 'inviter';
   const [picking, setPicking] = useState(false);
+  const going = useRef(false);
 
   const categoryVisual = useMemo(
     () =>
@@ -231,17 +166,11 @@ export function CreatePhotoScreen() {
     [draft.categoryLabel, draft.categorySlug, draft.universe],
   );
 
-  const packMeta = useMemo(
-    () => (draft.categoryLabel ? officialMotherCardByLabel(draft.categoryLabel) : undefined),
-    [draft.categoryLabel],
-  );
-
   const packCoverUri = useMemo(
-    () => (packMeta ? packMotherCardCoverUri(packMeta.assetModule) : ''),
-    [packMeta],
+    () => glassTypePhotoUri(resolveGlassTypeId(draft.categorySlug, draft.categoryLabel)) || '',
+    [draft.categorySlug, draft.categoryLabel],
   );
 
-  // Préremplit la Mother Card ZIP dès l'arrivée sur l'étape Photo
   useEffect(() => {
     const visual = packCoverUri || categoryVisual;
     if (!visual) return;
@@ -330,7 +259,14 @@ export function CreatePhotoScreen() {
             label="Continuer"
             variant="primary"
             disabled={!hasPhoto || picking}
-            onPress={() => router.push('/(tabs)/evenements/create/participants')}
+            onPress={() => {
+              if (going.current) return;
+              going.current = true;
+              setTimeout(() => {
+                going.current = false;
+              }, 700);
+              router.push('/(tabs)/evenements/create/participants');
+            }}
           />
           {(packCoverUri || categoryVisual) && !usingPackVisual ? (
             <CtaButton
@@ -344,29 +280,12 @@ export function CreatePhotoScreen() {
     >
       <Text style={styles.title}>Votre invitation</Text>
       <Text style={styles.sub}>
-        {packMeta
-          ? `${packMeta.category} · ${packMeta.serial} — changez la photo si vous voulez.`
-          : `${draft.categoryLabel ?? 'Événement'} — photo de couverture personnalisable.`}
+        {`${draft.categoryLabel ?? 'Événement'} — changez la photo si vous voulez.`}
       </Text>
 
-      {packMeta ? (
-        <View style={styles.packInfo}>
-          <Text style={styles.packAmbiance}>{packMeta.ambiance}</Text>
-          <Text style={styles.packTagline}>{packMeta.tagline}</Text>
-        </View>
-      ) : null}
-
       <View style={styles.photoPreviewWrap}>
-        {packMeta ? (
-          <PackMotherCard
-            card={packMeta}
-            imageUri={cardCoverUri}
-            size="hero"
-            createUnifiedDesign
-            live={motherLiveFromDraft(draft)}
-          />
-        ) : cardCoverUri ? (
-          <CreateDraftOfficialCard draft={previewDraft} size="lg" />
+        {cardCoverUri ? (
+          <CreateGlassInvitationPreview draft={previewDraft} coverUri={cardCoverUri} />
         ) : (
           <View style={styles.photoEmptyCard}>
             <InvoraIon name="image-outline" size={36} color={colors.mutedForeground} />
@@ -388,6 +307,7 @@ export function CreateGestionScreen() {
   useTheme();
   const router = useRouter();
   const { draft, updateDraft } = useExperienceCreate();
+  const going = useRef(false);
   const [sel, setSel] = useState<'solo' | 'team' | null>(
     draft.managementMode === 'collaborative' ? 'team' : 'solo',
   );
@@ -402,6 +322,11 @@ export function CreateGestionScreen() {
           variant="primary"
           disabled={!sel}
           onPress={() => {
+            if (!sel || going.current) return;
+            going.current = true;
+            setTimeout(() => {
+              going.current = false;
+            }, 700);
             updateDraft({ managementMode: sel === 'team' ? 'collaborative' : 'solo' });
             router.push('/(tabs)/evenements/create/essentiel');
           }}
@@ -448,6 +373,7 @@ export function CreateEssentielScreen() {
   useTheme();
   const router = useRouter();
   const { draft, updateDraft } = useExperienceCreate();
+  const going = useRef(false);
 
   if (!draft.categorySlug) {
     return <Redirect href="/(tabs)/evenements/create/category" />;
@@ -470,6 +396,11 @@ export function CreateEssentielScreen() {
           variant="primary"
           disabled={!canContinue}
           onPress={() => {
+            if (going.current) return;
+            going.current = true;
+            setTimeout(() => {
+              going.current = false;
+            }, 700);
             const patch = {
               title: draft.title?.trim() ?? '',
               date: draft.date?.trim() ?? '',
@@ -498,7 +429,9 @@ export function CreateParticipantsScreen() {
   useTheme();
   const router = useRouter();
   const { draft, updateDraft, commitDraft } = useExperienceCreate();
-  const { balance, isLoading: creditsLoading, refetch: refetchCredits } = useInvoraCredits();
+  const { balance, isLoading: creditsLoading } = useInvoraCredits();
+  const advancing = useRef(false);
+  const [openingPreview, setOpeningPreview] = useState(false);
   const universe = draft.universe ?? 'inviter';
   const categorySlug = (draft.categorySlug ?? '') as CreativeCategorySlug;
   const [items, setItems] = useState<AccessItem[]>(() => buildAccessItemsFromDraft(draft));
@@ -527,30 +460,34 @@ export function CreateParticipantsScreen() {
   }
 
   async function onContinue() {
+    if (advancing.current || !canContinue) return;
+    advancing.current = true;
+    setOpeningPreview(true);
     const roles = rolesFromAccessItems(items, universe, categorySlug, teamRoles);
     const total = roles.filter((r) => r.enabled).reduce((s, r) => s + r.quantity, 0);
-    if (universe === 'inviter') {
-      const fresh = await refetchCredits();
-      const gate = creditGateMessage({
-        remaining: fresh.remaining,
-        needed: creditsRequiredForDistribution(total),
-      });
-      if (!gate.ok) {
-        Alert.alert(gate.title, gate.body, [
-          { text: 'Annuler', style: 'cancel' },
-          {
-            text: 'Recharger',
-            onPress: () => router.push('/(tabs)/compte/credits' as never),
-          },
-        ]);
-        return;
-      }
+    if (universe === 'inviter' && creditsBlockContinue) {
+      advancing.current = false;
+      setOpeningPreview(false);
+      router.push('/(tabs)/compte/credits' as never);
+      return;
+    }
+    if (universe === 'inviter' && !creditGate.ok) {
+      advancing.current = false;
+      setOpeningPreview(false);
+      Alert.alert(creditGate.title, creditGate.body, [
+        { text: 'Annuler', style: 'cancel' },
+        {
+          text: 'Recharger',
+          onPress: () => router.push('/(tabs)/compte/credits' as never),
+        },
+      ]);
+      return;
     }
     await commitDraft({
       participantRoles: roles,
       accessCount: String(total),
     });
-    router.push('/(tabs)/evenements/create/publish');
+    router.replace('/(tabs)/evenements/create/publish');
   }
 
   function persistRoles(nextItems: AccessItem[], nextTeam = teamRoles) {
@@ -591,13 +528,9 @@ export function CreateParticipantsScreen() {
                     : `Voir l’aperçu · ${totalPlaces} place${totalPlaces > 1 ? 's' : ''}`
           }
           variant="primary"
-          disabled={!canContinue || (universe === 'inviter' && creditsLoading)}
-          loading={creditsLoading}
+          disabled={!canContinue || openingPreview || (universe === 'inviter' && creditsLoading)}
+          loading={openingPreview || (universe === 'inviter' && creditsLoading)}
           onPress={() => {
-            if (creditsBlockContinue) {
-              router.push('/(tabs)/compte/credits' as never);
-              return;
-            }
             void onContinue();
           }}
         />
@@ -641,14 +574,16 @@ export function CreatePublishScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { user, session, loading: authLoading } = useAuth();
-  const { draft, resetDraft } = useExperienceCreate();
+  const { draft, getDraft, resetDraft } = useExperienceCreate();
   const { balance, isLoading: creditsLoading, refetch: refetchCredits } = useInvoraCredits();
   const [publishing, setPublishing] = useState(false);
-  const universe = draft.universe ?? 'inviter';
-  const enabledGuestTypes = draft.participantRoles.filter(
+  const publishingLock = useRef(false);
+  const liveDraft = getDraft().participantRoles?.length ? getDraft() : draft;
+  const universe = liveDraft.universe ?? 'inviter';
+  const enabledGuestTypes = liveDraft.participantRoles.filter(
     (r) => r.group === 'guest' && r.enabled && r.quantity > 0,
   );
-  const enabledTeamTypes = draft.participantRoles.filter(
+  const enabledTeamTypes = liveDraft.participantRoles.filter(
     (r) => r.group === 'team' && r.enabled && r.quantity > 0,
   );
   const totalAccess = enabledGuestTypes.reduce((s, r) => s + r.quantity, 0);
@@ -663,30 +598,33 @@ export function CreatePublishScreen() {
 
   const categoryVisual = useMemo(
     () =>
-      draft.categorySlug && draft.universe
-        ? subcategoryImageForSlug(draft.categorySlug, draft.universe, draft.categoryLabel)
+      liveDraft.categorySlug && liveDraft.universe
+        ? subcategoryImageForSlug(liveDraft.categorySlug, liveDraft.universe, liveDraft.categoryLabel)
         : undefined,
-    [draft.categoryLabel, draft.categorySlug, draft.universe],
+    [liveDraft.categoryLabel, liveDraft.categorySlug, liveDraft.universe],
   );
   const packMeta = useMemo(
-    () => (draft.categoryLabel ? officialMotherCardByLabel(draft.categoryLabel) : undefined),
-    [draft.categoryLabel],
+    () => (liveDraft.categoryLabel ? officialMotherCardByLabel(liveDraft.categoryLabel) : undefined),
+    [liveDraft.categoryLabel],
   );
   const packCoverUri = useMemo(
-    () => (packMeta ? packMotherCardCoverUri(packMeta.assetModule) : ''),
-    [packMeta],
+    () =>
+      glassTypePhotoUri(resolveGlassTypeId(liveDraft.categorySlug, liveDraft.categoryLabel)) || '',
+    [liveDraft.categorySlug, liveDraft.categoryLabel],
   );
-  const publishCover = draft.photoSkipped
-    ? draft.coverUri?.trim() ||
+  const publishCover = liveDraft.photoSkipped
+    ? liveDraft.coverUri?.trim() ||
       packCoverUri ||
-      draft.coverUrl?.trim() ||
+      liveDraft.coverUrl?.trim() ||
       categoryVisual ||
       ''
-    : draft.coverUri?.trim() || draft.coverUrl?.trim() || packCoverUri || categoryVisual || '';
+    : liveDraft.coverUri?.trim() || liveDraft.coverUrl?.trim() || packCoverUri || categoryVisual || '';
 
   async function onPublish() {
-    if (authLoading || !hasAccess) return;
+    if (publishingLock.current || publishing || authLoading || !hasAccess) return;
+    publishingLock.current = true;
     if (!user?.id || !session) {
+      publishingLock.current = false;
       await savePostAuthParams({ intent: 'create' });
       Alert.alert(
         'Session',
@@ -705,6 +643,7 @@ export function CreatePublishScreen() {
         needed: creditsNeeded,
       });
       if (!gate.ok) {
+        publishingLock.current = false;
         Alert.alert(gate.title, gate.body, [
           { text: 'Annuler', style: 'cancel' },
           {
@@ -718,17 +657,17 @@ export function CreatePublishScreen() {
     setPublishing(true);
     try {
       const ready = ensurePublishDefaults({
-        ...draft,
-        coverUri: publishCover || draft.coverUri,
-        coverUrl: publishCover || draft.coverUrl,
-        photoSkipped: draft.photoSkipped && !draft.coverUri?.trim(),
-        packThemeColor: draft.packThemeColor || packMeta?.palette[0]?.value || null,
+        ...liveDraft,
+        coverUri: publishCover || liveDraft.coverUri,
+        coverUrl: publishCover || liveDraft.coverUrl,
+        photoSkipped: liveDraft.photoSkipped && !liveDraft.coverUri?.trim(),
+        packThemeColor: liveDraft.packThemeColor || packMeta?.palette[0]?.value || null,
         packThemeName:
-          draft.packThemeName ||
+          liveDraft.packThemeName ||
           packMeta?.palette.find(
             (p) =>
               p.value.toLowerCase() ===
-              (draft.packThemeColor || packMeta?.palette[0]?.value || '').toLowerCase(),
+              (liveDraft.packThemeColor || packMeta?.palette[0]?.value || '').toLowerCase(),
           )?.name ||
           null,
       });
@@ -753,6 +692,7 @@ export function CreatePublishScreen() {
       }
       Alert.alert('Publication', msg);
     } finally {
+      publishingLock.current = false;
       setPublishing(false);
     }
   }
@@ -773,9 +713,9 @@ export function CreatePublishScreen() {
               ? 'Recharger des crédits'
               : creditsLoading
                 ? 'Vérification crédits…'
-                : 'Publier les invitations'
+                : 'Pilotez mon événement'
           }
-          variant="universe"
+          variant="primary"
           universe={universe}
           loading={publishing || creditsLoading}
           disabled={publishing || creditsLoading}
@@ -811,49 +751,15 @@ export function CreatePublishScreen() {
       ) : null}
       <CreateAccessPreviewWorkspace
         draft={{
-          ...draft,
-          coverUri: publishCover || draft.coverUri,
-          coverUrl: publishCover || draft.coverUrl,
+          ...liveDraft,
+          coverUri: publishCover || liveDraft.coverUri,
+          coverUrl: publishCover || liveDraft.coverUrl,
         }}
         enabledGuestTypes={enabledGuestTypes}
         totalAccess={totalAccess}
         enabledTeamTypes={enabledTeamTypes}
       />
     </CreateStudioShell>
-  );
-}
-
-export function CreatePublishSuccessScreen() {
-  useTheme();
-  const router = useRouter();
-  const { eventId, universe } = useLocalSearchParams<{ eventId?: string; universe?: string }>();
-  const id = String(eventId ?? '');
-  const isInviter = universe !== 'vendre';
-
-  return (
-    <MobileShell bg={isInviter ? 'inviter' : 'vendre'} scroll={false}>
-      <View style={styles.successHeader}>
-        <View style={styles.publishedBadge}>
-          <InvoraIon name="sparkles" size={12} color="rgba(255,255,255,0.8)" />
-          <Text style={styles.publishedText}>Publié</Text>
-        </View>
-        <Text style={styles.successTitle}>Vos invitations sont prêtes. Elles restent privées.</Text>
-      </View>
-      <View style={styles.successActions}>
-        {isInviter ? (
-          <CtaButton
-            label="Distribuer les invitations"
-            variant="primary"
-            onPress={() => router.push(distributionHref(id, 'inviter') as never)}
-          />
-        ) : null}
-        <CtaButton
-          label="Piloter mon événement"
-          variant={isInviter ? 'secondary' : 'primary'}
-          onPress={() => router.push(`/(tabs)/evenements/${id}` as never)}
-        />
-      </View>
-    </MobileShell>
   );
 }
 
@@ -1148,30 +1054,4 @@ const styles = createThemedStyles(() => ({
     backgroundColor: colors.card,
     padding: 16,
   },
-  successHeader: { paddingHorizontal: 20, paddingTop: 48, alignItems: 'center' },
-  publishedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(255,255,255,0.1)',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-  },
-  publishedText: {
-    fontSize: 10,
-    letterSpacing: 2.5,
-    textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.8)',
-  },
-  successTitle: {
-    marginTop: 16,
-    fontFamily: fonts.display,
-    fontSize: 32,
-    lineHeight: 38,
-    letterSpacing: -0.5,
-    color: colors.textPrimary,
-    textAlign: 'center',
-  },
-  successActions: { paddingHorizontal: 20, paddingTop: 48, gap: 12, flex: 1, justifyContent: 'flex-end', paddingBottom: 40 },
 }));

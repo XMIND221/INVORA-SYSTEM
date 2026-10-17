@@ -58,9 +58,9 @@ export function CtaButton({
   const labelSize =
     size === 'lg' ? styles.labelLg : size === 'sm' ? styles.labelSm : styles.labelMd;
 
+  const onOlive = variant === 'primary' || variant === 'braise';
   const isFilledLight =
-    variant === 'primary' ||
-    variant === 'braise' ||
+    onOlive ||
     variant === 'pro' ||
     variant === 'whatsapp' ||
     variant === 'universe' ||
@@ -70,7 +70,8 @@ export function CtaButton({
   const labelStyle = [
     styles.label,
     labelSize,
-    isFilledLight && variant !== 'ink' && variant !== 'inverse' && styles.labelOnAccent,
+    isFilledLight && !onOlive && variant !== 'ink' && variant !== 'inverse' && styles.labelOnAccent,
+    onOlive && styles.labelButton,
     (variant === 'secondary' || variant === 'ghost' || variant === 'glass') && styles.labelSecondary,
     variant === 'secondary' && styles.labelGhost,
     variant === 'ghost' && styles.labelGhost,
@@ -81,9 +82,11 @@ export function CtaButton({
   const spinnerColor =
     variant === 'danger'
       ? colors.error
-      : variant === 'ghost' || variant === 'secondary' || variant === 'glass'
-        ? colors.accentText
-        : colors.textOnAccent;
+      : onOlive
+        ? colors.buttonText
+        : variant === 'ghost' || variant === 'secondary' || variant === 'glass'
+          ? colors.accentText
+          : colors.textOnAccent;
 
   const content = (
     <>
@@ -246,7 +249,7 @@ const styles = createThemedStyles(() => ({
     justifyContent: 'center',
     gap: spacing.sm,
   },
-  braise: { backgroundColor: colors.accent },
+  braise: { backgroundColor: colors.button },
   ink: { backgroundColor: colors.surfaceInverse },
   pro: { backgroundColor: colors.accentSecondary },
   secondary: {
@@ -286,6 +289,7 @@ const styles = createThemedStyles(() => ({
   labelMd: { fontSize: 13 },
   labelSm: { fontSize: 11 },
   labelOnAccent: { color: colors.textOnAccent },
+  labelButton: { color: colors.buttonText },
   labelSecondary: { color: colors.textPrimary },
   labelGhost: { color: colors.accentText },
   labelDanger: { color: colors.error },

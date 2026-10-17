@@ -2,34 +2,36 @@
 
 ## Aujourd’hui — WhatsApp Cloud (envoi réel)
 
-Plus de `hello_world`. INVORA envoie le modèle **`invora_invitation`** (prénom, titre, lien HTTPS) à tous les numéros, en parallèle.
+Plus de lien nu dans le texte. INVORA envoie le modèle **`invora_invitation_bouton`** : prénom, titre, et le bouton **Voir mon accès**. C’est ce bouton que WhatsApp ouvre dans l’application.
 
-### A. WhatsApp Manager — modèle `invora_invitation`
+### A. WhatsApp Manager — modèle `invora_invitation_bouton`
 
 Ouvre : [Modèles de messages](https://business.facebook.com/latest/whatsapp_manager/message_templates/)
 
 1. **Créer un modèle**
 2. Catégorie : **Utilitaire** (pas Marketing)
-3. Nom : `invora_invitation`
+3. Nom : `invora_invitation_bouton`
 4. Langue : **Français**
-5. En-tête : aucun · Pied de page : aucun · Boutons : aucun
-6. Corps (copier tel quel) :
+5. En-tête : aucun · Pied de page : aucun
+6. Corps :
 
 ```
 {{1}}, voici votre accès pour {{2}}.
-
-{{3}}
 ```
 
-7. Exemples des variables : `Aminata` / `Votre événement` / `https://my-invitation-pass-main.vercel.app/i/demo`
-8. **Soumettre** → attendre **Approuvé**
+7. Bouton : **Visiter le site** / URL dynamique  
+   Texte du bouton : `Voir mon accès`  
+   URL : `https://invora-claim.vercel.app/{{1}}`  
+   Exemple : `i/demo`
+8. Exemples du corps : `Aminata` / `Votre événement`
+9. **Soumettre** → attendre **Approuvé**
 
 Si tu es encore sur le **numéro de test** developers.facebook.com : ajoute ton vrai numéro WhatsApp Business, app Meta en **Live**. Sinon seuls les destinataires test reçoivent.
 
 Token permanent (System User) dans `supabase/functions/.env.whatsapp` : `WHATSAPP_ACCESS_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID`.  
 Puis : `npm run whatsapp:template` (soumet le même modèle via l’API si tu ne passes pas par l’écran).
 
-Secrets INVORA : `WHATSAPP_TEMPLATE_INVITE=invora_invitation`, `WHATSAPP_TEMPLATE_LANG=fr`.
+Secrets INVORA : `WHATSAPP_TEMPLATE_INVITE=invora_invitation_bouton`, `WHATSAPP_TEMPLATE_LANG=fr`.
 
 ### B. Allumer l’app
 
@@ -74,15 +76,7 @@ supabase functions deploy notification-dispatch
 | `WHATSAPP_TEMPLATE_TICKET` | Modèle `invora_ticket` (défaut) |
 | `WHATSAPP_TEMPLATE_LANG` | Langue Meta, défaut `fr` |
 
-Modèle Meta **utility** `invora_invitation` (3 variables) :
-
-```
-{{1}}, voici votre accès pour {{2}}.
-
-{{3}}
-```
-
-`{{1}}` prénom · `{{2}}` titre événement · `{{3}}` lien HTTPS. Sans ce modèle, le premier envoi est refusé par Meta.
+Modèle Meta **utility** `invora_invitation_bouton` : corps `{{1}}` prénom, `{{2}}` titre. Le lien est uniquement le bouton URL `https://invora-claim.vercel.app/{{1}}`. Sans ce modèle approuvé, Meta refuse l’envoi.
 | `NOTIFICATION_CRON_SECRET` | (optionnel) Header `x-invora-cron-secret` pour cron externe |
 
 Sans clés API → mode **invora_sim** (traçabilité en base, pas d’email/WhatsApp réel).

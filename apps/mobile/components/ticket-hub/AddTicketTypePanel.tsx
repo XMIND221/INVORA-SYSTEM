@@ -141,12 +141,12 @@ export function AddTicketTypePanel({ eventId, onCreated, onCancel }: Props) {
           rows={[
             { label: 'Prix unitaire', value: formatFcfa(quote.priceFcfa) },
             { label: 'Frais visiteur (+10 %)', value: formatFcfa(quote.visitorFeeFcfa ?? 0) },
-            { label: 'Commission établissement (4 %)', value: formatFcfa(quote.venueCommissionFcfa ?? 0) },
-            { label: 'Net établissement / billet', value: formatFcfa(quote.venueNetFcfa ?? quote.organizerNetFcfa), highlight: true },
-            { label: 'Commission INVORA (brut)', value: formatFcfa(quote.invoraGrossFcfa ?? quote.commissionPerTicketFcfa) },
+            { label: 'Commission établissement', value: formatFcfa(quote.venueCommissionFcfa ?? 0) },
+            { label: 'Montant établissement / billet', value: formatFcfa(quote.venueNetFcfa ?? quote.organizerNetFcfa), highlight: true },
+            { label: 'Frais de service INVORA (brut)', value: formatFcfa(quote.invoraGrossFcfa ?? quote.commissionPerTicketFcfa) },
             { label: 'Potentiel net total', value: formatFcfa((quote.venueNetFcfa ?? 0) * quantity) },
           ]}
-          hint="Grille officielle · présence 0 F · +10 % visiteur · 4 % établissement · INVORA net = brut − PayTech (après paiement, mode test)."
+          hint="Grille officielle · présence 0 F · +10 % visiteur · le lieu conserve 100 % du billet · INVORA net = frais de service − PayTech (après paiement, mode test)."
         />
       ) : null}
 

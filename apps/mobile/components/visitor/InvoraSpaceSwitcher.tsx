@@ -35,7 +35,7 @@ export function InvoraSpaceSwitcher({ compact = false, onSelect }: Props) {
 
   return (
     <View style={[styles.card, compact && styles.cardCompact]}>
-      <InvoraBrandMark variant="lockup" height={compact ? 32 : 40} luminous style={styles.brandMark} />
+      <InvoraBrandMark variant="lockup" height={compact ? 32 : 40} luminous chroma style={styles.brandMark} />
       <Text style={styles.eyebrow}>Mode actuel</Text>
       <View style={styles.list}>
         {OPTIONS.map((opt) => {

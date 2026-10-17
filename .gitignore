@@ -72,3 +72,4 @@ _import/real-time-card-composer-main/
 # Local e2e / scrape artifacts
 .tmp-e2e/
 apps/mobile/assets/venue-visitor-pass/zip-runtime/
+.env*

@@ -6,6 +6,7 @@ import {
   readPayTechConfigForTickets,
   verifyPayTechIpn,
 } from '../_shared/credit-payments/paytech-provider.ts';
+import { logFunctionError } from '../_shared/safe-log.ts';
 
 /** Webhook PayTech pour billets/pass — pendant de payments-paytech-webhook
  * (crédits), même vérification de signature IPN (verifyPayTechIpn, inchangée),
@@ -82,8 +83,7 @@ Deno.serve(async (req) => {
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'webhook_failed';
-    console.error('[payments-paytech-ticket-webhook]', message);
-    return new Response(message, { status: 500 });
+    logFunctionError('payments-paytech-ticket-webhook', err);
+    return new Response('webhook_failed', { status: 500 });
   }
 });

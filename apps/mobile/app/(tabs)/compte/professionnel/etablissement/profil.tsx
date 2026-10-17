@@ -13,7 +13,7 @@ export default function ProfessionnelEtablissementProfilScreen() {
         <ScreenHeader
           back="/(tabs)/compte/professionnel/etablissement"
           eyebrow="Établissement"
-          title="Profil lieu"
+          title="Profil"
           right={<LeaveVenueSpacesButton />}
         />
       }

@@ -18,7 +18,7 @@ export function ProfessionalPlanSummaryCard({ summary }: { summary: OrganizerSal
             {PLAN_LABEL}
           </p>
         </div>
-        <p className="font-serif italic text-lg">4 %</p>
+        <p className="font-serif italic text-lg">100 %</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
@@ -48,7 +48,7 @@ export function ProfessionalPlanSummaryCard({ summary }: { summary: OrganizerSal
         <div className="h-px bg-border my-1" />
         <Row label="Montant net revenant au lieu" value={`${fmt(summary.netAmountFcfa)} FCFA`} highlight />
         <p className="text-xs text-muted-foreground pt-1">
-          INVORA net = commission brut − frais PayTech (PayTech reste en mode test). Le net lieu = prix − 4 %.
+          INVORA net = frais de service − frais PayTech (PayTech reste en mode test). Le lieu conserve 100 % du prix du billet.
         </p>
         {summary.refundedCount > 0 && (
           <>

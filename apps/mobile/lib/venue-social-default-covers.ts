@@ -1,16 +1,17 @@
-import { packMotherCardCoverUri } from '@/lib/mother-cards/resolve-asset-uri';
+import { glassWideModules, glassCoverUri } from '@/lib/venue-social-glass';
 
-/** Couvertures studio — rooftop INVORA, jamais la photo de profil. */
-export const VENUE_SOCIAL_DEFAULT_COVER_MODULES = [
-  require('@/assets/venue-social/rooftop-1.jpg'),
-  require('@/assets/venue-social/rooftop-2.jpg'),
-] as const;
+/** Couvertures studio — pack cartes-glass (ZIP), cadrage large story/post. */
+export function venueSocialDefaultCoverModules(): unknown[] {
+  return glassWideModules();
+}
 
 export function venueSocialDefaultCovers(): { uri: string; module: unknown }[] {
-  return VENUE_SOCIAL_DEFAULT_COVER_MODULES.map((mod) => ({
-    module: mod,
-    uri: packMotherCardCoverUri(mod),
-  })).filter((row) => row.uri.length > 0);
+  return venueSocialDefaultCoverModules()
+    .map((mod) => ({
+      module: mod,
+      uri: glassCoverUri(mod),
+    }))
+    .filter((row) => row.uri.length > 0);
 }
 
 export function venueSocialDefaultCoverUris(): string[] {

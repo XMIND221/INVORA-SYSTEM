@@ -85,17 +85,53 @@ function chromaAt(progress: number): string {
 
 /** Thème sombre : faucon, jamais le complet-blanc. */
 const VVIP_LOCKUP = INVORA_BRAND.logoDarkLockup;
-const VVIP_SYMBOLE = INVORA_BRAND.symboleDark;
 const FAUCON = INVORA_BRAND.symboleCard;
+
+/** Faucon d’origine + voile qui suit la teinte (le trait reste lisible). */
+function FalconMark({
+  size,
+  tint,
+  strength = 0.66,
+}: {
+  size: number;
+  tint?: string;
+  strength?: number;
+}) {
+  return (
+    <View style={{ width: size, height: size }}>
+      <Image
+        source={FAUCON}
+        style={{ width: size, height: size, resizeMode: 'contain' }}
+        accessible={false}
+      />
+      {tint ? (
+        <Image
+          source={FAUCON}
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            width: size,
+            height: size,
+            resizeMode: 'contain',
+            tintColor: tint,
+            opacity: strength,
+          }}
+          accessible={false}
+        />
+      ) : null}
+    </View>
+  );
+}
 
 function sourceFor(variant: Variant, isDark: boolean): ImageSourcePropType {
   switch (variant) {
     case 'symbole':
-      return FAUCON;
+      return isDark ? INVORA_BRAND.symbole : INVORA_BRAND.symboleNoir;
     case 'wordmark':
       return isDark ? VVIP_LOCKUP : INVORA_BRAND.typographie;
     case 'sceau':
-      return isDark ? VVIP_SYMBOLE : INVORA_BRAND.iconeSceau;
+      return isDark ? INVORA_BRAND.symbole : INVORA_BRAND.symboleNoir;
     case 'monoBlanc':
       return INVORA_BRAND.logoCompletBlanc;
     case 'monoNoir':
@@ -113,15 +149,15 @@ function sizeFor(variant: Variant, height: number, isDark: boolean): { width: nu
     return { width: height, height };
   }
   if (variant === 'wordmark' && !isDark) {
-    return { width: Math.round(height * (2400 / 448)), height };
+    return { width: Math.round(height * (1590 / 250)), height };
   }
-  if (isDark && (variant === 'full' || variant === 'lockup' || variant === 'wordmark')) {
-    return { width: height, height };
+  if (variant === 'wordmark') {
+    return { width: Math.round(height * (2190 / 600)), height };
   }
   if (variant === 'monoBlanc' || variant === 'monoNoir' || variant === 'full') {
-    return { width: Math.round(height * (2400 / 2138)), height };
+    return { width: Math.round(height * (1473 / 1312)), height };
   }
-  return { width: Math.round(height * (2400 / 2023)), height };
+  return { width: Math.round(height * (2190 / 600)), height };
 }
 
 /**
@@ -134,11 +170,12 @@ export function InvoraBrandMark({
   compact,
   luminous,
   animated,
-  chroma = false,
+  chroma: _chroma = false,
   style,
   imageStyle,
 }: Props) {
   const { isDark } = useTheme();
+  const chroma = false && _chroma;
   const isMark = variant === 'symbole' || variant === 'sceau';
   const h = height ?? (compact ? (isMark ? 36 : 34) : isMark ? 44 : 42);
   const dims = sizeFor(variant, h, isDark);
@@ -274,18 +311,7 @@ export function InvoraBrandMark({
             ]}
           >
             <View style={{ width: sealH, height: sealH, zIndex: 2 }}>
-              <Image
-                source={FAUCON}
-                style={[
-                  {
-                    width: sealH,
-                    height: sealH,
-                    resizeMode: 'contain',
-                  },
-                  imageStyle,
-                ]}
-                accessible={false}
-              />
+              <FalconMark size={sealH} tint={sealTint} />
             </View>
             <View
               style={[
@@ -352,14 +378,7 @@ export function InvoraBrandMark({
               transform: [{ scale: logoScale }],
             }}
           >
-            <Image
-              source={FAUCON}
-              style={[
-                { width: sealH, height: sealH, resizeMode: 'contain' },
-                imageStyle,
-              ]}
-              accessible={false}
-            />
+            <FalconMark size={sealH} tint={sealTint} />
             <Image
               source={INVORA_BRAND.typographie}
               style={[

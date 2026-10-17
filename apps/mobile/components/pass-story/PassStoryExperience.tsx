@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PassReadyAccess, type PassReadyAccessHandle } from '@/components/pass-story/PassReadyAccess';
 import { PassStorySlideView } from '@/components/pass-story/PassStorySlideView';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { officialAccessFromLabel, officialAccessName } from '@/lib/access-catalog/accessTheme';
 import { buildPassStoryFromDigitalPass } from '@/lib/pass-story';
 import type { PassStorySlide } from '@/lib/pass-story';
 import type { DigitalPass } from '@/types/digital-pass';
@@ -47,6 +48,10 @@ export function PassStoryExperience({
   const hintY = useRef(new Animated.Value(0)).current;
 
   const holderName = pass.holderName?.trim() || 'Invité';
+  const accessLabel =
+    officialAccessName(pass.accessTypeLabel) ??
+    officialAccessFromLabel(pass.accessTypeLabel)?.name ??
+    pass.accessTypeLabel;
   const hasMore = index < story.slides.length - 1;
 
   useEffect(() => {
@@ -111,7 +116,7 @@ export function PassStoryExperience({
             <View style={[styles.cardSlide, { paddingTop: insets.top + 12 }]}>
               <Text style={styles.ready}>Votre carte est prête</Text>
               <Text style={styles.sub}>
-                {holderName} · {pass.accessTypeLabel}
+                {holderName} · {accessLabel}
               </Text>
               <Text style={styles.event}>{pass.event.title}</Text>
               <PassReadyAccess ref={resolvedAccessRef} pass={pass} />
@@ -139,6 +144,7 @@ export function PassStoryExperience({
       );
     },
     [
+      accessLabel,
       cardExtra,
       holderName,
       index,

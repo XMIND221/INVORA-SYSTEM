@@ -58,29 +58,20 @@ function stripClaimPath(base: string): string {
   return cleaned;
 }
 
-/** Fallback HTTPS si aucun site (Lovable / domaine) n’est configuré. */
-function supabaseClaimOpenBase(): string {
-  const supabaseUrl = readEnvValue('EXPO_PUBLIC_SUPABASE_URL').trim();
-  if (!supabaseUrl || isPrivateOrDevHost(supabaseUrl)) return '';
-  try {
-    const host = new URL(supabaseUrl.startsWith('http') ? supabaseUrl : `https://${supabaseUrl}`);
-    if (host.protocol !== 'https:') return '';
-    return `${host.origin}/functions/v1/claim-open`;
-  } catch {
-    return '';
-  }
-}
+/** Site claim au logo officiel. L’ancien hôte Lovable reste l’aigle. */
+const OFFICIAL_CLAIM_BASE = 'https://invora-claim.vercel.app';
+const RETIRED_CLAIM_HOST = 'my-invitation-pass-main.vercel.app';
 
 function publicAppBase(): string {
   const explicit = readEnvValue('EXPO_PUBLIC_PUBLIC_CLAIM_URL').trim();
-  if (explicit) {
+  if (explicit && !explicit.includes(RETIRED_CLAIM_HOST)) {
     const resolved = resolveDevHostUrl(explicit);
     if (isProductionClaimHost(resolved)) {
       return stripClaimPath(resolved);
     }
   }
 
-  return supabaseClaimOpenBase();
+  return OFFICIAL_CLAIM_BASE;
 }
 
 export function claimRef(eventId: string, eventSlug?: string): string {

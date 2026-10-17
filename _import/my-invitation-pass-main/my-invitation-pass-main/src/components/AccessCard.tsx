@@ -537,6 +537,8 @@ interface CardProps {
   /** Mother Card / couverture événement — bandeau haut de la carte */
   coverUrl?: string;
   qrDataUrl?: string | null;
+  /** Payload scannable — dessine le sceau QR circulaire officiel. */
+  qrValue?: string | null;
 }
 
 export function AccessCard({
@@ -546,6 +548,7 @@ export function AccessCard({
   photo,
   coverUrl: _coverUrl,
   qrDataUrl,
+  qrValue,
 }: CardProps) {
   void _coverUrl;
   const t = TIERS[tier];
@@ -768,7 +771,7 @@ export function AccessCard({
 
       {/* Sceau QR officiel (même chrome que OfficialAccessPass / InvoraSealQr app) */}
       <div style={{ position: "relative", zIndex: 4, padding: "0 16px", display: "flex", gap: 10, alignItems: "center" }}>
-        <InvoraSealQr src={qrDataUrl} size={96} accent={t.accent} label={false} />
+        <InvoraSealQr value={qrValue} src={qrDataUrl} size={96} accent={t.accent} label={false} />
         <div style={{ flex: 1, fontFamily: "var(--font-mono)", fontSize: 9, lineHeight: 1.55, color: "rgba(255,255,255,.78)" }}>
           <div style={{ color: "rgba(255,255,255,.45)", fontSize: 7.5, letterSpacing: "0.22em" }}>SERIAL</div>
           <div style={{ color: t.accent, fontWeight: 600, fontSize: 9, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{serial}</div>

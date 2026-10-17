@@ -249,6 +249,12 @@ export type VenueSocialLive = {
   contactPhone: string | null;
   contactEmail: string | null;
   contactWebsite: string | null;
+  typeLabel?: string | null;
+  startsAt?: string | null;
+  timeLabel?: string | null;
+  organizer?: string | null;
+  kicker?: string | null;
+  familyId?: string | null;
 };
 
 /** Copie sur la carte — mêmes clés que africa-canvas. */
@@ -314,6 +320,13 @@ export function buildVenueSocialLive(input: {
   phone?: string | null;
   email?: string | null;
   website?: string | null;
+  typeLabel?: string | null;
+  startsAt?: string | null;
+  timeLabel?: string | null;
+  organizer?: string | null;
+  kicker?: string | null;
+  familyId?: string | null;
+  publicUrl?: string | null;
 }): VenueSocialLive {
   const title = input.title.trim() || 'Établissement';
   const place =
@@ -341,10 +354,12 @@ export function buildVenueSocialLive(input: {
     coverUri: input.coverUri?.trim() || gallery[0] || null,
     galleryUris: gallery,
     galleryModules: input.galleryModules,
-    discoveryUrl: buildVisitorDiscoveryUrl(input.eventId, {
-      slug: input.slug,
-      discoveryCode: input.discoveryCode,
-    }),
+    discoveryUrl:
+      input.publicUrl?.trim() ||
+      buildVisitorDiscoveryUrl(input.eventId, {
+        slug: input.slug,
+        discoveryCode: input.discoveryCode,
+      }),
     discoveryCode: input.discoveryCode?.trim()
       ? input.discoveryCode.trim().toUpperCase()
       : null,
@@ -353,12 +368,18 @@ export function buildVenueSocialLive(input: {
     contactPhone,
     contactEmail,
     contactWebsite,
+    typeLabel: input.typeLabel?.trim() || null,
+    startsAt: input.startsAt?.trim() || null,
+    timeLabel: input.timeLabel?.trim() || null,
+    organizer: input.organizer?.trim() || null,
+    kicker: input.kicker?.trim() || null,
+    familyId: input.familyId?.trim() || null,
   };
 }
 
 export function defaultVenueSocialCopy(live: VenueSocialLive): VenueSocialCopy {
   return {
-    invitation: DEFAULT_VENUE_SOCIAL_INVITE,
+    invitation: live.kicker?.trim() || DEFAULT_VENUE_SOCIAL_INVITE,
     nom: live.title,
     lieu: live.place ?? '',
     offre: venueSocialOffreText(live.accessOffers) || live.offerLabel || '',

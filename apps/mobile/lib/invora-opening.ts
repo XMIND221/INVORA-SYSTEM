@@ -1,7 +1,9 @@
 /** Couleurs / durée du splash officiel — le JS vit dans assets/intro, pas dans le boot bundle. */
-export const INVORA_OPENING_BG = '#161826';
-export const INVORA_OPENING_DURATION_MS = 6000;
-export const INVORA_OPENING_FADE_MS = 720;
+export const INVORA_OPENING_BG = '#0B0E13';
+/** Scan 1.3 + Converge 1.3 + Open 1.0 + Name 1.6 + Handoff 1.2 */
+export const INVORA_OPENING_DURATION_MS = 6400;
+export const INVORA_OPENING_SAFETY_MS = 12000;
+export const INVORA_OPENING_FADE_MS = 350;
 
 /** Force the official intro to play even when the OS asks for reduced motion. */
 export const INVORA_OPENING_MOTION_OVERRIDE = `(function(){if(typeof window==='undefined'||!window.matchMedia)return;var o=window.matchMedia.bind(window);window.matchMedia=function(q){if(String(q).toLowerCase().indexOf('prefers-reduced-motion')!==-1)return{matches:false,media:q,onchange:null,addListener:function(){},removeListener:function(){},addEventListener:function(){},removeEventListener:function(){},dispatchEvent:function(){return false;}};return o(q);};})();`;

@@ -31,6 +31,7 @@ const AccesPage = lazy(() => import('@/pages/lovable/AccesPage'));
 const CollaborationsPage = lazy(() => import('@/pages/lovable/CollaborationsPage'));
 const ParametresPage = lazy(() => import('@/pages/lovable/ParametresPage'));
 const EventHubPage = lazy(() => import('@/pages/lovable/EventHubPage'));
+const EventSeatingPage = lazy(() => import('@/pages/lovable/EventSeatingPage'));
 const ExperienceAnalyticsPage = lazy(() => import('@/pages/lovable/ExperienceAnalyticsPage'));
 const DiffusionHubPage = lazy(() => import('@/pages/lovable/DiffusionHubPage'));
 const DiffusionPartenairesPage = lazy(() => import('@/pages/lovable/DiffusionPartenairesPage'));
@@ -174,6 +175,7 @@ export const lovableRoutes: RouteObject[] = [
       { path: LOVABLE_ROUTES.decouvrir, element: <DiscoveryPage /> },
       { path: E, element: <EvenementsPage /> },
       { path: `${E}/:eventId`, element: <EventHubPage /> },
+      { path: `${E}/:eventId/plan-de-salle`, element: <EventSeatingPage /> },
       { path: `${E}/:eventId/analytics`, element: <ExperienceAnalyticsPage /> },
       { path: `${E}/:eventId/diffusion`, element: <DiffusionHubPage /> },
       { path: `${E}/:eventId/diffusion/partenaires`, element: <DiffusionPartenairesPage /> },

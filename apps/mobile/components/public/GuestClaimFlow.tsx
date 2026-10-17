@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { AccessEventStory } from '@/components/access-catalog/AccessEventStory';
 import { OfficialInvoraCard } from '@/components/official-card/OfficialInvoraCard';
 import { GuestPassExperience } from '@/components/public/GuestPassExperience';
 import { ProductErrorScreen } from '@/components/errors/ProductErrorScreen';
@@ -328,7 +329,7 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
       automaticallyAdjustKeyboardInsets
     >
       <FadeInView>
-        <InvoraBrandMark variant="monoBlanc" height={56} style={styles.brandMark} />
+        <InvoraBrandMark variant="symbole" height={56} luminous chroma style={styles.brandMark} />
         {step === 'secret' ? (
           <View style={styles.section}>
             {cardProps && !keyboardVisible ? (
@@ -336,6 +337,15 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
                 <OfficialInvoraCard {...cardProps} width={cardSize.width} height={cardSize.height} />
               </View>
             ) : null}
+
+            <AccessEventStory
+              input={{
+                eventTitle: preview.title,
+                startsAt: preview.startsAt,
+                location: preview.location,
+                coverUrl: preview.coverUrl,
+              }}
+            />
 
             <Text style={styles.stepTitle}>Code secret</Text>
             <Text style={styles.hint}>

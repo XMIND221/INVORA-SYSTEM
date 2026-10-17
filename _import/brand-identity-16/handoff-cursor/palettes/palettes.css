@@ -1,0 +1,184 @@
+:root {
+  --invora-night: #0B0E13;
+  --invora-softWhite: #F2F3F7;
+  --invora-ink: #14161C;
+  --invora-violet: #C9A0E8;
+  --invora-violetSoft: #B388FF;
+  --invora-access-invite: #E8D6A8;
+  --invora-access-famille: #F4C98A;
+  --invora-access-vip: #D4AF37;
+  --invora-access-vvip: #E8E8EE;
+  --invora-access-participant: #6EE7FF;
+  --invora-access-presse: #EF4444;
+  --invora-access-photographe: #C5C5CC;
+  --invora-access-videaste: #FF3B5C;
+  --invora-access-staff: #FF8A2A;
+  --invora-access-organisation: #34D399;
+  --invora-access-scanner: #39FF88;
+  --invora-access-securite: #FF2D2D;
+  --invora-access-benevole: #7AD7FF;
+  --invora-access-technique: #5B8CFF;
+  --invora-access-sponsor: #D98A4A;
+  --invora-access-partenaire: #B388FF;
+  --invora-access-conferencier: #F6C463;
+  --invora-access-formateur: #E8E0C8;
+  --invora-access-jury: #F0E3C2;
+  --invora-access-autorite: #D4B25A;
+  --invora-chroma-1: #F6DE8B;
+  --invora-chroma-2: #EE8F5F;
+  --invora-chroma-3: #E4703A;
+  --invora-chroma-4: #D4AF37;
+  --invora-chroma-5: #C9A0E8;
+  --invora-chroma-6: #7AB8E8;
+  --invora-chroma-7: #6EE7C5;
+}
+
+[data-invora-theme="aurore"] {
+  --t-base: #140A26;
+  --t-aura: radial-gradient(ellipse 75% 45% at 16% 10%, rgba(255,143,176,0.7) 0%, rgba(255,143,176,0) 70%), radial-gradient(ellipse 65% 42% at 88% 30%, rgba(156,123,255,0.65) 0%, rgba(156,123,255,0) 70%), radial-gradient(ellipse 85% 48% at 55% 98%, rgba(255,178,122,0.5) 0%, rgba(255,178,122,0) 70%);
+  --t-glass: linear-gradient(150deg, rgba(255,200,230,0.20) 0%, rgba(255,255,255,0.05) 45%, rgba(170,140,255,0.16) 100%);
+  --t-rim: linear-gradient(135deg,#FFC3A0 0%,#FF8FB8 30%,#B79CFF 62%,#8FE3FF 100%);
+  --t-title: linear-gradient(100deg,#FFE7DA 0%,#FFB8CC 48%,#D9C6FF 100%);
+  --t-text: #FBF3FF;
+  --t-accent: #FFC2D6;
+  --t-chip: rgba(255,190,220,0.10);
+  --t-chip-border: rgba(255,190,220,0.32);
+  --t-disc: linear-gradient(145deg,#FFF3EC 0%,#F6D9FF 100%);
+  --t-disc-text: #4A2466;
+  --t-halo: rgba(255,143,184,0.22);
+}
+
+[data-invora-theme="prisme"] {
+  --t-base: #050608;
+  --t-aura: linear-gradient(118deg, rgba(255,120,150,0) 30%, rgba(255,120,150,0.30) 38%, rgba(255,214,120,0.30) 44%, rgba(130,255,190,0.26) 50%, rgba(110,190,255,0.30) 56%, rgba(190,130,255,0.30) 62%, rgba(190,130,255,0) 70%), radial-gradient(ellipse 70% 40% at 50% 0%, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 70%);
+  --t-glass: linear-gradient(150deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.03) 45%, rgba(255,255,255,0.08) 100%);
+  --t-rim: linear-gradient(135deg,#FF7A9A 0%,#FFD27A 22%,#8CFFC1 45%,#7AC4FF 68%,#C79BFF 88%,#FF7A9A 100%);
+  --t-title: linear-gradient(100deg,#FFFFFF 0%,#FFFFFF 50%,#FFE1EC 68%,#E3F6FF 84%,#EFE3FF 100%);
+  --t-text: #FFFFFF;
+  --t-accent: #D6E6FF;
+  --t-chip: rgba(255,255,255,0.07);
+  --t-chip-border: rgba(255,255,255,0.22);
+  --t-disc: linear-gradient(145deg,#FFFFFF 0%,#EEF3FF 100%);
+  --t-disc-text: #14161C;
+  --t-halo: rgba(160,170,255,0.14);
+}
+
+[data-invora-theme="or"] {
+  --t-base: #0B0905;
+  --t-aura: radial-gradient(ellipse 80% 46% at 50% 0%, rgba(232,190,90,0.6) 0%, rgba(232,190,90,0) 70%), radial-gradient(ellipse 55% 36% at 92% 82%, rgba(180,120,40,0.45) 0%, rgba(180,120,40,0) 70%), radial-gradient(ellipse 50% 32% at 6% 60%, rgba(255,220,150,0.25) 0%, rgba(255,220,150,0) 70%);
+  --t-glass: linear-gradient(150deg, rgba(255,226,160,0.16) 0%, rgba(255,255,255,0.04) 45%, rgba(212,175,55,0.12) 100%);
+  --t-rim: linear-gradient(120deg,#8A6420 0%,#F6E3A1 22%,#B8892E 45%,#FFF1C4 62%,#9C7224 82%,#E9C770 100%);
+  --t-title: linear-gradient(180deg,#FFF4CF 0%,#E9C770 48%,#C29436 72%,#F3DC8E 100%);
+  --t-text: #FBF5E6;
+  --t-accent: #E9C770;
+  --t-chip: rgba(233,199,112,0.08);
+  --t-chip-border: rgba(233,199,112,0.34);
+  --t-disc: linear-gradient(145deg,#FFF1C4 0%,#E9C770 42%,#B8892E 78%,#F3DC8E 100%);
+  --t-disc-text: #2A1D05;
+  --t-halo: rgba(233,199,112,0.18);
+}
+
+[data-invora-theme="nacre"] {
+  --t-base: #F4EFEA;
+  --t-aura: radial-gradient(ellipse 75% 46% at 14% 8%, rgba(255,180,204,0.62) 0%, rgba(255,180,204,0) 70%), radial-gradient(ellipse 62% 46% at 92% 30%, rgba(166,230,216,0.62) 0%, rgba(166,230,216,0) 70%), radial-gradient(ellipse 78% 46% at 50% 100%, rgba(194,184,255,0.58) 0%, rgba(194,184,255,0) 70%);
+  --t-glass: linear-gradient(150deg, rgba(255,255,255,0.80) 0%, rgba(255,255,255,0.40) 45%, rgba(255,255,255,0.62) 100%);
+  --t-rim: linear-gradient(135deg,#F7B8CF 0%,#9FE3D4 32%,#B9AEFF 64%,#FFD9A8 100%);
+  --t-title: linear-gradient(100deg,#5A2D4A 0%,#3B4A7A 55%,#1F5A55 100%);
+  --t-text: #221A26;
+  --t-accent: #7A4C8C;
+  --t-chip: rgba(255,255,255,0.6);
+  --t-chip-border: rgba(255,255,255,0.95);
+  --t-disc: linear-gradient(145deg,#FFFFFF 0%,#FCEBF3 40%,#E6F6F1 70%,#EEEAFF 100%);
+  --t-disc-text: #4A2D5A;
+  --t-halo: rgba(194,184,255,0.3);
+}
+
+[data-invora-theme="lagon"] {
+  --t-base: #031A1F;
+  --t-aura: radial-gradient(ellipse 72% 45% at 82% 8%, rgba(64,224,208,0.55) 0%, rgba(64,224,208,0) 70%), radial-gradient(ellipse 60% 40% at 8% 42%, rgba(30,140,200,0.5) 0%, rgba(30,140,200,0) 70%), radial-gradient(ellipse 85% 42% at 50% 100%, rgba(120,255,220,0.3) 0%, rgba(120,255,220,0) 70%);
+  --t-glass: linear-gradient(150deg, rgba(160,255,240,0.16) 0%, rgba(255,255,255,0.04) 45%, rgba(64,200,224,0.14) 100%);
+  --t-rim: linear-gradient(135deg,#C8FFF4 0%,#3FD9C9 35%,#2A8FD6 68%,#E0F6FF 100%);
+  --t-title: linear-gradient(100deg,#EAFFFB 0%,#A6F3E6 50%,#BFE0FF 100%);
+  --t-text: #EFFFFC;
+  --t-accent: #7FEADB;
+  --t-chip: rgba(127,234,219,0.09);
+  --t-chip-border: rgba(127,234,219,0.32);
+  --t-disc: linear-gradient(145deg,#F2FFFC 0%,#CCF4FF 100%);
+  --t-disc-text: #06424A;
+  --t-halo: rgba(63,217,201,0.2);
+}
+
+[data-invora-theme="braise"] {
+  --t-base: #170804;
+  --t-aura: radial-gradient(ellipse 95% 48% at 50% 106%, rgba(255,110,40,0.7) 0%, rgba(255,110,40,0) 70%), radial-gradient(ellipse 50% 30% at 14% 76%, rgba(255,170,80,0.35) 0%, rgba(255,170,80,0) 70%), radial-gradient(ellipse 60% 36% at 86% 14%, rgba(200,60,40,0.4) 0%, rgba(200,60,40,0) 70%);
+  --t-glass: linear-gradient(150deg, rgba(255,180,120,0.16) 0%, rgba(255,255,255,0.04) 45%, rgba(228,112,58,0.16) 100%);
+  --t-rim: linear-gradient(135deg,#FFD9B4 0%,#E4703A 40%,#9C3A18 70%,#FFB27A 100%);
+  --t-title: linear-gradient(180deg,#FFF3E8 0%,#FFC694 55%,#F08A4E 100%);
+  --t-text: #FFF5EC;
+  --t-accent: #FFB27A;
+  --t-chip: rgba(255,178,122,0.09);
+  --t-chip-border: rgba(255,178,122,0.32);
+  --t-disc: linear-gradient(145deg,#FFF3E8 0%,#FFCFA8 100%);
+  --t-disc-text: #6A260C;
+  --t-halo: rgba(255,110,40,0.22);
+}
+
+[data-invora-theme="velours"] {
+  --t-base: #070B20;
+  --t-aura: radial-gradient(ellipse 78% 42% at 50% 4%, rgba(122,140,255,0.45) 0%, rgba(122,140,255,0) 70%), radial-gradient(ellipse 52% 40% at 92% 72%, rgba(90,60,200,0.4) 0%, rgba(90,60,200,0) 70%), radial-gradient(ellipse 44% 32% at 8% 92%, rgba(200,210,255,0.2) 0%, rgba(200,210,255,0) 70%);
+  --t-glass: linear-gradient(150deg, rgba(200,210,255,0.14) 0%, rgba(255,255,255,0.03) 45%, rgba(140,150,255,0.12) 100%);
+  --t-rim: linear-gradient(120deg,#6E7488 0%,#F4F6FF 24%,#9AA2BC 48%,#FFFFFF 64%,#7C849C 84%,#DCE1F0 100%);
+  --t-title: linear-gradient(180deg,#FFFFFF 0%,#DDE2F2 48%,#A9B0C8 76%,#F0F2FA 100%);
+  --t-text: #F2F4FF;
+  --t-accent: #C9D2FF;
+  --t-chip: rgba(201,210,255,0.08);
+  --t-chip-border: rgba(201,210,255,0.3);
+  --t-disc: linear-gradient(145deg,#FFFFFF 0%,#DCE1F0 52%,#AEB5CC 100%);
+  --t-disc-text: #1A2150;
+  --t-halo: rgba(122,140,255,0.16);
+}
+
+[data-invora-theme="emeraude"] {
+  --t-base: #03150F;
+  --t-aura: radial-gradient(ellipse 72% 45% at 28% 6%, rgba(46,154,114,0.6) 0%, rgba(46,154,114,0) 70%), radial-gradient(ellipse 52% 36% at 92% 86%, rgba(212,175,55,0.32) 0%, rgba(212,175,55,0) 70%), radial-gradient(ellipse 62% 42% at 0% 100%, rgba(20,90,70,0.5) 0%, rgba(20,90,70,0) 70%);
+  --t-glass: linear-gradient(150deg, rgba(150,230,190,0.14) 0%, rgba(255,255,255,0.03) 45%, rgba(46,154,114,0.14) 100%);
+  --t-rim: linear-gradient(120deg,#8A6420 0%,#F6E3A1 22%,#B8892E 45%,#FFF1C4 62%,#9C7224 82%,#E9C770 100%);
+  --t-title: linear-gradient(180deg,#FFF4CF 0%,#E9C770 48%,#C29436 72%,#F3DC8E 100%);
+  --t-text: #F1FBF5;
+  --t-accent: #E6CB7E;
+  --t-chip: rgba(230,203,126,0.08);
+  --t-chip-border: rgba(230,203,126,0.3);
+  --t-disc: linear-gradient(145deg,#FFF1C4 0%,#E9C770 42%,#B8892E 78%,#F3DC8E 100%);
+  --t-disc-text: #0E3A2A;
+  --t-halo: rgba(46,154,114,0.2);
+}
+
+[data-invora-theme="ivoire"] {
+  --t-base: #F3EBDD;
+  --t-aura: radial-gradient(ellipse 78% 46% at 50% 0%, rgba(233,199,112,0.5) 0%, rgba(233,199,112,0) 70%), radial-gradient(ellipse 62% 42% at 100% 100%, rgba(212,175,55,0.32) 0%, rgba(212,175,55,0) 70%), radial-gradient(ellipse 52% 36% at 0% 70%, rgba(255,240,210,0.7) 0%, rgba(255,240,210,0) 70%);
+  --t-glass: linear-gradient(150deg, rgba(255,255,255,0.80) 0%, rgba(255,250,238,0.42) 45%, rgba(255,255,255,0.62) 100%);
+  --t-rim: linear-gradient(120deg,#8A6420 0%,#F6E3A1 22%,#B8892E 45%,#FFF1C4 62%,#9C7224 82%,#E9C770 100%);
+  --t-title: linear-gradient(180deg,#8A6420 0%,#B8892E 46%,#5E400E 100%);
+  --t-text: #2A2008;
+  --t-accent: #8A6420;
+  --t-chip: rgba(255,255,255,0.55);
+  --t-chip-border: rgba(255,255,255,0.95);
+  --t-disc: linear-gradient(145deg,#FFF1C4 0%,#E9C770 42%,#B8892E 78%,#F3DC8E 100%);
+  --t-disc-text: #2A1D05;
+  --t-halo: rgba(233,199,112,0.3);
+}
+
+[data-invora-theme="teranga"] {
+  --t-base: #F6E4E1;
+  --t-aura: radial-gradient(ellipse 74% 46% at 18% 8%, rgba(255,170,160,0.58) 0%, rgba(255,170,160,0) 70%), radial-gradient(ellipse 60% 42% at 92% 60%, rgba(230,150,190,0.45) 0%, rgba(230,150,190,0) 70%), radial-gradient(ellipse 78% 42% at 50% 100%, rgba(255,210,180,0.6) 0%, rgba(255,210,180,0) 70%);
+  --t-glass: linear-gradient(150deg, rgba(255,255,255,0.80) 0%, rgba(255,240,236,0.42) 45%, rgba(255,255,255,0.62) 100%);
+  --t-rim: linear-gradient(120deg,#B76E5A 0%,#F9D4C4 25%,#C98A74 50%,#FFE6DA 65%,#A9604C 85%,#EDB9A6 100%);
+  --t-title: linear-gradient(180deg,#8A3E30 0%,#B7604C 50%,#6E2C22 100%);
+  --t-text: #3A1C18;
+  --t-accent: #A9564A;
+  --t-chip: rgba(255,255,255,0.55);
+  --t-chip-border: rgba(255,255,255,0.95);
+  --t-disc: linear-gradient(145deg,#FFF1EA 0%,#F9D4C4 45%,#D99A84 100%);
+  --t-disc-text: #4A1E16;
+  --t-halo: rgba(255,170,160,0.3);
+}

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>INVORA — Intro</title>
+<style>
+html,body{margin:0;height:100%;background:#0B0E13;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#root{position:fixed;inset:0}
+#stage{position:absolute;left:50%;top:50%;width:1080px;height:1920px;transform-origin:0 0;transform:scale(0.45) translate(-50%,-50%)}
+</style>
+</head>
+<body>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0B0E13"/><circle cx="50" cy="50" r="20" fill="none" stroke="#E87638" stroke-width="4"/><circle cx="50" cy="50" r="6" fill="#E87638"/></svg></template>
+<div id="root"><div id="stage"></div></div>
+<script src="vendor/react.production.min.js"></script>
+<script src="vendor/react-dom.production.min.js"></script>
+<script>
+// Mini moteur : mêmes easings / timeline que l'éditeur.
+(function(){
+  var SCENES=[["Portal",1.6],["Converge",0.9],["Reveal",1.9],["Name",1.8],["Hold",1.8]];
+  var CUES={},acc=0;SCENES.forEach(function(s){CUES[s[0]]=acc;acc+=s[1];});
+  var TOTAL=acc;
+  var Easing={
+    easeOutCubic:function(t){return 1-Math.pow(1-t,3);},
+    easeInCubic:function(t){return t*t*t;},
+    easeOutExpo:function(t){return t===1?1:1-Math.pow(2,-10*t);},
+    easeInOutExpo:function(t){return t===0?0:t===1?1:t<0.5?Math.pow(2,20*t-10)/2:(2-Math.pow(2,-20*t+10))/2;}
+  };
+  function animate(o){return function(T){var p=(T-o.start)/(o.end-o.start);p=p<0?0:p>1?1:p;return o.from+(o.to-o.from)*o.ease(p);};}
+  var Ctx=React.createContext({T:0,CUES:CUES,authoredTotal:TOTAL});
+  window.Easing=Easing;window.animate=animate;
+  window.useComposition=function(){return React.useContext(Ctx);};
+  window.__INVORA={Ctx:Ctx,CUES:CUES,TOTAL:TOTAL};
+})();
+</script>
+<script src="invora-intro.compiled.js"></script>
+<script>
+(function(){
+  var q=new URLSearchParams(location.search);
+  var LOOP=q.get('loop')==='1', END_FADE=q.get('fade')!=='0';
+  var I=window.__INVORA, stage=document.getElementById('stage');
+  function fit(){
+    var w=innerWidth,h=innerHeight;
+    if(w<2||h<2)return false;
+    var s=Math.max(w/1080,h/1920);
+    stage.style.transform='scale('+s+') translate(-50%,-50%)';
+    return true;
+  }
+  function arm(){if(fit())return;requestAnimationFrame(arm);}
+  addEventListener('resize',fit);
+  addEventListener('orientationchange',arm);
+  arm();
+  function post(msg){
+    try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(msg);}catch(e){}
+    try{window.parent!==window&&window.parent.postMessage(msg,'*');}catch(e){}
+    try{window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.invora&&window.webkit.messageHandlers.invora.postMessage(msg);}catch(e){}
+    try{window.InvoraBridge&&window.InvoraBridge.postMessage(msg);}catch(e){}
+    document.dispatchEvent(new CustomEvent(msg));
+  }
+  var root=ReactDOM.createRoot(stage), t0=null, finished=false;
+  function render(T){root.render(React.createElement(I.Ctx.Provider,{value:{T:T,CUES:I.CUES,authoredTotal:I.TOTAL}},React.createElement(Piece,{t:{portal:true,endFade:END_FADE}})));}
+  function finish(){if(finished)return;finished=true;render(I.TOTAL);post('invora-intro-done');}
+  var imgs=['intro/invora-symbole.png','intro/invora-mot.png','intro/invora-slogan.png'];
+  Promise.all(imgs.map(function(s){return new Promise(function(r){var i=new Image();i.onload=i.onerror=r;i.src=s;});})).then(function(){
+    post('invora-intro-ready');
+    requestAnimationFrame(function tick(now){
+      if(finished)return;
+      if(t0===null)t0=now;
+      var T=(now-t0)/1000;
+      if(T>=I.TOTAL){if(LOOP){t0=now;T=0;}else return finish();}
+      render(T);requestAnimationFrame(tick);
+    });
+  });
+  render(0);
+  if(q.get('skip')!=='0')document.addEventListener('pointerdown',finish);
+})();
+</script>
+</body>
+</html>

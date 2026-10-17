@@ -195,20 +195,22 @@ export async function createPayTechCheckoutSession(input: {
   credits: number;
   paymentTransactionId: string;
   userId: string;
+  commandName?: string;
+  purpose?: string;
 }): Promise<CreditCheckoutSession> {
   return createPayTechCheckoutSessionGeneric({
     config: input.config,
     refCommand: input.refCommand,
     itemName: input.itemName,
     amountFcfa: input.amountFcfa,
-    commandName: `Achat ${input.credits} crédits INVORA`,
+    commandName: input.commandName ?? `Achat ${input.credits} crédits INVORA`,
     successUrl: appendQueryParam(input.config.successUrl, 'tx', input.paymentTransactionId),
     cancelUrl: appendQueryParam(input.config.cancelUrl, 'tx', input.paymentTransactionId),
     customField: {
       payment_transaction_id: input.paymentTransactionId,
       user_id: input.userId,
       credits: input.credits,
-      purpose: 'invora_credit_purchase',
+      purpose: input.purpose ?? 'invora_credit_purchase',
     },
   });
 }

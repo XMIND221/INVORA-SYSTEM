@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit",
     "assets:placeholder": "node scripts/generate-placeholder-assets.mjs",
     "opening:html": "node scripts/generate-invora-opening-html.mjs",
-    "postinstall": "node scripts/generate-placeholder-assets.mjs && node scripts/copy-conference-seminaire-kits.mjs && node scripts/copy-anniv-ceremonie-kits.mjs && node scripts/copy-culture-sport-kits.mjs && node scripts/copy-festival-spectacle-kits.mjs && node scripts/copy-entreprise-foire-kits.mjs && node scripts/generate-invora-kit-meta.mjs"
+    "opening:inline": "node scripts/build-invora-intro-inline.mjs",
+    "postinstall": "node scripts/generate-placeholder-assets.mjs && node scripts/copy-conference-seminaire-kits.mjs && node scripts/copy-anniv-ceremonie-kits.mjs && node scripts/copy-culture-sport-kits.mjs && node scripts/copy-festival-spectacle-kits.mjs && node scripts/copy-entreprise-foire-kits.mjs && node scripts/generate-invora-kit-meta.mjs && node scripts/build-invora-intro-inline.mjs"
   },
   "dependencies": {
     "@expo-google-fonts/bebas-neue": "^0.4.1",
@@ -62,6 +63,7 @@
     "expo-sharing": "~57.0.22",
     "expo-splash-screen": "~57.0.9",
     "expo-status-bar": "~57.0.1",
+    "qrcode-generator": "^2.0.4",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.3",

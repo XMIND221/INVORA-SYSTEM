@@ -245,12 +245,12 @@ const styles = createThemedStyles(() => ({
     marginTop: spacing.xs,
     minHeight: 46,
     borderRadius: radius.md,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.button,
     paddingHorizontal: spacing.md,
   },
   addLabel: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 14,
-    color: colors.textOnAccent,
+    color: colors.buttonText,
   },
 }));

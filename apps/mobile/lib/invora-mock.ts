@@ -11,6 +11,7 @@ export interface MockEvent {
   status: 'draft' | 'published' | 'archived';
   phase: 'preparation' | 'communication' | 'jour-j' | 'termine';
   coverUrl: string;
+  startsAt?: string | null;
   sent?: number;
   totalAccess?: number;
   claimed?: number;

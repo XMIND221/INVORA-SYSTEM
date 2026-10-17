@@ -26,6 +26,7 @@ export function defaultCreateUniverse(): ExperienceUniverse {
   return INVORA_V1.activeUniverse;
 }
 
+/** Atelier 6 étapes — composition. */
 export const INVORA_V1_CREATE_ROUTE = INVORA_V1.inviterOnly
   ? '/(tabs)/evenements/create/category'
   : '/(tabs)/evenements/create/intent';

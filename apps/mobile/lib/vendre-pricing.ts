@@ -4,7 +4,8 @@
  */
 
 export const VENDRE_VISITOR_FEE_RATE = 0.1;
-export const VENDRE_VENUE_COMMISSION_RATE = 0.04;
+/** Le lieu conserve 100 % du prix. INVORA ne prélève plus 4 %. */
+export const VENDRE_VENUE_COMMISSION_RATE = 0;
 /** Présence établissement : 0 F. INVORA se rémunère sur les transactions. */
 export const PROFESSIONAL_PACK_FCFA = 0;
 /** Plus de coupe partenaire sur le billet — Parrainage = crédits. */
@@ -22,7 +23,7 @@ export function visitorTotalFcfa(priceFcfa: number): number {
 
 export function venueCommissionFcfa(priceFcfa: number): number {
   if (!Number.isFinite(priceFcfa) || priceFcfa <= 0) return 0;
-  return Math.round((priceFcfa * 4) / 100);
+  return Math.round(priceFcfa * VENDRE_VENUE_COMMISSION_RATE);
 }
 
 export function venueNetFcfa(priceFcfa: number): number {

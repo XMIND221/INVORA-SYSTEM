@@ -47,6 +47,9 @@ verify_jwt = true
 [functions.credit-purchase-initiate]
 verify_jwt = true
 
+[functions.seating-purchase-initiate]
+verify_jwt = true
+
 [functions.payments-paytech-webhook]
 verify_jwt = false
 

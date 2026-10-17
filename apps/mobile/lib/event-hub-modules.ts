@@ -4,6 +4,7 @@ import { INVITER_DISTRIBUTION_ROUTE } from '@/lib/mes-acces-routes';
 /** Map hub route segment → module id for access control */
 export const HUB_ROUTE_MODULE: Record<string, HubModuleId> = {
   index: 'overview',
+  apercu: 'overview',
   'mes-acces': 'mes-acces',
   invitations: 'invitations',
   invites: 'invites',
@@ -25,6 +26,8 @@ export const HUB_ROUTE_MODULE: Record<string, HubModuleId> = {
   badges: 'mes-acces',
   'jour-j': 'scanner-share',
   scanner: 'scanner-share',
+  vorax: 'vorax',
+  'plan-de-salle': 'plan-de-salle',
 };
 
 export function hubModuleFromRoute(route: string): HubModuleId | null {

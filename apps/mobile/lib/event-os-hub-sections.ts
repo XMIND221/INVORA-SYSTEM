@@ -20,7 +20,8 @@ export type HubSectionId =
   | 'stats'
   | 'communication'
   | 'supports'
-  | 'settings';
+  | 'settings'
+  | 'plan-de-salle';
 
 export type HubSectionDef = {
   id: HubSectionId;
@@ -48,6 +49,7 @@ export const EVENT_OS_HUB_SECTIONS: HubSectionDef[] = [
   { id: 'communication', label: 'Communication', route: 'studio', icon: 'studio' },
   { id: 'supports', label: 'Supports', route: 'supports', icon: 'supports' },
   { id: 'settings', label: 'Modifier l’événement', route: 'parametres', icon: 'pencil' },
+  { id: 'plan-de-salle', label: 'Plan de salle', route: 'plan-de-salle', icon: 'grid' },
 ];
 
 export function hubSectionRoute(section: HubSectionDef, universe?: MotherCardUniverse): string | null {

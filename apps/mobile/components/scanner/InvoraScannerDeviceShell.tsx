@@ -1,10 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import { type ReactNode } from 'react';
+import { Image, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import {
-  SCANNER_CHROMA,
-  scannerChromaAt,
-} from '@/components/scanner/ScannerReticleLogo';
 import { INVORA_BRAND, INVORA_BRAND_COLORS } from '@/lib/invora-brand-assets';
 import { fonts, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -16,30 +12,12 @@ type Props = {
 };
 
 /**
- * Coque « appareil INVORA » — logo caméléon + bezel nuit / or.
+ * Coque « appareil INVORA » — marque officielle + bezel nuit / or.
  * Enveloppe le viseur caméra sans toucher à la logique de scan.
  */
 export function InvoraScannerDeviceShell({ children, statusLabel, liveLine }: Props) {
   useTheme();
-  const chroma = useRef(new Animated.Value(0)).current;
-  const [sealTint, setSealTint] = useState<string>(SCANNER_CHROMA[0]);
-
-  useEffect(() => {
-    const listener = chroma.addListener(({ value }) => setSealTint(scannerChromaAt(value)));
-    const loop = Animated.loop(
-      Animated.timing(chroma, {
-        toValue: 1,
-        duration: 7500,
-        easing: Easing.inOut(Easing.sin),
-        useNativeDriver: false,
-      }),
-    );
-    loop.start();
-    return () => {
-      loop.stop();
-      chroma.removeListener(listener);
-    };
-  }, [chroma]);
+  const sealTint = INVORA_BRAND_COLORS.gold;
 
   return (
     <View style={styles.device}>
@@ -52,8 +30,8 @@ export function InvoraScannerDeviceShell({ children, statusLabel, liveLine }: Pr
 
       <View style={styles.brandRow}>
         <Image
-          source={INVORA_BRAND.symboleNoir}
-          style={[styles.seal, { tintColor: sealTint }]}
+          source={INVORA_BRAND.symbole}
+          style={styles.seal}
           resizeMode="contain"
           accessible={false}
         />

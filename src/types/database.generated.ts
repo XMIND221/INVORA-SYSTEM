@@ -1322,6 +1322,7 @@ export type Database = {
           published_at: string | null
           selected_variant_id: string | null
           selected_variant_name: string | null
+          seating_config: Json | null
           slug: string
           starts_at: string | null
           status: Database["public"]["Enums"]["event_status"]
@@ -1361,6 +1362,7 @@ export type Database = {
           published_at?: string | null
           selected_variant_id?: string | null
           selected_variant_name?: string | null
+          seating_config?: Json | null
           slug: string
           starts_at?: string | null
           status?: Database["public"]["Enums"]["event_status"]
@@ -1400,6 +1402,7 @@ export type Database = {
           published_at?: string | null
           selected_variant_id?: string | null
           selected_variant_name?: string | null
+          seating_config?: Json | null
           slug?: string
           starts_at?: string | null
           status?: Database["public"]["Enums"]["event_status"]
