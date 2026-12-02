@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { FadeInView } from '@/components/public/landing/FadeInView';
+import { GuestSeatPicker } from '@/components/seating-plan/GuestSeatPicker';
 import { SmartWalletCard } from '@/components/wallet/SmartWalletCard';
 import { SmartWalletTimeline } from '@/components/wallet/SmartWalletTimeline';
 import { WalletAccessActions } from '@/components/wallet/WalletAccessActions';
@@ -43,13 +44,14 @@ export function WalletPassDetailExperience({ access, serverTimeline }: Props) {
   return (
     <FadeInView>
       <SmartWalletCard access={access} variant="full" />
+      <GuestSeatPicker eventKey={access.eventId} accessCode={access.accessType} whatsapp={access.phone} />
 
       <View style={styles.infoGlass}>
         <Text style={styles.sectionEyebrow}>Votre accès</Text>
         <Text style={styles.instruction}>
-          Présentez ce QR à l'entrée. {smart.label === 'Dans 1 heure' || smart.label === 'Aujourd\'hui'
+          Présentez ce QR à l'entrée. Il se renouvelle : une photo ne reste valable qu’un quart d’heure. {smart.label === 'Dans 1 heure' || smart.label === 'Aujourd\'hui'
             ? 'Votre événement approche — gardez ce pass à portée de main.'
-            : 'Ce pass fonctionne hors ligne une fois chargé.'}
+            : 'Ouvrez le pass en ligne pour afficher un QR frais.'}
         </Text>
         {access.instructions ? (
           <Text style={styles.instruction}>{access.instructions}</Text>

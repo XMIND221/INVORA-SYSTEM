@@ -34,6 +34,7 @@ import { findPinnedInvoraEvent, pinInvoraEventToAgenda } from '@/lib/agenda-pin'
 import { formatExplorerMinPrice } from '@/lib/explorer-advanced-filters';
 import { feedback } from '@/lib/feedback';
 import { formatFcfa } from '@/lib/format-fcfa';
+import { visitorTotalFcfa } from '@/lib/vendre-pricing';
 import { distanceLabelBetween, isValidGeoPoint } from '@/lib/geo-distance';
 import { openAddressInMaps, openDirectionsTo } from '@/lib/open-directions';
 import { resolveEventCoverUri } from '@/lib/resolve-event-cover';
@@ -105,7 +106,7 @@ function OfferChip({
 }) {
   const soldOut = offer.quantity != null && (offer.remaining ?? 0) <= 0;
   const price =
-    offer.priceFcfa === 0 ? 'Gratuit' : formatFcfa(offer.priceFcfa);
+    offer.priceFcfa === 0 ? 'Gratuit' : formatFcfa(visitorTotalFcfa(offer.priceFcfa));
   const saleWindow = formatOfferSaleWindow(offer.saleStartsAt, offer.saleEndsAt);
 
   return (

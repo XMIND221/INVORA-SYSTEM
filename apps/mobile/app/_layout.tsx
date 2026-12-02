@@ -3,7 +3,7 @@ import * as Linking from 'expo-linking';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Dimensions, InteractionManager, Platform, StyleSheet, View } from 'react-native';
+import { Dimensions, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
 import {
@@ -18,6 +18,7 @@ import { INVORA_OPENING_BG } from '@/lib/invora-opening';
 import { LoadingState } from '@/components/states/LoadingState';
 import { ToastProvider } from '@/components/ux/ToastProvider';
 import { assertEnv } from '@/lib/env';
+import { runWhenIdle } from '@/lib/run-when-idle';
 import { initSentryMobile } from '@/lib/sentry';
 import { isUnauthenticatedRouteAllowed } from '@/lib/auth-gate';
 import { consumePostAuthRoute, savePostAuthParams } from '@/lib/post-auth-route';
@@ -151,7 +152,7 @@ function PostLoginRedirect() {
   useEffect(() => {
     if (!session?.user?.id) return;
     let unsubscribe: (() => void) | undefined;
-    const handle = InteractionManager.runAfterInteractions(() => {
+    const handle = runWhenIdle(() => {
       void import('@/lib/push-registration')
         .then(async (m) => {
           await m.registerForPushNotificationsAsync();
@@ -237,7 +238,7 @@ export default function RootLayout() {
       void SplashScreen.hideAsync();
     }
 
-    const handle = InteractionManager.runAfterInteractions(() => {
+    const handle = runWhenIdle(() => {
       void import('@/lib/load-invora-boot-fonts')
         .then((m) => m.loadDeferredPackFonts())
         .catch(() => undefined);

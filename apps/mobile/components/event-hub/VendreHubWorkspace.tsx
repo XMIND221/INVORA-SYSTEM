@@ -15,6 +15,7 @@ import { hubModuleFromRoute } from '@/lib/event-hub-modules';
 import { feedback } from '@/lib/feedback';
 import { formatFcfa } from '@/lib/format-fcfa';
 import { shareEventPublic } from '@/lib/visitor-share';
+import { CancellationInbox } from '@/components/event-hub/CancellationInbox';
 import { useEventHubAccess } from '@/hooks/useEventHubAccess';
 import type { MockEvent } from '@/lib/invora-mock';
 import { listCoverPackModule, listCoverSourceSync } from '@/lib/perf/list-cover-source';
@@ -329,6 +330,8 @@ export function VendreHubWorkspace({ event, hub }: Props) {
           </View>
         </View>
       </View>
+
+      <CancellationInbox eventId={event.id} />
 
       <View style={styles.kpiRow}>
         <Kpi label="Vendus" value={String(sold)} featured={sold > 0} />

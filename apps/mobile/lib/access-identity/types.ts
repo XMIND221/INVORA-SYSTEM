@@ -88,6 +88,8 @@ export interface AccessPassLiveFields {
   timeLabel: string;
   /** Lieu / porte d'accès — remplace le "GATE" statique du ZIP. */
   location: string;
+  /** Place retenue — « Table 3 · n° 4 ». Absente tant que l’invité n’a pas choisi. */
+  seatLabel?: string | null;
   /** Champs additionnels optionnels (badges, mentions spéciales). */
   extras?: AccessPassExtraField[];
   /** Photo de couverture réelle — remplace l'art SVG de démo si fournie. */

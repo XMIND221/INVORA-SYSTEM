@@ -18,6 +18,7 @@ type Props = {
   actions: ReactNode;
   appLink: ReactNode;
   seatPicker?: ReactNode;
+  seatLabel?: string | null;
 };
 
 export function ClaimCoverShell({
@@ -63,6 +64,7 @@ export function ClaimGuestExperience({
   actions,
   appLink,
   seatPicker,
+  seatLabel,
 }: Props) {
   const type = officialAccessForPass(accessLabel);
   const t = type.tokens;
@@ -92,6 +94,7 @@ export function ClaimGuestExperience({
             eventTitle={eventTitle}
             eventWhen={[eventWhen, eventWhere].filter(Boolean).join(" · ")}
             holderName={holderName}
+            seatLabel={seatLabel}
             serial={serial}
             qrPayload={qrPayload}
           />
@@ -188,6 +191,7 @@ export function ClaimGuestExperience({
             {eventWhen ? <p className="claim-muted">{eventWhen}</p> : null}
             {eventWhere ? <p className="claim-muted">{eventWhere}</p> : null}
             <p className="claim-muted">{holderName} · nominatif</p>
+            {seatLabel?.trim() ? <p className="claim-muted">{seatLabel}</p> : null}
           </div>
 
           <div className="claim-chip-row">

@@ -61,8 +61,8 @@ function publicWebBase(): string {
   return (
     resolvePublicShareBase(
       process.env.EXPO_PUBLIC_PUBLIC_CLAIM_URL || '',
-      'https://invora-claim.vercel.app',
-    ) || 'https://invora-claim.vercel.app'
+      'https://invoravenue.com',
+    ) || 'https://invoravenue.com'
   );
 }
 

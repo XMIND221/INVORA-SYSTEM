@@ -61,7 +61,7 @@ function rewriteLocalhostUrl(url, lanIp) {
     .replace('http://localhost', `http://${lanIp}`);
 }
 
-const DEFAULT_PUBLIC_CLAIM_URL = 'https://my-invitation-pass-main.vercel.app';
+const DEFAULT_PUBLIC_CLAIM_URL = 'https://invoravenue.com';
 
 function loadRootVars() {
   const fromExample = fs.existsSync(rootExamplePath)

@@ -9,6 +9,7 @@ import {
 } from './explorer-date-presets';
 import type { ExplorerSearchFilters, ExplorerSortMode } from './explorer-filters';
 import { formatFcfa } from './format-fcfa';
+import { visitorTotalFcfa } from './vendre-pricing';
 import type { EstablishmentType } from '../types/professional-application';
 import { ESTABLISHMENT_TYPE_LABEL } from '../types/professional-application';
 
@@ -86,7 +87,7 @@ export function priceCentsToFcfa(cents: number): number {
 export function formatExplorerMinPrice(minPriceCents: number | null | undefined): string | null {
   if (minPriceCents == null || !Number.isFinite(minPriceCents)) return null;
   if (minPriceCents <= 0) return 'Gratuit';
-  return `À partir de ${formatFcfa(priceCentsToFcfa(minPriceCents))}`;
+  return `À partir de ${formatFcfa(visitorTotalFcfa(priceCentsToFcfa(minPriceCents)))}`;
 }
 
 export function uiSortToRpcSort(sort: ExplorerUiSort): ExplorerSortMode {

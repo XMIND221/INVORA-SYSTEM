@@ -40,6 +40,7 @@ const InviterGuestsPage = lazy(() => import('@/pages/lovable/InviterGuestsPage')
 const InviterDistributePage = lazy(() => import('@/pages/lovable/InviterDistributePage'));
 const InvitePublicPage = lazy(() => import('@/pages/lovable/InvitePublicPage'));
 const InviteClaimBySlugPage = lazy(() => import('@/pages/lovable/InviteClaimBySlugPage'));
+const PublicLegalPage = lazy(() => import('@/pages/lovable/PublicLegalPage'));
 const VendreTicketsPage = lazy(() => import('@/pages/lovable/VendreTicketsPage'));
 const VendrePublishPage = lazy(() => import('@/pages/lovable/VendrePublishPage'));
 const PublicTicketingPage = lazy(() => import('@/pages/lovable/PublicTicketingPage'));
@@ -124,6 +125,8 @@ export const lovableRoutes: RouteObject[] = [
   { path: ROUTES.auth, element: wrap(<AuthPage />) },
   { path: '/invite/:token', element: wrap(<InvitePublicPage />) },
   { path: '/i/:slug', element: wrap(<InviteClaimBySlugPage />) },
+  { path: '/legal', element: wrap(<PublicLegalPage />) },
+  { path: '/legal/:docId', element: wrap(<PublicLegalPage />) },
   { path: '/billetterie/:eventId', element: wrap(<PublicTicketingPage />) },
   { path: '/billetterie/:eventId/acheter', element: wrap(<TicketPurchasePage />) },
   { path: '/explorer/etablissement/:eventId', element: wrap(<ExplorerVenuePublicRedirect />) },

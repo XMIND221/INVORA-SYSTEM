@@ -13,6 +13,7 @@ import {
 import { openGoogleCalendarExport } from '@/lib/calendar-export';
 import { feedback } from '@/lib/feedback';
 import { shareEventPublic } from '@/lib/visitor-share';
+import { requestAccessCancellation } from '@/services/access-cancellation.service';
 import {
   logWalletActivity,
   logWalletShare,
@@ -56,6 +57,12 @@ export function WalletAccessActions({ access }: { access: WalletAccess }) {
   useTheme();
   const queryClient = useQueryClient();
   const [pinBusy, setPinBusy] = useState(false);
+  const [cancelBusy, setCancelBusy] = useState(false);
+  const canAskCancel =
+    access.passKind === 'ticket' &&
+    !['used', 'scanned', 'cancelled', 'refunded'].includes(access.status) &&
+    !!access.eventDate &&
+    new Date(access.eventDate).getTime() - Date.now() > 48 * 60 * 60 * 1000;
 
   const pinQuery = useQuery({
     queryKey: ['calendar', 'pin', access.eventId],
@@ -129,7 +136,7 @@ export function WalletAccessActions({ access }: { access: WalletAccess }) {
   function onQrStaysInApp() {
     Alert.alert(
       'QR dans l’app',
-      'Présentez le QR à l’entrée. Il reste dans INVORA — le partager donnerait accès à votre place.',
+      'Présentez le QR à l’entrée. Il change tout seul : une photo expire au bout d’un quart d’heure, et un second passage est refusé.',
     );
   }
 
@@ -177,6 +184,38 @@ export function WalletAccessActions({ access }: { access: WalletAccess }) {
       <Text style={styles.shareHint}>
         Partage l’événement public uniquement — jamais votre billet ni votre QR.
       </Text>
+      {canAskCancel ? (
+        <PressableClean
+          onPress={() => {
+            Alert.alert(
+              'Demander l’annulation',
+              'L’organisateur décide. S’il accepte, l’entrée est fermée. L’argent n’est pas renvoyé automatiquement.',
+              [
+                { text: 'Retour', style: 'cancel' },
+                {
+                  text: 'Envoyer',
+                  onPress: () => {
+                    if (cancelBusy) return;
+                    setCancelBusy(true);
+                    void requestAccessCancellation(access.accessId)
+                      .then((message) => feedback.success(message))
+                      .catch((err: unknown) => {
+                        feedback.error(err instanceof Error ? err.message : 'Demande impossible');
+                      })
+                      .finally(() => setCancelBusy(false));
+                  },
+                },
+              ],
+            );
+          }}
+          disabled={cancelBusy}
+          accessibilityRole="button"
+          accessibilityLabel="Demander l’annulation du billet"
+          style={styles.unpinLink}
+        >
+          <Text style={styles.unpinTxt}>Demander l’annulation</Text>
+        </PressableClean>
+      ) : null}
       <View style={styles.row}>
         <ActionBtn
           icon="star"

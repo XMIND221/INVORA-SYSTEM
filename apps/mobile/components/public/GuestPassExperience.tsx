@@ -7,6 +7,7 @@ import { AccessQR } from '@/components/access-catalog/AccessQR';
 import { QR_SIZE } from '@/components/access-catalog/AccessPass';
 import { InvoraCircularQR } from '@/components/access-catalog/qr/InvoraCircularQR';
 import { OpeningReveal, resolveOpeningFamily } from '@/components/pass-story/MariageReveal';
+import { GuestSeatPicker } from '@/components/seating-plan/GuestSeatPicker';
 import { OptionalAccountPrompt } from '@/components/public/OptionalAccountPrompt';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { officialAccessForPass } from '@/lib/access-catalog/accessTheme';
@@ -110,6 +111,8 @@ export function GuestPassExperience({
           coverUrl={pass.event.coverUrl}
           onPress={() => setSheetOpen(true)}
         />
+
+        <GuestSeatPicker eventKey={pass.eventId} />
 
         <View style={styles.footerInner}>
           {pendingNotice ? <Text style={styles.pending}>{pendingNotice}</Text> : null}

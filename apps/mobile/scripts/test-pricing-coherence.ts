@@ -42,16 +42,16 @@ const INVITER: Array<[number, number, number]> = [
   [16, 900, 14400],
   [17, 900, 15300],
   [30, 900, 27000],
-  [31, 850, 26350],
-  [99, 850, 84150],
-  [100, 750, 75000],
-  [150, 750, 112500],
-  [151, 650, 98150],
-  [300, 650, 195000],
-  [301, 550, 165550],
-  [500, 550, 275000],
-  [501, 525, 263025],
-  [1000, 525, 525000],
+  [31, 875, 27125],
+  [99, 875, 86625],
+  [100, 870, 87000],
+  [150, 870, 130500],
+  [151, 865, 130615],
+  [300, 865, 259500],
+  [301, 863, 259763],
+  [500, 863, 431500],
+  [501, 862, 431862],
+  [1000, 862, 862000],
 ];
 
 for (const [qty, unit, total] of INVITER) {
@@ -62,7 +62,14 @@ for (const [qty, unit, total] of INVITER) {
 check('inviter_zero', totalPriceForCredits(0) === 0);
 check('inviter_neg', totalPriceForCredits(-8) === 0);
 check('inviter_grid_950', INVORA_CREDIT_PRICING[0]?.pricePerCreditFcfa === 950);
-check('inviter_grid_525', INVORA_CREDIT_PRICING[6]?.pricePerCreditFcfa === 525);
+check('inviter_grid_862', INVORA_CREDIT_PRICING[6]?.pricePerCreditFcfa === 862);
+{
+  let rises = true;
+  for (let qty = 2; qty <= 600; qty += 1) {
+    if (totalPriceForCredits(qty) <= totalPriceForCredits(qty - 1)) rises = false;
+  }
+  check('inviter_bill_rises', rises);
+}
 check('inviter_no_old_1250', INVORA_CREDIT_PRICING.every((t) => t.pricePerCreditFcfa !== 1250));
 
 function visitorFee(price: number): number {
@@ -155,7 +162,7 @@ check('lib_gross_1000', invoraGrossFcfa(1000) === 100);
 check('lib_ticket_10000_venue', venueNetFcfa(10000) === 10000 && invoraGrossFcfa(10000) === 1000);
 check('lib_ticket_5000_venue', venueNetFcfa(5000) === 5000 && visitorFeeFcfa(5000) === 500);
 check('lib_visitor_total_1000', visitorTotalFcfa(1000) === 1100);
-check('cliff_100', inviterCliffHint(100) != null);
+check('cliff_100_none', inviterCliffHint(100) == null);
 check('cliff_99_none', inviterCliffHint(99) == null);
 
 const failed = cases.filter(([, ok]) => !ok);

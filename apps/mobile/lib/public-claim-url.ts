@@ -59,7 +59,7 @@ function stripClaimPath(base: string): string {
 }
 
 /** Site claim au logo officiel. L’ancien hôte Lovable reste l’aigle. */
-const OFFICIAL_CLAIM_BASE = 'https://invora-claim.vercel.app';
+const OFFICIAL_CLAIM_BASE = 'https://invoravenue.com';
 const RETIRED_CLAIM_HOST = 'my-invitation-pass-main.vercel.app';
 
 function publicAppBase(): string {

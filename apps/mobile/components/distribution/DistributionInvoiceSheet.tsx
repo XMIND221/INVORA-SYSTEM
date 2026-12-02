@@ -218,8 +218,8 @@ export function DistributionInvoiceSheet({
       <Modal visible={visible && checkoutUrl == null} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
         <View style={[styles.sheet, { paddingTop: insets.top + spacing.sm, paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
           <View style={styles.bar}>
-            <Text style={styles.kicker}>Facture</Text>
-            <PressableClean onPress={onClose} pressedOpacity={0.8} accessibilityRole="button" accessibilityLabel="Fermer la facture">
+            <Text style={styles.kicker}>Montant à payer</Text>
+            <PressableClean onPress={onClose} pressedOpacity={0.8} accessibilityRole="button" accessibilityLabel="Fermer le règlement">
               <Text style={styles.close}>Fermer</Text>
             </PressableClean>
           </View>
@@ -227,8 +227,8 @@ export function DistributionInvoiceSheet({
             <Text style={styles.title}>{eventTitle}</Text>
             <Text style={styles.hint}>
               {guestName
-                ? `Règlement avant l’envoi. ${guestName} reçoit l’invitation ensuite.`
-                : 'Règlement avant l’envoi.'}
+                ? `Montant à payer avant l’envoi. ${guestName} reçoit l’invitation ensuite.`
+                : 'Montant à payer avant l’envoi des invitations.'}
             </Text>
 
             {count > 0 ? (

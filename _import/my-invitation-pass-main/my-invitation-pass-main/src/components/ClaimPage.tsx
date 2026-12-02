@@ -50,12 +50,15 @@ export function ClaimPage({ slug }: { slug: string }) {
   const [formError, setFormError] = useState<string | null>(null);
 
   const [pass, setPass] = useState<Pass | null>(null);
+  const [seatLabel, setSeatLabel] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [revealDone, setRevealDone] = useState(false);
 
   const [saveHint, setSaveHint] = useState<string | null>(null);
   const [inWhatsApp, setInWhatsApp] = useState(false);
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const stepRef = useRef(step);
+  stepRef.current = step;
 
   useEffect(() => {
     setInWhatsApp(openedInsideWhatsApp());
@@ -109,6 +112,53 @@ export function ClaimPage({ slug }: { slug: string }) {
     if (!preview?.title) return;
     prefetchOpeningFamily(resolveOpeningFamily(preview.title));
   }, [preview?.title]);
+
+  useEffect(() => {
+    let active = true;
+    rpc<Record<string, unknown>>("resume_guest_claim", {
+      p_event_key: slug,
+      p_device_id: getDeviceId(),
+    })
+      .then(async (raw) => {
+        if (!active) return;
+        const resumed = unwrap(raw);
+        if (!resumed || resumed.ok !== true) return;
+        const reference = pick(resumed, ["reference", "publicToken", "passId"]);
+        if (!reference) return;
+        const result =
+          unwrap(
+            await rpc<Record<string, unknown> | Record<string, unknown>[]>(
+              "get_digital_pass_by_reference",
+              { p_reference: reference, p_device_id: getDeviceId() },
+            ),
+          ) ?? resumed;
+        const qrPayload = pick(result, ["qrPayload", "qr_payload", "qr", "payload"]);
+        if (!qrPayload || !active || stepRef.current !== "home") return;
+        const eventObj =
+          result.event && typeof result.event === "object"
+            ? (result.event as Record<string, unknown>)
+            : null;
+        setPass({
+          qrPayload,
+          firstName: pick(resumed, ["firstName", "first_name"]) || pick(result, ["firstName", "holderName"]),
+          holderName: pick(resumed, ["holderName"]) || pick(result, ["holderName", "firstName"]),
+          accessType: pick(result, ["accessTypeLabel", "accessType", "access_type"]),
+          accessTypeCode: pick(resumed, ["accessTypeCode", "access_type_code"]),
+          eventTitle: pick(eventObj ?? undefined, ["title", "event_title", "name"]),
+          dateLabel: formatPassDate(pick(eventObj ?? undefined, ["startsAt", "starts_at", "date"])),
+          location: pick(eventObj ?? undefined, ["location", "venue", "place"]),
+          coverUrl: pick(eventObj ?? undefined, ["coverUrl", "cover_url"]) || pick(result, ["coverUrl"]),
+          reference: pick(result, ["reference", "publicToken", "passId"]) || reference,
+          whatsapp: pick(resumed, ["whatsapp", "guest_phone"]),
+        });
+        setRevealDone(true);
+        setStep("success");
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [slug]);
 
   async function continueSecret(e: React.FormEvent) {
     e.preventDefault();
@@ -334,11 +384,13 @@ export function ClaimPage({ slug }: { slug: string }) {
         }}
         cardRef={cardRef}
         appLink={appLink}
+        seatLabel={seatLabel}
         seatPicker={
           <ClaimSeatPicker
             eventKey={slug}
             accessCode={pass.accessTypeCode}
             whatsapp={pass.whatsapp}
+            onSeat={setSeatLabel}
           />
         }
         actions={

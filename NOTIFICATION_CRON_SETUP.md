@@ -21,7 +21,7 @@ Ouvre : [Modèles de messages](https://business.facebook.com/latest/whatsapp_man
 
 7. Bouton : **Visiter le site** / URL dynamique  
    Texte du bouton : `Voir mon accès`  
-   URL : `https://invora-claim.vercel.app/{{1}}`  
+   URL : `https://invoravenue.com/{{1}}`  
    Exemple : `i/demo`
 8. Exemples du corps : `Aminata` / `Votre événement`
 9. **Soumettre** → attendre **Approuvé**
@@ -64,7 +64,7 @@ supabase functions deploy notification-dispatch
 | Secret | Usage |
 |--------|--------|
 | `RESEND_API_KEY` | Envoi email (Resend) |
-| `RESEND_FROM_EMAIL` | Ex. `INVORA <hello@yourdomain.com>` (test: `INVORA <onboarding@resend.dev>`) |
+| `RESEND_FROM_EMAIL` | `INVORA <invitations@invoravenue.com>` |
 | `TERMII_API_KEY` | SMS + WhatsApp via Termii |
 | `TERMII_BASE_URL` | Ex. `https://v3.api.termii.com` (voir dashboard Termii) |
 | `TERMII_SENDER_ID` | Sender ID enregistré (3–11 car., ex. `INVORA`) |
@@ -76,7 +76,7 @@ supabase functions deploy notification-dispatch
 | `WHATSAPP_TEMPLATE_TICKET` | Modèle `invora_ticket` (défaut) |
 | `WHATSAPP_TEMPLATE_LANG` | Langue Meta, défaut `fr` |
 
-Modèle Meta **utility** `invora_invitation_bouton` : corps `{{1}}` prénom, `{{2}}` titre. Le lien est uniquement le bouton URL `https://invora-claim.vercel.app/{{1}}`. Sans ce modèle approuvé, Meta refuse l’envoi.
+Modèle Meta **utility** `invora_invitation_bouton` : corps `{{1}}` prénom, `{{2}}` titre. Le lien est uniquement le bouton URL `https://invoravenue.com/{{1}}`. Sans ce modèle approuvé, Meta refuse l’envoi.
 | `NOTIFICATION_CRON_SECRET` | (optionnel) Header `x-invora-cron-secret` pour cron externe |
 
 Sans clés API → mode **invora_sim** (traçabilité en base, pas d’email/WhatsApp réel).

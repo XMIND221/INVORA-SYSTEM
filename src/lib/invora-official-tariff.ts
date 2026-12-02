@@ -3,11 +3,11 @@
 export const OFFICIAL_CREDIT_TIERS = [
   { min: 1, max: 15, unitFcfa: 950 },
   { min: 16, max: 30, unitFcfa: 900 },
-  { min: 31, max: 99, unitFcfa: 850 },
-  { min: 100, max: 150, unitFcfa: 750 },
-  { min: 151, max: 300, unitFcfa: 650 },
-  { min: 301, max: 500, unitFcfa: 550 },
-  { min: 501, max: null as number | null, unitFcfa: 525 },
+  { min: 31, max: 99, unitFcfa: 875 },
+  { min: 100, max: 150, unitFcfa: 870 },
+  { min: 151, max: 300, unitFcfa: 865 },
+  { min: 301, max: 500, unitFcfa: 863 },
+  { min: 501, max: null as number | null, unitFcfa: 862 },
 ] as const;
 
 export const OFFICIAL_SCANNER_SEATS = {

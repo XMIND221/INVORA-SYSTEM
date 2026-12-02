@@ -64,6 +64,7 @@ export function PlanDeSalleScreen() {
               <SeatingClaimsStrip eventId={eventId} option={seating.option} />
               <SeatingPlannerNative
                 key={eventId}
+                eventId={eventId}
                 initialConfig={seating.saved ?? undefined}
                 initialReserved={seating.reservedAccess}
                 accessRoles={rolesQuery.data ?? NO_ROLES}

@@ -68,10 +68,12 @@ const CHECKOUT_ERROR_LABELS: Record<string, string> = {
   venue_not_authorized: "Cet établissement n'est plus autorisé à vendre.",
   ticket_type_unavailable: 'Cette offre n’est plus disponible.',
   insufficient_stock: 'Stock insuffisant pour la quantité demandée.',
+  checkout_already_opening: 'Un paiement est déjà ouvert pour cette commande.',
 };
 
 function toFriendlyCheckoutError(message: string): Error {
-  return new Error(CHECKOUT_ERROR_LABELS[message] ?? (message || 'Achat impossible.'));
+  const known = Object.keys(CHECKOUT_ERROR_LABELS).find((key) => message.includes(key));
+  return new Error((known ? CHECKOUT_ERROR_LABELS[known] : message) || 'Achat impossible.');
 }
 
 /** Initie un achat réel — appelle ticket-purchase-initiate (Edge Function),

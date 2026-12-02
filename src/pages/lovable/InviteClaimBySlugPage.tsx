@@ -162,8 +162,10 @@ export default function InviteClaimBySlugPage() {
       <div className="min-h-screen bg-background">
         <NotFoundState
           title="Lien expiré ou introuvable"
-          description="Ce lien de récupération n'est plus actif. Contactez l'organisateur."
-          backTo="/"
+          description="Ce lien ne correspond à aucune invitation. Vérifiez le message reçu. Aide :"
+          helpEmail="bonjour@invoravenue.com"
+          backTo="/legal/privacy"
+          backLabel="Confidentialité"
         />
       </div>
     );

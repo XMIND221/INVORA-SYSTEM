@@ -10,6 +10,7 @@ type Props = {
   eventTitle: string;
   eventWhen: string;
   holderName: string;
+  seatLabel?: string | null;
   serial: string;
   qrPayload: string;
 };
@@ -24,6 +25,7 @@ export function OfficialAccessPassV3({
   eventTitle,
   eventWhen,
   holderName,
+  seatLabel,
   serial,
   qrPayload,
 }: Props) {
@@ -257,6 +259,9 @@ export function OfficialAccessPassV3({
               <p style={{ margin: "1px 0 0", fontSize: 15, fontWeight: 600, color: "#fff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                 {holderName}
               </p>
+              {seatLabel?.trim() ? (
+                <p style={{ margin: "1px 0 0", fontSize: 12, fontWeight: 600, color: t.ink }}>{seatLabel.trim()}</p>
+              ) : null}
             </div>
             <span style={{ fontFamily: "ui-monospace, monospace", fontSize: 10, letterSpacing: "0.16em", color: "rgba(255,255,255,0.82)" }}>
               NOMINATIF

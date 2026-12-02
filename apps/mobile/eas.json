@@ -12,14 +12,14 @@
       "distribution": "internal",
       "android": { "buildType": "apk" },
       "env": {
-        "EXPO_PUBLIC_PUBLIC_CLAIM_URL": "https://invora-claim.vercel.app",
+        "EXPO_PUBLIC_PUBLIC_CLAIM_URL": "https://invoravenue.com",
         "EXPO_PUBLIC_PAYTECH_ENV": "test"
       }
     },
     "production": {
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_PUBLIC_CLAIM_URL": "https://invora-claim.vercel.app",
+        "EXPO_PUBLIC_PUBLIC_CLAIM_URL": "https://invoravenue.com",
         "EXPO_PUBLIC_PAYTECH_ENV": "test"
       }
     }

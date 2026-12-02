@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { OfficialAccessPass, type OfficialAccessPassSize } from '@/components/access-identity/OfficialAccessPass';
+import { useGuestSeatLabel } from '@/components/seating-plan/GuestSeatPicker';
 import {
   VenueVisitorPass,
   type VenueVisitorPassSize,
@@ -48,22 +49,27 @@ export function BuyerPassView({
     return null;
   }, [access, guest, guestEstablishmentType, venueEventIds]);
 
+  const seatLabel = useGuestSeatLabel(
+    access?.eventId ?? guest?.eventId,
+    access?.accessType,
+    access?.phone,
+  );
   const invitation = useMemo(() => {
     if (venueLive) return null;
     if (access) {
       return {
         type: accessPassTypeFromLabel(access.accessTypeLabel || access.accessType || ''),
-        live: accessPassLiveFromWallet(access),
+        live: { ...accessPassLiveFromWallet(access), seatLabel },
       };
     }
     if (guest) {
       return {
         type: accessPassTypeFromLabel(guest.accessTypeLabel || guest.passType),
-        live: accessPassLiveFromDigitalPass(guest),
+        live: { ...accessPassLiveFromDigitalPass(guest), seatLabel },
       };
     }
     return null;
-  }, [access, guest, venueLive]);
+  }, [access, guest, seatLabel, venueLive]);
 
   if (venueLive) {
     return (

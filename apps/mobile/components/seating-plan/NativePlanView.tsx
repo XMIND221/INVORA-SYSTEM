@@ -41,6 +41,7 @@ export function NativePlanView({
   viewport,
   topInset = 40,
   focusCode,
+  occupants,
 }: {
   plan: Plan;
   onToggle: (seat: PlanSeat) => void;
@@ -48,6 +49,8 @@ export function NativePlanView({
   viewport?: Viewport;
   topInset?: number;
   focusCode?: string;
+  /** Prénom affiché sur la place, clé = id du siège dans ce cadre. */
+  occupants?: Record<string, string>;
 }) {
   const reduceMotion = useReducedMotion();
   const live = !reduceMotion && plan.seats.length <= 48 && plan.tables.length <= 24;
@@ -185,6 +188,7 @@ export function NativePlanView({
               seat={item.item}
               paint={focusPaint(item.item.id).paint}
               dim={focusPaint(item.item.id).dim}
+              occupant={occupants?.[item.item.id]}
               gone={item.gone}
               reduce={false}
               onPress={() => {
@@ -200,6 +204,7 @@ export function NativePlanView({
               seat={seat}
               paint={focused.paint}
               dim={focused.dim}
+              occupant={occupants?.[seat.id]}
               onPress={() => onToggle(seat)}
             />
             );
@@ -438,6 +443,23 @@ function seatNumberSize(seat: PlanSeat) {
   return Math.max(7, Math.min(13, Math.min(seat.w, seat.d) * 0.42));
 }
 
+function SeatOccupant({ seat, name, color }: { seat: PlanSeat; name?: string; color: string }) {
+  const label = seatFirstName(name);
+  if (!label || seat.w < 8) return null;
+  return (
+    <SvgText
+      y={seat.d * 0.62}
+      fill={color}
+      fontSize={Math.max(6, Math.min(8, seat.w * 0.28))}
+      fontWeight="600"
+      textAnchor="middle"
+      alignmentBaseline="central"
+    >
+      {label}
+    </SvgText>
+  );
+}
+
 function SeatNumber({ seat, color }: { seat: PlanSeat; color: string }) {
   const tiny = seat.w < 8;
   const bodyH = seat.d * 0.72;
@@ -456,15 +478,23 @@ function SeatNumber({ seat, color }: { seat: PlanSeat; color: string }) {
   );
 }
 
+function seatFirstName(name?: string) {
+  const first = name?.trim().split(/\s+/)[0] ?? '';
+  if (!first) return '';
+  return first.length > 9 ? `${first.slice(0, 8)}…` : first;
+}
+
 function SeatStatic({
   seat,
   paint,
   dim,
+  occupant,
   onPress,
 }: {
   seat: PlanSeat;
   paint?: AccessPaint;
   dim?: boolean;
+  occupant?: string;
   onPress: () => void;
 }) {
   const c = seatPalette(seat.state, seat.zone, paint, dim);
@@ -491,6 +521,7 @@ function SeatStatic({
         </>
       )}
       <SeatNumber seat={seat} color={ink} />
+      <SeatOccupant seat={seat} name={occupant} color={ink} />
     </G>
   );
 }
@@ -500,6 +531,7 @@ const SeatGlyph = memo(function SeatGlyph({
   seat,
   paint,
   dim,
+  occupant,
   gone,
   reduce,
   onPress,
@@ -508,6 +540,7 @@ const SeatGlyph = memo(function SeatGlyph({
   seat: PlanSeat;
   paint?: AccessPaint;
   dim?: boolean;
+  occupant?: string;
   gone: boolean;
   reduce: boolean;
   onPress: () => void;
@@ -592,6 +625,7 @@ const SeatGlyph = memo(function SeatGlyph({
         </>
       )}
       <SeatNumber seat={seat} color={ink} />
+      <SeatOccupant seat={seat} name={occupant} color={ink} />
     </AnimatedG>
   );
 });

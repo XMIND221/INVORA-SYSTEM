@@ -8,8 +8,8 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { InteractionManager } from 'react-native';
 import { consumePendingAuthChannel } from '@/lib/auth-channel';
+import { runWhenIdle } from '@/lib/run-when-idle';
 import { fetchProfile } from '@/services/profile.service';
 import { getSession } from '@/services/auth.service';
 import { bootstrapAuthenticatedSession } from '@/services/auth-bootstrap.service';
@@ -36,9 +36,7 @@ const DEV_AUTH_FALLBACK: AuthContextValue = {
 };
 
 function deferNonCritical(work: () => void) {
-  InteractionManager.runAfterInteractions(() => {
-    work();
-  });
+  runWhenIdle(work);
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {

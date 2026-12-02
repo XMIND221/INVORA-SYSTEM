@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLiveEntryQr } from '@/hooks/useLiveEntryQr';
 import { Link, useParams } from 'react-router-dom';
 import { Download, Wallet, Shield } from 'lucide-react';
 import { accessService } from '@/services/access.service';
@@ -21,6 +22,7 @@ export default function InvitePublicPage() {
   const { user, isAuthenticated } = useAuth();
   const invalidateWallet = useInvalidateWallet();
   const invitationQuery = usePublicInvitation(token);
+  const liveQr = useLiveEntryQr(token);
   const view = invitationQuery.data;
   const isError = invitationQuery.isError;
   const refetch = invitationQuery.refetch;
@@ -102,9 +104,9 @@ export default function InvitePublicPage() {
         </div>
 
         <div className="mt-6 p-6 flex flex-col items-center bg-surface border border-border rounded-2xl">
-          <TicketQrDisplay payload={view.qrPayload} codeLabel={view.uniqueCode} />
+          <TicketQrDisplay payload={liveQr ?? view.qrPayload} codeLabel={view.uniqueCode} />
           <p className="text-[9px] text-muted-foreground mt-2 text-center max-w-xs">
-            QR unique · validation unique à l’entrée
+            Ce QR change. Une photo expire, et un second passage est refusé.
           </p>
         </div>
 

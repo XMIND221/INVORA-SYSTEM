@@ -144,10 +144,9 @@ check('switch_no_nav', resolveExperienceSwitchHref('explorer', 'organisateur', {
 check(
   'tab_second_tap_root',
   bottomNav.includes("current?.name === routeName") &&
-    bottomNav.includes("{ screen: 'index' }") &&
-    !/if \(routeName === 'evenements'\) \{\s*navigation\.navigate\(routeName, \{ screen: 'index' \}/.test(
-      bottomNav,
-    ),
+    bottomNav.includes('const href = `/(tabs)/${routeName}`') &&
+    bottomNav.includes('router.replace(href)') &&
+    !bottomNav.includes("{ screen: 'index' }"),
 );
 check(
   'venue_chrome_bar',

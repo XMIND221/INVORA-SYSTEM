@@ -26,11 +26,11 @@ export function fixtureInviterQuote(quantity: number, existingCount: number): In
 }
 
 function unitForQuantity(qty: number): number {
-  if (qty >= 501) return 525;
-  if (qty >= 301) return 550;
-  if (qty >= 151) return 650;
-  if (qty >= 100) return 750;
-  if (qty >= 31) return 850;
+  if (qty >= 501) return 862;
+  if (qty >= 301) return 863;
+  if (qty >= 151) return 865;
+  if (qty >= 100) return 870;
+  if (qty >= 31) return 875;
   if (qty >= 16) return 900;
   return 950;
 }

@@ -125,12 +125,18 @@ function templateNameForKind(kind: string | null | undefined, hasInvoraLink: boo
   return null;
 }
 
+const INVORA_LINK_HOSTS = new Set([
+  'invora-claim.vercel.app',
+  'invoravenue.com',
+  'www.invoravenue.com',
+]);
+
 /** Lien INVORA : le domaine du bouton Meta est fixe, seul le chemin change. */
 function isInvoraButtonLink(link: string): boolean {
   try {
     const url = new URL(link);
     if (url.protocol !== 'https:') return false;
-    if (url.hostname === 'invora-claim.vercel.app') return true;
+    if (INVORA_LINK_HOSTS.has(url.hostname)) return true;
     return /^\/(i|r|explorer|billetterie)(\/|$)/.test(url.pathname);
   } catch {
     return false;
@@ -371,7 +377,7 @@ export async function dispatchItem(
   options?: { lookupPushTokens?: PushTokenLookup; onInvalidTokens?: (tokens: string[]) => Promise<void> },
 ): Promise<SendResult> {
   const resendKey = Deno.env.get('RESEND_API_KEY');
-  const resendFrom = Deno.env.get('RESEND_FROM_EMAIL') ?? 'INVORA <notifications@invora.app>';
+  const resendFrom = Deno.env.get('RESEND_FROM_EMAIL') ?? 'INVORA <invitations@invoravenue.com>';
   const waToken = Deno.env.get('WHATSAPP_ACCESS_TOKEN');
   const waPhoneId = Deno.env.get('WHATSAPP_PHONE_NUMBER_ID');
   const termii = termiiConfig();

@@ -1,4 +1,4 @@
-import { memo } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { BuyerPassView } from '@/components/wallet/BuyerPassView';
@@ -11,6 +11,7 @@ import type { WalletAccess } from '@/types/wallet';
 import { fonts, radius, spacing, colors, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { fetchLiveEntryQr } from '@/services/access-cancellation.service';
 
 export const SmartWalletCard = memo(function SmartWalletCard({
   access,
@@ -30,6 +31,22 @@ export const SmartWalletCard = memo(function SmartWalletCard({
   startFlipped?: boolean;
 }) {
   useTheme();
+  const [liveQr, setLiveQr] = useState<string | null>(null);
+  useEffect(() => {
+    if (variant === 'compact' || qrOverride) return;
+    let stop = false;
+    const load = async () => {
+      const result = await fetchLiveEntryQr(access.publicToken);
+      if (!stop && result.kind === 'live') setLiveQr(result.payload);
+    };
+    void load();
+    const timer = setInterval(() => void load(), 60_000);
+    return () => {
+      stop = true;
+      clearInterval(timer);
+    };
+  }, [access.publicToken, qrOverride, variant]);
+  const shownQr = qrOverride ?? liveQr;
   const visualHint = inferPassVisualType(access);
   const theme = PASS_THEMES[visualHint];
   const smartStatus = getSmartWalletStatus(access);
@@ -39,7 +56,7 @@ export const SmartWalletCard = memo(function SmartWalletCard({
     <BuyerPassView
       access={access}
       size={size}
-      qrOverride={qrOverride}
+      qrOverride={shownQr}
       startFlipped={startFlipped}
     />
   );

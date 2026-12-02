@@ -26,7 +26,6 @@ export default function TabsLayout() {
           tabBar={(props) => <BottomNav {...props} />}
           screenOptions={{
             headerShown: false,
-            freezeOnBlur: true,
             sceneStyle: { backgroundColor: colors.bgBase, flex: 1 },
           }}
         >

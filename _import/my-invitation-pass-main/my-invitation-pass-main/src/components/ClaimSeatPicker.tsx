@@ -22,9 +22,10 @@ type Props = {
   eventKey: string;
   accessCode?: string | null;
   whatsapp?: string | null;
+  onSeat?: (label: string | null) => void;
 };
 
-export function ClaimSeatPicker({ eventKey, accessCode, whatsapp }: Props) {
+export function ClaimSeatPicker({ eventKey, accessCode, whatsapp, onSeat }: Props) {
   const [active, setActive] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +59,13 @@ export function ClaimSeatPicker({ eventKey, accessCode, whatsapp }: Props) {
       const list = Array.isArray(raw.seats) ? (raw.seats as Seat[]) : [];
       setSeats(list);
       setOccupied(Array.isArray(raw.occupied) ? (raw.occupied as Occupied[]) : []);
-      setMine(raw.mine && typeof raw.mine === "object" ? (raw.mine as Occupied) : null);
+      const nextMine = raw.mine && typeof raw.mine === "object" ? (raw.mine as Occupied) : null;
+      setMine(nextMine);
+      onSeat?.(
+        nextMine
+          ? `${nextMine.tableLabel ?? "Table"} · n° ${nextMine.seatNumber ?? "—"}`
+          : null,
+      );
     } catch (e) {
       setError(messageFromError(e));
       setActive(false);

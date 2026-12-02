@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -20,6 +20,7 @@ import { TextField } from '@/components/ux/TextField';
 import { VenueVisitorPass, VENUE_PASS_WIDTH } from '@/components/venue-visitor-pass/VenueVisitorPass';
 import { useAuth } from '@/contexts/AuthContext';
 import { formatFcfa } from '@/lib/format-fcfa';
+import { visitorTotalFcfa } from '@/lib/vendre-pricing';
 import {
   checkoutQuantityHint,
   peopleOnVenueTicketLabel,
@@ -215,8 +216,11 @@ export function TicketCheckoutWorkspace() {
     [cards, isFree, submitting],
   );
 
+  const payLock = useRef(false);
+
   async function handleContinue() {
-    if (!canBuy || lines.length === 0) return;
+    if (payLock.current || !canBuy || lines.length === 0) return;
+    payLock.current = true;
     setSubmitError(null);
     setSubmitting(true);
     try {
@@ -254,11 +258,11 @@ export function TicketCheckoutWorkspace() {
         `/billets/achat/success?attempt=${encodeURIComponent(session.paymentAttemptId ?? '')}&${qtyParam}${eventParam}` as never,
       );
     } catch (e) {
+      payLock.current = false;
+      setSubmitting(false);
       const message = formatUserError(e, 'payment');
       setSubmitError(message);
       Alert.alert('Paiement impossible', message);
-    } finally {
-      setSubmitting(false);
     }
   }
 
@@ -376,7 +380,9 @@ export function TicketCheckoutWorkspace() {
             />
             <BraiseText variant="h3">{offer.name}</BraiseText>
             <BraiseText variant="price" style={styles.offerPrice}>
-              {offer.priceFcfa === 0 ? 'Gratuit' : `${formatFcfa(offer.priceFcfa)} / personne`}
+              {offer.priceFcfa === 0
+                ? 'Gratuit'
+                : `${formatFcfa(visitorTotalFcfa(offer.priceFcfa))} / personne`}
             </BraiseText>
             {blocked ? (
               <Text style={styles.blockedText}>{blocked}</Text>
@@ -436,6 +442,16 @@ export function TicketCheckoutWorkspace() {
               monoEyebrow
             />
             <EmberHairline />
+            {!isFree ? (
+              <View style={[styles.summaryRow, styles.summaryTotalRow]}>
+                <Text style={styles.summaryTotalLabel}>Vous payez</Text>
+                <Text style={styles.summaryTotalValue}>
+                  {Object.keys(quotes).length === lines.length
+                    ? formatFcfa(total)
+                    : '…'}
+                </Text>
+              </View>
+            ) : null}
             {lines.map((line) => (
               <View key={line.ticketTypeId} style={styles.summaryRow}>
                 <Text style={styles.summaryLabel}>
@@ -458,20 +474,18 @@ export function TicketCheckoutWorkspace() {
             </View>
             {!isFree ? (
               <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>Frais de service (10 %)</Text>
+                <Text style={styles.summaryLabel}>Frais de service 10 %</Text>
                 <Text style={styles.summaryValue}>
                   {Object.keys(quotes).length === lines.length ? formatFcfa(visitorFee) : '…'}
                 </Text>
               </View>
             ) : null}
-            <View style={[styles.summaryRow, styles.summaryTotalRow]}>
-              <Text style={styles.summaryTotalLabel}>
-                {isFree ? 'Total' : 'Total à payer'}
-              </Text>
-              <Text style={styles.summaryTotalValue}>
-                {isFree ? 'Gratuit' : formatFcfa(total)}
-              </Text>
-            </View>
+            {isFree ? (
+              <View style={[styles.summaryRow, styles.summaryTotalRow]}>
+                <Text style={styles.summaryTotalLabel}>Total</Text>
+                <Text style={styles.summaryTotalValue}>Gratuit</Text>
+              </View>
+            ) : null}
             <Text style={styles.multiHint}>
               {checkoutQuantityHint(Math.max(1, cards), lines[0]?.seats)}
             </Text>

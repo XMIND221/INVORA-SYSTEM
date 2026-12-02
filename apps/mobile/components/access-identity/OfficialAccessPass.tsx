@@ -429,6 +429,11 @@ export function OfficialAccessPass({ type, live, size = 'md', style }: Props) {
           <Text numberOfLines={1} style={[styles.muted, { fontSize: 10 * scale }]}>
             {live.holderRole?.trim() || live.accessTypeLabel || t.sub}
           </Text>
+          {live.seatLabel?.trim() ? (
+            <Text numberOfLines={1} style={{ color: t.accent, fontFamily: fonts.sansSemiBold, fontSize: 10 * scale }}>
+              {live.seatLabel.trim()}
+            </Text>
+          ) : null}
         </View>
       </View>
 

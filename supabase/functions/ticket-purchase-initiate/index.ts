@@ -153,6 +153,51 @@ Deno.serve(async (req) => {
     }
 
     const paymentAttemptId = String(row.paymentAttemptId);
+    const existingUrl = typeof row.checkoutUrl === 'string' ? row.checkoutUrl : '';
+    if (row.reused === true && existingUrl.startsWith('http')) {
+      return new Response(
+        JSON.stringify({
+          paymentAttemptId,
+          transactionId,
+          checkoutUrl: existingUrl,
+          amountFcfa,
+          currency: 'XOF',
+          reused: true,
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+
+    const { data: claim, error: claimError } = await supabaseAdmin.rpc('claim_ticket_paytech_session', {
+      p_payment_attempt_id: paymentAttemptId,
+    });
+    const claimMissing = /claim_ticket_paytech_session|PGRST202|does not exist|Could not find/i.test(
+      claimError?.message ?? '',
+    );
+    if (claimError && !claimMissing) throw claimError;
+    if (!claimError) {
+      const claimRow = (claim ?? {}) as { claimed?: boolean; checkoutUrl?: string | null };
+      if (typeof claimRow.checkoutUrl === 'string' && claimRow.checkoutUrl.startsWith('http')) {
+        return new Response(
+          JSON.stringify({
+            paymentAttemptId,
+            transactionId,
+            checkoutUrl: claimRow.checkoutUrl,
+            amountFcfa,
+            currency: 'XOF',
+            reused: true,
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+        );
+      }
+      if (claimRow.claimed !== true) {
+        return new Response(JSON.stringify({ error: 'checkout_already_opening' }), {
+          status: 409,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+    }
+
     const config = readPayTechConfigForTickets();
     const cardCount = lines.length > 0 ? lines.length : Math.max(1, Math.trunc(Number(body.quantity ?? 1)));
     const eventQ = `&eventId=${encodeURIComponent(body.eventId)}`;

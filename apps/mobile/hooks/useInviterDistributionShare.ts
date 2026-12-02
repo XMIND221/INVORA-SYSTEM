@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react';
-import { InteractionManager } from 'react-native';
+import { runWhenIdle } from '@/lib/run-when-idle';
 import { useQuery } from '@tanstack/react-query';
 import { buildOfficialCardClaimUrl, buildPremiumWhatsAppClaimMessage } from '@/lib/inviter-official-card-flow';
 import { claimRef, publicClaimUrlConfigHint } from '@/lib/public-claim-url';
@@ -57,7 +57,7 @@ export function useInviterDistributionShare({
     await new Promise<void>((resolve) => {
       const done = () => resolve();
       const timer = setTimeout(done, 400);
-      InteractionManager.runAfterInteractions(() => {
+      runWhenIdle(() => {
         clearTimeout(timer);
         done();
       });

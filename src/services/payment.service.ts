@@ -18,13 +18,13 @@ import type {
 function mockInviterTotal(quantity: number): number {
   const qty = Math.max(0, Math.floor(quantity));
   if (qty === 0) return 0;
-  let unit = 300;
+  let unit = 862;
   if (qty <= 15) unit = 950;
   else if (qty <= 30) unit = 900;
-  else if (qty <= 99) unit = 850;
-  else if (qty <= 150) unit = 750;
-  else if (qty <= 300) unit = 650;
-  else if (qty <= 500) unit = 550;
+  else if (qty <= 99) unit = 875;
+  else if (qty <= 150) unit = 870;
+  else if (qty <= 300) unit = 865;
+  else if (qty <= 500) unit = 863;
   return qty * unit;
 }
 

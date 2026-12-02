@@ -35,11 +35,11 @@ export type CreditPricingTier = {
 export const INVORA_CREDIT_PRICING: CreditPricingTier[] = [
   { minCredits: 1, maxCredits: 15, pricePerCreditFcfa: 950 },
   { minCredits: 16, maxCredits: 30, pricePerCreditFcfa: 900 },
-  { minCredits: 31, maxCredits: 99, pricePerCreditFcfa: 850 },
-  { minCredits: 100, maxCredits: 150, pricePerCreditFcfa: 750 },
-  { minCredits: 151, maxCredits: 300, pricePerCreditFcfa: 650 },
-  { minCredits: 301, maxCredits: 500, pricePerCreditFcfa: 550 },
-  { minCredits: 501, maxCredits: null, pricePerCreditFcfa: 525 },
+  { minCredits: 31, maxCredits: 99, pricePerCreditFcfa: 875 },
+  { minCredits: 100, maxCredits: 150, pricePerCreditFcfa: 870 },
+  { minCredits: 151, maxCredits: 300, pricePerCreditFcfa: 865 },
+  { minCredits: 301, maxCredits: 500, pricePerCreditFcfa: 863 },
+  { minCredits: 501, maxCredits: null, pricePerCreditFcfa: 862 },
 ];
 
 export type InvoraCreditBalance = {

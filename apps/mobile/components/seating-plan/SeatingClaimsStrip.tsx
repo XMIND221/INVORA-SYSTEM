@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Text, View } from 'react-native';
 import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-import { seatingVisibleToGuest, type SeatingPlanOption } from '@/lib/seating-plan-option';
+import type { SeatingPlanOption } from '@/lib/seating-plan-option';
 import { fetchEventSeatClaims } from '@/services/seating-claims.service';
 
 type Props = {
@@ -13,7 +13,7 @@ type Props = {
 /** Vue organisateur : qui a déjà retenu quelle place. */
 export function SeatingClaimsStrip({ eventId, option }: Props) {
   useTheme();
-  const live = seatingVisibleToGuest(option);
+  const live = option.choice === 'selected' && option.paymentStatus === 'confirmed';
   const query = useQuery({
     queryKey: ['event-seat-claims', eventId],
     queryFn: () => fetchEventSeatClaims(eventId),

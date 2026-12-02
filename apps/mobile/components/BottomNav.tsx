@@ -203,7 +203,7 @@ const VENUE_CHROME_TABS: { id: VenueChromeTabId; label: string; icon: InvoraIcon
   { id: 'profil', label: 'Profil', icon: 'compte' },
 ];
 
-export function BottomNav({ state, navigation }: BottomTabBarProps) {
+export function BottomNav({ state }: BottomTabBarProps) {
   const { isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -315,12 +315,13 @@ export function BottomNav({ state, navigation }: BottomTabBarProps) {
   const rightTabs = visibleRoutes.slice(mid);
 
   function navigateTab(routeName: string) {
+    const href = `/(tabs)/${routeName}` as never;
     const current = state.routes[state.index];
     if (current?.name === routeName) {
-      navigation.navigate(routeName, { screen: 'index' } as never);
+      router.replace(href);
       return;
     }
-    navigation.navigate(routeName);
+    router.navigate(href);
   }
 
   const renderTab = (route: (typeof visibleRoutes)[number]) => {

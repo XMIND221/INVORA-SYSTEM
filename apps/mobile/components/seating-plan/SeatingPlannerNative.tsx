@@ -1,5 +1,6 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Alert, FlatList, Modal, Pressable, Text, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { hapticSelection } from '@/lib/haptics';
 import {
   LAYOUT_BY,
@@ -17,6 +18,9 @@ import { useReducedMotion } from '@/components/access-catalog/useReducedMotion';
 import { Badge } from '@/components/ux/Badge';
 import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { PressableClean } from '@/components/PressableClean';
+import { listEventGuests, type EventGuestListItem } from '@/services/inviter-guest.service';
+import { assignEventSeat, fetchEventSeatClaims } from '@/services/seating-claims.service';
 import { revivePlannerConfig } from '@/services/seating-plan.service';
 import {
   arrangeReservedPlan,
@@ -36,11 +40,13 @@ import { useCountMotion } from './planMotion';
 import { SEAT_THEME } from './tokens';
 
 export function SeatingPlannerNative({
+  eventId,
   initialConfig,
   initialReserved,
   accessRoles = [],
   onConfigChange,
 }: {
+  eventId?: string;
   initialConfig?: Partial<PlannerConfig>;
   initialReserved?: Record<string, number>;
   accessRoles?: AccessTypeItem[];
@@ -77,6 +83,20 @@ export function SeatingPlannerNative({
   const [vp, setVp] = useState<Viewport | null>(null);
   const [hover, setHover] = useState<PlanSeat | null>(null);
   const [page, setPage] = useState(0);
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [assigning, setAssigning] = useState(false);
+  const queryClient = useQueryClient();
+  const claimsQuery = useQuery({
+    queryKey: ['event-seat-claims', eventId],
+    queryFn: () => fetchEventSeatClaims(eventId ?? ''),
+    enabled: !!eventId,
+    refetchInterval: 12_000,
+  });
+  const guestsQuery = useQuery({
+    queryKey: ['event-guests-seating', eventId],
+    queryFn: () => listEventGuests(eventId ?? ''),
+    enabled: !!eventId && assignOpen,
+  });
   const pagerRef = useRef<FlatList>(null);
   const pageCodes = useRef<string[]>([]);
   const seeded = useRef(Object.keys(bootReserved).length > 0);
@@ -181,9 +201,9 @@ export function SeatingPlannerNative({
   const onToggle = useCallback(
     (seat: PlanSeat) => {
       setHover(seat);
-      dispatch({ type: 'toggleSeat', id: seat.id });
+      if (!eventId) dispatch({ type: 'toggleSeat', id: seat.id });
     },
-    [dispatch],
+    [dispatch, eventId],
   );
 
   const n = (v: number) => v.toLocaleString('fr-FR');
@@ -202,7 +222,57 @@ export function SeatingPlannerNative({
     ? `${hoverPaint ? `${hoverPaint.label} · ` : ''}${hover.name} · ${hover.state === 'off' ? 'indisponible' : hover.state === 'free' ? 'libre' : 'disponible'}`
     : stats?.blocked
       ? `${stats.blocked} siège${stats.blocked > 1 ? 's' : ''} bloqué${stats.blocked > 1 ? 's' : ''} · touchez pour rétablir`
-      : 'Touchez un siège pour le bloquer';
+      : eventId
+        ? 'Touchez une place, puis placez l’invité'
+        : 'Touchez un siège pour le bloquer';
+  const pageCode = previewPages[page]?.code ?? '';
+  const selectedSeatId = hover && pageCode ? `${pageCode}:${hover.id}` : '';
+  const occupantsFor = useCallback(
+    (code: string) => {
+      const map: Record<string, string> = {};
+      const prefix = `${code}:`;
+      for (const row of claimsQuery.data ?? []) {
+        if (!row.seatId.startsWith(prefix)) continue;
+        const first = row.guestName.trim().split(/\s+/)[0] || row.guestName;
+        map[row.seatId.slice(prefix.length)] = first;
+      }
+      return map;
+    },
+    [claimsQuery.data],
+  );
+  const zoneGuests = useMemo(() => {
+    const seated = new Set(
+      (claimsQuery.data ?? [])
+        .filter((row) => row.invitationId && row.seatId !== selectedSeatId)
+        .map((row) => row.invitationId as string),
+    );
+    return (guestsQuery.data ?? []).filter(
+      (guest) => guest.accessTypeCode === pageCode && !seated.has(guest.id),
+    );
+  }, [claimsQuery.data, guestsQuery.data, pageCode, selectedSeatId]);
+
+  async function placeGuest(guest: EventGuestListItem) {
+    if (!eventId || !selectedSeatId || assigning) return;
+    setAssigning(true);
+    try {
+      await assignEventSeat(eventId, guest.id, selectedSeatId);
+      await queryClient.invalidateQueries({ queryKey: ['event-seat-claims', eventId] });
+      setAssignOpen(false);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      Alert.alert(
+        'Place',
+        message.includes('seat_taken')
+          ? 'Cette place vient d’être prise.'
+          : message.includes('wrong_zone')
+            ? 'Cet invité n’est pas dans cette zone.'
+            : 'La place n’a pas pu être enregistrée.',
+      );
+    } finally {
+      setAssigning(false);
+    }
+  }
+
   const legend = useMemo(() => {
     if (!accessPaint) return [];
     const seen = new Map<string, { label: string; color: string }>();
@@ -257,6 +327,7 @@ export function SeatingPlannerNative({
                         viewport={vp}
                         onToggle={onToggle}
                         accessPaint={item.paint}
+                        occupants={occupantsFor(item.code)}
                         topInset={56}
                       />
                     ) : (
@@ -337,6 +408,50 @@ export function SeatingPlannerNative({
         )}
       </View>
 
+      {eventId && hover && pageCode ? (
+        <PressableClean
+          style={styles.placeBtn}
+          onPress={() => setAssignOpen(true)}
+          pressedOpacity={0.9}
+          accessibilityRole="button"
+        >
+          <Text style={styles.placeBtnTxt}>
+            Placer un invité · {previewPages[page]?.label ?? pageCode} n°{hover.short}
+          </Text>
+        </PressableClean>
+      ) : null}
+
+      <Modal visible={assignOpen} transparent animationType="fade" onRequestClose={() => setAssignOpen(false)}>
+        <Pressable style={styles.assignBackdrop} onPress={() => setAssignOpen(false)}>
+          <Pressable style={styles.assignCard} onPress={() => undefined}>
+            <Text style={styles.assignTitle}>Choisir l’invité</Text>
+            <Text style={styles.assignHint}>
+              {hover ? `Place n°${hover.short}` : 'Place'} · seuls les invités de cette zone sont proposés.
+            </Text>
+            {zoneGuests.length === 0 ? (
+              <Text style={styles.assignEmpty}>
+                {guestsQuery.isLoading ? 'Chargement des invités…' : 'Aucun invité libre dans cette zone.'}
+              </Text>
+            ) : (
+              zoneGuests.map((guest) => (
+                <PressableClean
+                  key={guest.id}
+                  style={styles.assignRow}
+                  disabled={assigning}
+                  onPress={() => void placeGuest(guest)}
+                  pressedOpacity={0.9}
+                >
+                  <Text style={styles.assignName}>{guest.guestName}</Text>
+                </PressableClean>
+              ))
+            )}
+            <PressableClean style={styles.assignClose} onPress={() => setAssignOpen(false)} pressedOpacity={0.9}>
+              <Text style={styles.assignCloseTxt}>Fermer</Text>
+            </PressableClean>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       <PilotDock
         config={engineConfig}
         stats={stats}
@@ -352,6 +467,40 @@ export function SeatingPlannerNative({
 }
 
 const styles = createThemedStyles(() => ({
+  placeBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 40,
+    borderRadius: radius.lg,
+    backgroundColor: colors.button,
+  },
+  placeBtnTxt: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.buttonText },
+  assignBackdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0,0,0,0.55)',
+  },
+  assignCard: {
+    gap: 8,
+    maxHeight: '70%',
+    padding: spacing.lg,
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    backgroundColor: colors.card,
+  },
+  assignTitle: { fontFamily: fonts.sansSemiBold, fontSize: 18, color: colors.textPrimary },
+  assignHint: { fontFamily: fonts.sans, fontSize: 13, color: colors.textSecondary },
+  assignEmpty: { fontFamily: fonts.sans, fontSize: 13, color: colors.textSecondary, paddingVertical: 8 },
+  assignRow: {
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: radius.md,
+    paddingHorizontal: 12,
+    backgroundColor: colors.background,
+  },
+  assignName: { fontFamily: fonts.sansMedium, fontSize: 15, color: colors.textPrimary },
+  assignClose: { alignItems: 'center', minHeight: 40, justifyContent: 'center' },
+  assignCloseTxt: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.textSecondary },
   root: {
     flex: 1,
     backgroundColor: colors.background,
