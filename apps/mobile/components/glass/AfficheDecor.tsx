@@ -263,34 +263,11 @@ export const AfficheDecor = memo(function AfficheDecor({ layout, width: W, heigh
     );
   }
 
-  // Bokeh : orbes de lumière douces.
-  const rb = rand(word ? word.length * 17 + 3 : 21);
-  const bokeh = Array.from({ length: 11 }).map((_, i) => {
-    const big = i < 3;
-    return (
-      <Circle
-        key={`b${i}`}
-        cx={rb() * W}
-        cy={rb() * H * 0.85}
-        r={big ? 70 + rb() * 70 : 18 + rb() * 34}
-        fill={`url(#bokeh-${uid})`}
-        opacity={big ? 0.35 : 0.55 + rb() * 0.4}
-      />
-    );
-  });
-
   const wordSize = word ? Math.min(380, (W * 1.25) / Math.max(4, word.length)) : 0;
   const wordY = layout === 'officiel' ? H * 0.5 : layout === 'cercle' ? H * 0.22 : H * 0.36;
 
   return (
     <Svg width={W} height={H} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
-      <Defs>
-        <RadialGradient id={`bokeh-${uid}`} cx="0.5" cy="0.5" r="0.5">
-          <Stop offset="0" stopColor={glowColor} stopOpacity={0.9} />
-          <Stop offset="0.55" stopColor={glowColor} stopOpacity={0.25} />
-          <Stop offset="1" stopColor={glowColor} stopOpacity={0} />
-        </RadialGradient>
-      </Defs>
       {body}
       {word ? (
         <SvgText
@@ -308,7 +285,6 @@ export const AfficheDecor = memo(function AfficheDecor({ layout, width: W, heigh
           {word}
         </SvgText>
       ) : null}
-      {bokeh}
     </Svg>
   );
 });

@@ -14,6 +14,8 @@ import {
 import { CreateAccessWorkspace } from '@/components/create/CreateAccessWorkspace';
 import { CreateAccessPreviewWorkspace } from '@/components/create/CreateAccessPreviewWorkspace';
 import { CreateGlassInvitationPreview } from '@/components/create/CreateGlassInvitationPreview';
+import { PosterStylePicker } from '@/components/create/PosterStylePicker';
+import { isPosterStyleId } from '@/components/glass/AfficheTemplates';
 import { CreateEssentielWorkspace } from '@/components/create/CreateEssentielWorkspace';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { CreateStudioShell } from '@/components/invora/CreateStudioShell';
@@ -280,8 +282,17 @@ export function CreatePhotoScreen() {
     >
       <Text style={styles.title}>Votre affiche</Text>
       <Text style={styles.sub}>
-        {`${draft.categoryLabel ?? 'Événement'} — changez la photo si vous voulez.`}
+        {`${draft.categoryLabel ?? 'Événement'} — 10 affiches au choix, avec votre photo si vous voulez.`}
       </Text>
+
+      <View style={{ marginTop: spacing.lg }}>
+        <PosterStylePicker
+          draft={previewDraft}
+          coverUri={cardCoverUri}
+          value={isPosterStyleId(draft.posterStyle) ? draft.posterStyle : 'signature'}
+          onChange={(id) => updateDraft({ posterStyle: id })}
+        />
+      </View>
 
       <View style={styles.photoPreviewWrap}>
         {cardCoverUri ? (

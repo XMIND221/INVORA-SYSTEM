@@ -9,6 +9,7 @@ import { findGlassType } from '@/lib/glass/resolve-type';
 import { paintSocialCard, type SocialCardPaint, type SocialPaletteId } from '@/lib/glass/social-palette';
 import { fonts } from '@/constants/theme';
 import { AffichePoster } from '@/components/glass/AffichePoster';
+import type { PosterStyleId } from '@/components/glass/AfficheTemplates';
 
 export type Format = 'story' | 'post' | 'lien';
 export type Moment = 'annonce' | 'rebours' | 'jourj' | 'merci';
@@ -171,6 +172,7 @@ export function GlassPoster({
   paletteId = 'auto',
   signature = true,
   assets = glassAsset,
+  posterStyle,
 }: {
   typeId: string;
   event: GlassEvent;
@@ -179,6 +181,7 @@ export function GlassPoster({
   paletteId?: SocialPaletteId;
   signature?: boolean;
   assets?: (p: string) => unknown;
+  posterStyle?: PosterStyleId;
 }) {
   if ((format as string) !== 'lien') {
     const [aw, ah] = SIZE[format];
@@ -192,6 +195,7 @@ export function GlassPoster({
         paletteId={paletteId}
         signature={signature}
         assets={assets}
+        posterStyle={posterStyle}
       />
     );
   }

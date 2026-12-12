@@ -6,6 +6,7 @@ import { SocialCardAuras } from '@/components/glass/SocialCardAuras';
 import { EventMotifMark } from '@/components/create/EventMotifMark';
 import { AfficheDecor } from '@/components/glass/AfficheDecor';
 import { FoilSeal, FoilTitle, foilFor } from '@/components/glass/AfficheFoil';
+import { renderTemplate, type PosterStyleId } from '@/components/glass/AfficheTemplates';
 import DATA from '@/lib/glass/cartes-glass.json';
 import { glassAsset } from '@/lib/glass/assets-map';
 import { findGlassType } from '@/lib/glass/resolve-type';
@@ -122,6 +123,7 @@ export function AffichePoster({
   paletteId = 'auto',
   signature = true,
   assets = glassAsset,
+  posterStyle = 'signature',
 }: {
   typeId: string;
   event: GlassEvent;
@@ -131,6 +133,7 @@ export function AffichePoster({
   paletteId?: SocialPaletteId;
   signature?: boolean;
   assets?: (p: string) => unknown;
+  posterStyle?: PosterStyleId;
 }) {
   const { fam, type } = findGlassType(typeId);
   const famId = (fam as { id: string }).id;
@@ -173,6 +176,38 @@ export function AffichePoster({
   const ink = paint.ink;
   const gold = paint.accent;
   const pad = 86 * k;
+
+  if (posterStyle !== 'signature') {
+    return (
+      <View style={{ width: W, height: H, overflow: 'hidden' }} collapsable={false}>
+        {renderTemplate(posterStyle, {
+          W,
+          H,
+          k,
+          photoSource,
+          ox,
+          oy,
+          titre: event.titre,
+          kicker,
+          motif: art.motif,
+          typeLabel: type.label,
+          organisateur: event.organisateur,
+          dateLong,
+          day: valid ? String(d.getDate()).padStart(2, '0') : '',
+          month: valid ? MOIS[d.getMonth()]!.replace('.', '').toUpperCase() : '',
+          year: valid ? String(d.getFullYear()) : '',
+          heure: event.heure || '—',
+          lieu: event.lieu || '—',
+          cta,
+          slug: event.slug,
+          print: foilFor(famId, true).stops[1]!,
+          bright: foilFor(famId, false).stops[1]!,
+          sealInk: assets('brand/symbol-ink.svg'),
+          sealWhite: assets('brand/symbol-white.svg'),
+        })}
+      </View>
+    );
+  }
 
   /* ── Disque de date (signature) ────────────────────────────── */
   const discSize = 210 * k;

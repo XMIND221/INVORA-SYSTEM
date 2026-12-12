@@ -2,11 +2,14 @@ import { View } from 'react-native';
 import { GlassPosterStage } from '@/components/glass/GlassPosterStage';
 import { glassSampleEvent, resolveGlassTypeId } from '@/lib/glass/resolve-type';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
+import { isPosterStyleId, type PosterStyleId } from '@/components/glass/AfficheTemplates';
 
 type Props = {
   draft: ExperienceCreateDraft;
   coverUri?: string | null;
   maxHeight?: number;
+  /** Force un style (vignettes du sélecteur). */
+  posterStyle?: PosterStyleId;
 };
 
 function userPhotoUri(draft: ExperienceCreateDraft, coverUri?: string | null): string | undefined {
@@ -16,7 +19,7 @@ function userPhotoUri(draft: ExperienceCreateDraft, coverUri?: string | null): s
 }
 
 /** Visuel officiel = affiche d’exemple du pack. Photo importée = données de l’événement. */
-export function CreateGlassInvitationPreview({ draft, coverUri, maxHeight = 560 }: Props) {
+export function CreateGlassInvitationPreview({ draft, coverUri, maxHeight = 560, posterStyle }: Props) {
   const typeId = resolveGlassTypeId(draft.categorySlug, draft.categoryLabel);
   const sample = glassSampleEvent(typeId);
   const photo = userPhotoUri(draft, coverUri) || (coverUri?.trim() && !draft.photoSkipped ? coverUri.trim() : undefined);
@@ -46,7 +49,13 @@ export function CreateGlassInvitationPreview({ draft, coverUri, maxHeight = 560 
 
   return (
     <View style={{ alignItems: 'center' }}>
-      <GlassPosterStage typeId={typeId} format="story" maxHeight={maxHeight} event={event} />
+      <GlassPosterStage
+        typeId={typeId}
+        format="story"
+        maxHeight={maxHeight}
+        event={event}
+        posterStyle={posterStyle ?? (isPosterStyleId(draft.posterStyle) ? draft.posterStyle : 'signature')}
+      />
     </View>
   );
 }

@@ -49,6 +49,8 @@ export type ExperienceCreateDraft = {
   coverUri: string | null;
   coverUrl: string | null;
   photoSkipped: boolean;
+  /** Style d’affiche choisi à l’étape « Votre affiche » (10 styles). */
+  posterStyle?: string;
   participantRoles: AccessTypeItem[];
   /** @deprecated use participantRoles */
   guestAccessTypes: AccessTypeItem[];

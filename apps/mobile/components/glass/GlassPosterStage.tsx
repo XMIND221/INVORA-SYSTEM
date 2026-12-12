@@ -9,6 +9,7 @@ import {
   type Moment,
 } from '@/components/glass/GlassPoster';
 import type { SocialPaletteId } from '@/lib/glass/social-palette';
+import type { PosterStyleId } from '@/components/glass/AfficheTemplates';
 
 export type GlassPosterHandle = {
   capture: () => Promise<string>;
@@ -22,6 +23,7 @@ type Props = {
   maxHeight?: number;
   maxWidth?: number;
   paletteId?: SocialPaletteId;
+  posterStyle?: PosterStyleId;
 };
 
 export function glassPosterFrame(format: Format, maxWidth: number, maxHeight: number) {
@@ -31,7 +33,7 @@ export function glassPosterFrame(format: Format, maxWidth: number, maxHeight: nu
 }
 
 export const GlassPosterStage = forwardRef<GlassPosterHandle, Props>(function GlassPosterStage(
-  { typeId, event, format = 'post', moment = 'annonce', maxHeight = 420, maxWidth, paletteId = 'auto' },
+  { typeId, event, format = 'post', moment = 'annonce', maxHeight = 420, maxWidth, paletteId = 'auto', posterStyle },
   ref,
 ) {
   const inner = useRef<View>(null);
@@ -67,7 +69,7 @@ export const GlassPosterStage = forwardRef<GlassPosterHandle, Props>(function Gl
           transform: [{ scale: s }],
         }}
       >
-        <GlassPoster typeId={typeId} event={event} format={format} moment={moment} paletteId={paletteId} />
+        <GlassPoster typeId={typeId} event={event} format={format} moment={moment} paletteId={paletteId} posterStyle={posterStyle} />
       </View>
     </View>
   );
