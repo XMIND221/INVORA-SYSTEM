@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Text, TextInput, View } from 'react-native';
 import { AccessQuantityRow, AccessTeamPanel } from '@/components/create/AccessTeamPanel';
 import { CreateAccessAddSheet, type AccessCatalogBatchEntry } from '@/components/create/CreateAccessAddSheet';
 import { CreateAccessTypeRow } from '@/components/create/CreateAccessTypeRow';
@@ -75,6 +75,8 @@ export function CreateAccessWorkspace({
   useTheme();
   const [addOpen, setAddOpen] = useState(false);
   const [pane, setPane] = useState<AccessPaneId>('types');
+  const [customOpen, setCustomOpen] = useState(false);
+  const [customName, setCustomName] = useState('');
 
   const customActive = items.filter((i) => i.custom && i.enabled);
   const availableCatalog = items
@@ -223,6 +225,14 @@ export function CreateAccessWorkspace({
   const estimateFcfa =
     universe === 'inviter' ? guestTotalFcfa + badgeTotalFcfa + scannerTotalFcfa : guestTotalFcfa;
 
+  const guestTypes = ACCESS_TYPES.filter((type) => {
+    const mapped = ACCESS_ROLE_CODE[type.key];
+    return (
+      mapped?.group === 'guest' && !BADGE_CODE_SET.has(mapped.code) && !HIDDEN_GUEST_CODES.has(mapped.code)
+    );
+  });
+  const idleTypes = guestTypes.filter((type) => officialQty(type) === 0);
+
   function paneCount(id: AccessPaneId): number {
     if (id === 'types') return activeCount;
     if (id === 'scanner') return scannerQty;
@@ -239,6 +249,20 @@ export function CreateAccessWorkspace({
             : 'Tarifs, stock et prix par type.'}
         </Text>
       </View>
+
+      <AccessRecapBlock
+        universe={universe}
+        ready={ready}
+        places={totalPlaces}
+        types={activeCount}
+        credits={creditsNeeded}
+        estimateFcfa={estimateFcfa}
+        onCreate={() => {
+          hapticLight();
+          setAddOpen(true);
+        }}
+      />
+
 
       <View style={styles.paneTabs} accessibilityRole="tablist">
         {ACCESS_PANES.map((tab) => {
@@ -271,42 +295,48 @@ export function CreateAccessWorkspace({
       {pane === 'types' ? (
         <View style={styles.paneBody}>
           {universe === 'inviter' ? (
-            <Text style={styles.teamHint}>1 accès = 1 invité · même grille que les badges.</Text>
+            <Text style={styles.teamHint}>1 accès = 1 invité · {formatFcfa(unitPriceFcfa || 950)} l’accès selon la grille.</Text>
           ) : null}
           <View style={styles.list}>
-            {ACCESS_TYPES.filter((type) => {
-              const mapped = ACCESS_ROLE_CODE[type.key];
-              return (
-                mapped?.group === 'guest' &&
-                !BADGE_CODE_SET.has(mapped.code) &&
-                !HIDDEN_GUEST_CODES.has(mapped.code)
-              );
-            }).map((type) => {
+            {guestTypes.filter((type) => officialQty(type) > 0).map((type) => {
               const mapped = ACCESS_ROLE_CODE[type.key]!;
-              const qty = officialQty(type);
-              const template = PARTICIPANT_ROLES.find((role) => role.code === mapped.code);
               const unit =
                 universe === 'vendre'
                   ? items.find((row) => row.code === mapped.code)?.price ??
                     defaultVendrePriceForCode(mapped.code)
                   : unitPriceFcfa;
               return (
-                <AccessQuantityRow
+                <AccessLine
                   key={type.key}
                   label={type.name}
-                  description={type.label}
                   accent={type.color}
-                  quantity={qty}
-                  defaultQty={template?.defaultQty ?? 10}
+                  quantity={officialQty(type)}
                   unitPriceFcfa={unit}
                   onChange={(quantity) => setOfficialQty(type, quantity)}
                 />
               );
             })}
+            {activeCount === 0 && customActive.length === 0 ? (
+              <View style={styles.emptyLine}>
+                <Text style={styles.emptyLineTxt}>Aucun accès pour l’instant. Touchez un type ci-dessous pour l’ajouter.</Text>
+              </View>
+            ) : null}
 
             {customActive.map((item) => {
               const index = items.findIndex((row) => row.code === item.code);
               if (index < 0) return null;
+              if (universe === 'inviter') {
+                return (
+                  <AccessLine
+                    key={item.code}
+                    label={item.name}
+                    accent={'#3E8E86'}
+                    quantity={item.quota}
+                    unitPriceFcfa={unitPriceFcfa}
+                    onChange={(quota) => (quota > 0 ? updateItem(index, { quota }) : deactivateItem(index))}
+                  />
+                );
+              }
               return (
                 <CreateAccessTypeRow
                   key={item.code}
@@ -314,7 +344,7 @@ export function CreateAccessWorkspace({
                   index={index}
                   universe={universe}
                   focused
-                  unitPriceFcfa={universe === 'inviter' ? unitPriceFcfa : undefined}
+                  unitPriceFcfa={undefined}
                   onActivate={() => activateItem(index)}
                   onDeactivate={() => deactivateItem(index)}
                   onChangeName={(name) => updateItem(index, { name })}
@@ -325,15 +355,82 @@ export function CreateAccessWorkspace({
             })}
           </View>
 
-          <PressableClean
-            style={styles.addTrigger}
-            onPress={() => setAddOpen(true)}
-            pressedOpacity={0.92}
-          >
-            <InvoraIon name="add" size={16} color={colors.accent} />
-            <Text style={styles.addTriggerTxt}>Créer un ou plusieurs accès</Text>
-            <InvoraIon name="chevron-forward" size={14} color={colors.textMuted} />
-          </PressableClean>
+          {universe ? (
+            <View style={styles.chipsBox}>
+              <Text style={styles.chipsTitle}>Ajouter un type</Text>
+              <View style={styles.chips}>
+                {idleTypes.map((type) => {
+                  const mapped = ACCESS_ROLE_CODE[type.key]!;
+                  const template = PARTICIPANT_ROLES.find((role) => role.code === mapped.code);
+                  return (
+                    <PressableClean
+                      key={type.key}
+                      style={styles.chip}
+                      onPress={() => {
+                        hapticLight();
+                        setOfficialQty(type, template?.defaultQty ?? 10);
+                      }}
+                      pressedOpacity={0.85}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Ajouter l’accès ${type.name}`}
+                    >
+                      <View style={[styles.chipDot, { backgroundColor: type.color }]} />
+                      <Text style={styles.chipTxt}>{type.name}</Text>
+                      <InvoraIon name="add" size={13} color={colors.textMuted} />
+                    </PressableClean>
+                  );
+                })}
+                <PressableClean
+                  style={[styles.chip, styles.chipCustom]}
+                  onPress={() => {
+                    hapticLight();
+                    setCustomOpen((o) => !o);
+                  }}
+                  pressedOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityLabel="Créer un accès à nommer vous-même"
+                >
+                  <InvoraIon name="create-outline" size={13} color={colors.accent} />
+                  <Text style={[styles.chipTxt, { color: colors.accent }]}>Autre accès…</Text>
+                </PressableClean>
+              </View>
+              {customOpen ? (
+                <View style={styles.customRow}>
+                  <TextInput
+                    value={customName}
+                    onChangeText={setCustomName}
+                    placeholder="Nom de l’accès (ex. Presse, Témoins)"
+                    placeholderTextColor={colors.textMuted}
+                    autoFocus
+                    maxLength={40}
+                    returnKeyType="done"
+                    onSubmitEditing={() => {
+                      if (!customName.trim()) return;
+                      addCustom(customName);
+                      setCustomName('');
+                      setCustomOpen(false);
+                    }}
+                    style={styles.customInput}
+                    accessibilityLabel="Nom de l’accès personnalisé"
+                  />
+                  <PressableClean
+                    style={[styles.customAdd, !customName.trim() && { opacity: 0.4 }]}
+                    disabled={!customName.trim()}
+                    onPress={() => {
+                      hapticLight();
+                      addCustom(customName);
+                      setCustomName('');
+                      setCustomOpen(false);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel="Ajouter cet accès"
+                  >
+                    <Text style={styles.customAddTxt}>Ajouter</Text>
+                  </PressableClean>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
         </View>
       ) : null}
 
@@ -391,15 +488,6 @@ export function CreateAccessWorkspace({
         </View>
       ) : null}
 
-      <AccessRecapBlock
-        universe={universe}
-        ready={ready}
-        places={totalPlaces}
-        types={activeCount}
-        credits={creditsNeeded}
-        estimateFcfa={estimateFcfa}
-      />
-
       <CreateAccessAddSheet
         visible={addOpen}
         availableItems={availableCatalog}
@@ -421,13 +509,17 @@ function AccessRecapBlock({
   types,
   credits,
   estimateFcfa,
+  onCreate,
+  children,
 }: {
+  children?: ReactNode;
   universe: 'inviter' | 'vendre';
   ready: boolean;
   places: number;
   types: number;
   credits: number;
   estimateFcfa: number;
+  onCreate: () => void;
 }) {
   const dash = '—';
   const kpis =
@@ -435,39 +527,142 @@ function AccessRecapBlock({
       ? [
           { label: 'Places', value: ready ? String(places) : dash },
           { label: 'Crédits', value: ready ? String(credits) : dash },
-          { label: 'Prix', value: ready ? formatFcfa(estimateFcfa) : dash },
+          { label: 'Types', value: ready ? String(types) : dash },
         ]
       : [
           { label: 'Places', value: ready ? String(places) : dash },
           { label: 'Types', value: ready ? String(types) : dash },
-          { label: 'Total', value: ready ? formatFcfa(estimateFcfa) : dash },
         ];
 
   return (
-    <View style={[styles.recap, ready ? styles.recapReady : styles.recapIdle]}>
-      {kpis.map((kpi, index) => (
-        <View key={kpi.label} style={styles.recapKpi}>
-          {index > 0 ? <View style={styles.recapKpiRule} /> : null}
-          <View style={styles.recapKpiInner}>
-            <Text style={styles.recapKpiLabel}>{kpi.label}</Text>
-            <Text
-              style={[styles.recapKpiValue, ready && styles.recapKpiValueOn]}
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              minimumFontScale={0.75}
-            >
-              {kpi.value}
-            </Text>
-          </View>
+    <View style={styles.recap}>
+      <View style={styles.recapTop}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={styles.recapEyebrow}>{universe === 'inviter' ? 'VOTRE COMMANDE' : 'VOTRE BILLETTERIE'}</Text>
+          <Text style={styles.recapTotal} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            {ready ? formatFcfa(estimateFcfa) : universe === 'inviter' ? '0 FCFA' : '—'}
+          </Text>
+          <Text style={styles.recapTotalHint}>
+            {ready
+              ? universe === 'inviter'
+                ? 'Prix total estimé · payé à la distribution'
+                : 'Recette totale si tout est vendu'
+              : 'Choisissez vos accès pour voir le prix'}
+          </Text>
         </View>
-      ))}
+        <View style={[styles.recapStatus, ready && styles.recapStatusOn]}>
+          <View style={[styles.recapDot, ready && styles.recapDotOn]} />
+          <Text style={[styles.recapStatusTxt, ready && styles.recapStatusTxtOn]}>{ready ? 'Prêt' : 'À configurer'}</Text>
+        </View>
+      </View>
+
+      <View style={styles.recapKpis}>
+        {kpis.map((kpi, index) => (
+          <View key={kpi.label} style={styles.recapKpi}>
+            {index > 0 ? <View style={styles.recapKpiRule} /> : null}
+            <View style={styles.recapKpiInner}>
+              <Text style={[styles.recapKpiValue, ready && styles.recapKpiValueOn]} numberOfLines={1}>
+                {kpi.value}
+              </Text>
+              <Text style={styles.recapKpiLabel}>{kpi.label}</Text>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <PressableClean
+        style={styles.addTrigger}
+        onPress={onCreate}
+        pressedOpacity={0.9}
+        accessibilityRole="button"
+        accessibilityLabel="Créer un ou plusieurs accès"
+      >
+        <View style={styles.addIcon}>
+          <InvoraIon name="add" size={18} color="#1A1408" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.addTriggerTxt}>Créer un ou plusieurs accès</Text>
+          <Text style={styles.addTriggerSub}>Depuis le catalogue ou sur mesure</Text>
+        </View>
+        <InvoraIon name="chevron-forward" size={16} color="rgba(246,243,236,0.6)" />
+      </PressableClean>
+      {children}
+    </View>
+  );
+}
+
+/** Ligne compacte d’un accès actif : quantité tapable, sous-total. */
+function AccessLine({
+  label,
+  accent,
+  quantity,
+  unitPriceFcfa,
+  onChange,
+}: {
+  label: string;
+  accent: string;
+  quantity: number;
+  unitPriceFcfa: number;
+  onChange: (quantity: number) => void;
+}) {
+  return (
+    <View style={styles.line}>
+      <View style={[styles.lineBar, { backgroundColor: accent }]} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.lineLabel} numberOfLines={1}>
+          {label}
+        </Text>
+        <Text style={styles.lineSub} numberOfLines={1}>
+          {unitPriceFcfa > 0 ? `${formatFcfa(quantity * unitPriceFcfa)} · ${formatFcfa(unitPriceFcfa)} l’unité` : `${quantity} place${quantity > 1 ? 's' : ''}`}
+        </Text>
+      </View>
+      <View style={styles.stepper}>
+        <PressableClean
+          style={styles.stepBtn}
+          onPress={() => {
+            hapticSelection();
+            onChange(Math.max(0, quantity - 1));
+          }}
+          accessibilityLabel={`Retirer un accès ${label}`}
+        >
+          <InvoraIon name="remove" size={15} color={colors.textPrimary} />
+        </PressableClean>
+        <TextInput
+          value={String(quantity)}
+          onChangeText={(t) => onChange(Math.min(99999, Number(t.replace(/\D/g, '')) || 0))}
+          keyboardType="number-pad"
+          selectTextOnFocus
+          style={styles.stepInput}
+          accessibilityLabel={`Quantité ${label}`}
+        />
+        <PressableClean
+          style={styles.stepBtn}
+          onPress={() => {
+            hapticSelection();
+            onChange(quantity + 1);
+          }}
+          accessibilityLabel={`Ajouter un accès ${label}`}
+        >
+          <InvoraIon name="add" size={15} color={colors.textPrimary} />
+        </PressableClean>
+      </View>
+      <PressableClean
+        style={styles.lineRemove}
+        onPress={() => {
+          hapticLight();
+          onChange(0);
+        }}
+        accessibilityLabel={`Supprimer l’accès ${label}`}
+      >
+        <InvoraIon name="close" size={14} color={colors.textMuted} />
+      </PressableClean>
     </View>
   );
 }
 
 const styles = createThemedStyles(() => ({
   wrap: {
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   head: {
     gap: 6,
@@ -486,20 +681,70 @@ const styles = createThemedStyles(() => ({
     color: colors.textSecondary,
   },
   recap: {
+    gap: 14,
+    padding: spacing.md,
+    borderRadius: radius.xl,
+    backgroundColor: '#15171C',
+  },
+  recapTop: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  recapEyebrow: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 10,
+    letterSpacing: 1.6,
+    color: '#C5A36A',
+  },
+  recapTotal: {
+    marginTop: 4,
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 30,
+    lineHeight: 34,
+    letterSpacing: -0.6,
+    color: '#F6F3EC',
+  },
+  recapTotalHint: {
+    marginTop: 2,
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: 'rgba(246,243,236,0.6)',
+  },
+  recapStatus: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(255,255,255,0.08)',
+  },
+  recapStatusOn: {
+    backgroundColor: 'rgba(110,200,140,0.16)',
+  },
+  recapDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(246,243,236,0.45)',
+  },
+  recapDotOn: {
+    backgroundColor: '#6EC88C',
+  },
+  recapStatusTxt: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 11,
+    color: 'rgba(246,243,236,0.7)',
+  },
+  recapStatusTxtOn: {
+    color: '#9BE0B0',
+  },
+  recapKpis: {
+    flexDirection: 'row',
     paddingVertical: 10,
-    paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
-    borderWidth: 1,
-  },
-  recapIdle: {
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  recapReady: {
-    borderColor: `${colors.gold}66`,
-    backgroundColor: colors.accentSubtle,
+    backgroundColor: 'rgba(255,255,255,0.05)',
   },
   recapKpi: {
     flex: 1,
@@ -509,14 +754,12 @@ const styles = createThemedStyles(() => ({
   recapKpiRule: {
     width: 1,
     alignSelf: 'stretch',
-    backgroundColor: colors.border,
-    marginVertical: 2,
+    backgroundColor: 'rgba(255,255,255,0.1)',
   },
   recapKpiInner: {
     flex: 1,
     minWidth: 0,
-    gap: 1,
-    paddingHorizontal: 6,
+    gap: 2,
     alignItems: 'center',
   },
   recapKpiLabel: {
@@ -524,17 +767,16 @@ const styles = createThemedStyles(() => ({
     fontSize: 10,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
-    color: colors.textMuted,
+    color: 'rgba(246,243,236,0.55)',
   },
   recapKpiValue: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 15,
-    lineHeight: 18,
-    color: colors.textMuted,
-    textAlign: 'center',
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 18,
+    lineHeight: 22,
+    color: 'rgba(246,243,236,0.45)',
   },
   recapKpiValueOn: {
-    color: colors.goldSoft,
+    color: '#F6F3EC',
   },
   paneTabs: {
     flexDirection: 'row',
@@ -599,24 +841,175 @@ const styles = createThemedStyles(() => ({
     color: colors.textMuted,
   },
   list: {
-    gap: spacing.xs,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+  },
+  line: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingRight: 8,
+    paddingLeft: 0,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
+  },
+  lineBar: {
+    width: 4,
+    alignSelf: 'stretch',
+    borderTopRightRadius: 2,
+    borderBottomRightRadius: 2,
+  },
+  lineLabel: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+  lineSub: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: colors.textSecondary,
+  },
+  stepper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
+  },
+  stepBtn: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepInput: {
+    width: 44,
+    height: 32,
+    padding: 0,
+    textAlign: 'center',
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 15,
+    color: colors.textPrimary,
+  },
+  lineRemove: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyLine: {
+    padding: spacing.md,
+  },
+  emptyLineTxt: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors.textMuted,
+  },
+  chipsBox: {
+    gap: 8,
+  },
+  chipsTitle: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 10,
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
+    color: colors.textMuted,
+  },
+  chips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 7,
+    paddingHorizontal: 11,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  chipCustom: {
+    borderStyle: 'dashed',
+    borderColor: colors.accent,
+    backgroundColor: 'transparent',
+  },
+  customRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  customInput: {
+    flex: 1,
+    minHeight: 42,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    fontFamily: fonts.sansMedium,
+    fontSize: 14,
+    color: colors.textPrimary,
+  },
+  customAdd: {
+    height: 42,
+    paddingHorizontal: 16,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.textPrimary,
+  },
+  customAddTxt: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 14,
+    color: colors.bgBase,
+  },
+  chipDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+  },
+  chipTxt: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 13,
+    color: colors.textPrimary,
   },
   addTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
     borderRadius: radius.lg,
+    backgroundColor: 'rgba(255,255,255,0.07)',
     borderWidth: 1,
-    borderColor: colors.border,
-    borderStyle: 'dashed',
+    borderColor: 'rgba(224,192,128,0.35)',
+  },
+  addIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#E0C080',
   },
   addTriggerTxt: {
-    flex: 1,
     fontFamily: fonts.sansSemiBold,
-    fontSize: 14,
-    color: colors.foreground,
+    fontSize: 15,
+    color: '#F6F3EC',
+  },
+  addTriggerSub: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: 'rgba(246,243,236,0.6)',
   },
   teamHint: {
     fontFamily: fonts.sans,

@@ -82,8 +82,10 @@ export function AccueilAmbient({ pulse = true }: { pulse?: boolean }) {
 
 const styles = createThemedStyles(() => ({
   ambient: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 0,
+    // Les lueurs débordent : on les coupe ici pour que la page ne glisse pas de côté.
+    overflow: 'hidden',
   },
   glowBraise: {
     position: 'absolute',

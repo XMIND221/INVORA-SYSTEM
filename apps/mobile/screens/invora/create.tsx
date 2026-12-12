@@ -15,6 +15,7 @@ import { CreateAccessWorkspace } from '@/components/create/CreateAccessWorkspace
 import { CreateAccessPreviewWorkspace } from '@/components/create/CreateAccessPreviewWorkspace';
 import { CreateGlassInvitationPreview } from '@/components/create/CreateGlassInvitationPreview';
 import { AfficheStepWorkspace } from '@/components/create/AfficheStepWorkspace';
+import { AfficheConfirmSheet } from '@/components/create/AfficheConfirmSheet';
 import { isPosterStyleId } from '@/components/glass/AfficheTemplates';
 import { CreateEssentielWorkspace } from '@/components/create/CreateEssentielWorkspace';
 import { CtaButton } from '@/components/ux/CtaButton';
@@ -158,6 +159,7 @@ export function CreatePhotoScreen() {
   const { draft, updateDraft } = useExperienceCreate();
   const universe = draft.universe ?? 'inviter';
   const [picking, setPicking] = useState(false);
+  const [confirmAffiche, setConfirmAffiche] = useState(false);
   const going = useRef(false);
 
   const categoryVisual = useMemo(
@@ -233,6 +235,15 @@ export function CreatePhotoScreen() {
 
   const hasPhoto = Boolean(cardCoverUri);
 
+  const goNext = () => {
+    if (going.current) return;
+    going.current = true;
+    setTimeout(() => {
+      going.current = false;
+    }, 700);
+    router.push('/(tabs)/evenements/create/participants');
+  };
+
   return (
     <CreateStudioShell
       step={createFlowStepNumber('photo')}
@@ -245,11 +256,12 @@ export function CreatePhotoScreen() {
             disabled={!hasPhoto || picking}
             onPress={() => {
               if (going.current) return;
-              going.current = true;
-              setTimeout(() => {
-                going.current = false;
-              }, 700);
-              router.push('/(tabs)/evenements/create/participants');
+              // Ni photo importée ni affiche choisie : on rappelle ce qui sera gardé.
+              if (!customCover || !isPosterStyleId(draft.posterStyle)) {
+                setConfirmAffiche(true);
+                return;
+              }
+              goNext();
             }}
           />
         </View>
@@ -272,6 +284,19 @@ export function CreatePhotoScreen() {
           onRestorePack={onRestorePackVisual}
         />
       </View>
+      <AfficheConfirmSheet
+        visible={confirmAffiche}
+        draft={previewDraft}
+        coverUri={cardCoverUri}
+        style={isPosterStyleId(draft.posterStyle) ? draft.posterStyle : 'signature'}
+        keepsSamplePhoto={!customCover}
+        keepsDefaultStyle={!isPosterStyleId(draft.posterStyle)}
+        onCancel={() => setConfirmAffiche(false)}
+        onConfirm={() => {
+          setConfirmAffiche(false);
+          goNext();
+        }}
+      />
     </CreateStudioShell>
   );
 }
