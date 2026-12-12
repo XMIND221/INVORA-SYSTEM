@@ -278,7 +278,7 @@ export function CreatePhotoScreen() {
         </View>
       }
     >
-      <Text style={styles.title}>Votre invitation</Text>
+      <Text style={styles.title}>Votre affiche</Text>
       <Text style={styles.sub}>
         {`${draft.categoryLabel ?? 'Événement'} — changez la photo si vous voulez.`}
       </Text>

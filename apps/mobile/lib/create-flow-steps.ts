@@ -6,7 +6,7 @@ export const FULL_CREATE_STEPS = [
   'Catégorie',
   'Gestion',
   'Événement',
-  'Photo',
+  'Affiche',
   'Accès',
   'Aperçu',
 ] as const;
@@ -16,7 +16,7 @@ export const V1_CREATE_STEPS = [
   'Catégorie',
   'Gestion',
   'Événement',
-  'Photo',
+  'Affiche',
   'Accès',
   'Aperçu',
 ] as const;
@@ -39,7 +39,7 @@ export function createFlowStepNumber(
   const labelMap: Record<typeof screen, CreateFlowStepLabel> = {
     intent: 'Univers',
     category: 'Catégorie',
-    photo: 'Photo',
+    photo: 'Affiche',
     gestion: 'Gestion',
     essentiel: 'Événement',
     participants: 'Accès',

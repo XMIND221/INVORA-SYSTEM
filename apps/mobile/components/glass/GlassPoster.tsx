@@ -8,6 +8,7 @@ import { glassAsset } from '@/lib/glass/assets-map';
 import { findGlassType } from '@/lib/glass/resolve-type';
 import { paintSocialCard, type SocialCardPaint, type SocialPaletteId } from '@/lib/glass/social-palette';
 import { fonts } from '@/constants/theme';
+import { AffichePoster } from '@/components/glass/AffichePoster';
 
 export type Format = 'story' | 'post' | 'lien';
 export type Moment = 'annonce' | 'rebours' | 'jourj' | 'merci';
@@ -19,6 +20,8 @@ export type GlassEvent = {
   lieu: string;
   slug: string;
   photo?: string;
+  photoOffsetX?: number;
+  photoOffsetY?: number;
 };
 
 const SIZE = DATA.formats as Record<Format, [number, number]>;
@@ -177,6 +180,21 @@ export function GlassPoster({
   signature?: boolean;
   assets?: (p: string) => unknown;
 }) {
+  if ((format as string) !== 'lien') {
+    const [aw, ah] = SIZE[format];
+    return (
+      <AffichePoster
+        typeId={typeId}
+        event={event}
+        moment={moment}
+        width={aw}
+        height={ah}
+        paletteId={paletteId}
+        signature={signature}
+        assets={assets}
+      />
+    );
+  }
   const { fam, type } = findGlassType(typeId);
   const paint = paintSocialCard((fam as { id: string }).id, paletteId);
   const seal = paint.logo === 'ink' ? 'brand/symbol-ink.svg' : 'brand/symbol-white.svg';
