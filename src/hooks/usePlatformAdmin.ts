@@ -17,6 +17,9 @@ import {
   getPlatformAdminSupportTicketDetail,
   listPlatformAdminUsers,
   fetchAdminConsoleCounters,
+  fetchFraudCenter,
+  fetchSecurityOverview,
+  fetchLiveFeed,
 } from '@/services/platform-admin.service';
 
 export function useSuperAdminAccess() {
@@ -159,6 +162,34 @@ export function useAdminConsoleCounters() {
     queryFn: fetchAdminConsoleCounters,
     staleTime: 30_000,
     refetchInterval: 60_000,
+    retry: 1,
+  });
+}
+
+export function useFraudCenter(days = 30) {
+  return useQuery({
+    queryKey: ['platform-admin', 'fraud-center', days],
+    queryFn: () => fetchFraudCenter(days),
+    staleTime: 60_000,
+    refetchInterval: 120_000,
+    retry: 1,
+  });
+}
+
+export function useSecurityOverview(days = 7) {
+  return useQuery({
+    queryKey: ['platform-admin', 'security-overview', days],
+    queryFn: () => fetchSecurityOverview(days),
+    staleTime: 60_000,
+    retry: 1,
+  });
+}
+
+export function useLiveFeed(paused = false) {
+  return useQuery({
+    queryKey: ['platform-admin', 'live-feed'],
+    queryFn: () => fetchLiveFeed(80),
+    refetchInterval: paused ? false : 15_000,
     retry: 1,
   });
 }

@@ -67,7 +67,10 @@ export const ADMIN_ROUTES = {
   venues: '/admin/comptes/lieux',
   events: '/admin/activite/evenements',
   tickets: '/admin/activite/billets',
-  accessControl: '/admin/activite/controle',
+  accessControl: '/admin/securite/controle',
+  fraud: '/admin/securite/fraude',
+  liveFeed: '/admin/securite/direct',
+  security: '/admin/securite/acces',
   transactions: '/admin/finance/transactions',
   payments: '/admin/finance/paiements',
   financeOverview: '/admin/finance/frais',
@@ -76,7 +79,7 @@ export const ADMIN_ROUTES = {
   referralApplications: '/admin/partenaires/parrainage',
   support: '/admin/support/tickets',
   settings: '/admin/systeme/parametres',
-  logs: '/admin/systeme/journal',
+  logs: '/admin/securite/journal',
   sms: '/admin/systeme/sms',
 } as const;
 
@@ -96,6 +99,8 @@ export const ADMIN_LEGACY_REDIRECTS: Record<string, string> = {
   finances: ADMIN_ROUTES.financeOverview,
   lieux: ADMIN_ROUTES.venues,
   transactions: ADMIN_ROUTES.transactions,
+  'activite/controle': ADMIN_ROUTES.accessControl,
+  'systeme/journal': ADMIN_ROUTES.logs,
 };
 
 export const STUDIO_STEPS = 3 as const;

@@ -556,3 +556,133 @@ export function adminErrorMessage(err: unknown): string {
   if (/failed to fetch|network/i.test(raw)) return 'Connexion impossible. Vérifiez le réseau puis réessayez.';
   return raw || 'Erreur inconnue.';
 }
+
+/* ------------------------------------------------------------------ */
+/* Sécurité & fraude (migration 20261212120001)                        */
+/* ------------------------------------------------------------------ */
+
+export type FraudSeverity = 'critical' | 'high' | 'medium' | 'low';
+export type FraudCategory =
+  | 'comptes'
+  | 'invitations'
+  | 'acces'
+  | 'paiements'
+  | 'credits'
+  | 'parrainage'
+  | 'securite';
+
+export interface FraudItem {
+  title: string;
+  subtitle: string | null;
+  value: string | null;
+  at: string | null;
+  refType: 'user' | 'event' | null;
+  refId: string | null;
+}
+
+export interface FraudDetector {
+  id: string;
+  category: FraudCategory;
+  severity: FraudSeverity;
+  count: number;
+  label: string;
+  description: string;
+  action: string;
+  items: FraudItem[];
+}
+
+export interface FraudCenter {
+  generatedAt: string;
+  periodDays: number;
+  riskScore: number;
+  detectors: FraudDetector[];
+}
+
+export async function fetchFraudCenter(days = 30): Promise<FraudCenter> {
+  const d = obj(await rpc<unknown>('get_platform_admin_fraud_center', { p_days: days }));
+  const detectors = Array.isArray(d.detectors) ? (d.detectors as FraudDetector[]) : [];
+  return {
+    generatedAt: String(d.generatedAt ?? ''),
+    periodDays: num(d.periodDays),
+    riskScore: num(d.riskScore),
+    detectors: detectors.map((x) => ({
+      ...x,
+      count: num(x.count),
+      items: Array.isArray(x.items) ? x.items : [],
+    })),
+  };
+}
+
+export interface SecurityAdmin {
+  userId: string;
+  email: string | null;
+  fullName: string | null;
+  role: string;
+  isActive: boolean;
+  accountStatus: string | null;
+  lastLoginAt: string | null;
+}
+
+export interface SecurityAuditEntry {
+  action?: string;
+  entityType?: string | null;
+  entityId?: string | null;
+  email: string | null;
+  fullName: string | null;
+  at: string;
+  metadata: Record<string, unknown> | null;
+}
+
+export interface SecurityOverview {
+  periodDays: number;
+  admins: SecurityAdmin[];
+  adminLogins: SecurityAuditEntry[];
+  sensitiveActions: SecurityAuditEntry[];
+  deniedTotal: number;
+  deniedSeries: { day: string; count: number }[];
+  rolesActive: Record<string, number>;
+  authByChannel: Record<string, number>;
+  otpTotal: number;
+  otpFailed: number;
+  devicesActive24h: number;
+  newUsers: number;
+}
+
+export async function fetchSecurityOverview(days = 7): Promise<SecurityOverview> {
+  const d = obj(await rpc<unknown>('get_platform_admin_security_overview', { p_days: days }));
+  const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
+  return {
+    periodDays: num(d.periodDays),
+    admins: arr<SecurityAdmin>(d.admins),
+    adminLogins: arr<SecurityAuditEntry>(d.adminLogins),
+    sensitiveActions: arr<SecurityAuditEntry>(d.sensitiveActions),
+    deniedTotal: num(d.deniedTotal),
+    deniedSeries: arr<{ day: string; count: unknown }>(d.deniedSeries).map((r) => ({
+      day: String(r.day),
+      count: num(r.count),
+    })),
+    rolesActive: countMap(d.rolesActive),
+    authByChannel: countMap(d.authByChannel),
+    otpTotal: num(d.otpTotal),
+    otpFailed: num(d.otpFailed),
+    devicesActive24h: num(d.devicesActive24h),
+    newUsers: num(d.newUsers),
+  };
+}
+
+export type LiveFeedKind = 'signup' | 'event' | 'scan' | 'payment' | 'claim' | 'security';
+
+export interface LiveFeedItem {
+  kind: LiveFeedKind;
+  at: string;
+  title: string;
+  detail: string | null;
+  result?: string | null;
+  refType: 'user' | 'event' | null;
+  refId: string | null;
+}
+
+export async function fetchLiveFeed(limit = 60): Promise<LiveFeedItem[]> {
+  const d = await rpc<unknown>('get_platform_admin_live_feed', { p_limit: limit });
+  return Array.isArray(d) ? (d as LiveFeedItem[]) : [];
+}

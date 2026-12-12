@@ -20,7 +20,6 @@ const PAGES: Record<AdminSpaceId, Record<string, Page>> = {
   activite: {
     evenements: lazy(() => import('@/pages/admin/AdminEventsPage')),
     billets: lazy(() => import('@/pages/admin/AdminTicketsPage')),
-    controle: lazy(() => import('@/pages/admin/AdminAccessControlPage')),
   },
   finance: {
     transactions: lazy(() => import('@/pages/admin/AdminTransactionsPage')),
@@ -35,9 +34,15 @@ const PAGES: Record<AdminSpaceId, Record<string, Page>> = {
   support: {
     tickets: lazy(() => import('@/pages/admin/AdminSupportPage')),
   },
+  securite: {
+    fraude: lazy(() => import('@/pages/admin/AdminFraudCenterPage')),
+    direct: lazy(() => import('@/pages/admin/AdminLiveFeedPage')),
+    controle: lazy(() => import('@/pages/admin/AdminAccessControlPage')),
+    acces: lazy(() => import('@/pages/admin/AdminSecurityPage')),
+    journal: lazy(() => import('@/pages/admin/AdminLogsPage')),
+  },
   systeme: {
     parametres: lazy(() => import('@/pages/admin/AdminSettingsPage')),
-    journal: lazy(() => import('@/pages/admin/AdminLogsPage')),
     sms: lazy(() => import('@/pages/admin/AdminSmsPage')),
   },
 };
@@ -58,16 +63,16 @@ export default function AdminSpacePage({ spaceId }: { spaceId?: AdminSpaceId }) 
 
   return (
     <div>
-      <header className="mb-6">
-        <p className="admin-eyebrow mb-2">Administration</p>
-        <h1 className="admin-title">{space.label}</h1>
-        <p className="mt-2 max-w-2xl text-sm text-[var(--admin-muted)]">{space.hint}</p>
+      <header className="mb-5">
+        <p className="admin-eyebrow">{space.group}</p>
+        <h1 className="admin-title mt-1">{space.label}</h1>
+        <p className="mt-1.5 max-w-2xl text-sm text-[var(--admin-muted)]">{space.hint}</p>
       </header>
 
       {space.tabs.length > 1 ? (
         <nav
           aria-label={`Onglets ${space.label}`}
-          className="-mx-1 mb-8 flex gap-1 overflow-x-auto border-b border-[var(--admin-border)] px-1"
+          className="mb-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-[var(--admin-border)] bg-black/30 p-1"
         >
           {space.tabs.map((t) => {
             const b = counters.data ? t.badge?.(counters.data) : null;
@@ -76,13 +81,8 @@ export default function AdminSpacePage({ spaceId }: { spaceId?: AdminSpaceId }) 
                 key={t.id}
                 to={adminPath(space.id, t.id)}
                 end
-                className={({ isActive }) =>
-                  `-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm transition ${
-                    isActive || (t.id === tabId && !params.tab)
-                      ? 'border-[var(--admin-gold)] text-[var(--admin-fg)]'
-                      : 'border-transparent text-[var(--admin-muted)] hover:text-[var(--admin-fg)]'
-                  }`
-                }
+                data-active={t.id === tab.id}
+                className="admin-tab"
               >
                 {t.label}
                 {b ? <AdminCountBadge value={b.value} alert={b.alert} /> : null}
@@ -91,7 +91,7 @@ export default function AdminSpacePage({ spaceId }: { spaceId?: AdminSpaceId }) 
           })}
         </nav>
       ) : (
-        <div className="mb-8 border-b border-[var(--admin-border)]" />
+        <div className="mb-6" />
       )}
 
       <AdminEmbeddedContext.Provider value>

@@ -12,7 +12,10 @@ export type AdminSpaceId =
   | 'finance'
   | 'partenaires'
   | 'support'
+  | 'securite'
   | 'systeme';
+
+export type AdminNavGroup = 'Pilotage' | 'Opérations' | 'Argent' | 'Protection' | 'Plateforme';
 
 export interface AdminTabDef {
   id: string;
@@ -25,12 +28,14 @@ export interface AdminSpaceDef {
   id: AdminSpaceId;
   label: string;
   hint: string;
+  group: AdminNavGroup;
   tabs: AdminTabDef[];
 }
 
 export const ADMIN_SPACES: AdminSpaceDef[] = [
   {
     id: 'pilotage',
+    group: 'Pilotage',
     label: 'Pilotage',
     hint: 'Ce qui attend une décision et l’état général de la plateforme.',
     tabs: [
@@ -40,6 +45,7 @@ export const ADMIN_SPACES: AdminSpaceDef[] = [
   },
   {
     id: 'comptes',
+    group: 'Opérations',
     label: 'Comptes',
     hint: 'Utilisateurs, organisateurs et validation des établissements.',
     tabs: [
@@ -55,8 +61,9 @@ export const ADMIN_SPACES: AdminSpaceDef[] = [
   },
   {
     id: 'activite',
+    group: 'Opérations',
     label: 'Activité',
-    hint: 'Événements publiés, billets, invitations et contrôle à l’entrée.',
+    hint: 'Événements publiés, billets et invitations émis.',
     tabs: [
       {
         id: 'evenements',
@@ -64,11 +71,11 @@ export const ADMIN_SPACES: AdminSpaceDef[] = [
         badge: (c) => ({ value: c.events.active }),
       },
       { id: 'billets', label: 'Billets & invitations' },
-      { id: 'controle', label: 'Contrôle d’accès' },
     ],
   },
   {
     id: 'finance',
+    group: 'Argent',
     label: 'Finance',
     hint: 'Encaissements, frais INVORA, crédits et reversements.',
     tabs: [
@@ -85,6 +92,7 @@ export const ADMIN_SPACES: AdminSpaceDef[] = [
   },
   {
     id: 'partenaires',
+    group: 'Argent',
     label: 'Partenaires',
     hint: 'Candidatures au parrainage et partenaires actifs.',
     tabs: [
@@ -97,6 +105,7 @@ export const ADMIN_SPACES: AdminSpaceDef[] = [
   },
   {
     id: 'support',
+    group: 'Opérations',
     label: 'Support',
     hint: 'Réclamations des utilisateurs et des établissements.',
     tabs: [
@@ -108,12 +117,25 @@ export const ADMIN_SPACES: AdminSpaceDef[] = [
     ],
   },
   {
+    id: 'securite',
+    group: 'Protection',
+    label: 'Sécurité & fraude',
+    hint: 'Détection des fraudes, activité en direct, contrôle des entrées et des accès administrateurs.',
+    tabs: [
+      { id: 'fraude', label: 'Centre anti-fraude' },
+      { id: 'direct', label: 'Activité en direct' },
+      { id: 'controle', label: 'Contrôle d’accès' },
+      { id: 'acces', label: 'Accès & administrateurs' },
+      { id: 'journal', label: 'Journal d’audit' },
+    ],
+  },
+  {
     id: 'systeme',
+    group: 'Plateforme',
     label: 'Système',
-    hint: 'Réglages, journal d’audit et envois SMS.',
+    hint: 'Tarifs officiels et envois SMS.',
     tabs: [
       { id: 'parametres', label: 'Paramètres' },
-      { id: 'journal', label: 'Journal d’audit' },
       { id: 'sms', label: 'SMS' },
     ],
   },
@@ -135,4 +157,13 @@ export function spaceAlertCount(space: AdminSpaceDef, c: AdminConsoleCounters | 
     const b = t.badge?.(c);
     return b?.alert ? sum + b.value : sum;
   }, 0);
+}
+
+export const ADMIN_NAV_GROUPS: AdminNavGroup[] = ['Pilotage', 'Opérations', 'Argent', 'Protection', 'Plateforme'];
+
+/** Tous les onglets à plat (palette de commandes). */
+export function allAdminTabs(): { space: AdminSpaceDef; tab: AdminTabDef; path: string }[] {
+  return ADMIN_SPACES.flatMap((space) =>
+    space.tabs.map((tab) => ({ space, tab, path: adminPath(space.id, tab.id) })),
+  );
 }
