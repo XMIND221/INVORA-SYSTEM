@@ -19,12 +19,12 @@ import {
 } from '@/lib/create-access-flow';
 import {
   formatFcfa,
-  inviterBilledCredits,
-  pricePerCreditForQuantity,
   scannerSeatTariff,
   totalPriceForCredits,
 } from '@/lib/invora-credits';
 import { hapticLight, hapticSelection } from '@/lib/haptics';
+import { inviterOrder } from '@/lib/inviter-order';
+import { AccessPriceCalculator } from '@/components/create/AccessPriceCalculator';
 import { TEAM_BADGE_CODES } from '@/lib/invora-supports';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
 import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
@@ -210,20 +210,12 @@ export function CreateAccessWorkspace({
   const scannerRole = teamRoles?.find((r) => r.code === 'scanner');
   const otherTeamRoles = (teamRoles ?? []).filter((r) => r.code !== 'scanner' && r.code !== 'security');
   const scannerQty = Math.max(0, scannerRole?.quantity ?? 0);
-  const scannerTotalFcfa = scannerQty * scannerTariff.fcfa;
-  const badgeQty = otherTeamRoles.reduce((sum, r) => sum + r.quantity, 0);
-  const billed = inviterBilledCredits({
-    guestPlaces: totalPlaces,
-    badgeQty,
-    scannerQty,
-  });
-  const creditsNeeded = billed.walletCredits;
-  const unitPriceFcfa = billed.gridUnits > 0 ? pricePerCreditForQuantity(billed.gridUnits) : 0;
-  const guestTotalFcfa =
-    universe === 'vendre' ? totalPriceFcfa : totalPlaces * unitPriceFcfa;
-  const badgeTotalFcfa = universe === 'inviter' ? badgeQty * unitPriceFcfa : 0;
-  const estimateFcfa =
-    universe === 'inviter' ? guestTotalFcfa + badgeTotalFcfa + scannerTotalFcfa : guestTotalFcfa;
+  // Prix et crédits : même calcul que l’aperçu et la publication.
+  const order = inviterOrder({ guestPlaces: totalPlaces, teamRoles });
+  const badgeQty = order.badgeQty;
+  const creditsNeeded = order.walletCredits;
+  const unitPriceFcfa = order.unitFcfa;
+  const estimateFcfa = universe === 'inviter' ? order.totalFcfa : totalPriceFcfa;
 
   const guestTypes = ACCESS_TYPES.filter((type) => {
     const mapped = ACCESS_ROLE_CODE[type.key];
@@ -261,7 +253,16 @@ export function CreateAccessWorkspace({
           hapticLight();
           setAddOpen(true);
         }}
-      />
+      >
+        {universe === 'inviter' ? (
+          <AccessPriceCalculator
+            onApply={(n) => {
+              const standard = ACCESS_TYPES.find((t) => ACCESS_ROLE_CODE[t.key]?.code === 'standard');
+              if (standard) setOfficialQty(standard, n);
+            }}
+          />
+        ) : null}
+      </AccessRecapBlock>
 
 
       <View style={styles.paneTabs} accessibilityRole="tablist">

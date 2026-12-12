@@ -128,16 +128,9 @@ export async function publishExperienceFromMobile(
       const { reserveEventCredits, creditHoldUserMessage } = await import(
         '@/services/credit-reservation.service'
       );
-      const { inviterBilledCredits, scannerSeatQuantity, teamBadgeQuantity } =
-        await import('@/lib/invora-credits');
-      const guestPlaces = (draft.participantRoles ?? [])
-        .filter((role) => role.group === 'guest')
-        .reduce((sum, role) => sum + Math.max(0, role.quantity), 0);
-      const billed = inviterBilledCredits({
-        guestPlaces,
-        badgeQty: teamBadgeQuantity(draft.participantRoles),
-        scannerQty: scannerSeatQuantity(draft.participantRoles),
-      }).walletCredits;
+      // Même calcul que l’étape Accès et l’aperçu : invités comptés une seule fois.
+      const { inviterOrderFromRoles } = await import('@/lib/inviter-order');
+      const billed = inviterOrderFromRoles(draft.participantRoles).walletCredits;
       if (billed > 0) {
         const reserved = await reserveEventCredits(eventId, billed);
         const holdError = creditHoldUserMessage(reserved, billed);
