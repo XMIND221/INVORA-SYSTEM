@@ -14,7 +14,7 @@ import {
 import { CreateAccessWorkspace } from '@/components/create/CreateAccessWorkspace';
 import { CreateAccessPreviewWorkspace } from '@/components/create/CreateAccessPreviewWorkspace';
 import { CreateGlassInvitationPreview } from '@/components/create/CreateGlassInvitationPreview';
-import { PosterStylePicker } from '@/components/create/PosterStylePicker';
+import { AfficheStepWorkspace } from '@/components/create/AfficheStepWorkspace';
 import { isPosterStyleId } from '@/components/glass/AfficheTemplates';
 import { CreateEssentielWorkspace } from '@/components/create/CreateEssentielWorkspace';
 import { CtaButton } from '@/components/ux/CtaButton';
@@ -239,24 +239,6 @@ export function CreatePhotoScreen() {
       back="/(tabs)/evenements/create/essentiel"
       footer={
         <View style={styles.photoFooter}>
-          <View style={styles.photoActions}>
-            <Pressable
-              style={[styles.photoBtn, picking && styles.photoBtnDisabled]}
-              disabled={picking}
-              onPress={() => void onPick('library')}
-            >
-              <InvoraIon name="image-outline" size={18} color={colors.foreground} />
-              <Text style={styles.photoBtnText}>{picking ? 'Chargement…' : 'Galerie'}</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.photoBtn, picking && styles.photoBtnDisabled]}
-              disabled={picking}
-              onPress={() => void onPick('camera')}
-            >
-              <InvoraIon name="camera-outline" size={18} color={colors.foreground} />
-              <Text style={styles.photoBtnText}>Appareil photo</Text>
-            </Pressable>
-          </View>
           <CtaButton
             label="Continuer"
             variant="primary"
@@ -270,46 +252,26 @@ export function CreatePhotoScreen() {
               router.push('/(tabs)/evenements/create/participants');
             }}
           />
-          {(packCoverUri || categoryVisual) && !usingPackVisual ? (
-            <CtaButton
-              label="Remettre la carte officielle"
-              variant="secondary"
-              onPress={onRestorePackVisual}
-            />
-          ) : null}
         </View>
       }
     >
       <Text style={styles.title}>Votre affiche</Text>
-      <Text style={styles.sub}>
-        {`${draft.categoryLabel ?? 'Événement'} — 10 affiches au choix, avec votre photo si vous voulez.`}
-      </Text>
+      <Text style={styles.sub}>Glissez pour voir les 10 affiches, puis choisissez la vôtre.</Text>
 
       <View style={{ marginTop: spacing.lg }}>
-        <PosterStylePicker
-          draft={previewDraft}
+        <AfficheStepWorkspace
+          draft={draft}
+          previewDraft={previewDraft}
           coverUri={cardCoverUri}
           value={isPosterStyleId(draft.posterStyle) ? draft.posterStyle : 'signature'}
           onChange={(id) => updateDraft({ posterStyle: id })}
+          customCover={Boolean(customCover)}
+          canRestorePack={Boolean((packCoverUri || categoryVisual) && !usingPackVisual)}
+          picking={picking}
+          onPick={(src) => void onPick(src)}
+          onRestorePack={onRestorePackVisual}
         />
       </View>
-
-      <View style={styles.photoPreviewWrap}>
-        {cardCoverUri ? (
-          <CreateGlassInvitationPreview draft={previewDraft} coverUri={cardCoverUri} />
-        ) : (
-          <View style={styles.photoEmptyCard}>
-            <InvoraIon name="image-outline" size={36} color={colors.mutedForeground} />
-            <Text style={styles.photoHint}>Carte en cours de chargement…</Text>
-          </View>
-        )}
-      </View>
-
-      {usingPackVisual ? (
-        <Text style={styles.packBadge}>Visuel officiel du pack · vous pouvez le remplacer</Text>
-      ) : customCover ? (
-        <Text style={styles.packBadge}>Photo personnalisée</Text>
-      ) : null}
     </CreateStudioShell>
   );
 }
