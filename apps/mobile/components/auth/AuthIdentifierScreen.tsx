@@ -347,9 +347,23 @@ export function AuthIdentifierScreen() {
             <InvoraIcon name="eye" size={18} color={colors.textMuted} />
           </Pressable>
         </View>
-        ) : (
+        ) : null}
+        {!isPhone && !isSignup ? (
+          <Pressable
+            onPress={() => {
+              const q = email.trim() ? `?email=${encodeURIComponent(email.trim())}` : '';
+              router.push(`/auth/reset${q}` as never);
+            }}
+            style={styles.forgotLink}
+            hitSlop={8}
+            accessibilityRole="link"
+          >
+            <Text style={styles.forgotText}>Mot de passe oublié ?</Text>
+          </Pressable>
+        ) : null}
+        {isPhone ? (
           <Text style={styles.snHint}>Un code arrive par SMS sur ce numéro. WhatsApp sert à envoyer les invitations.</Text>
-        )}
+        ) : null}
 
         <View style={styles.optionsRow}>
           <Pressable style={styles.checkRow} onPress={() => setRemember((v) => !v)}>
@@ -439,6 +453,8 @@ export function AuthIdentifierScreen() {
 }
 
 const styles = createThemedStyles(() => ({
+  forgotLink: { alignSelf: 'flex-end', marginTop: 8, paddingVertical: 2 },
+  forgotText: { fontSize: 13, color: colors.textSecondary, textDecorationLine: 'underline' },
   root: {
     flex: 1,
     backgroundColor: colors.bgBase,

@@ -2,12 +2,14 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { TextField } from '@/components/ux/TextField';
 import { SectionHeader } from '@/components/ux/SectionHeader';
 import { SurfaceCard } from '@/components/ux/SurfaceCard';
 import { useAuth } from '@/contexts/AuthContext';
 import { feedback } from '@/lib/feedback';
 import { deleteOwnAccount } from '@/services/account-delete.service';
 import { signOut } from '@/services/auth.service';
+import { supabase } from '@/lib/supabase';
 import { colors, fonts, spacing,
   createThemedStyles,
 } from '@/constants/theme';
@@ -19,6 +21,44 @@ export function CompteSecuriteWorkspace() {
   const { user, profile } = useAuth();
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [pwdOpen, setPwdOpen] = useState(false);
+  const [pwd, setPwd] = useState('');
+  const [pwd2, setPwd2] = useState('');
+  const [pwdBusy, setPwdBusy] = useState(false);
+  const [pwdMsg, setPwdMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  /** Le mot de passe ne concerne que les comptes e-mail (les comptes WhatsApp se connectent par code). */
+  const hasEmailLogin = Boolean(user?.email);
+
+  async function handleChangePassword() {
+    setPwdMsg(null);
+    if (pwd.length < 8) {
+      setPwdMsg({ ok: false, text: 'Au moins 8 caractères.' });
+      return;
+    }
+    if (pwd !== pwd2) {
+      setPwdMsg({ ok: false, text: 'Les deux mots de passe ne sont pas identiques.' });
+      return;
+    }
+    setPwdBusy(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: pwd });
+      if (error) {
+        const text = /reauth|recent/i.test(error.message)
+          ? 'Pour votre sécurité, déconnectez-vous puis utilisez « Mot de passe oublié ? » sur l’écran de connexion.'
+          : /same|different/i.test(error.message)
+            ? 'Choisissez un mot de passe différent de l’ancien.'
+            : 'Le mot de passe n’a pas pu être changé. Réessayez.';
+        setPwdMsg({ ok: false, text });
+        return;
+      }
+      setPwd('');
+      setPwd2('');
+      setPwdOpen(false);
+      setPwdMsg({ ok: true, text: 'Mot de passe changé. Utilisez-le à votre prochaine connexion.' });
+    } finally {
+      setPwdBusy(false);
+    }
+  }
 
   const email = profile?.email ?? user?.email ?? '—';
 
@@ -95,6 +135,66 @@ export function CompteSecuriteWorkspace() {
         </Text>
       </SurfaceCard>
 
+      {hasEmailLogin ? (
+        <SurfaceCard elevated>
+          <Text style={styles.label}>Mot de passe</Text>
+          {pwdOpen ? (
+            <View style={styles.pwdForm}>
+              <TextField
+                label="Nouveau mot de passe"
+                value={pwd}
+                onChangeText={setPwd}
+                secureTextEntry
+                autoCapitalize="none"
+                placeholder="8 caractères minimum"
+              />
+              <TextField
+                label="Confirmer"
+                value={pwd2}
+                onChangeText={setPwd2}
+                secureTextEntry
+                autoCapitalize="none"
+                placeholder="Retapez le mot de passe"
+              />
+              <CtaButton
+                label="Enregistrer le mot de passe"
+                onPress={() => void handleChangePassword()}
+                loading={pwdBusy}
+                disabled={pwdBusy}
+              />
+              <CtaButton
+                label="Annuler"
+                variant="secondary"
+                onPress={() => {
+                  setPwdOpen(false);
+                  setPwd('');
+                  setPwd2('');
+                  setPwdMsg(null);
+                }}
+                disabled={pwdBusy}
+              />
+            </View>
+          ) : (
+            <>
+              <Text style={styles.hint}>Changez le mot de passe utilisé pour vous connecter avec votre e-mail.</Text>
+              <View style={styles.pwdForm}>
+                <CtaButton
+                  label="Changer mon mot de passe"
+                  variant="secondary"
+                  onPress={() => {
+                    setPwdOpen(true);
+                    setPwdMsg(null);
+                  }}
+                />
+              </View>
+            </>
+          )}
+          {pwdMsg ? (
+            <Text style={[styles.hint, { color: pwdMsg.ok ? colors.textPrimary : colors.error }]}>{pwdMsg.text}</Text>
+          ) : null}
+        </SurfaceCard>
+      ) : null}
+
       <CtaButton
         label={busy ? 'Déconnexion…' : 'Se déconnecter'}
         variant="secondary"
@@ -142,6 +242,7 @@ const styles = createThemedStyles(() => ({
     color: colors.textPrimary,
     marginTop: spacing.xs,
   },
+  pwdForm: { marginTop: spacing.md, gap: spacing.sm },
   hint: {
     fontFamily: fonts.sans,
     fontSize: 13,

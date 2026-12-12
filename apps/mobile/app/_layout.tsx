@@ -141,7 +141,9 @@ function PostLoginRedirect() {
   useEffect(() => {
     if (loading || roleLoading || !ready || !session) return;
     const inAuth = segments[0] === 'auth';
-    if (!inAuth) return;
+    // L'écran « Mot de passe oublié » se connecte avant d'enregistrer le nouveau mot de passe :
+    // il gère lui-même sa sortie.
+    if (!inAuth || segments[1] === 'reset') return;
     const home = experience === 'visiteur' ? '/(tabs)/accueil' : '/(tabs)/accueil';
     void consumePostAuthRoute(home).then((href) => {
       router.replace(href as never);

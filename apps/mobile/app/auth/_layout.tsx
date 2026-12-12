@@ -9,6 +9,7 @@ export default function AuthLayout() {
       <Stack.Screen name="enter" />
       <Stack.Screen name="verify" />
       <Stack.Screen name="password" />
+      <Stack.Screen name="reset" />
     </Stack>
   );
 }
