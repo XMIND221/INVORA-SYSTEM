@@ -16,6 +16,7 @@ import {
   fetchPlatformAdminSupportDashboard,
   getPlatformAdminSupportTicketDetail,
   listPlatformAdminUsers,
+  fetchAdminConsoleCounters,
 } from '@/services/platform-admin.service';
 
 export function useSuperAdminAccess() {
@@ -148,5 +149,16 @@ export function usePlatformAdminAuditLogs(actionFilter?: string, page = 0) {
     queryKey: ['platform-admin-audit', actionFilter, page],
     queryFn: () => listPlatformAdminAuditLogs(actionFilter, ADMIN_PAGE_SIZE, offset),
     staleTime: 15_000,
+  });
+}
+
+/** Compteurs de la console (badges de la navigation et cartes « À traiter »). */
+export function useAdminConsoleCounters() {
+  return useQuery({
+    queryKey: ['platform-admin', 'console-counters'],
+    queryFn: fetchAdminConsoleCounters,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+    retry: 1,
   });
 }

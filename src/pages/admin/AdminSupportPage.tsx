@@ -120,7 +120,7 @@ export default function AdminSupportPage() {
     <div className="pb-8">
       <AdminPageHeader
         title="Centre Support"
-        subtitle="Inbox unifiée — tickets, réclamations et fil de discussion INVORA"
+        subtitle="Toutes les réclamations et leurs échanges, au même endroit."
         actions={
           <div className="inline-flex items-center gap-2 rounded-full border border-violet-500/20 bg-violet-500/10 px-3 py-1.5 text-xs text-violet-200">
             <LifeBuoy className="size-3.5" />

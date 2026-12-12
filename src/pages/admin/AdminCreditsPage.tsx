@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { statusFr } from '@/components/admin/adminAccessLabels';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
@@ -141,7 +142,7 @@ export default function AdminCreditsPage() {
                 <tr key={row.id} className="border-b border-white/5">
                   <td className="px-4 py-3">
                     <p className="text-zinc-200">{row.userName ?? row.userEmail}</p>
-                    <p className="text-xs text-zinc-600">{row.txType}</p>
+                    <p className="text-xs text-zinc-600">{statusFr(row.txType)}</p>
                   </td>
                   <td
                     className={`px-4 py-3 font-medium ${

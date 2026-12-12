@@ -130,7 +130,7 @@ export default function AdminTransactionsPage() {
     <div>
       <AdminPageHeader
         title="Transactions"
-        subtitle="Ventes billets/pass réelles — finance_settlements. Frais PayTech = — si NULL (jamais inventés)."
+        subtitle="Ventes de billets et pass réglées. Un tiret signale des frais de paiement inconnus."
       />
 
       <AdminPanel className="mb-6">
@@ -243,7 +243,7 @@ export default function AdminTransactionsPage() {
                   <th className="p-3">Billet/Pass</th>
                   <th className="p-3">Montant</th>
                   <th className="p-3">Commission</th>
-                  <th className="p-3">Frais PayTech</th>
+                  <th className="p-3">Frais Bictorys</th>
                   <th className="p-3">Net lieu</th>
                   <th className="p-3">Statut</th>
                   <th className="p-3">Date</th>

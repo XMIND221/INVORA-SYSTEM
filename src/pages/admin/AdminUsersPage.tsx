@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { statusFr } from '@/components/admin/adminAccessLabels';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2 } from 'lucide-react';
@@ -154,7 +155,7 @@ export default function AdminUsersPage() {
                               : 'danger'
                         }
                       >
-                        {u.accountStatus}
+                        {statusFr(u.accountStatus)}
                       </AdminBadge>
                     </td>
                   </tr>

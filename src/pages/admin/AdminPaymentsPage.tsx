@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { statusFr } from '@/components/admin/adminAccessLabels';
 import { Loader2 } from 'lucide-react';
 import {
   AdminBadge,
@@ -39,7 +40,7 @@ export default function AdminPaymentsPage() {
     <div>
       <AdminPageHeader
         title="Gestion paiements"
-        subtitle="Transactions PayTech — crédits INVITER V1"
+        subtitle="Achats de crédits INVITER, tous moyens de paiement."
       />
 
       {!statsLoading && paytechStats ? (
@@ -91,7 +92,7 @@ export default function AdminPaymentsPage() {
                   <td className="px-4 py-3">{p.credits}</td>
                   <td className="px-4 py-3 text-zinc-500">{p.paymentMethod}</td>
                   <td className="px-4 py-3">
-                    <AdminBadge tone={statusTone(p.status)}>{p.status}</AdminBadge>
+                    <AdminBadge tone={statusTone(p.status)}>{statusFr(p.status)}</AdminBadge>
                   </td>
                   <td className="px-4 py-3 text-zinc-500">
                     {formatAdminDate(p.paidAt ?? p.createdAt)}

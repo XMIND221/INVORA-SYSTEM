@@ -60,7 +60,7 @@ export default function AdminFinanceOverviewPage() {
       <AdminPageHeader
         eyebrow="Argent"
         title="Finances"
-        subtitle="Volume, commissions et frais PayTech — règlements réels (finance_settlements). PayTech à la charge d’INVORA."
+        subtitle="Ventes réglées, commissions INVORA et frais de paiement. Les frais de paiement sont à la charge d’INVORA."
         actions={
           <Link to={ADMIN_ROUTES.transactions} className="admin-btn-ghost">
             Transactions
@@ -117,7 +117,7 @@ export default function AdminFinanceOverviewPage() {
             <AdminKpiCard label="Volume (ventes payées)" value={overview.volume} accent="violet" />
             <AdminKpiCard label="Chiffre d'affaires brut" value={fmt(overview.grossFcfa)} accent="amber" />
             <AdminKpiCard label="Commissions INVORA" value={fmt(overview.commissionFcfa)} accent="emerald" />
-            <AdminKpiCard label="Frais PayTech connus" value={fmt(overview.paytechFeeFcfa)} />
+            <AdminKpiCard label="Frais Bictorys connus" value={fmt(overview.paytechFeeFcfa)} />
             <AdminKpiCard label="Revenu net INVORA" value={fmt(overview.netInvoraRevenueFcfa)} accent="emerald" />
             <AdminKpiCard label="Dû aux professionnels" value={fmt(overview.amountDueProfessionalsFcfa)} accent="amber" />
             <AdminKpiCard label="Remboursements" value={`${overview.refundedCount} · ${fmt(overview.refundedFcfa)}`} accent="rose" />
@@ -139,7 +139,7 @@ export default function AdminFinanceOverviewPage() {
                 slices={[
                   { label: 'Dû aux lieux', value: overview.amountDueProfessionalsFcfa, color: '#34d399' },
                   { label: 'INVORA net', value: overview.netInvoraRevenueFcfa, color: '#c4a574' },
-                  { label: 'PayTech connu', value: overview.paytechFeeFcfa, color: '#f59e0b' },
+                  { label: 'Bictorys connu', value: overview.paytechFeeFcfa, color: '#f59e0b' },
                 ]}
               />
             </AdminPanel>
@@ -151,9 +151,9 @@ export default function AdminFinanceOverviewPage() {
 
           <AdminPanel>
             <p className="text-xs text-zinc-500 leading-relaxed">
-              Le revenu net INVORA correspond à la commission collectée diminuée des frais PayTech
+              Le revenu net INVORA correspond à la commission collectée diminuée des frais Bictorys
               réellement connus. Aucun frais prestataire n&apos;est jamais estimé : tant
-              qu&apos;un règlement n&apos;a pas de frais confirmé, il est exclu de « Frais PayTech connus ».
+              qu&apos;un règlement n&apos;a pas de frais confirmé, il est exclu de « Frais Bictorys connus ».
               Parrainage = crédits uniquement, pas de coupe sur le billet.
             </p>
           </AdminPanel>

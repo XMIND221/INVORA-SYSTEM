@@ -147,7 +147,7 @@ export default function AdminProfessionalApplicationsPage() {
       <AdminPageHeader
         eyebrow="Professionnels"
         title="Candidatures"
-        subtitle="Examen des dossiers réels — approbation via review_professional_application (admin.global)."
+        subtitle="Dossiers déposés par les établissements : vérifier, valider ou refuser."
         actions={
           <button type="button" className="admin-btn-ghost" onClick={() => void refresh()}>
             Actualiser

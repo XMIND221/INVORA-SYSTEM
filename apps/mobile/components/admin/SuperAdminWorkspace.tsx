@@ -1,159 +1,154 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  RefreshControl,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { RefreshControl, Text, View } from 'react-native';
 import { AdminConsoleTabs } from '@/components/admin/AdminConsoleTabs';
-import { AdminLivePanel } from '@/components/admin/AdminLivePanel';
-import { AdminTrendChart } from '@/components/admin/AdminTrendChart';
+import {
+  AdminButton,
+  AdminLoading,
+  AdminProvider,
+  useAdmin,
+  useAdminLoad,
+} from '@/components/admin/AdminKit';
 import { AdminWebSheet } from '@/components/admin/AdminWebSheet';
-import { PressableClean } from '@/components/PressableClean';
+import {
+  AdminAccessControlSection,
+  AdminEventsSection,
+  AdminTicketsSection,
+} from '@/components/admin/sections/AdminActivite';
+import {
+  AdminEstablishmentsSection,
+  AdminOrganizersSection,
+  AdminUsersSection,
+} from '@/components/admin/sections/AdminComptes';
+import {
+  AdminCreditsSection,
+  AdminFeesSection,
+  AdminPayoutsSection,
+  AdminTransactionsSection,
+} from '@/components/admin/sections/AdminFinance';
+import {
+  AdminPartnersSection,
+  AdminReferralApplicationsSection,
+} from '@/components/admin/sections/AdminPartenaires';
+import { AdminOverviewSection, AdminStatsSection } from '@/components/admin/sections/AdminPilotage';
+import { AdminSupportSection } from '@/components/admin/sections/AdminSupport';
+import {
+  AdminSecuritySection,
+  AdminSettingsSection,
+  AdminSmsSection,
+} from '@/components/admin/sections/AdminSysteme';
+import type { AdminSpaceId } from '@/components/admin/sections/types';
+import { InvoraIon } from '@/components/invora/IconSymbol';
 import { InvoraFineScrollView } from '@/components/ux/InvoraFineScrollView';
-import { SurfaceCard } from '@/components/ux/SurfaceCard';
 import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-import { env } from '@/lib/env';
 import {
   HOSTED_WEB_ADMIN_URL,
-  SUPER_ADMIN_SECTIONS,
   fetchIsSuperAdmin,
-  loadSuperAdminSection,
+  loadConsoleCounters,
   logPlatformAdminLogin,
-  platformAdminAdjustCredits,
-  platformAdminReplySupportTicket,
-  platformAdminSetEventAction,
-  platformAdminSetUserStatus,
-  reviewPayout,
-  reviewProfessionalApplication,
-  reviewReferralApplication,
-  type SuperAdminPayload,
-  type SuperAdminSectionId,
+  type ConsoleCounters,
 } from '@/services/platform-admin.service';
 
-const TITLE_KEYS = [
-  'fullName',
-  'full_name',
-  'title',
-  'establishment_name',
-  'establishmentName',
-  'subject',
-  'event_title',
-  'eventTitle',
-  'userName',
-  'organizerName',
-  'displayName',
-  'action',
-  'reference',
-  'email',
-  'name',
-];
+type View_ = { id: string; label: string; hint: string; badge?: (c: ConsoleCounters) => number };
+type Space = { id: AdminSpaceId; label: string; views: View_[] };
 
-const META_KEYS = [
-  'email',
-  'accountStatus',
-  'status',
-  'paymentStatus',
-  'payment_status',
-  'txType',
-  'primaryRole',
-  'organizerEmail',
-  'city',
-  'credits',
-  'amountFcfa',
-  'gross_fcfa',
-  'createdAt',
-  'created_at',
-];
-
-function textOf(row: Record<string, unknown>, keys: string[]): string {
-  for (const key of keys) {
-    const value = row[key];
-    if (value != null && String(value).trim()) return String(value);
-  }
-  return '';
-}
-
-function rowId(row: Record<string, unknown>): string {
-  return String(row.id ?? row.userId ?? row.user_id ?? '');
-}
-
-type DeskId = 'vue' | 'comptes' | 'activite' | 'finance' | 'reglages';
-type PaneId = 'live' | SuperAdminSectionId;
-
-const DESKS: { id: DeskId; label: string; panes: { id: PaneId; label: string }[] }[] = [
+/**
+ * Sept espaces, dans l’ordre du parcours administrateur :
+ * pilotage → comptes → activité → finance → partenaires → support → système.
+ */
+const SPACES: Space[] = [
   {
-    id: 'vue',
-    label: 'Vue',
-    panes: [
-      { id: 'live', label: 'Synthèse' },
-      { id: 'tableau', label: 'Tableau' },
-      { id: 'logs', label: 'Journaux' },
+    id: 'pilotage',
+    label: 'Pilotage',
+    views: [
+      { id: 'synthese', label: 'Synthèse', hint: 'Ce qui attend une décision et l’état de la plateforme.' },
+      { id: 'statistiques', label: 'Statistiques', hint: 'Évolution sur les 30 derniers jours.' },
     ],
   },
   {
     id: 'comptes',
     label: 'Comptes',
-    panes: [
-      { id: 'utilisateurs', label: 'Utilisateurs' },
-      { id: 'professionnels', label: 'Établissements' },
-      { id: 'support', label: 'Support' },
+    views: [
+      { id: 'utilisateurs', label: 'Utilisateurs', hint: 'Tous les comptes INVORA : suspendre ou réactiver.' },
+      { id: 'organisateurs', label: 'Organisateurs', hint: 'Comptes qui créent des événements ou des lieux.' },
+      {
+        id: 'etablissements',
+        label: 'Établissements',
+        hint: 'Dossiers professionnels : valider, rejeter, demander un complément.',
+        badge: (c) => c.professionals.pending,
+      },
     ],
   },
   {
     id: 'activite',
     label: 'Activité',
-    panes: [
-      { id: 'evenements', label: 'Événements' },
-      { id: 'lieux', label: 'Lieux' },
-      { id: 'sms', label: 'SMS' },
+    views: [
+      { id: 'evenements', label: 'Événements', hint: 'Suspendre, rétablir ou archiver un événement.' },
+      { id: 'billets', label: 'Billets & invitations', hint: 'Accès émis, invitations et billets, par état.' },
+      { id: 'acces', label: 'Contrôle d’accès', hint: 'Scans aux entrées et alertes des scanners.' },
     ],
   },
   {
     id: 'finance',
     label: 'Finance',
-    panes: [
-      { id: 'finances', label: '30 jours' },
-      { id: 'paiements', label: 'Paiements' },
-      { id: 'credits', label: 'Crédits' },
-      { id: 'transactions', label: 'Transactions' },
-      { id: 'retraits', label: 'Retraits' },
-      { id: 'parrainage', label: 'Parrainage' },
+    views: [
+      {
+        id: 'transactions',
+        label: 'Transactions',
+        hint: 'Paiements encaissés, en attente et en anomalie.',
+        badge: (c) => c.payments.anomalies,
+      },
+      { id: 'frais', label: 'Commissions & frais', hint: 'Frais de service, commissions et sommes dues.' },
+      {
+        id: 'retraits',
+        label: 'Retraits',
+        hint: 'Demandes des organisateurs et des partenaires : approuver, rejeter, payer.',
+        badge: (c) => c.payouts.todo + c.payouts.approved,
+      },
+      { id: 'credits', label: 'Crédits', hint: 'Journal des crédits et ajustement manuel.' },
     ],
   },
   {
-    id: 'reglages',
-    label: 'Réglages',
-    panes: [{ id: 'parametres', label: 'Plateforme' }],
+    id: 'partenaires',
+    label: 'Partenaires',
+    views: [
+      {
+        id: 'candidatures',
+        label: 'Candidatures',
+        hint: 'Demandes pour devenir partenaire parrainage.',
+        badge: (c) => c.referral.applicationsPending,
+      },
+      { id: 'partenaires', label: 'Partenaires', hint: 'Codes actifs, gains et coordonnées de versement.' },
+    ],
+  },
+  {
+    id: 'support',
+    label: 'Support',
+    views: [
+      {
+        id: 'reclamations',
+        label: 'Réclamations',
+        hint: 'Répondre aux utilisateurs et clôturer les demandes.',
+        badge: (c) => c.support.open,
+      },
+    ],
+  },
+  {
+    id: 'systeme',
+    label: 'Système',
+    views: [
+      { id: 'parametres', label: 'Paramètres', hint: 'Session, règles de la plateforme et administration web.' },
+      { id: 'securite', label: 'Sécurité & journaux', hint: 'Journal d’audit des actions d’administration.' },
+      { id: 'sms', label: 'SMS', hint: 'Envois SMS et codes de connexion.' },
+    ],
   },
 ];
 
 export function SuperAdminWorkspace() {
   useTheme();
   const [allowed, setAllowed] = useState<boolean | null>(null);
-  const [desk, setDesk] = useState<DeskId>('vue');
-  const [section, setSection] = useState<PaneId>('live');
-  const [payload, setPayload] = useState<SuperAdminPayload | null>(null);
-  const [loadedSection, setLoadedSection] = useState<SuperAdminSectionId | null>(null);
-  const [loading, setLoading] = useState(false);
-  const loadGen = useRef(0);
   const [error, setError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [creditUserId, setCreditUserId] = useState('');
-  const [creditDelta, setCreditDelta] = useState('');
-  const [creditReason, setCreditReason] = useState('');
-  const [ticketId, setTicketId] = useState<string | null>(null);
-  const [reply, setReply] = useState('');
   const [webOpen, setWebOpen] = useState(false);
-  const [query, setQuery] = useState('');
-
-  const hostedWebAdmin = 'https://invora-admin.vercel.app';
-  const webAdminUrl = env.appUrl.startsWith('https://')
-    ? env.appUrl.replace(/\/$/, '')
-    : hostedWebAdmin;
 
   useEffect(() => {
     let cancelled = false;
@@ -166,391 +161,154 @@ export function SuperAdminWorkspace() {
       .catch((err: unknown) => {
         if (cancelled) return;
         setAllowed(false);
-        setError(err instanceof Error ? err.message : 'Accès impossible.');
+        setError(err instanceof Error ? err.message : 'Vérification des droits impossible.');
       });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const refresh = useCallback(async (id: SuperAdminSectionId) => {
-    const gen = ++loadGen.current;
-    setLoading(true);
-    setError(null);
-    try {
-      const next = await loadSuperAdminSection(id);
-      if (gen !== loadGen.current) return;
-      setPayload(next);
-      setLoadedSection(id);
-    } catch (err) {
-      if (gen !== loadGen.current) return;
-      setPayload(null);
-      setLoadedSection(null);
-      setError(err instanceof Error ? err.message : 'Chargement impossible.');
-    } finally {
-      if (gen === loadGen.current) setLoading(false);
-    }
-  }, []);
-
-  function openPane(id: PaneId) {
-    loadGen.current += 1;
-    setSection(id);
-    setTicketId(null);
-    setReply('');
-    setQuery('');
-    setPayload(null);
-    setLoadedSection(null);
-    setError(null);
-    setLoading(id !== 'live');
-    if (id !== 'live') void refresh(id);
-  }
-
-  function openDesk(id: DeskId) {
-    const next = DESKS.find((item) => item.id === id);
-    setDesk(id);
-    openPane(next?.panes[0]?.id ?? 'live');
-  }
-
-  async function run(id: string, task: () => Promise<void>) {
-    setBusyId(id);
-    try {
-      await task();
-      if (section && section !== 'live') await refresh(section);
-    } catch (err) {
-      Alert.alert('Action impossible', err instanceof Error ? err.message : 'Erreur.');
-    } finally {
-      setBusyId(null);
-    }
-  }
-
   if (allowed == null) {
-    return <ActivityIndicator color={colors.accent} style={styles.loader} />;
+    return (
+      <View style={styles.gate}>
+        <AdminLoading label="Vérification des droits administrateur…" />
+      </View>
+    );
   }
 
   if (!allowed) {
     return (
-      <View style={styles.block}>
-        <Text style={styles.title}>Super admin</Text>
-        <Text style={styles.copy}>
-          Cet espace est réservé au compte super admin INVORA. L’administration web reste le
-          back-office hébergé.
-        </Text>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        <PressableClean style={styles.action} pressedOpacity={0.85} onPress={() => setWebOpen(true)}>
-          <Text style={styles.actionText}>Ouvrir l’administration web</Text>
-        </PressableClean>
+      <View style={styles.gate}>
+        <View style={styles.gateCard}>
+          <InvoraIon name="lock-closed-outline" size={28} color={colors.gold} />
+          <Text style={styles.gateTitle}>Accès réservé</Text>
+          <Text style={styles.gateCopy}>
+            Cet espace est réservé aux comptes administrateurs INVORA. Connectez-vous avec un compte
+            disposant de la permission administrateur.
+          </Text>
+          {error ? <Text style={styles.gateError}>{error}</Text> : null}
+          <AdminButton label="Ouvrir l’administration web" tone="ghost" icon="globe-outline" onPress={() => setWebOpen(true)} />
+        </View>
         <AdminWebSheet url={webOpen ? HOSTED_WEB_ADMIN_URL : null} onClose={() => setWebOpen(false)} />
       </View>
     );
   }
 
-  const currentDesk = DESKS.find((item) => item.id === desk) ?? DESKS[0];
-  const isLive = section === 'live';
-  const listSection = isLive ? null : section;
-  const current = listSection
-    ? SUPER_ADMIN_SECTIONS.find((item) => item.id === listSection)
-    : undefined;
-  const ready = Boolean(listSection && loadedSection === listSection && payload);
+  return (
+    <AdminProvider>
+      <AdminConsole />
+    </AdminProvider>
+  );
+}
+
+function AdminConsole() {
+  useTheme();
+  const { countersVersion, bumpCounters } = useAdmin();
+  const [spaceId, setSpaceId] = useState<AdminSpaceId>('pilotage');
+  const [viewId, setViewId] = useState('synthese');
+  const [refreshKey, setRefreshKey] = useState(0);
+  const counters = useAdminLoad(loadConsoleCounters, [countersVersion, refreshKey], { keepPrevious: true });
+  const c = counters.data;
+
+  const space = SPACES.find((item) => item.id === spaceId) ?? SPACES[0];
+  const view = space.views.find((item) => item.id === viewId) ?? space.views[0];
+
+  const go = useCallback((nextSpace: AdminSpaceId, nextView: string) => {
+    setSpaceId(nextSpace);
+    setViewId(nextView);
+  }, []);
+
+  const spaceTabs = useMemo(
+    () =>
+      SPACES.map((item) => ({
+        id: item.id,
+        label: item.label,
+        badge: c ? item.views.reduce((sum, v) => sum + (v.badge?.(c) ?? 0), 0) : null,
+      })),
+    [c],
+  );
+
+  const viewTabs = space.views.map((item) => ({
+    id: item.id,
+    label: item.label,
+    badge: c && item.badge ? item.badge(c) : null,
+  }));
+
+  const onChanged = bumpCounters;
+
+  function renderView() {
+    switch (view.id) {
+      case 'synthese':
+        return <AdminOverviewSection counters={c} countersError={counters.error} go={go} onLiveChange={bumpCounters} />;
+      case 'statistiques':
+        return <AdminStatsSection />;
+      case 'utilisateurs':
+        return <AdminUsersSection counters={c} />;
+      case 'organisateurs':
+        return <AdminOrganizersSection />;
+      case 'etablissements':
+        return <AdminEstablishmentsSection counters={c} onChanged={onChanged} />;
+      case 'evenements':
+        return <AdminEventsSection counters={c} />;
+      case 'billets':
+        return <AdminTicketsSection />;
+      case 'acces':
+        return <AdminAccessControlSection />;
+      case 'transactions':
+        return <AdminTransactionsSection counters={c} />;
+      case 'frais':
+        return <AdminFeesSection />;
+      case 'retraits':
+        return <AdminPayoutsSection counters={c} onChanged={onChanged} />;
+      case 'credits':
+        return <AdminCreditsSection />;
+      case 'candidatures':
+        return <AdminReferralApplicationsSection counters={c} onChanged={onChanged} />;
+      case 'partenaires':
+        return <AdminPartnersSection counters={c} go={go} />;
+      case 'reclamations':
+        return <AdminSupportSection counters={c} onChanged={onChanged} />;
+      case 'parametres':
+        return <AdminSettingsSection />;
+      case 'securite':
+        return <AdminSecuritySection />;
+      case 'sms':
+        return <AdminSmsSection />;
+      default:
+        return null;
+    }
+  }
 
   return (
     <View style={styles.console}>
       <View style={styles.chrome}>
-        <Text style={styles.kicker}>Console</Text>
         <AdminConsoleTabs
-          tabs={DESKS.map((item) => ({ id: item.id, label: item.label }))}
-          value={desk}
-          onChange={openDesk}
+          tabs={spaceTabs}
+          value={space.id}
+          onChange={(id) => go(id, SPACES.find((item) => item.id === id)?.views[0]?.id ?? '')}
         />
-        <AdminConsoleTabs
-          tone="secondary"
-          tabs={currentDesk.panes}
-          value={section}
-          onChange={openPane}
-        />
-        {!isLive && current ? (
-          <Text style={styles.copy}>{current.hint}</Text>
+        {space.views.length > 1 ? (
+          <AdminConsoleTabs tone="secondary" tabs={viewTabs} value={view.id} onChange={(id) => setViewId(id)} />
         ) : null}
       </View>
       <InvoraFineScrollView
-        contentContainerStyle={styles.list}
-        refreshControl={
-          listSection ? (
-            <RefreshControl
-              refreshing={loading}
-              onRefresh={() => void refresh(listSection)}
-            />
-          ) : undefined
-        }
+        contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
         nestedScrollEnabled
+        refreshControl={
+          <RefreshControl
+            refreshing={false}
+            tintColor={colors.gold}
+            onRefresh={() => setRefreshKey((k) => k + 1)}
+          />
+        }
       >
-      {!isLive && section !== 'parametres' ? (
-      <TextInput
-        value={query}
-        onChangeText={setQuery}
-        placeholder="Filtrer cette liste"
-        placeholderTextColor={colors.textMuted}
-        style={styles.input}
-        autoCapitalize="none"
-      />
-      ) : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {loading && !ready ? <ActivityIndicator color={colors.accent} style={styles.loader} /> : null}
-
-      {isLive ? <AdminLivePanel onOpenWeb={() => setWebOpen(true)} /> : null}
-
-      {section === 'parametres' ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Deux administrations</Text>
-          <Text style={styles.copy}>
-            Celle-ci vit dans le compte INVORA super admin. L’autre est le back-office web
-            hébergé, avec les mêmes droits plateforme.
-          </Text>
-          <Text style={styles.url} selectable>
-            {webAdminUrl ? `${webAdminUrl}/admin` : 'Le back-office web se publie sur son hôte HTTPS.'}
-          </Text>
+        <View style={styles.head}>
+          <Text style={styles.kicker}>{space.label}</Text>
+          <Text style={styles.title}>{view.label}</Text>
+          <Text style={styles.hint}>{view.hint}</Text>
         </View>
-      ) : null}
-
-      {section === 'credits' ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Ajuster un solde</Text>
-          <TextInput
-            value={creditUserId}
-            onChangeText={setCreditUserId}
-            placeholder="Identifiant utilisateur"
-            placeholderTextColor={colors.textMuted}
-            autoCapitalize="none"
-            style={styles.input}
-          />
-          <TextInput
-            value={creditDelta}
-            onChangeText={(value) => setCreditDelta(value.replace(/[^\d-]/g, '').slice(0, 8))}
-            placeholder="Delta, ex. 10 ou -5"
-            placeholderTextColor={colors.textMuted}
-            keyboardType="numbers-and-punctuation"
-            style={styles.input}
-          />
-          <TextInput
-            value={creditReason}
-            onChangeText={setCreditReason}
-            placeholder="Motif"
-            placeholderTextColor={colors.textMuted}
-            style={styles.input}
-          />
-          <PressableClean
-            style={styles.action}
-            pressedOpacity={0.85}
-            onPress={() => {
-              const delta = Number(creditDelta);
-              if (!creditUserId.trim() || !Number.isFinite(delta) || delta === 0 || !creditReason.trim()) {
-                Alert.alert('Ajustement', 'Indiquez l’utilisateur, un delta non nul et un motif.');
-                return;
-              }
-              void run('adjust', async () => {
-                await platformAdminAdjustCredits(creditUserId.trim(), delta, creditReason.trim());
-                setCreditDelta('');
-                setCreditReason('');
-              });
-            }}
-          >
-            <Text style={styles.actionText}>{busyId === 'adjust' ? 'En cours…' : 'Appliquer'}</Text>
-          </PressableClean>
-        </View>
-      ) : null}
-
-      {ready && payload.metrics.length ? (
-        <View style={styles.metrics}>
-          {payload.metrics.map((metric) => (
-            <SurfaceCard key={metric.label} flat style={styles.metric}>
-              <Text style={styles.metricValue}>{metric.value}</Text>
-              <Text style={styles.metricLabel}>{metric.label}</Text>
-            </SurfaceCard>
-          ))}
-        </View>
-      ) : null}
-
-      {ready && payload.charts?.length ? (
-        <View style={styles.charts}>
-          {payload.charts.map((chart) => (
-            <AdminTrendChart
-              key={chart.title}
-              title={chart.title}
-              points={chart.points}
-              color={chart.color}
-            />
-          ))}
-        </View>
-      ) : null}
-
-      {ready && payload.rows.length === 0 && section !== 'parametres' && section !== 'tableau' && section !== 'finances' && !loading ? (
-        <Text style={styles.copy}>Aucune ligne.</Text>
-      ) : null}
-
-      {ready ? payload.rows
-        .filter((row) => {
-          const needle = query.trim().toLowerCase();
-          if (!needle) return true;
-          const hay = `${textOf(row, TITLE_KEYS)} ${textOf(row, META_KEYS)}`.toLowerCase();
-          return hay.includes(needle);
-        })
-        .map((row, index) => {
-        const id = rowId(row) || String(index);
-        const title = textOf(row, TITLE_KEYS) || 'Entrée';
-        const meta = textOf(row, META_KEYS);
-        const status = textOf(row, ['accountStatus', 'status', 'paymentStatus', 'payment_status']);
-        return (
-          <SurfaceCard key={`${section}-${id}-${index}`} flat style={styles.card}>
-            <View style={styles.cardHead}>
-              <Text style={styles.cardTitle}>{title}</Text>
-              {status ? (
-                <View style={styles.statusPill}>
-                  <Text style={styles.statusText}>{status}</Text>
-                </View>
-              ) : null}
-            </View>
-            {meta ? <Text style={styles.copy}>{meta}</Text> : null}
-            {section === 'utilisateurs' && id ? (
-              <PressableClean
-                style={styles.action}
-                pressedOpacity={0.85}
-                onPress={() => {
-                  const next = String(row.accountStatus) === 'suspended' ? 'active' : 'suspended';
-                  void run(id, () => platformAdminSetUserStatus(id, next));
-                }}
-              >
-                <Text style={styles.actionText}>
-                  {busyId === id
-                    ? 'En cours…'
-                    : String(row.accountStatus) === 'suspended'
-                      ? 'Réactiver'
-                      : 'Suspendre'}
-                </Text>
-              </PressableClean>
-            ) : null}
-            {section === 'evenements' && id ? (
-              <View style={styles.actions}>
-                <PressableClean
-                  style={styles.action}
-                  pressedOpacity={0.85}
-                  onPress={() =>
-                    void run(id, () =>
-                      platformAdminSetEventAction(id, row.adminSuspended ? 'unsuspend' : 'suspend'),
-                    )
-                  }
-                >
-                  <Text style={styles.actionText}>
-                    {row.adminSuspended ? 'Rétablir' : 'Suspendre'}
-                  </Text>
-                </PressableClean>
-                <PressableClean
-                  style={styles.actionGhost}
-                  pressedOpacity={0.85}
-                  onPress={() => void run(`${id}-archive`, () => platformAdminSetEventAction(id, 'archive'))}
-                >
-                  <Text style={styles.actionGhostText}>Archiver</Text>
-                </PressableClean>
-              </View>
-            ) : null}
-            {section === 'credits' && (row.userId || row.user_id) ? (
-              <PressableClean
-                pressedOpacity={0.85}
-                onPress={() => setCreditUserId(String(row.userId ?? row.user_id))}
-              >
-                <Text style={styles.link}>Utiliser cet utilisateur</Text>
-              </PressableClean>
-            ) : null}
-            {section === 'support' && id ? (
-              <PressableClean pressedOpacity={0.85} onPress={() => setTicketId(id)}>
-                <Text style={styles.link}>{ticketId === id ? 'Ticket sélectionné' : 'Répondre'}</Text>
-              </PressableClean>
-            ) : null}
-            {section === 'professionnels' && id && String(row.status) === 'pending' ? (
-              <View style={styles.actions}>
-                <PressableClean
-                  style={styles.action}
-                  pressedOpacity={0.85}
-                  onPress={() => void run(id, () => reviewProfessionalApplication(id, 'approved'))}
-                >
-                  <Text style={styles.actionText}>Approuver</Text>
-                </PressableClean>
-                <PressableClean
-                  style={styles.actionGhost}
-                  pressedOpacity={0.85}
-                  onPress={() => void run(`${id}-no`, () => reviewProfessionalApplication(id, 'rejected'))}
-                >
-                  <Text style={styles.actionGhostText}>Refuser</Text>
-                </PressableClean>
-              </View>
-            ) : null}
-            {section === 'parrainage' && id && String(row.status) === 'pending' ? (
-              <View style={styles.actions}>
-                <PressableClean
-                  style={styles.action}
-                  pressedOpacity={0.85}
-                  onPress={() => void run(id, () => reviewReferralApplication(id, 'approved'))}
-                >
-                  <Text style={styles.actionText}>Approuver</Text>
-                </PressableClean>
-                <PressableClean
-                  style={styles.actionGhost}
-                  pressedOpacity={0.85}
-                  onPress={() => void run(`${id}-no`, () => reviewReferralApplication(id, 'rejected'))}
-                >
-                  <Text style={styles.actionGhostText}>Refuser</Text>
-                </PressableClean>
-              </View>
-            ) : null}
-            {section === 'retraits' && id ? (
-              <View style={styles.actions}>
-                <PressableClean
-                  style={styles.action}
-                  pressedOpacity={0.85}
-                  onPress={() => void run(id, () => reviewPayout(row, 'approve'))}
-                >
-                  <Text style={styles.actionText}>Approuver</Text>
-                </PressableClean>
-                <PressableClean
-                  style={styles.actionGhost}
-                  pressedOpacity={0.85}
-                  onPress={() => void run(`${id}-no`, () => reviewPayout(row, 'reject'))}
-                >
-                  <Text style={styles.actionGhostText}>Refuser</Text>
-                </PressableClean>
-              </View>
-            ) : null}
-          </SurfaceCard>
-        );
-      }) : null}
-
-      {section === 'support' && ticketId ? (
-        <View style={styles.card}>
-          <Text style={styles.cardTitle}>Réponse</Text>
-          <TextInput
-            value={reply}
-            onChangeText={setReply}
-            placeholder="Message au ticket"
-            placeholderTextColor={colors.textMuted}
-            multiline
-            style={[styles.input, styles.inputMulti]}
-          />
-          <PressableClean
-            style={styles.action}
-            pressedOpacity={0.85}
-            onPress={() => {
-              if (!reply.trim()) return;
-              void run('reply', async () => {
-                await platformAdminReplySupportTicket(ticketId, reply.trim());
-                setReply('');
-                setTicketId(null);
-              });
-            }}
-          >
-            <Text style={styles.actionText}>{busyId === 'reply' ? 'Envoi…' : 'Envoyer'}</Text>
-          </PressableClean>
-        </View>
-      ) : null}
-        <AdminWebSheet url={webOpen ? HOSTED_WEB_ADMIN_URL : null} onClose={() => setWebOpen(false)} />
+        <View key={`${view.id}-${refreshKey}`}>{renderView()}</View>
       </InvoraFineScrollView>
     </View>
   );
@@ -560,186 +318,39 @@ const styles = createThemedStyles(() => ({
   console: { flex: 1, minHeight: 0 },
   chrome: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.sm,
+    paddingTop: spacing.xs,
     paddingBottom: spacing.sm,
-    gap: 10,
+    gap: 8,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(212,175,55,0.22)',
   },
-  list: {
+  body: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
-    gap: spacing.sm,
+    paddingBottom: spacing.xxl,
+    gap: spacing.md,
   },
-  block: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    gap: spacing.sm,
-  },
+  head: { gap: 2 },
   kicker: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 11,
     letterSpacing: 1.4,
     textTransform: 'uppercase',
-    color: colors.textSecondary,
+    color: colors.gold,
   },
-  title: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 28,
-    color: colors.textPrimary,
-  },
-  copy: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.textSecondary,
-  },
-  error: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    color: colors.error,
-  },
-  loader: {
-    marginTop: spacing.lg,
-  },
-  backChip: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: radius.pill,
+  title: { fontFamily: fonts.sansBold, fontSize: 24, color: colors.textPrimary },
+  hint: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18, color: colors.textSecondary },
+  gate: { flex: 1, padding: spacing.lg, justifyContent: 'center' },
+  gateCard: {
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.lg,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: 'rgba(212,175,55,0.35)',
     backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
   },
-  back: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 13,
-    color: colors.textPrimary,
-  },
-  module: { marginTop: spacing.md, gap: 8 },
-  moduleTitle: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 11,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-    color: colors.textSecondary,
-  },
-  moduleGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  moduleTile: {
-    width: '47%',
-    minHeight: 84,
-    padding: 12,
-    gap: 4,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-  },
-  sectionTitle: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 16,
-    color: colors.textPrimary,
-  },
-  sectionHint: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  card: { gap: 8 },
-  cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  cardTitle: {
-    flex: 1,
-    fontFamily: fonts.sansMedium,
-    fontSize: 15,
-    color: colors.textPrimary,
-  },
-  statusPill: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceElevated,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-  },
-  statusText: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 10,
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-    color: colors.textSecondary,
-  },
-  metrics: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  charts: { gap: 10 },
-  metric: {
-    width: '47%',
-    gap: 2,
-  },
-  metricValue: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 20,
-    color: colors.textPrimary,
-  },
-  metricLabel: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    color: colors.textSecondary,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontFamily: fonts.sans,
-    fontSize: 15,
-    color: colors.textPrimary,
-  },
-  inputMulti: {
-    minHeight: 88,
-    textAlignVertical: 'top',
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: 4,
-  },
-  action: {
-    alignSelf: 'flex-start',
-    marginTop: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: colors.textPrimary,
-  },
-  actionText: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 13,
-    color: colors.background,
-  },
-  actionGhost: {
-    alignSelf: 'flex-start',
-    marginTop: 4,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  actionGhostText: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 13,
-    color: colors.textPrimary,
-  },
-  link: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 13,
-    color: colors.accentText,
-  },
-  url: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 14,
-    color: colors.textPrimary,
-  },
+  gateTitle: { fontFamily: fonts.sansBold, fontSize: 20, color: colors.textPrimary },
+  gateCopy: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.textSecondary, textAlign: 'center' },
+  gateError: { fontFamily: fonts.sans, fontSize: 13, color: colors.error, textAlign: 'center' },
 }));

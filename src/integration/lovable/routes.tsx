@@ -3,7 +3,7 @@ import { Navigate, useParams, useSearchParams, type RouteObject } from 'react-ro
 import { LovableAppLayout } from '@/layouts/LovableAppLayout';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { AdminGuard } from '@/components/admin/AdminGuard';
-import { ADMIN_ROUTES, LOVABLE_ROUTES, ROUTES } from '@/lib/constants';
+import { ADMIN_LEGACY_REDIRECTS, ADMIN_ROUTES, LOVABLE_ROUTES, ROUTES } from '@/lib/constants';
 import { registerLovableManifest } from './registry';
 import {
   ExperiencesAliasRedirect,
@@ -71,21 +71,7 @@ const PublicReferralOfferPage = lazy(() => import('@/pages/lovable/PublicReferra
 const CreditPurchaseReturnPage = lazy(() => import('@/pages/lovable/CreditPurchaseReturnPage'));
 
 const AdminLoginPage = lazy(() => import('@/pages/admin/AdminLoginPage'));
-const AdminDashboardPage = lazy(() => import('@/pages/admin/AdminDashboardPage'));
-const AdminUsersPage = lazy(() => import('@/pages/admin/AdminUsersPage'));
-const AdminEventsPage = lazy(() => import('@/pages/admin/AdminEventsPage'));
-const AdminCreditsPage = lazy(() => import('@/pages/admin/AdminCreditsPage'));
-const AdminPaymentsPage = lazy(() => import('@/pages/admin/AdminPaymentsPage'));
-const AdminSmsPage = lazy(() => import('@/pages/admin/AdminSmsPage'));
-const AdminSupportPage = lazy(() => import('@/pages/admin/AdminSupportPage'));
-const AdminLogsPage = lazy(() => import('@/pages/admin/AdminLogsPage'));
-const AdminSettingsPage = lazy(() => import('@/pages/admin/AdminSettingsPage'));
-const AdminPayoutsShellPage = lazy(() => import('@/pages/admin/AdminPayoutsShellPage'));
-const AdminProfessionalApplicationsPage = lazy(() => import('@/pages/admin/AdminProfessionalApplicationsPage'));
-const AdminReferralApplicationsPage = lazy(() => import('@/pages/admin/AdminReferralApplicationsPage'));
-const AdminFinanceOverviewPage = lazy(() => import('@/pages/admin/AdminFinanceOverviewPage'));
-const AdminVenuesPage = lazy(() => import('@/pages/admin/AdminVenuesPage'));
-const AdminTransactionsPage = lazy(() => import('@/pages/admin/AdminTransactionsPage'));
+const AdminSpacePage = lazy(() => import('@/pages/admin/AdminSpacePage'));
 
 const E = LOVABLE_ROUTES.evenements;
 
@@ -146,25 +132,13 @@ export const lovableRoutes: RouteObject[] = [
       {
         element: wrap(<AdminLayout />),
         children: [
-          { index: true, element: wrap(<AdminDashboardPage />) },
-          { path: 'utilisateurs', element: wrap(<AdminUsersPage />) },
-          { path: 'evenements', element: wrap(<AdminEventsPage />) },
-          { path: 'credits', element: wrap(<AdminCreditsPage />) },
-          { path: 'paiements', element: wrap(<AdminPaymentsPage />) },
-          { path: 'sms', element: wrap(<AdminSmsPage />) },
-          { path: 'support', element: wrap(<AdminSupportPage />) },
-          { path: 'logs', element: wrap(<AdminLogsPage />) },
-          { path: 'parametres', element: wrap(<AdminSettingsPage />) },
-          { path: 'retraits', element: wrap(<AdminPayoutsShellPage />) },
-          { path: 'professionnels', element: wrap(<AdminProfessionalApplicationsPage />) },
-          { path: 'parrainage', element: wrap(<AdminReferralApplicationsPage />) },
-          { path: 'finances', element: wrap(<AdminFinanceOverviewPage />) },
-          { path: 'lieux', element: wrap(<AdminVenuesPage />) },
-          { path: 'transactions', element: wrap(<AdminTransactionsPage />) },
-          {
-            path: 'paiements-credits',
-            element: <Navigate to={ADMIN_ROUTES.payments} replace />,
-          },
+          { index: true, element: wrap(<AdminSpacePage spaceId="pilotage" />) },
+          ...Object.entries(ADMIN_LEGACY_REDIRECTS).map(([path, to]) => ({
+            path,
+            element: <Navigate to={to} replace />,
+          })),
+          { path: ':space', element: wrap(<AdminSpacePage />) },
+          { path: ':space/:tab', element: wrap(<AdminSpacePage />) },
         ],
       },
     ],

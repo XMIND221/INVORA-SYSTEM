@@ -113,7 +113,7 @@ export default function AdminDashboardPage() {
       <AdminPageHeader
         eyebrow="Vue d'ensemble"
         title="Dashboard"
-        subtitle="Même offre que l’app officielle — INVITER, établissements, scanner, parrainage. Compteurs RPC uniquement."
+        subtitle="Évolution de la plateforme : comptes, événements, paiements et crédits."
       />
 
       <div className="mb-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
@@ -288,7 +288,7 @@ export default function AdminDashboardPage() {
             value={fmtMoney(financeOverview.commissionFcfa)}
             accent="emerald"
           />
-          <AdminKpiCard label="Frais PayTech connus" value={fmtMoney(financeOverview.paytechFeeFcfa)} />
+          <AdminKpiCard label="Frais Bictorys connus" value={fmtMoney(financeOverview.paytechFeeFcfa)} />
           <AdminKpiCard label="En attente" value={financeOverview.pendingCount} accent="amber" />
           <AdminKpiCard label="Échouées" value={financeOverview.failedCount} accent="rose" />
         </div>
@@ -337,7 +337,7 @@ export default function AdminDashboardPage() {
                 slices={[
                   { label: 'Dû lieux', value: financeOverview.amountDueProfessionalsFcfa, color: '#34d399' },
                   { label: 'INVORA (net)', value: financeOverview.netInvoraRevenueFcfa, color: '#c4a574' },
-                  { label: 'PayTech connu', value: financeOverview.paytechFeeFcfa, color: '#f59e0b' },
+                  { label: 'Bictorys connu', value: financeOverview.paytechFeeFcfa, color: '#f59e0b' },
                 ]}
                 empty="Pas encore de règlement lieu"
               />

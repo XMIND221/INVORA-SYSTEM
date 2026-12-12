@@ -409,3 +409,150 @@ export async function listPlatformAdminAuditLogs(
     p_offset: offset,
   });
 }
+
+/* ------------------------------------------------------------------ */
+/* Console — compteurs, organisateurs, accès (migration 20261211120001) */
+/* ------------------------------------------------------------------ */
+
+function num(v: unknown): number {
+  const x = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(x) ? x : 0;
+}
+
+function obj(v: unknown): Record<string, unknown> {
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+}
+
+function pickNumbers<K extends string>(raw: unknown, keys: readonly K[]): Record<K, number> {
+  const src = obj(raw);
+  const out = {} as Record<K, number>;
+  for (const k of keys) out[k] = num(src[k]);
+  return out;
+}
+
+function countMap(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(obj(raw))) out[k] = num(v);
+  return out;
+}
+
+export interface AdminConsoleCounters {
+  users: { total: number; active: number; suspended: number };
+  organizers: number;
+  professionals: { pending: number; approved: number; suspended: number; rejected: number };
+  events: { total: number; active: number; suspended: number; ended: number; draft: number };
+  payments: { completed: number; pending: number; anomalies: number };
+  payouts: { todo: number; approved: number; paid: number; rejected: number };
+  referral: {
+    applicationsPending: number;
+    applicationsApproved: number;
+    applicationsRejected: number;
+    partners: number;
+    partnersActive: number;
+  };
+  support: { open: number; inProgress: number; closed: number; urgent: number };
+}
+
+export async function fetchAdminConsoleCounters(): Promise<AdminConsoleCounters> {
+  const d = obj(await rpc<unknown>('get_platform_admin_console_counters'));
+  return {
+    users: pickNumbers(d.users, ['total', 'active', 'suspended'] as const),
+    organizers: num(d.organizers),
+    professionals: pickNumbers(d.professionals, ['pending', 'approved', 'suspended', 'rejected'] as const),
+    events: pickNumbers(d.events, ['total', 'active', 'suspended', 'ended', 'draft'] as const),
+    payments: pickNumbers(d.payments, ['completed', 'pending', 'anomalies'] as const),
+    payouts: pickNumbers(d.payouts, ['todo', 'approved', 'paid', 'rejected'] as const),
+    referral: pickNumbers(d.referral, [
+      'applicationsPending',
+      'applicationsApproved',
+      'applicationsRejected',
+      'partners',
+      'partnersActive',
+    ] as const),
+    support: pickNumbers(d.support, ['open', 'inProgress', 'closed', 'urgent'] as const),
+  };
+}
+
+export interface AdminOrganizerRow {
+  id: string;
+  fullName: string | null;
+  email: string | null;
+  phone: string | null;
+  accountStatus: string | null;
+  createdAt: string | null;
+  eventsCount: number;
+  activeEventsCount: number;
+  lastEventAt: string | null;
+  proStatus: string | null;
+  establishmentName: string | null;
+}
+
+export async function listPlatformAdminOrganizers(
+  search?: string,
+  limit = 50,
+  offset = 0,
+): Promise<PaginatedRows<AdminOrganizerRow>> {
+  const d = obj(
+    await rpc<unknown>('list_platform_admin_organizers', {
+      p_search: search?.trim() || null,
+      p_limit: limit,
+      p_offset: offset,
+    }),
+  );
+  const rows = Array.isArray(d.rows) ? (d.rows as AdminOrganizerRow[]) : [];
+  return { total: num(d.total ?? rows.length), rows };
+}
+
+export interface AdminScannerAlert {
+  id: string;
+  alertKind: string | null;
+  severity: string | null;
+  message: string | null;
+  eventTitle: string | null;
+  createdAt: string | null;
+}
+
+export interface AdminAccessOverview {
+  passesByStatus: Record<string, number>;
+  passesByType: Record<string, number>;
+  invitationsByStatus: Record<string, number>;
+  ticketsByStatus: Record<string, number>;
+  metrics: { invitationsSent: number; ticketsSold: number; scansTotal: number };
+  scansByResult: Record<string, number>;
+  scansLast24h: number;
+  alertsBySeverity30d: Record<string, number>;
+  recentAlerts: AdminScannerAlert[];
+  activeScannerSeats: number;
+}
+
+export async function fetchAdminAccessOverview(): Promise<AdminAccessOverview> {
+  const d = obj(await rpc<unknown>('get_platform_admin_access_overview'));
+  return {
+    passesByStatus: countMap(d.passesByStatus),
+    passesByType: countMap(d.passesByType),
+    invitationsByStatus: countMap(d.invitationsByStatus),
+    ticketsByStatus: countMap(d.ticketsByStatus),
+    metrics: pickNumbers(d.metrics, ['invitationsSent', 'ticketsSold', 'scansTotal'] as const),
+    scansByResult: countMap(d.scansByResult),
+    scansLast24h: num(d.scansLast24h),
+    alertsBySeverity30d: countMap(d.alertsBySeverity30d),
+    recentAlerts: Array.isArray(d.recentAlerts) ? (d.recentAlerts as AdminScannerAlert[]) : [],
+    activeScannerSeats: num(d.activeScannerSeats),
+  };
+}
+
+/** Message français pour les erreurs RPC admin. */
+export function adminErrorMessage(err: unknown): string {
+  let raw = '';
+  if (err instanceof Error) raw = err.message;
+  else if (err && typeof err === 'object' && 'message' in err) raw = String(err.message);
+  else if (typeof err === 'string') raw = err;
+  if (/access_denied|permission_denied|forbidden/i.test(raw)) {
+    return 'Accès refusé : ce compte n’a pas la permission administrateur.';
+  }
+  if (/could not find the function|does not exist|PGRST202/i.test(raw)) {
+    return 'Fonction serveur absente : la migration correspondante n’est pas appliquée.';
+  }
+  if (/failed to fetch|network/i.test(raw)) return 'Connexion impossible. Vérifiez le réseau puis réessayez.';
+  return raw || 'Erreur inconnue.';
+}

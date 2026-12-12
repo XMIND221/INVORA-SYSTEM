@@ -7,6 +7,8 @@ import { useTheme } from '@/hooks/useTheme';
 export type AdminConsoleTab<T extends string = string> = {
   id: T;
   label: string;
+  /** Éléments à traiter : pastille dorée quand > 0. */
+  badge?: number | null;
 };
 
 type Props<T extends string> = {
@@ -45,7 +47,7 @@ export function AdminConsoleTabs<T extends string>({
         pressedOpacity={0.88}
         accessibilityRole="tab"
         accessibilityState={{ selected: active }}
-        accessibilityLabel={tab.label}
+        accessibilityLabel={tab.badge ? `${tab.label}, ${tab.badge} à traiter` : tab.label}
       >
         <Text
           style={[
@@ -55,6 +57,11 @@ export function AdminConsoleTabs<T extends string>({
         >
           {tab.label}
         </Text>
+        {tab.badge ? (
+          <View style={styles.badge}>
+            <Text style={styles.badgeText}>{tab.badge > 99 ? '99+' : tab.badge}</Text>
+          </View>
+        ) : null}
         {primary && active ? <View style={styles.gold} /> : null}
       </PressableClean>
     );
@@ -92,7 +99,20 @@ const styles = createThemedStyles(() => ({
     paddingRight: spacing.sm,
     minHeight: 40,
   },
+  badge: {
+    minWidth: 18,
+    height: 18,
+    paddingHorizontal: 5,
+    borderRadius: 9,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.gold,
+  },
+  badgeText: { fontFamily: fonts.sansBold, fontSize: 10, color: colors.background },
   primary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     position: 'relative',
     paddingHorizontal: 12,
     paddingTop: 8,
@@ -118,6 +138,9 @@ const styles = createThemedStyles(() => ({
     color: colors.textPrimary,
   },
   secondary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: radius.pill,

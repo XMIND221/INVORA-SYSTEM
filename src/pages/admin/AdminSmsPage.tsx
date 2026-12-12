@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { statusFr } from '@/components/admin/adminAccessLabels';
 import { Loader2 } from 'lucide-react';
 import {
   AdminBadge,
@@ -66,11 +67,11 @@ export default function AdminSmsPage() {
               {data?.rows.map((row) => (
                 <tr key={row.id} className="border-b border-white/5">
                   <td className="px-4 py-3 font-mono text-sm">{row.phone ?? '—'}</td>
-                  <td className="px-4 py-3 text-zinc-500">{row.kind}</td>
+                  <td className="px-4 py-3 text-zinc-500">{statusFr(row.kind)}</td>
                   <td className="max-w-xs truncate px-4 py-3 text-zinc-400">{row.preview}</td>
                   <td className="px-4 py-3">
                     <AdminBadge tone={row.status === 'failed' ? 'danger' : 'success'}>
-                      {row.status}
+                      {statusFr(row.status)}
                     </AdminBadge>
                     {row.error ? (
                       <p className="mt-1 text-xs text-rose-400">{row.error}</p>

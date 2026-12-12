@@ -1,73 +1,39 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
-  Building2,
-  CreditCard,
+  Gauge,
+  Handshake,
   Headphones,
-  Landmark,
-  LayoutDashboard,
-  Megaphone,
   LogOut,
   Menu,
-  MessageSquare,
-  Receipt,
-  ScrollText,
   Settings,
-  Ticket,
   Users,
   Wallet,
-  Banknote,
+  type LucideIcon,
 } from 'lucide-react';
+import { AdminCountBadge } from '@/components/admin/AdminUi';
+import { useAdminConsoleCounters } from '@/hooks/usePlatformAdmin';
+import { ADMIN_SPACES, adminPath, spaceAlertCount, type AdminSpaceId } from '@/lib/admin-spaces';
 import { ADMIN_ROUTES } from '@/lib/constants';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/supabase/client';
 
-/** Uniquement des modules avec route + UI + RPC réels — aucun lien fantôme. */
-const NAV = [
-  {
-    group: 'Piloter',
-    items: [{ to: ADMIN_ROUTES.dashboard, label: 'Dashboard', icon: LayoutDashboard }],
-  },
-  {
-    group: 'Décider',
-    items: [
-      { to: ADMIN_ROUTES.professionalApplications, label: 'Professionnels', icon: Building2 },
-      { to: ADMIN_ROUTES.referralApplications, label: 'Parrainage', icon: Megaphone },
-      { to: ADMIN_ROUTES.payouts, label: 'Retraits', icon: Banknote },
-    ],
-  },
-  {
-    group: 'Offre',
-    items: [
-      { to: ADMIN_ROUTES.venues, label: 'Établissements', icon: Landmark },
-      { to: ADMIN_ROUTES.events, label: 'Événements', icon: Ticket },
-      { to: ADMIN_ROUTES.users, label: 'Utilisateurs', icon: Users },
-    ],
-  },
-  {
-    group: 'Argent',
-    items: [
-      { to: ADMIN_ROUTES.financeOverview, label: 'Finances', icon: Wallet },
-      { to: ADMIN_ROUTES.transactions, label: 'Transactions', icon: Receipt },
-      { to: ADMIN_ROUTES.credits, label: 'Crédits', icon: CreditCard },
-      { to: ADMIN_ROUTES.payments, label: 'Paiements', icon: Activity },
-    ],
-  },
-  {
-    group: 'Ops',
-    items: [
-      { to: ADMIN_ROUTES.sms, label: 'SMS', icon: MessageSquare },
-      { to: ADMIN_ROUTES.support, label: 'Support', icon: Headphones },
-      { to: ADMIN_ROUTES.logs, label: 'Logs', icon: ScrollText },
-      { to: ADMIN_ROUTES.settings, label: 'Paramètres', icon: Settings },
-    ],
-  },
-] as const;
+const SPACE_ICONS: Record<AdminSpaceId, LucideIcon> = {
+  pilotage: Gauge,
+  comptes: Users,
+  activite: Activity,
+  finance: Wallet,
+  partenaires: Handshake,
+  support: Headphones,
+  systeme: Settings,
+};
 
 export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
   const navigate = useNavigate();
   const { profile } = useAuth();
+  const { pathname } = useLocation();
+  const counters = useAdminConsoleCounters();
 
   async function handleLogout() {
     await supabase.auth.signOut();
@@ -81,33 +47,37 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
         <p className="font-serif text-xl italic text-[var(--admin-fg)]">Administration</p>
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-3 py-3">
-        {NAV.map((section) => (
-          <div key={section.group} className="mb-2">
-            <p className="admin-nav-group">{section.group}</p>
-            <div className="space-y-0.5">
-              {section.items.map(({ to, label, icon: Icon }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  end={to === ADMIN_ROUTES.dashboard}
-                  onClick={onNavigate}
-                  className={({ isActive }) =>
-                    [
-                      'admin-nav-link',
-                      isActive
-                        ? 'border border-[var(--admin-border)] bg-white/[0.07] text-[var(--admin-fg)]'
-                        : '',
-                    ].join(' ')
-                  }
-                >
-                  <Icon className="size-4 shrink-0 opacity-80" />
-                  {label}
-                </NavLink>
-              ))}
-            </div>
-          </div>
-        ))}
+      <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Espaces d’administration">
+        <div className="space-y-0.5">
+          {ADMIN_SPACES.map((space) => {
+            const Icon = SPACE_ICONS[space.id];
+            const alerts = spaceAlertCount(space, counters.data);
+            const to = adminPath(space.id);
+            return (
+              <NavLink
+                key={space.id}
+                to={to}
+                end={space.id === 'pilotage'}
+                onClick={onNavigate}
+                className={({ isActive }) => {
+                  const active =
+                    isActive || (space.id === 'pilotage' && pathname.startsWith('/admin/pilotage'));
+                  return [
+                    'admin-nav-link',
+                    active ? 'border border-[var(--admin-border)] bg-white/[0.07] text-[var(--admin-fg)]' : '',
+                  ].join(' ');
+                }}
+              >
+                <Icon className="size-4 shrink-0 opacity-80" />
+                {space.label}
+                <AdminCountBadge value={alerts} alert />
+              </NavLink>
+            );
+          })}
+        </div>
+        {counters.error ? (
+          <p className="mt-4 px-3 text-xs text-[var(--admin-muted)]">Compteurs indisponibles.</p>
+        ) : null}
       </nav>
 
       <div className="border-t border-[var(--admin-border)] p-4">

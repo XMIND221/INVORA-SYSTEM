@@ -1,4 +1,8 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
+import { AlertTriangle, Inbox, Loader2, RefreshCw } from 'lucide-react';
+
+/** Vrai quand une page est affichée comme onglet d’un espace : l’en-tête devient compact. */
+export const AdminEmbeddedContext = createContext(false);
 
 /** En-tête Accueil DA : eyebrow + titre Playfair italic. */
 export function AdminPageHeader({
@@ -12,6 +16,20 @@ export function AdminPageHeader({
   subtitle?: string;
   actions?: ReactNode;
 }) {
+  const embedded = useContext(AdminEmbeddedContext);
+  if (embedded) {
+    return (
+      <header className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 className="font-serif text-xl italic text-[var(--admin-fg)]">{title}</h2>
+          {subtitle ? (
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[var(--admin-muted)]">{subtitle}</p>
+          ) : null}
+        </div>
+        {actions ? <div className="flex shrink-0 flex-wrap gap-2">{actions}</div> : null}
+      </header>
+    );
+  }
   return (
     <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
@@ -206,5 +224,97 @@ export function AdminPager({
         </button>
       </div>
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* États : chargement, erreur, vide                                    */
+/* ------------------------------------------------------------------ */
+
+export function AdminLoading({ label = 'Chargement…' }: { label?: string }) {
+  return (
+    <div className="flex items-center justify-center gap-3 py-16 text-sm text-[var(--admin-muted)]">
+      <Loader2 className="size-5 animate-spin" />
+      {label}
+    </div>
+  );
+}
+
+export function AdminError({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <div className="admin-card flex flex-col items-center gap-3 border-rose-500/30 px-6 py-10 text-center">
+      <AlertTriangle className="size-7 text-rose-400" />
+      <p className="text-sm font-medium text-[var(--admin-fg)]">Impossible de charger ces données</p>
+      <p className="max-w-md text-sm text-[var(--admin-muted)]">{message}</p>
+      {onRetry ? (
+        <button type="button" onClick={onRetry} className="admin-btn-ghost mt-1">
+          <RefreshCw className="size-4" />
+          Réessayer
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function AdminEmpty({ title, hint }: { title: string; hint?: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-[var(--admin-border)] px-6 py-12 text-center">
+      <Inbox className="size-6 text-[var(--admin-muted)]" />
+      <p className="text-sm font-medium text-[var(--admin-fg)]">{title}</p>
+      {hint ? <p className="max-w-md text-sm text-[var(--admin-muted)]">{hint}</p> : null}
+    </div>
+  );
+}
+
+/** Pastille de compteur (or si action attendue). */
+export function AdminCountBadge({ value, alert }: { value: number | undefined; alert?: boolean }) {
+  if (!value) return null;
+  return (
+    <span
+      className={`ml-auto inline-flex min-w-[1.5rem] justify-center rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+        alert ? 'bg-[var(--admin-gold)] text-[#1a1a1f]' : 'bg-white/10 text-[var(--admin-muted)]'
+      }`}
+    >
+      {value > 999 ? '999+' : value}
+    </span>
+  );
+}
+
+/** Ligne libellé / nombre, pour les répartitions par statut. */
+export function AdminCountRows({
+  rows,
+  empty = 'Aucune donnée.',
+}: {
+  rows: { label: string; value: number; tone?: 'neutral' | 'success' | 'warning' | 'danger' | 'info' }[];
+  empty?: string;
+}) {
+  const total = rows.reduce((a, r) => a + r.value, 0);
+  if (!rows.length) return <p className="py-4 text-sm text-[var(--admin-muted)]">{empty}</p>;
+  const bar = {
+    neutral: 'bg-white/30',
+    info: 'bg-[var(--admin-gold)]',
+    success: 'bg-emerald-400',
+    warning: 'bg-amber-400',
+    danger: 'bg-rose-400',
+  };
+  return (
+    <ul className="space-y-3">
+      {rows.map((r) => (
+        <li key={r.label}>
+          <div className="flex items-baseline justify-between text-sm">
+            <span className="text-[var(--admin-muted)]">{r.label}</span>
+            <span className="font-semibold tabular-nums text-[var(--admin-fg)]">
+              {r.value.toLocaleString('fr-FR')}
+            </span>
+          </div>
+          <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+            <div
+              className={`h-full rounded-full ${bar[r.tone ?? 'neutral']}`}
+              style={{ width: `${String(total ? Math.max(2, (r.value / total) * 100) : 0)}%` }}
+            />
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -22,7 +22,7 @@ export default function AdminSettingsPage() {
     <div>
       <AdminPageHeader
         title="Paramètres"
-        subtitle="Grille tarifaire officielle et accès opérationnels — pas d’éditeur PayTech"
+        subtitle="Grille tarifaire officielle et accès opérationnels, en lecture seule."
       />
 
       <AdminPanel className="mb-6">
@@ -70,7 +70,7 @@ export default function AdminSettingsPage() {
         </p>
         <p className="mt-2 text-xs text-zinc-500">
           Pas de commission partenaire sur le billet ({formatFcfa(OFFICIAL_VENDRE_PACK.partnerTicketFcfa)}).
-          Parrainage = crédits. Frais PayTech à la charge d’INVORA, pas du lieu.
+          Parrainage = crédits. Frais Bictorys à la charge d’INVORA, pas du lieu.
         </p>
       </AdminPanel>
 
@@ -142,7 +142,7 @@ export default function AdminSettingsPage() {
                 to={ADMIN_ROUTES.payments}
                 className="inline-flex items-center gap-2 text-sm text-violet-300 hover:text-violet-200"
               >
-                Paiements PayTech crédits
+                Paiements Bictorys crédits
                 <ExternalLink className="size-3.5" />
               </Link>
             </li>
@@ -152,7 +152,7 @@ export default function AdminSettingsPage() {
         <AdminPanel>
           <h2 className="font-medium text-white">Opérations</h2>
           <p className="mt-2 text-sm text-zinc-500">
-            PayTech reste en mode test (100–150 F). Aucun réglage de montant ici.
+            Bictorys reste en mode test jusqu’à sa validation. Aucun réglage de montant ici.
           </p>
           <ul className="mt-3 space-y-2">
             <li>

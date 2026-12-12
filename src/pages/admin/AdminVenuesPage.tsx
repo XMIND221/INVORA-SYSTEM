@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { statusFr } from '@/components/admin/adminAccessLabels';
 import {
   AdminBadge,
   AdminPageHeader,
@@ -119,7 +120,7 @@ export default function AdminVenuesPage() {
                   </td>
                   <td className="p-3">
                     <AdminBadge tone={v.applicationStatus === 'approved' ? 'success' : v.applicationStatus === 'suspended' ? 'danger' : 'warning'}>
-                      {v.applicationStatus}
+                      {statusFr(v.applicationStatus)}
                     </AdminBadge>
                   </td>
                   <td className="p-3">
