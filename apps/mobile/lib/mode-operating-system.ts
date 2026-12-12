@@ -154,6 +154,7 @@ const VENDRE_HIDDEN_SECTIONS: HubSectionId[] = [
 const INVITER_SECTION_ORDER: HubSectionId[] = [
   'overview',
   'mes-acces',
+  'broadcast',
   'plan-de-salle',
   'communication',
   'team',
@@ -165,6 +166,7 @@ const INVITER_SECTION_ORDER: HubSectionId[] = [
 const VENDRE_SECTION_ORDER: HubSectionId[] = [
   'overview',
   'mes-acces',
+  'broadcast',
   'plan-de-salle',
   'revenue',
   'communication',
@@ -262,11 +264,11 @@ const HUB_ACTION_LABEL_OVERRIDES: Partial<
   },
 };
 
-const EVENT_DAY_GRID_PRIORITY: HubSectionId[] = ['scanner', 'mes-acces'];
+const EVENT_DAY_GRID_PRIORITY: HubSectionId[] = ['scanner', 'mes-acces', 'broadcast'];
 
 const GESTION_SECTION_IDS: Record<MotherCardUniverse, HubSectionId[]> = {
-  inviter: ['mes-acces', 'communication', 'team', 'scanner', 'stats', 'settings'],
-  vendre: ['mes-acces', 'revenue', 'communication', 'team', 'scanner', 'stats', 'settings'],
+  inviter: ['mes-acces', 'broadcast', 'communication', 'team', 'scanner', 'stats', 'settings'],
+  vendre: ['mes-acces', 'broadcast', 'revenue', 'communication', 'team', 'scanner', 'stats', 'settings'],
 };
 
 const OUTILS_SECTION_IDS: Record<MotherCardUniverse, HubSectionId[]> = {

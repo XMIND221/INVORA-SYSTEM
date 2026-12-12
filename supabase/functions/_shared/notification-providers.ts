@@ -196,10 +196,35 @@ export async function sendViaWhatsApp(
     return { ok: false, provider: 'whatsapp', error: 'missing_recipient_phone' };
   }
 
+  // « Prévenir les invités » : modèle utilitaire Meta à 3 variables (invité, événement, message),
+  // envoyé par le même appel Graph API que les autres messages ci-dessous.
+  const broadcastTemplate = (Deno.env.get('WHATSAPP_TEMPLATE_BROADCAST') ?? '').trim() || 'invora_info_evenement';
+  const broadcastPayload = item.kind === 'event_broadcast'
+    ? {
+        messaging_product: 'whatsapp',
+        to,
+        type: 'template',
+        template: {
+          name: broadcastTemplate,
+          language: { code: templateLang(broadcastTemplate) },
+          components: [
+            {
+              type: 'body',
+              parameters: [
+                (varText(item.variables, 'guest_name') || 'Invité').slice(0, 60),
+                (varText(item.variables, 'event_name') || 'votre événement').slice(0, 120),
+                (varText(item.variables, 'message') || item.body.replace(/\s+/g, ' ').trim()).slice(0, 600),
+              ].map((text) => ({ type: 'text', text })),
+            },
+          ],
+        },
+      }
+    : null;
+
   const link = varText(item.variables, 'secure_link') || extractHttpsUrl(item.body);
   const template = templateNameForKind(item.kind, isInvoraButtonLink(link));
   const urlButton = Boolean(template?.endsWith('_bouton'));
-  const payload = template
+  const payload = broadcastPayload ?? (template
     ? {
         messaging_product: 'whatsapp',
         to,
@@ -230,7 +255,7 @@ export async function sendViaWhatsApp(
         to,
         type: 'text',
         text: { body: item.body.slice(0, 4096) },
-      };
+      });
 
   const res = await fetch(
     `https://graph.facebook.com/v25.0/${phoneNumberId}/messages`,

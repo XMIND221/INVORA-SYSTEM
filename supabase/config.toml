@@ -50,6 +50,12 @@ verify_jwt = true
 [functions.seating-purchase-initiate]
 verify_jwt = true
 
+[functions.message-pack-initiate]
+verify_jwt = true
+
+[functions.event-broadcast-send]
+verify_jwt = true
+
 [functions.payments-paytech-webhook]
 verify_jwt = false
 

@@ -12,6 +12,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
 import { useRole } from '@/contexts/RoleContext';
 import { useInvoraCredits } from '@/hooks/useInvoraCredits';
+import { useMessageWallet } from '@/components/broadcast/MessageWalletWorkspace';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useOrganizerDashboard } from '@/hooks/useOrganizerDashboard';
 import { useOrganizerEvents } from '@/hooks/useOrganizerEvents';
@@ -86,6 +87,7 @@ export function CompteWorkspace() {
   });
   const { data: events, refetch: refetchEvents, isRefetching } = useOrganizerEvents();
   const { balance: credits, isLoading: creditsLoading, refetch: refetchCredits } = useInvoraCredits();
+  const messageWallet = useMessageWallet();
   const { unreadCount } = useNotifications();
   const dash = useOrganizerDashboard();
   const [signingOut, setSigningOut] = useState(false);
@@ -289,6 +291,28 @@ export function CompteWorkspace() {
               {creditsLoading
                 ? '…'
                 : `${formatCredits(credits.remaining)} disponibles`}
+            </Text>
+          </View>
+          <Text style={styles.creditsStripCta}>Recharger</Text>
+        </PressableClean>
+      )}
+
+      {isVisitor ? null : (
+        <PressableClean
+          style={styles.creditsStrip}
+          onPress={() => open('/(tabs)/compte/messages')}
+          pressedOpacity={0.92}
+          accessibilityRole="button"
+          accessibilityLabel="Ouvrir les messages WhatsApp"
+        >
+          <View>
+            <Text style={styles.creditsStripLabel}>Messages WhatsApp</Text>
+            <Text style={styles.creditsStripValue}>
+              {messageWallet.isLoading
+                ? '…'
+                : messageWallet.data
+                  ? `${messageWallet.data.balance.toLocaleString('fr-FR')} restants`
+                  : '—'}
             </Text>
           </View>
           <Text style={styles.creditsStripCta}>Recharger</Text>

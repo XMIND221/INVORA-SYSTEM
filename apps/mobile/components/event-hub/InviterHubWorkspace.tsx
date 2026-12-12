@@ -169,6 +169,14 @@ export function InviterHubWorkspace({ event, hub }: Props) {
         route: 'mes-acces',
       },
       {
+        // Message WhatsApp à tous les invités (portefeuille de messages).
+        id: 'broadcast',
+        icon: 'megaphone',
+        title: 'Prévenir les invités',
+        subtitle: 'WhatsApp · horaire, lieu, info',
+        route: 'prevenir',
+      },
+      {
         id: 'seating',
         icon: 'grid',
         title: 'Plan de salle',
@@ -229,6 +237,8 @@ export function InviterHubWorkspace({ event, hub }: Props) {
     }
     return rows.filter((a) => {
       if (a.id === 'team' || a.id === 'settings') return true;
+      // Réservé à l'organisateur (le serveur le vérifie aussi).
+      if (a.id === 'broadcast') return access.canAccessModule('parametres');
       const mod = hubModuleFromRoute(a.route);
       return mod != null && access.canAccessModule(mod);
     });

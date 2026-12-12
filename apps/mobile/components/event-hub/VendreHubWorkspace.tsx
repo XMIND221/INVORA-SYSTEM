@@ -226,6 +226,13 @@ export function VendreHubWorkspace({ event, hub }: Props) {
 
   const opsActions: Action[] = [
     {
+      id: 'broadcast',
+      icon: 'megaphone',
+      title: 'Prévenir les acheteurs',
+      subtitle: 'WhatsApp · horaire, lieu, info',
+      route: 'prevenir',
+    },
+    {
       id: 'seating',
       icon: 'grid',
       title: 'Plan de salle',
@@ -264,6 +271,7 @@ export function VendreHubWorkspace({ event, hub }: Props) {
       route: 'parametres',
     },
   ].filter((a) => {
+    if (a.id === 'broadcast') return access.canAccessModule('parametres');
     const mod = hubModuleFromRoute(a.route);
     return mod != null && access.canAccessModule(mod);
   });

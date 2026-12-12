@@ -17,6 +17,7 @@ export default function EventIdLayout() {
       <Stack.Screen name="index" options={{ animation: 'fade' }} />
       <Stack.Screen name="apercu" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="preparer" options={{ animation: 'slide_from_right' }} />
+      <Stack.Screen name="prevenir" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="jour-j" options={{ animation: 'slide_from_right' }} />
       <Stack.Screen name="mes-acces" />
       <Stack.Screen name="invitations" />
