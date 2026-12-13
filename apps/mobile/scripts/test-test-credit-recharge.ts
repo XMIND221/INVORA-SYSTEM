@@ -45,8 +45,6 @@ check('wired', workspace.includes('canClaimTestCredits') && workspace.includes('
 const service = src('apps/mobile/services/credit-purchase.service.ts');
 check('map_flag', service.includes('canClaimTestCredits: row.canClaimTestCredits === true'));
 
-const web = src('src/pages/lovable/CreditsPage.tsx');
-check('web_claim', web.includes('claimTestCredits') && web.includes('Recharger en test'));
 
 const failed = cases.filter(([, ok]) => !ok);
 for (const [id, ok] of cases) {

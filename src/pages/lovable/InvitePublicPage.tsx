@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { useLiveEntryQr } from '@/hooks/useLiveEntryQr';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { Download, Wallet, Shield } from 'lucide-react';
 import { accessService } from '@/services/access.service';
-import { LOVABLE_ROUTES } from '@/lib/constants';
 import { InviterStatusBadge } from '@/components/lovable/InviterStatusBadge';
 import { TicketQrDisplay } from '@/components/lovable/TicketQrDisplay';
 import { INVITER_ENGINE_COPY } from '@/integration/lovable/product-copy';
@@ -135,13 +134,13 @@ export default function InvitePublicPage() {
               </div>
             )
           ) : (
-            <Link
-              to={LOVABLE_ROUTES.acces}
+            <a
+              href="invora://wallet"
               className="flex flex-col items-center justify-center gap-1 py-3 bg-primary text-primary-foreground rounded-xl text-[10px] uppercase tracking-[0.15em]"
             >
               <Wallet className="size-4" />
-              Voir mon wallet
-            </Link>
+              Ouvrir dans l’app INVORA
+            </a>
           )}
         </div>
 

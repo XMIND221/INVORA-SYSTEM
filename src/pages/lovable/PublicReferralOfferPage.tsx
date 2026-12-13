@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { supabase } from '@/supabase/client';
-import { LOVABLE_ROUTES } from '@/lib/constants';
 import { REFERRAL_CATEGORY_LABEL } from '@/lib/referral-admin';
 import { savePendingReferralCode } from '@/lib/referral-pending';
 import { useAuth } from '@/hooks/useAuth';
@@ -28,23 +27,41 @@ export default function PublicReferralOfferPage() {
       return;
     }
     savePendingReferralCode(code);
+    let done = false;
+    // Jamais de chargement sans fin : au bout de 12 s, on le dit.
+    const timer = window.setTimeout(() => {
+      if (!done) setError('Le code n’a pas pu être vérifié. Vérifiez votre connexion et réessayez.');
+    }, 12000);
     void (async () => {
-      const rpc = supabase.rpc as (
-        name: string,
-        params?: Record<string, unknown>,
-      ) => ReturnType<typeof supabase.rpc>;
-      const { data, error: rpcError } = await rpc('get_public_referral_offer', { p_code: code });
-      if (rpcError) {
-        setError(rpcError.message);
-        return;
-      }
-      const row = (data ?? {}) as Offer;
-      setOffer(row);
-      if (!row.valid) setError('Ce code Parrainage n’est plus actif.');
-      if (isAuthenticated && row.valid) {
-        await rpc('accept_referral_code', { p_code: code });
+      try {
+        // Lié au client : sans .bind, l’appel échouait et la page chargeait sans fin.
+        const rpc = supabase.rpc.bind(supabase) as unknown as (
+          name: string,
+          params?: Record<string, unknown>,
+        ) => ReturnType<typeof supabase.rpc>;
+        const { data, error: rpcError } = await rpc('get_public_referral_offer', { p_code: code });
+        done = true;
+        if (rpcError) {
+          setError('Ce code Parrainage est introuvable.');
+          return;
+        }
+        const row = (data ?? {}) as Offer;
+        if (!row.valid) {
+          setError('Ce code Parrainage est introuvable ou n’est plus actif.');
+          return;
+        }
+        setOffer(row);
+        if (isAuthenticated) {
+          await rpc('accept_referral_code', { p_code: code });
+        }
+      } catch {
+        done = true;
+        setError('Le code n’a pas pu être vérifié. Vérifiez votre connexion et réessayez.');
+      } finally {
+        window.clearTimeout(timer);
       }
     })();
+    return () => window.clearTimeout(timer);
   }, [code, isAuthenticated]);
 
   return (
@@ -68,13 +85,10 @@ export default function PublicReferralOfferPage() {
             Réduction 5 à 10 % selon le volume, attribution 12 mois. Le code est enregistré pour
             votre prochain achat de crédits.
           </p>
-          <Link
-            to={`${LOVABLE_ROUTES.credits}?ref=${encodeURIComponent(offer.code ?? code)}`}
+          <a
+            href={`invora://r/${encodeURIComponent(offer.code ?? code)}`}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
           >
-            Acheter des crédits
-          </Link>
-          <a href={`invora://r/${encodeURIComponent(offer.code ?? code)}`} className="text-sm underline">
             Ouvrir dans l’app INVORA
           </a>
         </>

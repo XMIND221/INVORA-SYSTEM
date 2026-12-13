@@ -1,5 +1,3 @@
-import { Link } from 'react-router-dom';
-import { LOVABLE_ROUTES } from '@/lib/constants';
 
 export default function CreditPurchaseReturnPage({ mode }: { mode: 'success' | 'cancel' }) {
   const isSuccess = mode === 'success';
@@ -10,15 +8,15 @@ export default function CreditPurchaseReturnPage({ mode }: { mode: 'success' | '
       </h1>
       <p className="text-muted-foreground">
         {isSuccess
-          ? 'Si votre paiement PayTech est confirmé, vos crédits seront ajoutés automatiquement.'
+          ? 'Si votre paiement Bictorys est confirmé, vos crédits seront ajoutés automatiquement.'
           : 'Aucun débit n’a été effectué.'}
       </p>
-      <Link
-        to={LOVABLE_ROUTES.credits}
+      <a
+        href="invora://credits"
         className="inline-block rounded-lg bg-foreground text-background px-4 py-2 text-sm font-medium"
       >
-        Voir mes crédits
-      </Link>
+        Ouvrir l’app INVORA
+      </a>
     </div>
   );
 }

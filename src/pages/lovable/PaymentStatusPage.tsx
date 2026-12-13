@@ -9,7 +9,7 @@ import {
   clearStoredPartnerCampaignCode,
   getStoredPartnerCampaignCode,
 } from '@/lib/partner-attribution';
-import { lovableTicketPublic, LOVABLE_ROUTES } from '@/lib/constants';
+import { lovableTicketPublic } from '@/lib/constants';
 import { usePublicEventMeta } from '@/hooks/usePublicEventMeta';
 import { formatFcfa } from '@/features/engines/payments.engine';
 import type { ReconciliationResult } from '@/types/payments';
@@ -115,26 +115,17 @@ export default function PaymentStatusPage() {
         {paid && ticketToken ? (
           <button
             type="button"
-            onClick={() => navigate(LOVABLE_ROUTES.acces)}
+            onClick={() => navigate(lovableTicketPublic(ticketToken))}
             className="w-full px-6 py-3 rounded-full bg-primary text-primary-foreground text-sm font-medium"
           >
             Voir mon accès
           </button>
         ) : null}
-        {paid && ticketToken ? (
-          <button
-            type="button"
-            onClick={() => navigate(lovableTicketPublic(ticketToken))}
-            className="inline-flex justify-center px-6 py-3 rounded-full border border-border text-sm font-medium"
-          >
-            Ouvrir sans compte
-          </button>
-        ) : null}
         <Link
-          to={paid ? LOVABLE_ROUTES.decouvrir : (params.get('next') ?? '/')}
+          to={paid ? '/' : (params.get('next') ?? '/')}
           className="inline-flex justify-center px-6 py-3 rounded-full border border-border text-sm font-medium"
         >
-          {paid ? 'Retour à la découverte' : 'Continuer'}
+          {paid ? 'Retour à l’accueil' : 'Continuer'}
         </Link>
       </div>
     </div>

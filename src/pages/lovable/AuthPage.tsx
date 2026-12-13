@@ -22,7 +22,7 @@ export default function AuthPage() {
     !redirectParam.startsWith('//') &&
     !redirectParam.includes('\\')
       ? redirectParam
-      : LOVABLE_ROUTES.accueil;
+      : '/';
   const { isAuthenticated, isLoading, profile } = useAuth();
   const submitLockRef = useRef(false);
 
@@ -215,11 +215,7 @@ export default function AuthPage() {
           </p>
         )}
 
-        <p className="text-xs text-muted-foreground text-center mt-8">
-          <Link to={LOVABLE_ROUTES.accueil} className="underline underline-offset-2">
-            Explorer le tableau de bord
-          </Link>
-        </p>
+
       </div>
     </main>
   );

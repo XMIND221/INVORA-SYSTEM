@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useLiveEntryQr } from '@/hooks/useLiveEntryQr';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { Download, Mail, MessageCircle, Wallet } from 'lucide-react';
-import { LOVABLE_ROUTES, lovableTicketPublic } from '@/lib/constants';
+import { lovableTicketPublic } from '@/lib/constants';
 import { vendreService } from '@/services/vendre.service';
 import { canIssueTicketAccess } from '@/features/engines/vendre.engine';
 import { VENDRE_ENGINE_COPY } from '@/integration/lovable/product-copy';
@@ -175,12 +175,12 @@ export default function TicketPublicPage() {
             </div>
           )
         ) : (
-          <Link
-            to={LOVABLE_ROUTES.acces}
+          <a
+            href="invora://wallet"
             className="mt-4 block text-center py-3 bg-primary text-primary-foreground rounded-xl text-sm"
           >
-            Ouvrir mon wallet
-          </Link>
+            Ouvrir dans l’app INVORA
+          </a>
         )}
 
         <p className="mt-6 text-center font-mono text-[9px] text-muted-foreground break-all">

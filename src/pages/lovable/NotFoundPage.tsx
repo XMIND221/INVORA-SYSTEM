@@ -1,5 +1,4 @@
-import { useRouteError, isRouteErrorResponse, Link } from 'react-router-dom';
-import { LOVABLE_ROUTES } from '@/lib/constants';
+import { useRouteError, isRouteErrorResponse } from 'react-router-dom';
 import { NotFoundState } from '@/components/lovable/ui-states/NotFoundState';
 
 export default function NotFoundPage() {
@@ -18,24 +17,11 @@ export default function NotFoundPage() {
         description={
           message
             ? String(message)
-            : 'Cette adresse n’existe pas. Retournez à l’accueil ou ouvrez une expérience depuis la liste.'
+            : 'Cette adresse n’existe pas. Retournez à l’accueil.'
         }
-        backTo={LOVABLE_ROUTES.accueil}
+        backTo="/"
         backLabel="Accueil"
       />
-      <p className="text-center text-xs text-muted-foreground pb-8 px-6">
-        <Link to="/u/inviter" className="underline underline-offset-2">
-          INVITER
-        </Link>
-        {' · '}
-        <Link to="/u/vendre" className="underline underline-offset-2">
-          VENDRE
-        </Link>
-        {' · '}
-        <Link to={LOVABLE_ROUTES.evenements} className="underline underline-offset-2">
-          Événements
-        </Link>
-      </p>
     </div>
   );
 }

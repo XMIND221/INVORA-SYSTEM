@@ -19,7 +19,6 @@ const focus = [
   'src/services/access.service.ts',
   'src/services/events.service.ts',
   'src/hooks/useWalletAccesses.ts',
-  'src/hooks/useOrganizerEvents.ts',
   'src/contexts/AuthProvider.tsx',
   'src/supabase/auth.ts',
   'supabase/migrations',
