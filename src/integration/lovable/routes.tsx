@@ -15,7 +15,6 @@ const PublicTicketingPage = lazy(() => import('@/pages/lovable/PublicTicketingPa
 const TicketPurchasePage = lazy(() => import('@/pages/lovable/TicketPurchasePage'));
 const TicketPublicPage = lazy(() => import('@/pages/lovable/TicketPublicPage'));
 
-const CheckoutPage = lazy(() => import('@/pages/lovable/CheckoutPage'));
 const PaymentStatusPage = lazy(() => import('@/pages/lovable/PaymentStatusPage'));
 const NotFoundPage = lazy(() => import('@/pages/lovable/NotFoundPage'));
 const AuthPage = lazy(() => import('@/pages/lovable/AuthPage'));
@@ -89,7 +88,7 @@ export const lovableRoutes: RouteObject[] = [
   { path: '/billetterie/:eventId', element: wrap(<PublicTicketingPage />) },
   { path: '/billetterie/:eventId/acheter', element: wrap(<TicketPurchasePage />) },
   { path: '/explorer/etablissement/:eventId', element: wrap(<ExplorerVenuePublicRedirect />) },
-  { path: '/checkout/:attemptId', element: wrap(<CheckoutPage />) },
+  { path: '/checkout/*', element: <Navigate to="/" replace /> },
   { path: '/paiement/statut/:attemptId', element: wrap(<PaymentStatusPage />) },
   { path: '/credits/achat/succes', element: wrap(<CreditPurchaseReturnPage mode="success" />) },
   { path: '/credits/achat/annule', element: wrap(<CreditPurchaseReturnPage mode="cancel" />) },
