@@ -37,9 +37,9 @@ export const ASSOCIATIONS_COMMUNAUTES_CARDS: OfficialMotherCardMeta[] = [
     ambiance: 'Organisation & Membres',
     universe: 'Associations. Communautés. Signature.',
     layout: 'side-rail',
-    glow: '45 70% 55%',
+    glow: '258 38% 55%',
     palette: [
-      { name: 'Or collectif', value: '#D4A64A' },
+      { name: 'Pourpre collectif', value: '#8069B5' },
       { name: 'Bleu conseil', value: '#3D7A9A' },
       { name: 'Ivoire', value: '#F5EFE0' },
       { name: 'Nuit', value: '#0C0A12' },
@@ -50,7 +50,7 @@ export const ASSOCIATIONS_COMMUNAUTES_CARDS: OfficialMotherCardMeta[] = [
       layoutId: 'editorial',
       subtitle: 'Organisation & Membres',
       essence: "L'architecture du collectif",
-      accent: '#D4A64A',
+      accent: '#8069B5',
     },
   },
   {
@@ -65,7 +65,7 @@ export const ASSOCIATIONS_COMMUNAUTES_CARDS: OfficialMotherCardMeta[] = [
     glow: '240 70% 55%',
     palette: [
       { name: 'Azure', value: '#4A7FD4' },
-      { name: 'Or', value: '#D4A64A' },
+      { name: 'Pourpre', value: '#8069B5' },
       { name: 'Ivoire', value: '#F5EFE0' },
       { name: 'Nuit', value: '#0A1020' },
     ],
@@ -87,9 +87,9 @@ export const ASSOCIATIONS_COMMUNAUTES_CARDS: OfficialMotherCardMeta[] = [
     ambiance: 'Proximité & Échanges',
     universe: 'Associations. Communautés. Signature.',
     layout: 'lower-third',
-    glow: '40 75% 60%',
+    glow: '258 41% 60%',
     palette: [
-      { name: 'Ambre quartier', value: '#E07A3A' },
+      { name: 'Mauve quartier', value: '#7B5FBB' },
       { name: 'Vert rue', value: '#3A8B6A' },
       { name: 'Ivoire', value: '#F5EFE0' },
       { name: 'Nuit', value: '#12100C' },
@@ -115,7 +115,7 @@ export const ASSOCIATIONS_COMMUNAUTES_CARDS: OfficialMotherCardMeta[] = [
     glow: '240 70% 55%',
     palette: [
       { name: 'Azure impact', value: '#2E8BFF' },
-      { name: 'Or', value: '#E8B84A' },
+      { name: 'Pourpre', value: '#886EC4' },
       { name: 'Ivoire', value: '#F5EFE0' },
       { name: 'Nuit', value: '#0A1220' },
     ],
@@ -140,7 +140,7 @@ export const ASSOCIATIONS_COMMUNAUTES_CARDS: OfficialMotherCardMeta[] = [
     glow: '155 55% 45%',
     palette: [
       { name: 'Émeraude', value: '#2DB87A' },
-      { name: 'Or', value: '#D4A64A' },
+      { name: 'Pourpre', value: '#8069B5' },
       { name: 'Ivoire', value: '#F5EFE0' },
       { name: 'Nuit', value: '#0A1410' },
     ],
@@ -165,7 +165,7 @@ export const ASSOCIATIONS_COMMUNAUTES_CARDS: OfficialMotherCardMeta[] = [
     glow: '270 70% 55%',
     palette: [
       { name: 'Violet membre', value: '#7C5CF0' },
-      { name: 'Or', value: '#D4A64A' },
+      { name: 'Pourpre', value: '#8069B5' },
       { name: 'Ivoire', value: '#F5EFE0' },
       { name: 'Nuit', value: '#100A1A' },
     ],
@@ -190,7 +190,7 @@ export const ASSOCIATIONS_COMMUNAUTES_CARDS: OfficialMotherCardMeta[] = [
     glow: '15 75% 58%',
     palette: [
       { name: 'Rose don', value: '#E85A4F' },
-      { name: 'Or', value: '#D4A64A' },
+      { name: 'Pourpre', value: '#8069B5' },
       { name: 'Ivoire', value: '#F5EFE0' },
       { name: 'Nuit', value: '#140A0A' },
     ],

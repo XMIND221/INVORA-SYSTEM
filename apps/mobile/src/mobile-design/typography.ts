@@ -1,4 +1,4 @@
-import { colors } from './colors';
+import { colors, isLightCanvas } from './colors';
 
 /**
  * Typographie INVORA Braise — écho léger du wordmark logo.
@@ -45,14 +45,14 @@ export const typeScale = {
     fontSize: 34,
     lineHeight: 38,
     letterSpacing: 0.35,
-    fontFamily: fonts.display,
+    fontFamily: fonts.display as string,
     color: colors.textPrimary,
   },
   h1: {
     fontSize: 28,
     lineHeight: 32,
     letterSpacing: 0.2,
-    fontFamily: fonts.displaySemiBold,
+    fontFamily: fonts.displaySemiBold as string,
     color: colors.textPrimary,
   },
   h2: {
@@ -85,17 +85,18 @@ export const typeScale = {
   },
   label: {
     fontSize: 13,
-    lineHeight: 16,
-    letterSpacing: 0.35,
+    lineHeight: 18,
+    letterSpacing: 0.1,
     fontFamily: fonts.uiSemiBold,
-    color: colors.textSecondary,
+    color: colors.textPrimary,
+    textAlign: 'left' as const,
   },
   caption: {
-    fontSize: 11,
-    lineHeight: 15,
-    letterSpacing: 0.4,
+    fontSize: 12,
+    lineHeight: 16,
+    letterSpacing: 0.15,
     fontFamily: fonts.uiMedium,
-    color: colors.textMuted,
+    color: colors.textSecondary,
   },
   overline: {
     fontSize: 11,
@@ -133,7 +134,7 @@ export const typeScale = {
     fontSize: 20,
     lineHeight: 24,
     letterSpacing: 0.25,
-    fontFamily: fonts.displaySemiBold,
+    fontFamily: fonts.displaySemiBold as string,
     color: colors.textPrimary,
   },
   accessCode: {
@@ -170,7 +171,7 @@ export const typography = {
     fontSize: 28,
     lineHeight: 32,
     letterSpacing: 0.25,
-    fontFamily: fonts.displaySemiBold,
+    fontFamily: fonts.displaySemiBold as string,
     color: colors.foreground,
   },
   serifTitle: {
@@ -222,8 +223,18 @@ export function rebuildTypography(): void {
     color,
   });
 
-  typeScale.display = recolor(typeScale.display, ink);
-  typeScale.h1 = recolor(typeScale.h1, ink);
+  /*
+   * Grands titres propres à chaque espace :
+   * organisateur = Cormorant (serif noble, organique) ;
+   * visiteur = Space Grotesk (géométrique, comme le mot INVORA).
+   */
+  const organizer = isLightCanvas();
+  const titleBold = organizer ? 'Cormorant_700Bold' : fonts.display;
+  const titleSemi = organizer ? 'Cormorant_700Bold' : fonts.displaySemiBold;
+  const titleBoost = organizer ? 4 : 0;
+
+  typeScale.display = { ...recolor(typeScale.display, ink), fontFamily: titleBold, fontSize: 34 + titleBoost, lineHeight: 38 + titleBoost };
+  typeScale.h1 = { ...recolor(typeScale.h1, ink), fontFamily: titleSemi, fontSize: 28 + titleBoost, lineHeight: 32 + titleBoost };
   typeScale.h2 = recolor(typeScale.h2, ink);
   typeScale.h3 = recolor(typeScale.h3, ink);
   typeScale.body = recolor(typeScale.body, ink);
@@ -254,7 +265,7 @@ export function rebuildTypography(): void {
   typography.accessCode = typeScale.accessCode;
   typography.verdict = typeScale.verdict;
   typography.eyebrow = recolor(typography.eyebrow, mutedFg);
-  typography.pageTitle = recolor(typography.pageTitle, fg);
+  typography.pageTitle = { ...recolor(typography.pageTitle, fg), fontFamily: titleSemi, fontSize: 28 + titleBoost, lineHeight: 32 + titleBoost };
   typography.serifTitle = recolor(typography.serifTitle, fg);
   typography.displayNumber = recolor(typography.displayNumber, fg);
   typography.sectionTitle = recolor(typography.sectionTitle, fg);

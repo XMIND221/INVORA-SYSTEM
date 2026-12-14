@@ -94,7 +94,7 @@ export function HoloSheenOverlay() {
           'rgba(255,0,170,0.18)',
           'rgba(0,200,255,0.18)',
           'rgba(120,255,180,0.16)',
-          'rgba(255,220,0,0.14)',
+          'rgba(99,57,198,0.14)',
           'transparent',
         ]}
         start={{ x: 0, y: 0 }}

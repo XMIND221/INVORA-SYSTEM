@@ -30,7 +30,7 @@ export const SEAT_THEME = {
 
 const ZONE: Record<ZoneId, { line: string; fill: string }> = {
   std: { line: '#C48A4A', fill: '#5A3E28' },
-  vip: { line: '#E8C35A', fill: '#5C4E24' },
+  vip: { line: '#917AC8', fill: '#5C4E24' },
   presse: { line: '#7BA3D4', fill: '#2A3A52' },
   pmr: { line: '#6DC4A0', fill: '#2A4A40' },
   loge: { line: '#D48AA8', fill: '#4A2A3A' },

@@ -5,11 +5,11 @@ export type Foil = { stops: string[]; ink: string };
 
 const FOIL_BY_FAMILY: Record<string, { dark: Foil; light: Foil }> = {
   famille: {
-    dark: { stops: ['#FFF3C4', '#E8C766', '#B8892E', '#F6E3A1', '#C9A24B'], ink: '#2A1C05' },
-    light: { stops: ['#6B4A16', '#B08332', '#4A320C', '#A27A2E', '#5C3F10'], ink: '#FFF6E0' },
+    dark: { stops: ['#FFF3C4', '#9983CB', '#644D99', '#C2B4E3', '#7C67AD'], ink: '#130D22' },
+    light: { stops: ['#6B4A16', '#634E94', '#4A320C', '#5B4888', '#5C3F10'], ink: '#FFF6E0' },
   },
   religion: {
-    dark: { stops: ['#FFF6D2', '#E6CB7E', '#A88A3A', '#F5E3A8', '#C9A24B'], ink: '#1F3A2E' },
+    dark: { stops: ['#FFF6D2', '#A795CF', '#65538F', '#C6B9E4', '#7C67AD'], ink: '#1F3A2E' },
     light: { stops: ['#1F4A3B', '#3F7A60', '#163628', '#2E6A52', '#1F4A3B'], ink: '#F4EEDD' },
   },
   business: {
@@ -21,8 +21,8 @@ const FOIL_BY_FAMILY: Record<string, { dark: Foil; light: Foil }> = {
     light: { stops: ['#7A2E0E', '#C2582A', '#5A2008', '#A8461A', '#7A2E0E'], ink: '#FFF2E8' },
   },
   prestige: {
-    dark: { stops: ['#FFF6CF', '#E8C766', '#9C7425', '#FBE7A1', '#C9A24B'], ink: '#231904' },
-    light: { stops: ['#5A4612', '#9C7425', '#3E2F08', '#8A6A1E', '#5A4612'], ink: '#FFF6E0' },
+    dark: { stops: ['#FFF6CF', '#9983CB', '#534081', '#C4B5E7', '#7C67AD'], ink: '#100B1C' },
+    light: { stops: ['#5A4612', '#534081', '#1D1432', '#483672', '#5A4612'], ink: '#FFF6E0' },
   },
   associations: {
     dark: { stops: ['#EAF5E3', '#B5D2AA', '#6E9A62', '#DDEED4', '#94BD88'], ink: '#1E3A28' },

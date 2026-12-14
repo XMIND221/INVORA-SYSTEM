@@ -110,7 +110,7 @@
     ],
     [
       "11_come",
-      true
+      false
     ],
     [
       "11_come_param",
@@ -203,7 +203,28 @@
     [
       "list_compat_distance",
       true
+    ],
+    [
+      "mercator_finite",
+      true
+    ],
+    [
+      "mercator_wrap",
+      true
+    ],
+    [
+      "mercator_clamp",
+      true
+    ],
+    [
+      "carto_tile",
+      true
     ]
   ],
-  "failed": []
+  "failed": [
+    [
+      "11_come",
+      false
+    ]
+  ]
 }

@@ -73,21 +73,22 @@ const styles = createThemedStyles(() => ({
     width: 20,
     height: 20,
     resizeMode: 'contain',
+    // Le logo seul garde l'or de la marque.
     tintColor: INVORA_BRAND_COLORS.gold,
   },
   dockLabel: {
     fontFamily: fonts.sansMedium,
     fontSize: 8,
     letterSpacing: 0.1,
-    color: colors.gold,
+    color: colors.accentText,
   },
   headerBtn: {
     minHeight: 40,
     paddingHorizontal: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(212,175,55,0.32)',
-    backgroundColor: 'rgba(255,255,255,0.04)',
+    borderColor: colors.border,
+    backgroundColor: colors.accentSubtle,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -96,6 +97,6 @@ const styles = createThemedStyles(() => ({
     fontSize: 11,
     letterSpacing: 1.1,
     textTransform: 'uppercase',
-    color: colors.gold,
+    color: colors.accentText,
   },
 }));

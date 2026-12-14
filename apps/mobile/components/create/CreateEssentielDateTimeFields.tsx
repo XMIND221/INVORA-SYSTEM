@@ -2,6 +2,7 @@ import DateTimePicker, { type DateTimePickerEvent } from '@react-native-communit
 import { useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
+import { InvoraFieldLabel } from '@/components/ux/InvoraFieldLabel';
 import { InvoraIon } from '@/components/invora/IconSymbol';
 import {
   dateToIso,
@@ -58,7 +59,7 @@ export function CreateEssentielDateTimeFields({ date, time, onChangeDate, onChan
       <PressableClean style={styles.field} onPress={openDate} pressedOpacity={0.92}>
         <InvoraIon name="calendar-outline" size={18} color={colors.mutedForeground} />
         <View style={styles.fieldBody}>
-          <Text style={styles.fieldLabel}>Date</Text>
+          <InvoraFieldLabel>Date</InvoraFieldLabel>
           <Text style={styles.fieldValue}>{formatEssentielDateLabel(date)}</Text>
         </View>
         <InvoraIon name="chevron-down-outline" size={16} color={colors.mutedForeground} />
@@ -67,7 +68,7 @@ export function CreateEssentielDateTimeFields({ date, time, onChangeDate, onChan
       <PressableClean style={styles.field} onPress={openTime} pressedOpacity={0.92}>
         <InvoraIon name="time-outline" size={18} color={colors.mutedForeground} />
         <View style={styles.fieldBody}>
-          <Text style={styles.fieldLabel}>Heure</Text>
+          <InvoraFieldLabel>Heure</InvoraFieldLabel>
           <Text style={styles.fieldValue}>{formatEssentielTimeLabel(time)}</Text>
         </View>
         <InvoraIon name="chevron-down-outline" size={16} color={colors.mutedForeground} />
@@ -126,10 +127,12 @@ const styles = createThemedStyles(() => ({
   },
   fieldBody: { flex: 1, gap: 2 },
   fieldLabel: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 10,
-    letterSpacing: 0.4,
-    color: colors.mutedForeground,
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
+    color: colors.textPrimary,
+    textAlign: 'left',
   },
   fieldValue: {
     fontFamily: fonts.sansMedium,

@@ -64,7 +64,7 @@ export const EVENT_BLUEPRINTS: EventBlueprint[] = [
   {
     id: 'gala',
     label: 'Gala',
-    description: 'Soirée prestige · or & cristal',
+    description: 'Soirée prestige · pourpre & cristal',
     categorySlug: 'gala',
     capacity: 300,
     variantIndex: 1,

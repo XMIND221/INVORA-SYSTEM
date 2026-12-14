@@ -1,7 +1,7 @@
-import { Text, View } from 'react-native';
-import { CreditUsageBar } from '@/components/credits/CreditUsageBar';
-import { colors, fonts, spacing, createThemedStyles } from '@/constants/theme';
+import { Image, Text, View } from 'react-native';
+import { fonts, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { INVORA_BRAND } from '@/lib/invora-brand-assets';
 import {
   creditHealthMessage,
   formatCredits,
@@ -14,145 +14,173 @@ type Props = {
   loading?: boolean;
 };
 
-/** Solde portefeuille — lecture pro, métriques complètes. */
+const GOLD = '#9D88E6';
+const GREEN = '#4CC38A';
+const AMBER = '#7C60BE';
+const RED = '#7C689C';
+const NIGHT = '#0B0E13';
+const CREAM = 'rgba(255,248,238,';
+
+/** Solde portefeuille — console sombre INVORA. */
 export function CreditWalletHero({ balance, loading }: Props) {
   useTheme();
   const stats = getCreditUsageStats(balance);
   const healthMsg = creditHealthMessage(stats.health);
 
   if (loading) {
-    return <View style={[styles.root, styles.skeleton]} />;
+    return <View style={[styles.console, styles.skeleton]} />;
   }
 
+  const urgent = stats.health === 'empty' || stats.health === 'low';
+  const pill =
+    stats.health === 'empty'
+      ? { label: 'SOLDE VIDE', tone: RED }
+      : stats.health === 'low'
+        ? { label: 'SOLDE BAS', tone: AMBER }
+        : { label: 'ACTIF', tone: GREEN };
+  /** Part du solde acheté encore disponible. */
+  const leftPct = Math.max(0, Math.min(100, Math.round(stats.remainingPct)));
+
+  const metrics = [
+    { label: 'Achetés', value: balance.purchased },
+    { label: 'Réservés', value: balance.reserved },
+    { label: 'Consommés', value: balance.used },
+    { label: 'Disponibles', value: balance.remaining, gold: true },
+  ];
+
   return (
-    <View style={styles.root}>
-      <Text style={styles.eyebrow}>Portefeuille crédits</Text>
+    <View style={styles.console}>
+      <View style={styles.head}>
+        <View style={styles.brand}>
+          <Image source={INVORA_BRAND.symbole} style={styles.brandMark} resizeMode="contain" />
+          <Text style={styles.brandTxt}>Portefeuille crédits</Text>
+        </View>
+        <View style={[styles.pill, { borderColor: `${pill.tone}66`, backgroundColor: `${pill.tone}1F` }]}>
+          <View style={[styles.pillDot, { backgroundColor: pill.tone }]} />
+          <Text style={[styles.pillTxt, { color: pill.tone }]}>{pill.label}</Text>
+        </View>
+      </View>
+
       <Text style={styles.label}>Disponible</Text>
       <View style={styles.balanceRow}>
         <Text style={styles.balance}>{formatCredits(balance.remaining)}</Text>
         <Text style={styles.unit}>crédits</Text>
       </View>
 
-      <CreditUsageBar
-        usedPct={stats.usedPct}
-        health={stats.health}
-        used={balance.used}
-        remaining={balance.remaining}
-      />
+      <View style={styles.track}>
+        <View style={[styles.trackFill, { width: `${leftPct}%` }, urgent && { backgroundColor: pill.tone }]} />
+      </View>
+      <View style={styles.trackLegend}>
+        <Text style={styles.trackTxt}>{leftPct} % disponible</Text>
+        <Text style={styles.trackTxt}>sur {formatCredits(stats.total)} achetés</Text>
+      </View>
 
-      <View style={styles.metrics}>
-        {[
-          { label: 'Achetés', value: balance.purchased },
-          { label: 'Réservés', value: balance.reserved },
-          { label: 'Consommés', value: balance.used },
-          { label: 'Dispo', value: balance.remaining },
-        ].map((m) => (
+      <View style={styles.grid}>
+        {metrics.map((m) => (
           <View key={m.label} style={styles.metric}>
-            <Text style={styles.metricValue}>{formatCredits(m.value)}</Text>
+            <Text style={[styles.metricValue, m.gold && styles.metricGold]}>{formatCredits(m.value)}</Text>
             <Text style={styles.metricLabel}>{m.label}</Text>
           </View>
         ))}
       </View>
 
-      {healthMsg ? (
-        <Text
-          style={[
-            styles.health,
-            stats.health === 'empty' || stats.health === 'low'
-              ? styles.healthUrgent
-              : styles.healthSoft,
-          ]}
-        >
-          {healthMsg}
+      <View style={styles.note}>
+        <Text style={[styles.noteTxt, urgent && { color: pill.tone }]}>
+          {healthMsg ?? '1 crédit = 1 accès · réservé à la distribution, débité à l’ouverture de la carte.'}
         </Text>
-      ) : (
-        <Text style={styles.rule}>
-          1 crédit = 1 accès · réservé à la distribution, débité à l’ouverture de la carte
-        </Text>
-      )}
+      </View>
     </View>
   );
 }
 
 const styles = createThemedStyles(() => ({
-  root: {
-    gap: spacing.sm,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.md,
+  console: {
+    gap: 8,
+    padding: 18,
+    borderRadius: 26,
+    backgroundColor: NIGHT,
+    borderWidth: 1,
+    borderColor: 'rgba(157,136,230,0.34)',
   },
-  skeleton: {
-    height: 200,
-    backgroundColor: colors.surfaceElevated,
-    opacity: 0.55,
-  },
-  eyebrow: {
-    fontFamily: fonts.sansMedium,
+  skeleton: { height: 280, opacity: 0.55 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1 },
+  brandMark: { width: 20, height: 20 },
+  brandTxt: {
+    fontFamily: fonts.monoSemiBold,
     fontSize: 11,
     letterSpacing: 1.6,
     textTransform: 'uppercase',
-    color: colors.accentText,
+    color: GOLD,
   },
-  label: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  balanceRow: {
+  pill: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 10,
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    borderWidth: 1,
   },
+  pillDot: { width: 6, height: 6, borderRadius: 3 },
+  pillTxt: { fontFamily: fonts.monoSemiBold, fontSize: 10, letterSpacing: 1 },
+  label: { fontFamily: fonts.sansMedium, fontSize: 13, color: `${CREAM}0.6)` },
+  balanceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
   balance: {
-    fontFamily: fonts.display,
-    fontSize: 56,
-    lineHeight: 60,
-    letterSpacing: -1.5,
-    color: colors.textPrimary,
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 60,
+    lineHeight: 66,
+    letterSpacing: -2,
+    color: `${CREAM}0.97)`,
+    fontVariant: ['tabular-nums'],
   },
-  unit: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 16,
-    color: colors.textSecondary,
-    paddingBottom: 6,
+  unit: { fontFamily: fonts.monoMedium, fontSize: 14, color: GOLD },
+  track: {
+    height: 6,
+    borderRadius: 3,
+    overflow: 'hidden',
+    backgroundColor: 'rgba(255,248,238,0.1)',
+    marginTop: 4,
   },
-  metrics: {
+  trackFill: { height: '100%', borderRadius: 3, backgroundColor: GOLD },
+  trackLegend: { flexDirection: 'row', justifyContent: 'space-between' },
+  trackTxt: { fontFamily: fonts.monoMedium, fontSize: 11, color: `${CREAM}0.55)` },
+  grid: {
     flexDirection: 'row',
-    marginTop: spacing.xs,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderStrong,
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: spacing.sm,
   },
   metric: {
-    flex: 1,
+    width: '48%',
+    flexGrow: 1,
     gap: 2,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,248,238,0.05)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,248,238,0.08)',
   },
   metricValue: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 15,
-    color: colors.textPrimary,
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 20,
+    color: `${CREAM}0.95)`,
+    fontVariant: ['tabular-nums'],
   },
+  metricGold: { color: GOLD },
   metricLabel: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 11,
-    color: colors.textSecondary,
+    fontFamily: fonts.monoMedium,
+    fontSize: 10,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    color: `${CREAM}0.5)`,
   },
-  rule: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.textSecondary,
-    marginTop: 2,
+  note: {
+    marginTop: 4,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,248,238,0.08)',
   },
-  health: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
-    lineHeight: 19,
-    marginTop: 2,
-  },
-  healthUrgent: {
-    color: colors.warning,
-  },
-  healthSoft: {
-    color: colors.textSecondary,
-  },
+  noteTxt: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 17, color: `${CREAM}0.6)` },
 }));

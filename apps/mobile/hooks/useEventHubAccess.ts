@@ -73,7 +73,7 @@ export function useEventHubAccess(eventId: string): EventHubAccess {
     queryKey: ['my-team-member', eventId, user?.id],
     queryFn: async () => {
       const members = await listTeamMembers(eventId);
-      return members.find((m) => m.userId === user!.id && m.status === 'active') ?? null;
+      return members.find((m) => m.userId === user!.id && (m.memberStatus === 'active' || m.memberStatus === 'on_break')) ?? null;
     },
     enabled: !!user?.id && !!eventId && adminQuery.data !== true && !isAcceptedCollaborator,
     staleTime: 30_000,

@@ -68,6 +68,46 @@ export function totalPriceForCredits(quantity: number): number {
   return qty * pricePerCreditForQuantity(qty);
 }
 
+/** Plus grand nombre d'accès dont le total grille tient dans le budget. */
+export function accessCountForBudget(budgetFcfa: number): {
+  count: number;
+  totalFcfa: number;
+  unitFcfa: number;
+} {
+  const budget = Math.max(0, Math.floor(budgetFcfa));
+  if (budget < pricePerCreditForQuantity(1)) {
+    return { count: 0, totalFcfa: 0, unitFcfa: 0 };
+  }
+  let lo = 1;
+  let hi = 20000;
+  let count = 0;
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (totalPriceForCredits(mid) <= budget) {
+      count = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return {
+    count,
+    totalFcfa: totalPriceForCredits(count),
+    unitFcfa: count > 0 ? pricePerCreditForQuantity(count) : 0,
+  };
+}
+
+/** Prix affiché à la création : accès et badges sur la grille, scanner au tarif du siège. */
+export function inviterEstimateFcfa(input: {
+  guestPlaces: number;
+  badgeQty: number;
+  scannerQty?: number;
+}): number {
+  const billed = inviterBilledCredits(input);
+  const unit = billed.gridUnits > 0 ? pricePerCreditForQuantity(billed.gridUnits) : 0;
+  return billed.gridUnits * unit + Math.max(0, input.scannerQty ?? 0) * SECURITY_SCANNER_SEAT_FCFA;
+}
+
 export function formatFcfa(amount: number): string {
   return `${Math.round(amount).toLocaleString('fr-FR')} FCFA`;
 }
@@ -247,13 +287,13 @@ export function formatPricingTierLabel(tier: CreditPricingTier): string {
 
 /** Libellé moyen de paiement PayTech (Wave, Orange Money, carte…). */
 export function formatPaymentMethodLabel(method: string | null | undefined): string {
-  if (!method?.trim()) return 'PayTech';
+  if (!method?.trim()) return 'Bictorys';
   const normalized = method.trim().toLowerCase();
   if (normalized.includes('wave')) return 'Wave';
   if (normalized.includes('orange') || normalized.includes('om')) return 'Orange Money';
   if (normalized.includes('card') || normalized.includes('carte') || normalized.includes('visa') || normalized.includes('master')) {
     return 'Carte bancaire';
   }
-  if (normalized === 'paytech') return 'PayTech';
+  if (normalized === 'paytech' || normalized === 'bictorys') return 'Bictorys';
   return method.trim();
 }

@@ -39,9 +39,15 @@ export function useInvoraWayfinder(): {
     return events?.find((e) => e.id === activeEventId)?.title ?? '';
   }, [activeEventId, events]);
 
+  // Pages publiques (invités : récupérer ma carte, scanner, parrainage…) : hors des onglets,
+  // on n'affiche pas l'espace « Organisateur / Visiteur » de la personne connectée.
+  const isPublicGuestRoute = segments.length > 0 && segments[0] !== '(tabs)';
+
   const crumbs = useMemo(
     () =>
-      resolveWayfinderCrumbs({
+      isPublicGuestRoute
+        ? [{ id: 'space', label: 'INVORA' }]
+        : resolveWayfinderCrumbs({
         routeKey,
         experience,
         eventId: activeEventId || undefined,
@@ -49,7 +55,7 @@ export function useInvoraWayfinder(): {
         inEventHub,
         eventSegment,
       }),
-    [activeEventId, eventSegment, eventTitle, experience, inEventHub, routeKey],
+    [activeEventId, eventSegment, eventTitle, experience, inEventHub, isPublicGuestRoute, routeKey],
   );
 
   const isAdmin = permissionsPayload?.availableRoles?.includes('admin') ?? false;

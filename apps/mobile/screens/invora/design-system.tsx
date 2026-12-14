@@ -251,7 +251,7 @@ const styles = createThemedStyles(() => ({
   kpiRow: { flexDirection: 'row', gap: 12 },
   verdictPreview: { marginTop: 8 },
   verdictOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 20,
   },
   verdictDismiss: {

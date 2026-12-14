@@ -58,7 +58,7 @@ export function CreditPricingGuide({ activeQuantity = 0 }: Props) {
           '1 crédit = 1 accès (tous types confondus).',
           'À la publication / distribution, les crédits sont réservés.',
           'Ils ne sont débités que lorsque l’invité ouvre sa carte.',
-          'Paiement via PayTech : Wave, Orange Money ou carte bancaire.',
+          'Paiement via Bictorys : Wave, Orange Money ou carte bancaire.',
           'Les crédits achetés alimentent un solde unique, utilisable sur tous vos événements.',
         ].map((line) => (
           <View key={line} style={styles.ruleRow}>

@@ -71,7 +71,7 @@ const styles = createThemedStyles(() => ({
     bottom: 0,
     width: 2,
     borderRadius: 1,
-    backgroundColor: 'rgba(212,175,55,0.16)',
+    backgroundColor: 'rgba(157,136,230,0.16)',
   },
   thumb: {
     position: 'absolute',

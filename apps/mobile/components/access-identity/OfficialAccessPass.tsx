@@ -78,7 +78,7 @@ function initialsFromName(name: string, fallback: string): string {
 
 function Motif({ kind, accent }: { kind: PrestigeMotifKind; accent: string }) {
   /** SVG hors flux — sinon height 100% pousse tout le contenu hors carte (web). */
-  const common = { width: '100%' as const, height: '100%' as const, style: StyleSheet.absoluteFillObject };
+  const common = { width: '100%' as const, height: '100%' as const, style: StyleSheet.absoluteFill };
   switch (kind) {
     case 'guilloche':
       return (

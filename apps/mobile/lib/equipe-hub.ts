@@ -62,7 +62,7 @@ export function equipeBadgeRows(
     const meta = accessRoleMeta(code);
     rows.push({
       code,
-      label: member.missionLabel || member.teamLabel || meta.label || code,
+      label: member.missionLabel || member.teamLabel || code,
       accent: meta.accent,
       configured: 0,
       registered: members.filter((m) => memberMatchesBadge(m, code)).length,

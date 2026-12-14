@@ -1,12 +1,21 @@
-import { BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Image, Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableClean } from '@/components/PressableClean';
-import { LANDING_POSTER, LANDING_PRIMARY_GREEN } from '@/lib/landing-media';
-import { fonts, radius, spacing } from '@/constants/theme';
+import { showEstablishmentSurfaces } from '@/lib/invora-v1';
+import { InvoraAccueilAnimation } from '@/components/landing/InvoraAccueilAnimation';
+import { fonts, spacing } from '@/constants/theme';
+
+/*
+ * Accueil avant connexion : l'animation officielle occupe l'écran, les actions
+ * restent natives. Boutons mats, sans reflet ni effet métal :
+ * Inscription (plein lavande), Connexion (contour), « J’ai reçu un lien » (lien).
+ */
+const NUIT = '#0B0E14';
+const LAVANDE_PALE = '#E9E3F7';
+const LAVANDE = '#DCD3FA';
+const ENCRE = '#12151B';
 
 export function AppLandingScreen() {
   const router = useRouter();
@@ -15,148 +24,104 @@ export function AppLandingScreen() {
   return (
     <View style={styles.root}>
       <StatusBar style="light" />
-      <Image source={LANDING_POSTER} style={styles.background} resizeMode="cover" />
-      <LinearGradient
-        colors={['transparent', 'rgba(0,0,0,0.15)', 'rgba(0,0,0,0.45)']}
-        locations={[0, 0.55, 1]}
-        style={StyleSheet.absoluteFill}
-        pointerEvents="none"
-      />
+      <View style={[styles.stage, { paddingTop: insets.top }]}>
+        <InvoraAccueilAnimation />
+      </View>
 
-      <View style={[styles.actions, { paddingBottom: Math.max(insets.bottom, spacing.lg) + spacing.md }]}>
-        <Text style={styles.tagline}>Invitations privées · Établissements</Text>
-
+      <View style={[styles.actions, { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.sm }]}>
         <PressableClean
           style={styles.primaryBtn}
-          onPress={() => router.push('/auth/enter' as never)}
-          pressedOpacity={0.92}
-        >
-          <Text style={styles.primaryLabel}>Connexion</Text>
-        </PressableClean>
-
-        <PressableClean
-          style={styles.signupBtn}
           onPress={() => router.push('/auth/enter?mode=signup' as never)}
-          pressedOpacity={0.92}
+          pressedOpacity={0.9}
+          accessibilityRole="button"
         >
-          <Text style={styles.signupLabel}>Inscription</Text>
+          <Text style={styles.primaryLabel}>Inscription</Text>
         </PressableClean>
-
-        {Platform.OS === 'ios' ? (
-          <BlurView intensity={42} tint="light" style={styles.guestBlur}>
-            <PressableClean
-              style={styles.guestBtn}
-              onPress={() => router.push('/public/claim' as never)}
-              pressedOpacity={0.9}
-            >
-              <Text style={styles.guestLabel}>J’ai reçu un lien</Text>
-            </PressableClean>
-          </BlurView>
-        ) : (
-          <PressableClean
-            style={styles.guestBtnAndroid}
-            onPress={() => router.push('/public/claim' as never)}
-            pressedOpacity={0.9}
-          >
-              <Text style={styles.guestLabel}>J’ai reçu un lien</Text>
-          </PressableClean>
-        )}
 
         <PressableClean
-          onPress={() => router.push('/(tabs)/explorer' as never)}
+          style={styles.secondaryBtn}
+          onPress={() => router.push('/auth/enter' as never)}
           pressedOpacity={0.85}
+          accessibilityRole="button"
         >
-          <Text style={styles.explorerLink}>Explorer les lieux</Text>
+          <Text style={styles.secondaryLabel}>Connexion</Text>
         </PressableClean>
+
+        <View style={styles.links}>
+          <PressableClean
+            onPress={() => router.push('/public/claim' as never)}
+            pressedOpacity={0.75}
+            accessibilityRole="link"
+          >
+            <Text style={styles.link}>J’ai reçu un lien</Text>
+          </PressableClean>
+          {showEstablishmentSurfaces() ? (
+            <>
+              <Text style={styles.dot}>·</Text>
+              <PressableClean
+                onPress={() => router.push('/(tabs)/explorer' as never)}
+                pressedOpacity={0.75}
+                accessibilityRole="link"
+              >
+                <Text style={styles.link}>Explorer les lieux</Text>
+              </PressableClean>
+            </>
+          ) : null}
+        </View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: '#0a0a0a',
-  },
-  background: {
-    ...StyleSheet.absoluteFillObject,
-    width: '100%',
-    height: '100%',
-  },
+  root: { flex: 1, backgroundColor: NUIT },
+  stage: { flex: 1 },
   actions: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    paddingHorizontal: spacing.xl,
-    gap: spacing.md,
-  },
-  tagline: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 15,
-    lineHeight: 20,
-    color: 'rgba(255,255,255,0.88)',
-    textAlign: 'center',
-    marginBottom: spacing.xs,
-  },
-  explorerLink: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.72)',
-    textAlign: 'center',
-    paddingVertical: 6,
+    paddingHorizontal: 22,
+    paddingTop: spacing.xs,
+    gap: 11,
+    backgroundColor: NUIT,
   },
   primaryBtn: {
-    backgroundColor: LANDING_PRIMARY_GREEN,
-    borderRadius: radius.pill,
-    paddingVertical: 18,
+    height: 56,
+    borderRadius: 16,
+    backgroundColor: LAVANDE_PALE,
     alignItems: 'center',
     justifyContent: 'center',
   },
   primaryLabel: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 17,
-    color: '#FFFFFF',
-    letterSpacing: 0.2,
+    fontFamily: fonts.sansBold,
+    fontSize: 16,
+    color: ENCRE,
+    letterSpacing: 0.3,
   },
-  signupBtn: {
-    borderRadius: radius.pill,
-    paddingVertical: 18,
+  secondaryBtn: {
+    height: 56,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(220,211,250,0.45)',
+    backgroundColor: 'rgba(255,255,255,0.03)',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.55)',
-    backgroundColor: 'rgba(255,255,255,0.18)',
   },
-  signupLabel: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 17,
-    color: '#FFFFFF',
-    letterSpacing: 0.2,
+  secondaryLabel: {
+    fontFamily: fonts.sansBold,
+    fontSize: 16,
+    color: LAVANDE,
+    letterSpacing: 0.3,
   },
-  guestBlur: {
-    borderRadius: radius.pill,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.55)',
-  },
-  guestBtn: {
-    paddingVertical: 18,
-    alignItems: 'center',
+  links: {
+    flexDirection: 'row',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.35)',
-  },
-  guestBtnAndroid: {
-    borderRadius: radius.pill,
-    paddingVertical: 18,
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(255,255,255,0.82)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.9)',
+    gap: spacing.sm,
+    paddingVertical: 4,
   },
-  guestLabel: {
+  link: {
     fontFamily: fonts.sansSemiBold,
-    fontSize: 17,
-    color: LANDING_PRIMARY_GREEN,
-    letterSpacing: 0.2,
+    fontSize: 14,
+    color: 'rgba(220,211,250,0.85)',
+    paddingVertical: 6,
   },
+  dot: { color: 'rgba(220,211,250,0.4)', fontSize: 14 },
 });

@@ -102,7 +102,7 @@ export const COUCHER_D_UNION_META = {
   "primarySupportKind": "digital",
   "palette": {
     "primary": "#C25450",
-    "accent": "#F5D67C",
+    "accent": "#AB97DA",
     "text": "#2A0F0D",
     "surface": "#FBEDD9",
     "ink": "#1A0808"

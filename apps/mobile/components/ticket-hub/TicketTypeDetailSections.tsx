@@ -9,6 +9,7 @@ import { TicketSalePeriodEditor } from '@/components/ticket-hub/TicketSalePeriod
 import { TicketStockProgress } from '@/components/experience-hub/TicketStockProgress';
 import { HubStatPair } from '@/components/experience-hub/HubStatPair';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { InvoraFieldLabel } from '@/components/ux/InvoraFieldLabel';
 import { formatFcfa } from '@/lib/format-fcfa';
 import type { TicketBenefit } from '@/lib/ticket-type-presets';
 import {
@@ -198,9 +199,9 @@ export function TicketTypeDetailSections({
       >
         {editing ? (
           <>
-            <Text style={styles.fieldLabel}>Nom</Text>
+            <InvoraFieldLabel>Nom</InvoraFieldLabel>
             <TextInput value={name} onChangeText={setName} style={styles.input} />
-            <Text style={styles.fieldLabel}>Prix (FCFA)</Text>
+            <InvoraFieldLabel>Prix (FCFA)</InvoraFieldLabel>
             <TextInput
               value={priceText}
               onChangeText={setPriceText}
@@ -211,7 +212,7 @@ export function TicketTypeDetailSections({
             {priceLocked ? (
               <Text style={styles.lockHint}>Prix figé — dupliquez pour un nouveau tarif.</Text>
             ) : null}
-            <Text style={styles.fieldLabel}>Quantité</Text>
+            <InvoraFieldLabel>Quantité</InvoraFieldLabel>
             <TextInput value={qtyText} onChangeText={setQtyText} style={styles.input} keyboardType="number-pad" />
             <CtaButton label="Enregistrer" variant="primary" onPress={() => void handleSave()} disabled={busy} />
           </>
@@ -332,7 +333,14 @@ const styles = createThemedStyles(() => ({
   infoRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 4 },
   infoLabel: { fontFamily: fonts.sans, fontSize: 14, color: colors.mutedForeground },
   infoValue: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.foreground },
-  fieldLabel: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.mutedForeground },
+  fieldLabel: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
+    color: colors.textPrimary,
+    textAlign: 'left',
+  },
   input: {
     backgroundColor: colors.background,
     borderWidth: 1,

@@ -10,6 +10,9 @@ export const NOTIFICATION_TYPES = {
   FAVORITE_VENUE: 'favorite_venue',
   INVITATION_CLAIMED: 'invitation_claimed',
   INVITATION_CLAIMED_ORG: 'invitation_claimed_org',
+  INVITATION_OPENED: 'invitation_opened',
+  INVITATION_SENT: 'invitation_sent',
+  PAYMENT_RECEIVED: 'payment_received',
   ACCESS_USED: 'access_used',
   TICKET_USED: 'ticket_used',
   SECURITY_INCIDENT: 'security_incident',
@@ -68,7 +71,10 @@ export function notificationInboxTab(type: NotificationType): Exclude<Notificati
 export function resolveNotificationRoute(n: InboxNotification): string {
   const payload = n.payload ?? {};
   const route = typeof payload.route === 'string' ? payload.route.trim() : '';
-  if (route.startsWith('/')) return route;
+  // Une route qui pointe vers la liste des notifications elle-même ne mène nulle part :
+  // on retombe sur l'événement concerné (cas des « invitation ouverte / envoyée »).
+  const isInboxRoute = /^\/(\(tabs\)\/)?compte\/notifications\/?$/.test(route);
+  if (route.startsWith('/') && !isInboxRoute) return route;
 
   const eventId =
     typeof payload.eventId === 'string'
@@ -91,13 +97,17 @@ export function resolveNotificationRoute(n: InboxNotification): string {
       return '/(tabs)/compte/favoris';
     case NOTIFICATION_TYPES.INVITATION_CLAIMED:
     case NOTIFICATION_TYPES.INVITATION_CLAIMED_ORG:
+    case NOTIFICATION_TYPES.INVITATION_OPENED:
+    case NOTIFICATION_TYPES.INVITATION_SENT:
       return eventId ? `/(tabs)/evenements/${eventId}` : '/(tabs)/compte/notifications';
+    case NOTIFICATION_TYPES.PAYMENT_RECEIVED:
+      return eventId ? `/(tabs)/evenements/${eventId}` : '/(tabs)/compte/credits';
     case NOTIFICATION_TYPES.ACCESS_USED:
     case NOTIFICATION_TYPES.TICKET_USED:
     case NOTIFICATION_TYPES.SECURITY_INCIDENT:
       return eventId ? `/(tabs)/evenements/${eventId}/jour-j` : '/(tabs)/compte/notifications';
     default:
-      return '/(tabs)/compte/notifications';
+      return eventId ? `/(tabs)/evenements/${eventId}` : '/(tabs)/compte/notifications';
   }
 }
 

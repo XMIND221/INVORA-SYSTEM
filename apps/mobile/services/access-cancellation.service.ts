@@ -48,15 +48,22 @@ export async function listEventCancellationRequests(eventId: string): Promise<Ca
   });
 }
 
-export async function decideAccessCancellation(requestId: string, accept: boolean): Promise<void> {
-  const { error } = await supabase.rpc('decide_access_cancellation', {
+export async function decideAccessCancellation(requestId: string, accept: boolean): Promise<string> {
+  const { data, error } = await supabase.rpc('decide_access_cancellation', {
     p_request_id: requestId,
     p_accept: accept,
   });
-  if (error) throw new Error(getSupabaseMessage(error));
+  if (error) throw new Error(label(getSupabaseMessage(error)));
+  const row = (data ?? {}) as { status?: string; reason?: string };
+  if (row.reason === 'already_used') throw new Error(label('already_used'));
+  return String(row.status ?? '');
 }
 
-export type LiveQrResult = { kind: 'live'; payload: string } | { kind: 'legacy' } | { kind: 'hidden' };
+export type LiveQrResult =
+  | { kind: 'live'; payload: string }
+  | { kind: 'legacy' }
+  | { kind: 'hidden' }
+  | { kind: 'error' };
 
 export async function fetchLiveEntryQr(token: string | null | undefined): Promise<LiveQrResult> {
   const value = token?.trim() ?? '';
@@ -66,7 +73,10 @@ export async function fetchLiveEntryQr(token: string | null | undefined): Promis
     if (/PGRST202|does not exist|Could not find the function/i.test(error.message)) {
       return { kind: 'legacy' };
     }
-    return { kind: 'hidden' };
+    if (/access_closed|access_not_found|forbidden/i.test(error.message)) {
+      return { kind: 'hidden' };
+    }
+    return { kind: 'error' };
   }
   const payload = typeof data === 'string' ? data : '';
   return payload.startsWith('invora://') ? { kind: 'live', payload } : { kind: 'hidden' };

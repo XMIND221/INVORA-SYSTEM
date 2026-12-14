@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableClean } from '@/components/PressableClean';
+import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { PaytechCheckoutSheet } from '@/components/invora/PaytechCheckoutSheet';
 import {
   SEATING_PLAN_OPTION_FCFA,
@@ -12,9 +13,12 @@ import {
 import { formatFcfa } from '@/lib/invora-credits';
 import { isPaytechConfigured } from '@/lib/paytech-env';
 import { formatUserError } from '@/lib/user-error';
+import { feedback } from '@/lib/feedback';
 import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { useInvoraCredits } from '@/hooks/useInvoraCredits';
 import {
+  activateSeatingPlanTest,
   getSeatingPurchaseStatus,
   initiateSeatingPlanPurchase,
 } from '@/services/seating-purchase.service';
@@ -38,20 +42,39 @@ export function SeatingOptionBar({ eventId, option, onChoose, onPaid }: Props) {
   const [paying, setPaying] = useState(false);
   const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const txRef = useRef<string | null>(null);
+  const { balance } = useInvoraCredits();
+  const isTestAccount = balance.canClaimTestCredits === true;
+  const [activatingTest, setActivatingTest] = useState(false);
+
+  /** Compte test : active le plan sans passer par Bictorys. */
+  async function activateTest() {
+    if (activatingTest) return;
+    setActivatingTest(true);
+    try {
+      await activateSeatingPlanTest(eventId);
+      onPaid?.();
+      setOpen(false);
+      feedback.success('Plan de salle activé · test, sans paiement');
+    } catch (error) {
+      feedback.error(error instanceof Error ? error.message : 'Activation test impossible.', 6000);
+    } finally {
+      setActivatingTest(false);
+    }
+  }
 
   const status = live
     ? 'Actif sur les invitations'
     : paid
       ? 'Payé · finalisez la disposition dans le cadre'
       : retained
-        ? 'Retenu · réglez 10 000 FCFA avant l’envoi'
+        ? 'Retenu · ajouté à votre récapitulatif de distribution'
         : declined
           ? 'Non retenu pour cet événement'
           : 'Pas encore activé';
 
   async function paySeating() {
     if (!isPaytechConfigured()) {
-      Alert.alert('Paiement indisponible', 'PayTech n’est pas configuré sur cette app.');
+      Alert.alert('Paiement indisponible', 'Bictorys n’est pas configuré sur cette app.');
       return;
     }
     setPaying(true);
@@ -63,7 +86,7 @@ export function SeatingOptionBar({ eventId, option, onChoose, onPaid }: Props) {
         Alert.alert('Plan de salle', 'Le paiement est déjà confirmé pour cet événement.');
         return;
       }
-      if (!session.checkoutUrl) throw new Error('La page de paiement PayTech est indisponible.');
+      if (!session.checkoutUrl) throw new Error('La page de paiement Bictorys est indisponible.');
       txRef.current = session.paymentTransactionId;
       setOpen(false);
       setCheckoutUrl(session.checkoutUrl);
@@ -97,7 +120,7 @@ export function SeatingOptionBar({ eventId, option, onChoose, onPaid }: Props) {
       }
       Alert.alert(
         'Confirmation en cours',
-        'Le paiement est en traitement. Le statut se mettra à jour dès la confirmation PayTech.',
+        'Le paiement est en traitement. Le statut se mettra à jour dès la confirmation Bictorys.',
       );
     } catch (error) {
       Alert.alert('Paiement', formatUserError(error, 'payment'));
@@ -106,7 +129,7 @@ export function SeatingOptionBar({ eventId, option, onChoose, onPaid }: Props) {
     }
   }
 
-  const chipLabel = live || paid ? 'Détails' : retained ? 'Régler' : 'Voir';
+  const chipLabel = live || paid ? 'Détails' : retained ? 'Retenu' : 'Voir';
 
   return (
     <>
@@ -117,11 +140,17 @@ export function SeatingOptionBar({ eventId, option, onChoose, onPaid }: Props) {
         accessibilityRole="button"
         accessibilityLabel="Option plan de salle"
       >
-        <View style={[styles.dot, live || paid ? styles.dotOn : retained ? styles.dotDue : null]} />
+        <View style={styles.rowIcon}>
+          <InvoraIcon name="grid" size={17} color="#9D88E6" />
+          <View style={[styles.dot, live || paid ? styles.dotOn : retained ? styles.dotDue : null]} />
+        </View>
         <View style={styles.rowText}>
-          <Text style={styles.rowTitle} numberOfLines={1}>
-            Plan de salle · {formatFcfa(SEATING_PLAN_OPTION_FCFA)}
-          </Text>
+          <View style={styles.rowTitleLine}>
+            <Text style={styles.rowTitle} numberOfLines={1}>
+              Plan de salle
+            </Text>
+            <Text style={styles.rowPrice}>{formatFcfa(SEATING_PLAN_OPTION_FCFA)}</Text>
+          </View>
           <Text style={styles.rowStatus} numberOfLines={1}>
             {status}
           </Text>
@@ -151,23 +180,11 @@ export function SeatingOptionBar({ eventId, option, onChoose, onPaid }: Props) {
             <View style={styles.actions}>
               {paid ? null : retained ? (
                 <>
-                  <PressableClean
-                    style={styles.primary}
-                    onPress={() => void paySeating()}
-                    pressedOpacity={0.9}
-                    disabled={paying}
-                    accessibilityRole="button"
-                  >
-                    {paying ? (
-                      <ActivityIndicator color={colors.buttonText} />
-                    ) : (
-                      <Text style={styles.primaryTxt}>
-                        {isPaytechConfigured()
-                          ? `Régler · ${formatFcfa(SEATING_PLAN_OPTION_FCFA)}`
-                          : 'Paiement indisponible'}
-                      </Text>
-                    )}
-                  </PressableClean>
+                  {/* Pas de paiement direct ici (règle App Store) : l’option est réglée via le
+                      récapitulatif envoyé sur WhatsApp au moment de distribuer. */}
+                  <View style={styles.primary}>
+                    <Text style={styles.primaryTxt}>Inclus dans votre récapitulatif</Text>
+                  </View>
                   <PressableClean
                     style={styles.ghost}
                     onPress={() => {
@@ -198,6 +215,25 @@ export function SeatingOptionBar({ eventId, option, onChoose, onPaid }: Props) {
                   )}
                 </>
               )}
+              {!paid && isTestAccount ? (
+                <PressableClean
+                  style={styles.testBtn}
+                  onPress={() => void activateTest()}
+                  disabled={activatingTest}
+                  pressedOpacity={0.9}
+                  accessibilityRole="button"
+                  accessibilityLabel="Activer le plan de salle en test, sans paiement"
+                >
+                  {activatingTest ? (
+                    <ActivityIndicator color="#9D88E6" />
+                  ) : (
+                    <>
+                      <Text style={styles.testBtnTxt}>Activer en test · sans paiement</Text>
+                      <Text style={styles.testBtnSub}>Compte test uniquement</Text>
+                    </>
+                  )}
+                </PressableClean>
+              ) : null}
               <PressableClean style={styles.ghost} onPress={() => setOpen(false)} pressedOpacity={0.9}>
                 <Text style={styles.ghostTxt}>Fermer</Text>
               </PressableClean>
@@ -214,28 +250,73 @@ const styles = createThemedStyles(() => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 6,
-    borderRadius: radius.lg,
+    gap: 12,
+    minHeight: 56,
+    paddingLeft: 8,
+    paddingRight: 10,
+    paddingVertical: 8,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.card,
+    borderColor: 'rgba(157,136,230,0.32)',
+    backgroundColor: '#0E1218',
   },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.textMuted },
-  dotOn: { backgroundColor: '#4CAF7A' },
-  dotDue: { backgroundColor: '#E4703A' },
-  rowText: { flex: 1, minWidth: 0 },
-  rowTitle: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.textPrimary },
-  rowStatus: { fontFamily: fonts.sans, fontSize: 11, color: colors.textSecondary },
+  rowIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(157,136,230,0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(157,136,230,0.3)',
+  },
+  dot: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    borderWidth: 2,
+    borderColor: '#0E1218',
+    backgroundColor: 'rgba(255,248,238,0.35)',
+  },
+  dotOn: { backgroundColor: '#4CC38A' },
+  dotDue: { backgroundColor: '#7C689C' },
+  rowText: { flex: 1, minWidth: 0, gap: 2 },
+  rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  rowTitle: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: 'rgba(255,248,238,0.95)', flexShrink: 1 },
+  rowPrice: {
+    fontFamily: fonts.monoSemiBold,
+    fontSize: 10,
+    letterSpacing: 0.6,
+    color: '#9D88E6',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: 'rgba(157,136,230,0.12)',
+    overflow: 'hidden',
+  },
+  rowStatus: { fontFamily: fonts.sans, fontSize: 12, color: 'rgba(255,248,238,0.6)' },
   chip: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: colors.button,
+    backgroundColor: '#9D88E6',
   },
-  chipTxt: { fontFamily: fonts.sansSemiBold, fontSize: 12, color: colors.buttonText },
+  chipTxt: { fontFamily: fonts.sansBold, fontSize: 12, color: '#0B0E13' },
+  testBtn: {
+    minHeight: 54,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 1,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(157,136,230,0.5)',
+    backgroundColor: '#0B0E13',
+  },
+  testBtnTxt: { fontFamily: fonts.sansBold, fontSize: 14, color: '#9D88E6' },
+  testBtnSub: { fontFamily: fonts.monoMedium, fontSize: 10, letterSpacing: 0.6, color: 'rgba(255,248,238,0.55)' },
   backdrop: {
     flex: 1,
     justifyContent: 'flex-end',

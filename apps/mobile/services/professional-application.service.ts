@@ -4,6 +4,7 @@ import type {
   ProfessionalApplication,
   ProfessionalApplicationDocument,
   ProfessionalApplicationInput,
+  VenueMode,
 } from '@/types/professional-application';
 
 const DOCUMENTS_BUCKET = 'professional-documents';
@@ -32,6 +33,10 @@ function mapApplicationRow(row: Record<string, unknown>): ProfessionalApplicatio
     respEmail: String(row.resp_email ?? ''),
     payoutMethod: (row.payout_method as ProfessionalApplication['payoutMethod']) ?? null,
     payoutContact: (row.payout_contact as string | null) ?? null,
+    venueMode:
+      row.venue_mode === 'visitors' || row.venue_mode === 'events' || row.venue_mode === 'both'
+        ? row.venue_mode
+        : null,
     status: row.status as ProfessionalApplication['status'],
     rejectionReason: (row.rejection_reason as string | null) ?? null,
     venueEventId: (row.venue_event_id as string | null) ?? null,
@@ -92,6 +97,16 @@ export async function submitProfessionalApplication(
     p_payout_contact: input.payoutContact ?? null,
     p_logo_url: input.logoUrl ?? null,
   });
+
+  if (error) throw error;
+  return mapApplicationRow(data as Record<string, unknown>);
+}
+
+/** Précise l'activité du lieu (visiteurs / événements / les deux). */
+export async function setMyVenueMode(mode: VenueMode): Promise<ProfessionalApplication> {
+  const { data, error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('set_my_venue_mode', { p_mode: mode });
 
   if (error) throw error;
   return mapApplicationRow(data as Record<string, unknown>);
@@ -159,6 +174,7 @@ export async function listProfessionalApplicationDocuments(
 export const professionalApplicationService = {
   myApplication: fetchMyProfessionalApplication,
   submit: submitProfessionalApplication,
+  setVenueMode: setMyVenueMode,
   updateLogo: updateEstablishmentLogo,
   uploadDocument: uploadProfessionalApplicationDocument,
   listDocuments: listProfessionalApplicationDocuments,

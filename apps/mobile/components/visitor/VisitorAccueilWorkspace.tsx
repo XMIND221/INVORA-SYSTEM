@@ -7,6 +7,7 @@ import { InvoraPageHeader } from '@/components/ux/InvoraPageHeader';
 import { VisitorTicketsRail } from '@/components/visitor/VisitorTicketsRail';
 import { useAuth } from '@/contexts/AuthContext';
 import { useWalletWithOfflineFallback } from '@/hooks/useWalletAccesses';
+import { showEstablishmentSurfaces } from '@/lib/invora-v1';
 import { isVenueVisitorAccess } from '@/lib/venue-visitor-pass/from-wallet';
 import { colors, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -86,13 +87,19 @@ export function VisitorAccueilWorkspace() {
             <EmptyState
               icon="ticket"
               title="Aucun billet"
-              description="Achète un accès dans Explorer. Tes invitations et tes passes d’équipe sont dans Profil → Mes accès."
+              description={
+                showEstablishmentSurfaces()
+                  ? 'Achète un accès dans Explorer. Tes invitations et tes passes d’équipe sont dans Profil → Mes accès.'
+                  : 'Tes invitations et tes passes d’équipe sont dans Profil → Mes accès.'
+              }
             />
-            <CtaButton
-              label="Explorer les lieux"
-              variant="braise"
-              onPress={() => open('/(tabs)/explorer')}
-            />
+            {showEstablishmentSurfaces() ? (
+              <CtaButton
+                label="Explorer les lieux"
+                variant="braise"
+                onPress={() => open('/(tabs)/explorer')}
+              />
+            ) : null}
           </>
         )}
       </ScrollView>

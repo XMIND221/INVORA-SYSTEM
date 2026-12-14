@@ -1,3 +1,4 @@
+import { whatsappBold } from '@/lib/invora-official-code';
 import { env } from '@/lib/env';
 import type { DistributionCard } from '@/types/distribution';
 import {
@@ -28,7 +29,7 @@ export function buildGuestShareMessage(
 }
 
 export function buildTeamShareMessage(card: DistributionCard, eventTitle: string): string {
-  return `Badge équipe INVORA — ${eventTitle}\n${card.displayName} · ${card.accessLabel}\nCode : ${card.accessCode}\n${card.shareLink}`;
+  return `Badge équipe INVORA — ${eventTitle}\n${card.displayName} · ${card.accessLabel}\nCode : ${whatsappBold(card.accessCode)}\n${card.shareLink}`;
 }
 
 export function buildShareMessage(

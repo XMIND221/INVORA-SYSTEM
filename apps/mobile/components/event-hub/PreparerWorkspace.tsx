@@ -252,13 +252,13 @@ export function PreparerWorkspace({
       {/* Hero immersif — cover + identité */}
       <View style={styles.hero}>
         {event.coverUrl ? (
-          <Image source={{ uri: event.coverUrl }} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
+          <Image source={{ uri: event.coverUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />
         ) : (
-          <View style={[StyleSheet.absoluteFillObject, styles.heroFallback]} />
+          <View style={[StyleSheet.absoluteFill, styles.heroFallback]} />
         )}
         <LinearGradient
           colors={['rgba(0,0,0,0.15)', 'rgba(0,0,0,0.82)']}
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
           pointerEvents="none"
         />
         <View style={styles.heroContent}>

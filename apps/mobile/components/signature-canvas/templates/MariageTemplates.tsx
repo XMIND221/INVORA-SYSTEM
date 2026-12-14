@@ -256,7 +256,7 @@ const styles = StyleSheet.create({
   badge: { fontFamily: fonts.sansMedium, fontSize: 10, letterSpacing: 3, textTransform: 'uppercase' },
   scriptTag: { fontFamily: fonts.serif, fontSize: 14, fontStyle: 'italic', textAlign: 'center' },
   parchmentBorder: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 28,
     borderWidth: 1,
     borderRadius: 4,

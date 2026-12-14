@@ -49,7 +49,7 @@ export function TestCreditRechargePanel({ enabled, onGranted }: Props) {
       <Text style={styles.kicker}>Compte test</Text>
       <Text style={styles.title}>Recharger en test</Text>
       <Text style={styles.body}>
-        Crédits instantanés, sans PayTech. Pour créer, inviter, scanner et vendre sur tous les
+        Crédits instantanés, sans Bictorys. Pour créer, inviter, scanner et vendre sur tous les
         parcours.
       </Text>
       <View style={styles.row}>
@@ -83,9 +83,11 @@ export function TestCreditRechargePanel({ enabled, onGranted }: Props) {
 
 const styles = createThemedStyles(() => ({
   root: {
-    paddingVertical: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(212,175,55,0.22)',
+    padding: 16,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(157,136,230,0.3)',
+    backgroundColor: colors.card,
     gap: 8,
   },
   kicker: {
@@ -96,8 +98,8 @@ const styles = createThemedStyles(() => ({
     color: colors.gold,
   },
   title: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 16,
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 18,
     color: colors.textPrimary,
   },
   body: {
@@ -113,11 +115,11 @@ const styles = createThemedStyles(() => ({
   },
   btn: {
     flex: 1,
-    minHeight: 44,
-    borderRadius: 12,
+    minHeight: 48,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(212,175,55,0.4)',
-    backgroundColor: 'rgba(212,175,55,0.08)',
+    borderColor: 'rgba(157,136,230,0.45)',
+    backgroundColor: '#0B0E13',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -125,8 +127,8 @@ const styles = createThemedStyles(() => ({
     opacity: 0.55,
   },
   btnText: {
-    fontFamily: fonts.monoMedium,
-    fontSize: 14,
+    fontFamily: fonts.monoSemiBold,
+    fontSize: 15,
     letterSpacing: 0.4,
     color: colors.gold,
   },

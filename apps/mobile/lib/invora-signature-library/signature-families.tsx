@@ -19,6 +19,7 @@ import {
   shade,
   ZoneChip,
 } from './signature-primitives';
+import { InvoraWordmark } from '@/components/ux/InvoraWordmark';
 
 export type FamilyRenderProps = {
   model: CardModel;
@@ -182,7 +183,7 @@ export function MediaBadge(props: FamilyRenderProps) {
       <View style={[frameStyles.column]}>
         <View style={{ height: headerH, backgroundColor: `${accent}33`, justifyContent: 'space-between', padding: 14 * scale }}>
           <View style={t.row}>
-            <Text style={[t.display, { color: text, fontSize: 11 * scale, letterSpacing: 3 }]}>INVORA</Text>
+            <InvoraWordmark height={11 * scale} tint={text} />
             <View style={{ backgroundColor: accent, paddingHorizontal: 8 * scale, paddingVertical: 3 * scale, borderRadius: 6 * scale }}>
               <Text style={[t.mono, { fontSize: 8 * scale, color: '#0b0d10', fontWeight: '700' }]}>{spec.clearance}</Text>
             </View>
@@ -331,7 +332,7 @@ export function OperationalCard(props: FamilyRenderProps) {
       />
       <View style={[frameStyles.column, { padding: 18 * scale }]}>
         <View style={t.row}>
-          <Text style={[t.display, { color: '#0b0d10', fontSize: 11 * scale, letterSpacing: 3 }]}>INVORA</Text>
+          <InvoraWordmark height={11 * scale} tint="#0b0d10" />
           <View style={{ backgroundColor: text, paddingHorizontal: 6 * scale, paddingVertical: 2 * scale, borderRadius: 4 * scale, maxWidth: '55%' }}>
             <Text style={[t.mono, { fontSize: 8 * scale, color: '#0b0d10', fontWeight: '700' }]} numberOfLines={1}>
               OPS · {spec.clearance}
@@ -407,7 +408,7 @@ export function AccessControlCard(props: FamilyRenderProps) {
     <Frame {...props}>
       <View style={[frameStyles.column, { padding: 18 * scale }]}>
         <View style={t.row}>
-          <Text style={[t.display, { color: text, fontSize: 11 * scale, letterSpacing: 3 }]}>INVORA</Text>
+          <InvoraWordmark height={11 * scale} tint={text} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 * scale }}>
             <PulseDot color={accent} size={8 * scale} />
             <Text style={[t.mono, { fontSize: 9 * scale, color: text }]}>ACTIF</Text>

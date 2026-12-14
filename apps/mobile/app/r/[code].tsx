@@ -58,7 +58,7 @@ export default function ReferralOfferScreen() {
   }
 
   return (
-    <MobileShell header={<ScreenHeader back="/" eyebrow="Parrainage Gagnant" title="Réduction crédits" />}>
+    <MobileShell header={<ScreenHeader back="/" eyebrow="Code partenaire" title="Réduction crédits" />}>
       <View style={styles.wrap}>
         {error ? (
           <Text style={styles.meta}>{error}</Text>

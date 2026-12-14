@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, type TextInputProps, type ViewStyle } from 'react-native';
-import { colors, fonts, radius, spacing, typography,
+import { InvoraFieldLabel } from '@/components/ux/InvoraFieldLabel';
+import { colors, fonts, radius, spacing,
   createThemedStyles,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -16,7 +17,7 @@ type Props = TextInputProps & {
 /**
  * Champ de formulaire chrome — zone de tap large, placeholder visible, clavier lisible.
  */
-export const TextField = forwardRef<TextInput, Props>(function TextField(
+export const TextField = forwardRef<React.ComponentRef<typeof TextInput>, Props>(function TextField(
   {
     label,
     error,
@@ -36,8 +37,8 @@ export const TextField = forwardRef<TextInput, Props>(function TextField(
   const disabled = editable === false;
   const [focused, setFocused] = useState(false);
   const { isDark } = useTheme();
-  const inputRef = useRef<TextInput>(null);
-  useImperativeHandle(ref, () => inputRef.current as TextInput);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  useImperativeHandle(ref, () => inputRef.current as React.ComponentRef<typeof TextInput>);
 
   const shownPlaceholder =
     placeholder ?? (label ? `Saisir ${label.replace(/\s*\(.*\)\s*$/, '').toLowerCase()}` : 'Saisir…');
@@ -51,7 +52,7 @@ export const TextField = forwardRef<TextInput, Props>(function TextField(
       accessibilityLabel={accessibilityLabel ?? label ?? shownPlaceholder}
       style={[styles.wrap, containerStyle]}
     >
-      {label ? <Text style={styles.label}>{label}</Text> : null}
+      {label ? <InvoraFieldLabel>{label}</InvoraFieldLabel> : null}
       <TextInput
         ref={inputRef}
         editable={editable}
@@ -85,14 +86,6 @@ export const TextField = forwardRef<TextInput, Props>(function TextField(
 
 const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.xs },
-  label: {
-    ...typography.label,
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 13,
-    lineHeight: 16,
-    color: colors.textPrimary,
-    marginBottom: 4,
-  },
   input: {
     borderWidth: 1.5,
     borderColor: colors.borderStrong,

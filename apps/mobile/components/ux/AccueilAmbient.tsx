@@ -1,31 +1,47 @@
 import { useEffect, useRef } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, Image, StyleSheet, View, type DimensionValue } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { INVORA_BRAND } from '@/lib/invora-brand-assets';
 
 /**
- * Atmosphere Accueil — lueur braise + or, plus présente en mode clair.
+ * Fond INVORA — le symbole officiel répété en filigrane, discret, jamais sous le texte en force.
+ * Organisateur (clair) : symbole encre teinté améthyste. Visiteur (sombre) : symbole teinté lavande.
+ * Remplace les anciennes bulles lumineuses (décision du fondateur, déc. 2026).
  */
+type Mark = { top: DimensionValue; left: DimensionValue; size: number; rotate: string; weight: number };
+
+const MARKS: Mark[] = [
+  { top: -46, left: '58%', size: 230, rotate: '-12deg', weight: 1 },
+  { top: '17%', left: -52, size: 150, rotate: '8deg', weight: 0.8 },
+  { top: '31%', left: '70%', size: 96, rotate: '18deg', weight: 0.65 },
+  { top: '48%', left: '14%', size: 74, rotate: '-20deg', weight: 0.55 },
+  { top: '58%', left: '62%', size: 190, rotate: '-6deg', weight: 0.85 },
+  { top: '79%', left: -30, size: 120, rotate: '14deg', weight: 0.7 },
+  { top: '88%', left: '74%', size: 70, rotate: '-16deg', weight: 0.5 },
+];
+
 export function AccueilAmbient({ pulse = true }: { pulse?: boolean }) {
   const { isDark } = useTheme();
-  const glowPulse = useRef(new Animated.Value(0)).current;
+  const breathe = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     if (!pulse) return;
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(glowPulse, { toValue: 1, duration: 6000, useNativeDriver: true }),
-        Animated.timing(glowPulse, { toValue: 0, duration: 6000, useNativeDriver: true }),
+        Animated.timing(breathe, { toValue: 1, duration: 9000, useNativeDriver: true }),
+        Animated.timing(breathe, { toValue: 0, duration: 9000, useNativeDriver: true }),
       ]),
     );
     loop.start();
     return () => loop.stop();
-  }, [glowPulse, pulse]);
+  }, [breathe, pulse]);
 
-  const braiseRange = isDark ? [0.1, 0.2] : [0.12, 0.2];
-  const goldRange = isDark ? [0.04, 0.08] : [0.08, 0.14];
-  const laguneRange = isDark ? [0.03, 0.06] : [0.06, 0.11];
+  /** Filigrane : assez visible pour être reconnu, assez léger pour ne jamais gêner la lecture. */
+  const base = isDark ? 0.12 : 0.15;
+  const tint = isDark ? '#B9A6F7' : '#54436F';
+  const source = isDark ? INVORA_BRAND.symboleBlanc : INVORA_BRAND.symboleNoir;
 
   return (
     <View style={styles.ambient} pointerEvents="none">
@@ -38,41 +54,33 @@ export function AccueilAmbient({ pulse = true }: { pulse?: boolean }) {
       ) : null}
       <Animated.View
         style={[
-          styles.glowBraise,
-          pulse
-            ? {
-                opacity: glowPulse.interpolate({ inputRange: [0, 1], outputRange: braiseRange }),
-                transform: [
-                  { scale: glowPulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.1] }) },
-                ],
-              }
-            : { opacity: isDark ? 0.14 : 0.06 },
+          StyleSheet.absoluteFill,
+          pulse ? { opacity: breathe.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) } : null,
         ]}
-      />
-      <Animated.View
-        style={[
-          styles.glowGold,
-          pulse
-            ? {
-                opacity: glowPulse.interpolate({ inputRange: [0, 1], outputRange: goldRange }),
-              }
-            : { opacity: isDark ? 0.06 : 0.05 },
-        ]}
-      />
-      <Animated.View
-        style={[
-          styles.glowLagune,
-          pulse
-            ? {
-                opacity: glowPulse.interpolate({ inputRange: [0, 1], outputRange: laguneRange }),
-              }
-            : { opacity: isDark ? 0.05 : 0.04 },
-        ]}
-      />
+      >
+        {MARKS.map((m, i) => (
+          <Image
+            key={i}
+            source={source}
+            resizeMode="contain"
+            accessible={false}
+            style={{
+              position: 'absolute',
+              top: m.top,
+              left: m.left,
+              width: m.size,
+              height: m.size,
+              opacity: base * m.weight,
+              tintColor: tint,
+              transform: [{ rotate: m.rotate }],
+            }}
+          />
+        ))}
+      </Animated.View>
       {isDark ? (
         <LinearGradient
           colors={['transparent', colors.scrim, colors.bgBase]}
-          locations={[0, 0.55, 1]}
+          locations={[0, 0.6, 1]}
           style={StyleSheet.absoluteFill}
         />
       ) : null}
@@ -84,34 +92,7 @@ const styles = createThemedStyles(() => ({
   ambient: {
     ...StyleSheet.absoluteFill,
     zIndex: 0,
-    // Les lueurs débordent : on les coupe ici pour que la page ne glisse pas de côté.
+    // Les symboles débordent : on les coupe ici pour que la page ne glisse pas de côté.
     overflow: 'hidden',
-  },
-  glowBraise: {
-    position: 'absolute',
-    top: -80,
-    right: -90,
-    width: 320,
-    height: 320,
-    borderRadius: 160,
-    backgroundColor: colors.accent,
-  },
-  glowGold: {
-    position: 'absolute',
-    top: 120,
-    left: -100,
-    width: 240,
-    height: 240,
-    borderRadius: 120,
-    backgroundColor: colors.goldSoft,
-  },
-  glowLagune: {
-    position: 'absolute',
-    bottom: 80,
-    right: -40,
-    width: 200,
-    height: 200,
-    borderRadius: 100,
-    backgroundColor: colors.accentSecondary,
   },
 }));

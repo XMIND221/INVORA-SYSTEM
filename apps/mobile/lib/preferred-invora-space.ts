@@ -3,6 +3,7 @@
  * Indépendant du rôle backend (participant | organisateur restent disponibles).
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { INVORA_V1 } from '@/lib/invora-v1';
 import type { AppRole } from '@/lib/role-capabilities';
 
 export type InvoraExperienceId = 'organisateur' | 'visiteur';
@@ -53,7 +54,8 @@ export function experienceToBackendRole(experience: InvoraExperienceId): AppRole
 }
 
 export function experienceHomeRoute(experience: InvoraExperienceId): string {
-  return experience === 'organisateur' ? '/(tabs)/accueil' : '/(tabs)/accueil';
+  if (experience === 'organisateur' || !INVORA_V1.venueVisitorLive) return '/(tabs)/accueil';
+  return '/(tabs)/explorer';
 }
 
 /**
@@ -93,11 +95,11 @@ export function resolveExperienceSwitchHref(
   if (opts?.navigate === true) return experienceHomeRoute(next);
 
   const key = routeKey.trim();
+  if (next === 'visiteur') {
+    return '/(tabs)/explorer';
+  }
   if (next === 'organisateur' && (key === 'wallet' || key.startsWith('wallet/'))) {
     return '/(tabs)/invitations';
-  }
-  if (next === 'visiteur' && (key === 'invitations' || key.startsWith('invitations/'))) {
-    return '/(tabs)/accueil';
   }
   if (isRouteForbiddenForExperience(key, next)) {
     return experienceHomeRoute(next);

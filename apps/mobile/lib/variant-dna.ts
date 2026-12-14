@@ -21,7 +21,7 @@ const DNA_BY_SYSTEM: Record<GraphicSystemId, Omit<VariantDna, 'systemId'>> = {
     layout: 'Centré · minimal',
     typography: 'Serif luxe · or',
     composition: 'Hiérarchie classique',
-    frame: 'Cadre fin doré',
+    frame: 'Cadre fin pourpre',
     qrPlacement: 'Bas droite discret',
     mood: 'Luxe sobre',
     density: 'Aérée',
@@ -37,7 +37,7 @@ const DNA_BY_SYSTEM: Record<GraphicSystemId, Omit<VariantDna, 'systemId'>> = {
     mood: 'Royal African',
     density: 'Riche · ornements',
     grid: 'Bandeaux horizontaux',
-    paletteDirection: 'Terre · or · motifs',
+    paletteDirection: 'Terre · pourpre · motifs',
   },
   minimal: {
     layout: 'Aéré · blanc',
@@ -59,7 +59,7 @@ const DNA_BY_SYSTEM: Record<GraphicSystemId, Omit<VariantDna, 'systemId'>> = {
     mood: 'Luxury Black',
     density: 'Contraste élevé',
     grid: 'Split hero / détails',
-    paletteDirection: 'Noir · or · blanc',
+    paletteDirection: 'Noir · pourpre · blanc',
   },
   crystal: {
     layout: 'Glass layers',

@@ -102,7 +102,7 @@ export const AFFICHE_CINEMA_NUPTIAL_META = {
   "primarySupportKind": "affiche",
   "palette": {
     "primary": "#1A1A1A",
-    "accent": "#E8C26B",
+    "accent": "#9C87CC",
     "text": "#F5F1E8",
     "surface": "#0F0F0F",
     "ink": "#F5F1E8"

@@ -6,7 +6,6 @@ import {
   ActivityIndicator,
   Animated,
   Easing,
-  Image,
   StyleSheet,
   Text,
   TextInput,
@@ -17,10 +16,12 @@ import {
   type ScanFlashState,
 } from '@/components/ScannerFullScreenResult';
 import { PressableClean } from '@/components/PressableClean';
-import { InvoraScannerDeviceShell } from '@/components/scanner/InvoraScannerDeviceShell';
+import {
+  InvoraScannerDeviceShell,
+  type ScannerDeviceMetric,
+} from '@/components/scanner/InvoraScannerDeviceShell';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
-import { EmptyState } from '@/components/states/EmptyState';
 import { passReferenceFromScan } from '@/lib/qr-payload';
 import { formatUserError } from '@/lib/user-error';
 import { validateAccessScan } from '@/services/scanner.service';
@@ -36,6 +37,8 @@ type Props = {
   onValidated?: () => void;
   /** Stats live compactes au-dessus du viseur (optionnel). */
   liveLine?: string | null;
+  /** Compteurs live affichés sur l’appareil (remplace liveLine). */
+  metrics?: ScannerDeviceMetric[];
 };
 
 const ACCENT = INVORA_BRAND_COLORS.gold;
@@ -45,10 +48,10 @@ function Corner({ style }: { style: object }) {
 }
 
 /**
- * Scanner organisateur — appareil INVORA (coque + logo caméléon).
+ * Scanner organisateur — appareil INVORA (coque, viseur, médaillon logo au centre).
  * Logique métier inchangée : validate_access_scan.
  */
-export function OrganizerScannerField({ eventId, eventTitle, onValidated, liveLine }: Props) {
+export function OrganizerScannerField({ eventId, eventTitle, onValidated, liveLine, metrics }: Props) {
   useTheme();
   const focused = useIsFocused();
   const [permission, requestPermission] = useCameraPermissions();
@@ -87,13 +90,14 @@ export function OrganizerScannerField({ eventId, eventTitle, onValidated, liveLi
   }, [focused]);
 
   const dismissFlash = useCallback(() => {
+    scannedRef.current = false;
     setFlashState('idle');
     setResult(null);
   }, []);
 
   const runScan = useCallback(
     async (raw: string) => {
-      if (busy || !raw.trim()) return;
+      if (busy || scannedRef.current || !raw.trim()) return;
       setBusy(true);
       scannedRef.current = true;
       try {
@@ -134,76 +138,92 @@ export function OrganizerScannerField({ eventId, eventTitle, onValidated, liveLi
     [busy, eventId, eventTitle, onValidated],
   );
 
-  if (!permission) {
-    return (
-      <View style={styles.center} accessibilityRole="progressbar" accessibilityLabel="Préparation caméra">
-        <ActivityIndicator color={ACCENT} />
-      </View>
-    );
-  }
-
-  if (!permission.granted) {
-    return (
-      <EmptyState
-        icon="scan"
-        title="Caméra requise"
-        description="Autorisez la caméra pour scanner les QR. La saisie manuelle reste disponible ensuite."
-        actionLabel="Autoriser la caméra"
-        onAction={() => void requestPermission()}
-      />
-    );
-  }
-
-  const scanningLocked = busy || scannedRef.current || flashState !== 'idle';
-  const statusLabel = busy
-    ? 'VALIDATION…'
-    : flashState !== 'idle'
-      ? 'RÉSULTAT'
-      : 'PRÊT · CADREZ LE QR';
+  const granted = permission?.granted === true;
+  const scanningLocked = busy || flashState !== 'idle';
+  const statusLabel = !granted
+    ? 'CAMÉRA À ACTIVER'
+    : busy
+      ? 'VALIDATION…'
+      : flashState !== 'idle'
+        ? 'RÉSULTAT'
+        : 'PRÊT À SCANNER';
 
   const beamOpacity = scanPulse.interpolate({
     inputRange: [0, 1],
-    outputRange: [0.15, 0.55],
+    outputRange: [0.2, 0.7],
   });
-  const beamY = scanPulse.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0, 1],
-  });
+
+  const controls = (
+    <View style={styles.controlsRow}>
+      <PressableClean
+        style={[styles.ctrl, torch && styles.ctrlOn]}
+        onPress={() => setTorch((v) => !v)}
+        disabled={!granted}
+        pressedOpacity={0.85}
+        accessibilityLabel={torch ? 'Éteindre la lampe' : 'Allumer la lampe'}
+      >
+        <InvoraIcon name="flash" size={18} color={torch ? '#0B0E13' : 'rgba(255,248,238,0.9)'} />
+        <Text style={[styles.ctrlTxt, torch && styles.ctrlTxtOn]}>Lampe</Text>
+      </PressableClean>
+      <Text style={styles.ctrlHint} numberOfLines={2}>
+        {granted ? 'Cadrez le QR\nvalidation automatique' : 'Caméra inactive'}
+      </Text>
+      <PressableClean
+        style={[styles.ctrl, manualOpen && styles.ctrlOn]}
+        onPress={() => setManualOpen((v) => !v)}
+        pressedOpacity={0.85}
+        accessibilityLabel="Saisie manuelle du code"
+      >
+        <InvoraIcon name="grid" size={18} color={manualOpen ? '#0B0E13' : 'rgba(255,248,238,0.9)'} />
+        <Text style={[styles.ctrlTxt, manualOpen && styles.ctrlTxtOn]}>Code</Text>
+      </PressableClean>
+    </View>
+  );
 
   return (
     <View style={styles.wrap}>
-      <InvoraScannerDeviceShell statusLabel={statusLabel} liveLine={liveLine}>
+      <InvoraScannerDeviceShell
+        statusLabel={statusLabel}
+        liveLine={liveLine}
+        metrics={metrics}
+        controls={controls}
+        tone={!granted ? 'off' : scanningLocked ? 'busy' : 'ready'}
+      >
         <View
           style={styles.cameraBox}
           accessibilityLabel="Zone de scan QR"
           accessibilityHint="Cadrez le QR code dans le viseur"
         >
-          <CameraView
-            style={StyleSheet.absoluteFill}
-            facing="back"
-            enableTorch={torch}
-            barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-            onBarcodeScanned={
-              scanningLocked ? undefined : ({ data }) => void runScan(data)
-            }
-          />
+          {granted ? (
+            <CameraView
+              style={StyleSheet.absoluteFill}
+              facing="back"
+              enableTorch={torch}
+              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+              onBarcodeScanned={scanningLocked ? undefined : ({ data }) => void runScan(data)}
+            />
+          ) : (
+            <LinearGradient
+              colors={['#11151C', '#07090D']}
+              style={StyleSheet.absoluteFill}
+              pointerEvents="none"
+            />
+          )}
 
           <LinearGradient
-            colors={['rgba(0,0,0,0.55)', 'transparent', 'transparent', 'rgba(0,0,0,0.65)']}
-            locations={[0, 0.22, 0.72, 1]}
+            colors={['rgba(0,0,0,0.45)', 'transparent', 'transparent', 'rgba(0,0,0,0.5)']}
+            locations={[0, 0.2, 0.8, 1]}
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
           />
 
+          {granted ? (
           <View style={styles.reticle} pointerEvents="none">
             <Corner style={styles.tl} />
             <Corner style={styles.tr} />
             <Corner style={styles.bl} />
             <Corner style={styles.br} />
-            <View style={styles.logoCenter}>
-              <ScannerReticleLogo size={72} />
-            </View>
-            {!busy && flashState === 'idle' ? (
+            {granted && !scanningLocked ? (
               <Animated.View
                 style={[
                   styles.beam,
@@ -211,9 +231,9 @@ export function OrganizerScannerField({ eventId, eventTitle, onValidated, liveLi
                     opacity: beamOpacity,
                     transform: [
                       {
-                        translateY: beamY.interpolate({
+                        translateY: scanPulse.interpolate({
                           inputRange: [0, 1],
-                          outputRange: [8, 168],
+                          outputRange: [14, RETICLE - 16],
                         }),
                       },
                     ],
@@ -222,34 +242,39 @@ export function OrganizerScannerField({ eventId, eventTitle, onValidated, liveLi
               />
             ) : null}
           </View>
+          ) : null}
 
-          <View style={styles.hudBottom} pointerEvents="box-none">
-            <PressableClean
-              style={[styles.hudBtn, torch && styles.hudBtnOn]}
-              onPress={() => setTorch((v) => !v)}
-              pressedOpacity={0.85}
-              accessibilityLabel={torch ? 'Éteindre la lampe' : 'Allumer la lampe'}
-            >
-              <InvoraIcon
-                name="flash"
-                size={18}
-                color={torch ? '#0B0E13' : colors.textPrimary}
-              />
-            </PressableClean>
-            <Text style={styles.hudHint}>Pointez le QR · validation auto</Text>
-            <PressableClean
-              style={styles.hudBtn}
-              onPress={() => setManualOpen((v) => !v)}
-              pressedOpacity={0.85}
-              accessibilityLabel="Saisie manuelle"
-            >
-              <InvoraIcon name="grid" size={18} color={colors.textPrimary} />
-            </PressableClean>
-          </View>
+          {granted ? (
+            <View style={styles.logoCenter} pointerEvents="none">
+              <ScannerReticleLogo size={78} active={!scanningLocked} />
+            </View>
+          ) : null}
+
+          {!permission ? (
+            <View style={styles.overlay} accessibilityRole="progressbar" accessibilityLabel="Préparation caméra">
+              <ActivityIndicator color={ACCENT} />
+            </View>
+          ) : !granted ? (
+            <View style={styles.permission}>
+              <ScannerReticleLogo size={72} active={false} style={styles.permissionLogo} />
+              <Text style={styles.permissionTitle}>Activez la caméra</Text>
+              <Text style={styles.permissionTxt}>
+                Pour scanner les QR. Le code manuel reste possible.
+              </Text>
+              <PressableClean
+                style={styles.permissionBtn}
+                onPress={() => void requestPermission()}
+                pressedOpacity={0.85}
+                accessibilityLabel="Autoriser la caméra"
+              >
+                <Text style={styles.permissionBtnTxt}>Autoriser la caméra</Text>
+              </PressableClean>
+            </View>
+          ) : null}
 
           {busy ? (
             <View
-              style={styles.busyOverlay}
+              style={styles.overlay}
               accessibilityRole="progressbar"
               accessibilityLabel="Validation du billet en cours"
             >
@@ -262,7 +287,7 @@ export function OrganizerScannerField({ eventId, eventTitle, onValidated, liveLi
 
       {manualOpen ? (
         <View style={styles.manual}>
-          <Text style={styles.manualLabel}>CODE MANUEL</Text>
+          <Text style={styles.manualLabel}>CODE DU PASS</Text>
           <TextInput
             style={styles.input}
             value={manual}
@@ -278,7 +303,7 @@ export function OrganizerScannerField({ eventId, eventTitle, onValidated, liveLi
             autoFocus
           />
           <CtaButton
-            label={busy ? 'Validation…' : 'Valider'}
+            label={busy ? 'Validation…' : 'Valider le code'}
             onPress={() => void runScan(manual)}
             disabled={busy || !manual.trim()}
             loading={busy}
@@ -292,22 +317,14 @@ export function OrganizerScannerField({ eventId, eventTitle, onValidated, liveLi
   );
 }
 
-const RETICLE = 200;
-const CORNER = 28;
+const RETICLE = 232;
+const CORNER = 34;
 
 const styles = createThemedStyles(() => ({
   wrap: { gap: spacing.md },
-  center: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.xl,
-    minHeight: 120,
-  },
   cameraBox: {
-    height: 380,
-    backgroundColor: '#050505',
-  },
-  cameraIdle: {
+    width: '100%',
+    aspectRatio: 1,
     backgroundColor: '#050505',
   },
   reticle: {
@@ -320,7 +337,7 @@ const styles = createThemedStyles(() => ({
     marginLeft: -RETICLE / 2,
   },
   logoCenter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -330,53 +347,24 @@ const styles = createThemedStyles(() => ({
     height: CORNER,
     borderColor: ACCENT,
   },
-  tl: { top: 0, left: 0, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 4 },
-  tr: { top: 0, right: 0, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 4 },
-  bl: { bottom: 0, left: 0, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 4 },
-  br: { bottom: 0, right: 0, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 4 },
+  tl: { top: 0, left: 0, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 14 },
+  tr: { top: 0, right: 0, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 14 },
+  bl: { bottom: 0, left: 0, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 14 },
+  br: { bottom: 0, right: 0, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 14 },
   beam: {
     position: 'absolute',
-    left: 10,
-    right: 10,
+    left: 14,
+    right: 14,
     height: 2,
+    borderRadius: 1,
     backgroundColor: ACCENT,
     shadowColor: ACCENT,
     shadowOpacity: 0.9,
-    shadowRadius: 8,
+    shadowRadius: 10,
     shadowOffset: { width: 0, height: 0 },
   },
-  hudBottom: {
-    position: 'absolute',
-    bottom: 14,
-    left: 14,
-    right: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  hudBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    borderWidth: 1,
-    borderColor: 'rgba(212,175,55,0.35)',
-  },
-  hudBtnOn: {
-    backgroundColor: ACCENT,
-    borderColor: ACCENT,
-  },
-  hudHint: {
-    flex: 1,
-    textAlign: 'center',
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.72)',
-  },
-  busyOverlay: {
-    ...StyleSheet.absoluteFillObject,
+  overlay: {
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.72)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -388,6 +376,68 @@ const styles = createThemedStyles(() => ({
     letterSpacing: 1.2,
     color: ACCENT,
   },
+  permission: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    gap: 6,
+  },
+  permissionLogo: { marginBottom: 10 },
+  permissionTitle: {
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 17,
+    color: 'rgba(255,248,238,0.95)',
+  },
+  permissionTxt: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    textAlign: 'center',
+    color: 'rgba(255,248,238,0.6)',
+  },
+  permissionBtn: {
+    marginTop: 6,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 999,
+    backgroundColor: ACCENT,
+  },
+  permissionBtnTxt: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    color: '#0B0E13',
+  },
+  controlsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  ctrl: {
+    width: 64,
+    paddingVertical: 8,
+    borderRadius: 18,
+    alignItems: 'center',
+    gap: 3,
+    backgroundColor: 'rgba(255,255,255,0.06)',
+    borderWidth: 1,
+    borderColor: 'rgba(157,136,230,0.30)',
+  },
+  ctrlOn: { backgroundColor: ACCENT, borderColor: ACCENT },
+  ctrlTxt: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 10,
+    letterSpacing: 0.4,
+    color: 'rgba(255,248,238,0.8)',
+  },
+  ctrlTxtOn: { color: '#0B0E13' },
+  ctrlHint: {
+    flex: 1,
+    textAlign: 'center',
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    lineHeight: 16,
+    color: 'rgba(255,248,238,0.6)',
+  },
   manual: { gap: spacing.sm },
   manualLabel: {
     fontFamily: fonts.monoSemiBold,
@@ -397,7 +447,7 @@ const styles = createThemedStyles(() => ({
   },
   input: {
     borderWidth: 1,
-    borderColor: 'rgba(212,175,55,0.4)',
+    borderColor: 'rgba(157,136,230,0.4)',
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     paddingHorizontal: spacing.md,

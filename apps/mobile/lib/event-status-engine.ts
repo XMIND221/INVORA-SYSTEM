@@ -66,7 +66,7 @@ export function lifecycleStatusColor(status: EventLifecyclePhase): string {
   const map: Record<EventLifecyclePhase, string> = {
     draft: '#94A3B8',
     preparation: '#3B82F6',
-    distribution: '#D4AF37',
+    distribution: '#9D88E6',
     event_day: '#22C55E',
     closure: '#64748B',
     archived: '#475569',

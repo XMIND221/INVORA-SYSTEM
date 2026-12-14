@@ -17,7 +17,7 @@ type Props = {
 export function CreditWalletWorkspace({ onRefresh, refreshing = false }: Props) {
   useTheme();
   const { balance, isLoading, refetch } = useInvoraCredits();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const pricingYRef = useRef(0);
   const pendingScrollRef = useRef(false);
   const [showPricingGuide, setShowPricingGuide] = useState(false);
@@ -67,7 +67,6 @@ export function CreditWalletWorkspace({ onRefresh, refreshing = false }: Props) 
             onRefresh?.();
           }}
         />
-        <View style={styles.rule} />
         <CreditPurchasePanel
           onPurchaseComplete={refetch}
           onComposerQuantityChange={setActiveQuantity}
@@ -89,7 +88,6 @@ export function CreditWalletWorkspace({ onRefresh, refreshing = false }: Props) 
               }
             }}
           >
-            <View style={styles.rule} />
             <CreditPricingGuide activeQuantity={activeQuantity} />
           </View>
         ) : null}
@@ -108,7 +106,7 @@ const styles = createThemedStyles(() => ({
     paddingBottom: 64,
   },
   content: {
-    gap: spacing.lg,
+    gap: spacing.md,
   },
   rule: {
     height: 1,

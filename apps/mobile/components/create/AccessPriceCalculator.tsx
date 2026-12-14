@@ -67,7 +67,7 @@ export function AccessPriceCalculator({ onApply }: { onApply?: (count: number) =
         accessibilityState={{ expanded: open }}
         accessibilityLabel="Calculateur de prix"
       >
-        <InvoraIon name="calculator-outline" size={15} color="#E0C080" />
+        <InvoraIon name="calculator-outline" size={15} color="#CFC3FA" />
         <Text style={st.toggleTxt}>Calculateur de prix</Text>
         <InvoraIon name={open ? 'chevron-up' : 'chevron-down'} size={14} color="rgba(246,243,236,0.6)" />
       </PressableClean>
@@ -168,7 +168,7 @@ export function AccessPriceCalculator({ onApply }: { onApply?: (count: number) =
 }
 
 const INK = '#F6F3EC';
-const GOLD = '#E0C080';
+const GOLD = '#CFC3FA';
 
 const st = {
   box: { gap: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' },
@@ -176,7 +176,7 @@ const st = {
   toggleTxt: { flex: 1, fontFamily: fonts.sansSemiBold, fontSize: 13, color: 'rgba(246,243,236,0.85)' },
   seg: { flexDirection: 'row' as const, padding: 3, borderRadius: 999, backgroundColor: 'rgba(255,255,255,0.06)' },
   segBtn: { flex: 1, paddingVertical: 7, borderRadius: 999, alignItems: 'center' as const },
-  segBtnOn: { backgroundColor: 'rgba(224,192,128,0.18)' },
+  segBtnOn: { backgroundColor: 'rgba(185,166,247,0.18)' },
   segTxt: { fontFamily: fonts.sansMedium, fontSize: 12.5, color: 'rgba(246,243,236,0.6)' },
   segTxtOn: { fontFamily: fonts.sansSemiBold, color: GOLD },
   inputRow: {
@@ -186,12 +186,12 @@ const st = {
     paddingHorizontal: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(224,192,128,0.35)',
+    borderColor: 'rgba(185,166,247,0.35)',
     backgroundColor: 'rgba(255,255,255,0.05)',
   },
   input: { flex: 1, paddingVertical: 8, fontFamily: fonts.displaySemiBold, fontSize: 19, color: INK },
   suffix: { fontFamily: fonts.monoMedium, fontSize: 11, letterSpacing: 1, color: 'rgba(246,243,236,0.55)' },
-  result: { gap: 6, padding: 12, borderRadius: radius.md, backgroundColor: 'rgba(224,192,128,0.08)' },
+  result: { gap: 6, padding: 12, borderRadius: radius.md, backgroundColor: 'rgba(185,166,247,0.08)' },
   resultRow: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: 10 },
   resultBig: { fontFamily: fonts.displaySemiBold, fontSize: 20, color: INK },
   resultSub: { fontFamily: fonts.sans, fontSize: 12, lineHeight: 17, color: 'rgba(246,243,236,0.65)' },

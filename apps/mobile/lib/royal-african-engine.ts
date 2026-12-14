@@ -22,7 +22,7 @@ const CITY_SPECS: Record<AfricanCityInspiration, RoyalAfricanSpec> = {
   dakar: {
     city: 'dakar',
     pattern: 'kente',
-    bandColors: ['#E11D48', '#D4AF37', '#1A1028', '#F59E0B'],
+    bandColors: ['#E11D48', '#9D88E6', '#1A1028', '#F59E0B'],
     accentWarm: '#E11D48',
     accentCool: '#38BDF8',
     textureOpacity: 0.18,
@@ -40,7 +40,7 @@ const CITY_SPECS: Record<AfricanCityInspiration, RoyalAfricanSpec> = {
   lagos: {
     city: 'lagos',
     pattern: 'adinkra',
-    bandColors: ['#A855F7', '#E11D48', '#0A0A0A', '#D4AF37'],
+    bandColors: ['#A855F7', '#E11D48', '#0A0A0A', '#9D88E6'],
     accentWarm: '#E11D48',
     accentCool: '#A855F7',
     textureOpacity: 0.2,
@@ -58,7 +58,7 @@ const CITY_SPECS: Record<AfricanCityInspiration, RoyalAfricanSpec> = {
   marrakech: {
     city: 'marrakech',
     pattern: 'terracotta',
-    bandColors: ['#C2410C', '#D4AF37', '#7C2D12', '#1A1028'],
+    bandColors: ['#C2410C', '#9D88E6', '#7C2D12', '#1A1028'],
     accentWarm: '#C2410C',
     accentCool: '#0EA5E9',
     textureOpacity: 0.14,

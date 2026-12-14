@@ -41,7 +41,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-const GOLD = '#C9A24C';
+const GOLD = '#7D68AD';
 const SHELL = '#1B120A';
 const ASPECT = 16 / 9;
 const MAX_H = { xs: 280, sm: 360, md: 460, lg: 560, hero: 640 } as const;
@@ -333,9 +333,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
-  fill: { ...StyleSheet.absoluteFillObject },
+  fill: { ...StyleSheet.absoluteFill },
   innerRing: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 8,
     borderRadius: 18,
     borderWidth: 1,
@@ -574,7 +574,7 @@ const styles = StyleSheet.create({
     color: 'rgba(26,36,48,0.7)',
   },
   circleCenter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 22,

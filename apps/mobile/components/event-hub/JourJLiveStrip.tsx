@@ -24,7 +24,7 @@ export function JourJLiveStrip({ eyebrow = 'Jour J · Terrain', metrics }: Props
 
   return (
     <LinearGradient
-      colors={['rgba(228, 112, 58, 0.18)', 'rgba(42, 160, 150, 0.08)', 'transparent']}
+      colors={['rgba(124, 104, 156, 0.18)', 'rgba(42, 160, 150, 0.08)', 'transparent']}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 1 }}
       style={styles.hero}
@@ -60,7 +60,7 @@ const styles = createThemedStyles(() => ({
   hero: {
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(228, 112, 58, 0.28)',
+    borderColor: 'rgba(124, 104, 156, 0.28)',
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.md,
     gap: spacing.sm,
@@ -82,7 +82,7 @@ const styles = createThemedStyles(() => ({
   metricSep: {
     width: 1,
     height: 28,
-    backgroundColor: 'rgba(228, 112, 58, 0.22)',
+    backgroundColor: 'rgba(124, 104, 156, 0.22)',
   },
   metricValue: {
     fontFamily: fonts.monoSemiBold,

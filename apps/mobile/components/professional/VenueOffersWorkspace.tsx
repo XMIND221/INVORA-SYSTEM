@@ -143,9 +143,9 @@ export function VenueOffersWorkspace({ eventId: eventIdProp, onCreatePress, onOf
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
     >
       <SectionHeader
-        eyebrow="Publications"
-        title="Vitrine & offres"
-        description="Ce que les visiteurs voient et peuvent acheter sur votre profil public."
+        eyebrow="Billets & passes"
+        title="Vos accès"
+        description="Les billets et passes que les visiteurs peuvent acheter."
         titleVariant="braise"
         monoEyebrow
         style={styles.sectionHead}
@@ -162,7 +162,7 @@ export function VenueOffersWorkspace({ eventId: eventIdProp, onCreatePress, onOf
       {offers.length === 0 ? (
         <EmptyState
           icon="ticket"
-          title="Aucune publication"
+          title="Aucun accès pour l’instant"
           description="Publiez un billet ou un pass pour vendre l’accès à votre établissement."
         />
       ) : (

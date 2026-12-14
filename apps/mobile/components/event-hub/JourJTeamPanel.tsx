@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { InvoraFieldLabel } from '@/components/ux/InvoraFieldLabel';
 import {
   formatCredits,
   formatFcfa,
@@ -444,7 +445,7 @@ export function JourJTeamPanel({
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={styles.form}
               >
-                <Text style={styles.fieldLabel}>Poste</Text>
+                <InvoraFieldLabel>Poste</InvoraFieldLabel>
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
@@ -612,7 +613,7 @@ export function JourJTeamPanel({
                   </View>
                 ) : null}
 
-                <Text style={styles.fieldLabel}>Scans</Text>
+                <InvoraFieldLabel>Scans</InvoraFieldLabel>
                 {memberBusy ? (
                   <ActivityIndicator color={colors.accent} />
                 ) : memberScans.length === 0 ? (
@@ -698,7 +699,7 @@ const styles = createThemedStyles(() => ({
     backgroundColor: colors.successSubtle,
   },
   rowOff: {
-    borderColor: 'rgba(232, 181, 74, 0.35)',
+    borderColor: 'rgba(136, 110, 196, 0.35)',
     backgroundColor: colors.warningSubtle,
   },
   dot: { width: 8, height: 8, borderRadius: 4 },
@@ -710,7 +711,7 @@ const styles = createThemedStyles(() => ({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: radius.sm,
-    backgroundColor: 'rgba(228, 112, 58, 0.12)',
+    backgroundColor: 'rgba(124, 104, 156, 0.12)',
   },
   rowStat: { fontFamily: fonts.monoSemiBold, fontSize: 14, color: colors.accent },
   rowStatMuted: {
@@ -752,10 +753,11 @@ const styles = createThemedStyles(() => ({
   form: { gap: spacing.sm, paddingBottom: spacing.md },
   fieldLabel: {
     fontFamily: fonts.sansSemiBold,
-    fontSize: 12,
-    color: colors.accentText,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
+    color: colors.textPrimary,
+    textAlign: 'left',
   },
   chips: { gap: spacing.xs, paddingVertical: 2 },
   chip: {

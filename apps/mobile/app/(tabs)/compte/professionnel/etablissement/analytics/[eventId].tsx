@@ -1,24 +1,15 @@
-import type { Href } from 'expo-router';
 import { useLocalSearchParams } from 'expo-router';
-import { MobileShell } from '@/components/invora/MobileShell';
-import { ScreenHeader } from '@/components/invora/ScreenHeader';
+import { VenueShell } from '@/components/professional/venue/VenueShell';
 import { EventAnalyticsWorkspace } from '@/components/professional/EventAnalyticsWorkspace';
 
-export default function ProfessionnelEventAnalyticsScreen() {
+/** Statistiques — ventes, accès et entrées de l'établissement. */
+export default function Screen() {
   const { eventId } = useLocalSearchParams<{ eventId: string }>();
   const id = Array.isArray(eventId) ? eventId[0] : eventId;
 
   return (
-    <MobileShell
-      header={
-        <ScreenHeader
-          back={'/(tabs)/compte/professionnel/etablissement' as Href}
-          eyebrow="Espace établissement"
-          title="Analytics"
-        />
-      }
-    >
+    <VenueShell>
       <EventAnalyticsWorkspace eventId={id ?? ''} />
-    </MobileShell>
+    </VenueShell>
   );
 }

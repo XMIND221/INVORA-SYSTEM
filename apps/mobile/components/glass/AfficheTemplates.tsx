@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { EventMotifMark } from '@/components/create/EventMotifMark';
 import type { EventMotif } from '@/lib/event-motif';
 import { fonts } from '@/constants/theme';
+import { InvoraWordmark } from '@/components/ux/InvoraWordmark';
 
 /**
  * Les 10 styles d’affiche proposés à l’étape « Votre affiche ».
@@ -35,7 +36,7 @@ export const POSTER_STYLES: { id: PosterStyleId; label: string }[] = [
   { id: 'carton', label: 'Carton' },
   { id: 'grand-chiffre', label: 'Grand chiffre' },
   { id: 'diptyque', label: 'Diptyque' },
-  { id: 'cadre', label: 'Cadre or' },
+  { id: 'cadre', label: 'Cadre pourpre' },
 ];
 
 export function isPosterStyleId(v: unknown): v is PosterStyleId {
@@ -112,7 +113,7 @@ function Mark({ c, dark, color }: { c: TemplateCtx; dark: boolean; color: string
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 * c.k }}>
       <Image source={(dark ? c.sealWhite : c.sealInk) as never} style={{ width: 26 * c.k, height: 26 * c.k }} contentFit="contain" />
-      <Text style={{ fontFamily: fonts.display, fontSize: 17 * c.k, letterSpacing: 6 * c.k, color }}>INVORA</Text>
+      <InvoraWordmark height={17 * c.k} tint={color} />
       <Text style={{ fontFamily: fonts.mono, fontSize: 15 * c.k, letterSpacing: 1 * c.k, color, opacity: 0.7 }}>
         {'· invora.app/e/' + c.slug}
       </Text>
@@ -415,7 +416,7 @@ function Diptyque({ c }: { c: TemplateCtx }) {
           ))}
           <View style={{ marginTop: 20 * k, alignItems: 'flex-start' }}>
             <Image source={c.sealInk as never} style={{ width: 30 * k, height: 30 * k }} contentFit="contain" />
-            <Text style={{ marginTop: 8 * k, fontFamily: fonts.display, fontSize: 17 * k, letterSpacing: 6 * k, color: INK_SOFT }}>INVORA</Text>
+            <InvoraWordmark height={17 * k} tint={INK_SOFT} style={{ marginTop: 8 * k }} />
           </View>
         </View>
       </View>
@@ -423,7 +424,7 @@ function Diptyque({ c }: { c: TemplateCtx }) {
   );
 }
 
-/* ── 10. Cadre or : photo encadrée, fond sombre, filets dorés ──────────── */
+/* ── 10. Cadre pourpre : photo encadrée, fond sombre, filets dorés ──────────── */
 function Cadre({ c }: { c: TemplateCtx }) {
   const k = c.k;
   const ts = size(c.titre, [130, 108, 90, 76]) * k;

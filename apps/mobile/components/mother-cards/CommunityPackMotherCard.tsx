@@ -36,7 +36,7 @@ type Props = {
 };
 
 /** ZIP gold default */
-const DEFAULT_GOLD = '#d4a64a';
+const DEFAULT_GOLD = '#8069b5';
 const EMBER = '#c45a28';
 /** Foreground ink ≈ ZIP foreground */
 const INK = '#f5efe0';
@@ -694,10 +694,10 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.08)',
   },
   fill: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   artLayer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 22,
   },
 
@@ -746,7 +746,7 @@ const styles = StyleSheet.create({
     zIndex: 30,
   },
   innerStroke: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 6,
     borderRadius: 22,
     borderWidth: 1,
@@ -1106,7 +1106,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   stampInnerRing: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 12,
     borderRadius: 100,
     borderWidth: 1,

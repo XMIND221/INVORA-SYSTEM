@@ -29,19 +29,19 @@ const ALERT_SCORE: Record<VoraxQuestionAlert, number> = { critique: 400, eleve: 
 const PHASE_ORDER: Record<VoraxPhase, string[]> = {
   preparation: [
     'today', 'access', 'guests', 'send', 'missing', 'location', 'cover', 'plan', 'contacts', 'risks', 'status', 'countdown',
-    'reminders', 'opens', 'team', 'dayj', 'scan', 'lessons',
+    'opens', 'team', 'dayj', 'scan', 'lessons',
   ],
   'derniers-jours': [
-    'today', 'send', 'guests', 'team', 'dayj', 'location', 'cover', 'risks', 'reminders', 'opens', 'plan', 'contacts',
+    'today', 'send', 'guests', 'team', 'dayj', 'location', 'cover', 'risks', 'opens', 'plan', 'contacts',
     'access', 'missing', 'status', 'countdown', 'scan', 'lessons',
   ],
   'jour-j': [
     'scan', 'dayj', 'team', 'risks', 'send', 'today', 'opens', 'guests', 'contacts', 'status', 'plan', 'cover',
-    'reminders', 'location', 'access', 'missing', 'countdown', 'lessons',
+    'location', 'access', 'missing', 'countdown', 'lessons',
   ],
   bilan: [
     'lessons', 'status', 'opens', 'guests', 'scan', 'today', 'plan', 'cover', 'risks', 'contacts', 'send',
-    'access', 'team', 'dayj', 'missing', 'countdown', 'location', 'reminders',
+    'access', 'team', 'dayj', 'missing', 'countdown', 'location',
   ],
 };
 
@@ -129,10 +129,6 @@ export function rankVoraxQuestions(briefing: VoraxBriefing, contactsCount: numbe
   if (overdue.length > 0) flag('plan', 'eleve', `${overdue.length} en retard`);
   else if (openTasks.length > 0) flag('plan', 'moyen', `${openTasks.length} à faire`);
 
-  if (briefing.reminders.length > 0 && (briefing.phase === 'derniers-jours' || briefing.phase === 'jour-j' || (briefing.daysLeft != null && briefing.daysLeft <= 7))) {
-    flag('reminders', 'moyen', `${briefing.reminders.length} à confirmer`);
-  }
-
   if (briefing.phase === 'jour-j') {
     flag('dayj', s.denied > 0 || s.teamAbsent > 0 ? 'eleve' : 'moyen', 'Pilotage en cours');
     flag('scan', s.denied > 0 ? 'eleve' : 'moyen', `${s.validated} validée${s.validated > 1 ? 's' : ''}`);
@@ -167,7 +163,6 @@ export const VORAX_QUESTIONS: VoraxQuestion[] = [
   { id: 'cover', label: 'La photo de couverture a-t-elle été changée ?' },
   { id: 'contacts', label: 'Qui dois-je appeler ?' },
   { id: 'plan', label: 'Que reste-t-il dans le plan ?' },
-  { id: 'reminders', label: 'Y a-t-il des rappels à programmer ?' },
   { id: 'dayj', label: 'Le jour J est-il prêt ?' },
   { id: 'scan', label: 'Combien d’entrées aujourd’hui ?' },
   { id: 'lessons', label: 'Qu’est-ce que j’avais retenu ?' },
@@ -400,28 +395,8 @@ function planAnswer(b: VoraxBriefing): VoraxAnswer {
       { label: 'En ce moment', body: lines },
       { label: 'À faire', body: observed.length ? 'Ouvrez le plan : chaque ligne mène à l’écran où corriger.' : 'Le plan reste vide tant qu’un champ réel n’est pas oublié.' },
     ],
-    { id: 'plan', title: 'Plan', why: '', ctaLabel: 'Ouvrir le plan', taskId: 'review' },
+    { id: 'plan', title: 'Pilotage', why: '', ctaLabel: 'Ouvrir le pilotage', taskId: 'review' },
   );
-}
-
-function remindersAnswer(b: VoraxBriefing): VoraxAnswer {
-  const n = b.reminders.length;
-  if (b.daysLeft == null) {
-    return {
-      text: 'Sans date, je ne peux pas proposer d’échéances. Ajoutez-la, ou créez un rappel vous-même.',
-      action: { id: 'date', title: 'Date', why: '', ctaLabel: 'Ajouter la date', route: 'parametres' },
-    };
-  }
-  if (n === 0) {
-    return {
-      text: 'Aucune proposition de rappel pour l’instant. Vous pouvez en créer un dans l’onglet Rappels.',
-      action: { id: 'rappels', title: 'Rappels', why: '', ctaLabel: 'Ouvrir les rappels' },
-    };
-  }
-  return {
-    text: `${n} rappel${n > 1 ? 's' : ''} proposé${n > 1 ? 's' : ''} au bon moment, à confirmer dans l’onglet Rappels.`,
-    action: { id: 'rappels', title: 'Rappels', why: '', ctaLabel: 'Ouvrir les rappels' },
-  };
 }
 
 function dayjAnswer(b: VoraxBriefing): VoraxAnswer {
@@ -497,8 +472,6 @@ export function answerVoraxQuestion(
       return contactsAnswer(briefing, contactsCount);
     case 'plan':
       return planAnswer(briefing);
-    case 'reminders':
-      return remindersAnswer(briefing);
     case 'dayj':
       return dayjAnswer(briefing);
     case 'scan':

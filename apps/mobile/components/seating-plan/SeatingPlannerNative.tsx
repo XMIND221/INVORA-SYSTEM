@@ -336,34 +336,46 @@ export function SeatingPlannerNative({
                       </View>
                     )}
                     <View style={styles.overlay} pointerEvents="none">
-                      <Text style={[styles.typeTitle, { color: item.color }]} numberOfLines={1}>
-                        {item.label}
-                      </Text>
-                      <Text style={styles.typeCount}>
-                        {item.plan
-                          ? item.plan.seats.length < item.count
-                            ? `${n(item.plan.seats.length)} / ${n(item.count)} places`
-                            : `${n(item.plan.seats.length)} place${item.plan.seats.length > 1 ? 's' : ''}`
-                          : `${n(item.count)} place${item.count > 1 ? 's' : ''}`}
-                      </Text>
+                      <View style={styles.headRow}>
+                        <View style={styles.glass}>
+                          <View style={[styles.typeDot, { backgroundColor: item.color }]} />
+                          <View style={styles.glassCopy}>
+                            <Text style={[styles.typeTitle, { color: item.color }]} numberOfLines={1}>
+                              {item.label}
+                            </Text>
+                            <Text style={styles.typeCount} numberOfLines={1}>
+                              {item.plan
+                                ? item.plan.seats.length < item.count
+                                  ? `${n(item.plan.seats.length)} / ${n(item.count)} places`
+                                  : `${n(item.plan.seats.length)} place${item.plan.seats.length > 1 ? 's' : ''}`
+                                : `${n(item.count)} place${item.count > 1 ? 's' : ''}`}
+                            </Text>
+                          </View>
+                        </View>
+                        {previewPages.length > 1 ? (
+                          <View style={[styles.glass, styles.pageGlass]}>
+                            <View style={styles.dots}>
+                              {previewPages.map((pg, i) => (
+                                <View
+                                  key={pg.code}
+                                  style={[
+                                    styles.dot,
+                                    i === page && styles.dotOn,
+                                    i === page ? { backgroundColor: pg.color } : null,
+                                  ]}
+                                />
+                              ))}
+                            </View>
+                            <Text style={styles.pageTxt}>
+                              {page + 1}/{previewPages.length}
+                            </Text>
+                          </View>
+                        ) : null}
+                      </View>
                     </View>
                   </View>
                 )}
               />
-              {previewPages.length > 1 ? (
-                <View style={styles.dots} pointerEvents="none">
-                  {previewPages.map((item, i) => (
-                    <View
-                      key={item.code}
-                      style={[
-                        styles.dot,
-                        i === page && styles.dotOn,
-                        i === page ? { backgroundColor: item.color } : null,
-                      ]}
-                    />
-                  ))}
-                </View>
-              ) : null}
             </>
           ) : (
             <>
@@ -470,11 +482,11 @@ const styles = createThemedStyles(() => ({
   placeBtn: {
     alignItems: 'center',
     justifyContent: 'center',
-    minHeight: 40,
-    borderRadius: radius.lg,
-    backgroundColor: colors.button,
+    minHeight: 46,
+    borderRadius: 18,
+    backgroundColor: '#9D88E6',
   },
-  placeBtnTxt: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.buttonText },
+  placeBtnTxt: { fontFamily: fonts.sansBold, fontSize: 14, color: '#0B0E13' },
   assignBackdrop: {
     flex: 1,
     justifyContent: 'flex-end',
@@ -514,38 +526,52 @@ const styles = createThemedStyles(() => ({
     top: 0,
     right: 0,
     left: 0,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingTop: 10,
     gap: 6,
   },
+  headRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
+  glass: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    flexShrink: 1,
+    paddingLeft: 10,
+    paddingRight: 14,
+    paddingVertical: 7,
+    borderRadius: 16,
+    backgroundColor: 'rgba(11,14,19,0.72)',
+    borderWidth: 1,
+    borderColor: 'rgba(157,136,230,0.28)',
+  },
+  glassCopy: { flexShrink: 1, minWidth: 0 },
+  typeDot: { width: 9, height: 9, borderRadius: 5 },
   typeTitle: {
     fontFamily: fonts.sansBold,
-    fontSize: 18,
-    letterSpacing: 0.4,
+    fontSize: 14,
+    letterSpacing: 1.2,
     textTransform: 'uppercase',
   },
   typeCount: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
+    fontFamily: fonts.monoMedium,
+    fontSize: 11,
     color: SEAT_THEME.ink300,
     marginTop: 1,
   },
+  pageGlass: { paddingRight: 10, gap: 8 },
+  pageTxt: { fontFamily: fonts.monoSemiBold, fontSize: 11, color: 'rgba(255,248,238,0.8)' },
   dots: {
-    position: 'absolute',
-    bottom: 10,
-    left: 0,
-    right: 0,
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 6,
+    alignItems: 'center',
+    gap: 4,
   },
   dot: {
-    width: 6,
-    height: 6,
+    width: 5,
+    height: 5,
     borderRadius: 3,
     backgroundColor: 'rgba(233,233,237,0.28)',
   },
-  dotOn: { width: 16, borderRadius: 3 },
+  dotOn: { width: 14, borderRadius: 3 },
   overlayTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   capacity: {
     fontFamily: fonts.sansBold,
@@ -563,11 +589,11 @@ const styles = createThemedStyles(() => ({
   stage: {
     flex: 1,
     minHeight: 0,
-    borderRadius: radius.lg,
+    borderRadius: 26,
     overflow: 'hidden',
     backgroundColor: SEAT_THEME.room,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(157,136,230,0.34)',
   },
   pager: { flex: 1 },
   stageEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center' },

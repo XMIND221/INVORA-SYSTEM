@@ -19,12 +19,10 @@ import { EmptyState } from '@/components/states/EmptyState';
 import { ErrorState } from '@/components/states/ErrorState';
 import { LoadingState } from '@/components/states/LoadingState';
 import { PressableClean } from '@/components/PressableClean';
+import { InvoraIon } from '@/components/invora/IconSymbol';
 import { PublicVenueGallery } from '@/components/visitor/PublicVenueGallery';
 import { VenueDiscoveryCodeChip } from '@/components/visitor/VenueDiscoveryCodeChip';
-import { VenueContactBand, type VenueContactBandItem } from '@/components/visitor/VenueContactBand';
 import { VenueLogoMedallion } from '@/components/visitor/VenueLogoMedallion';
-import { VenueVitrineSection } from '@/components/visitor/VenueVitrineSection';
-import { CtaButton } from '@/components/ux/CtaButton';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { VenueStaticMap } from '@/components/ux/VenueStaticMap';
 import { useAuth } from '@/contexts/AuthContext';
@@ -38,10 +36,15 @@ import { visitorTotalFcfa } from '@/lib/vendre-pricing';
 import { distanceLabelBetween, isValidGeoPoint } from '@/lib/geo-distance';
 import { openAddressInMaps, openDirectionsTo } from '@/lib/open-directions';
 import { resolveEventCoverUri } from '@/lib/resolve-event-cover';
-import { atmospherePage, VITRINE, vitrineFonts } from '@/lib/venue-vitrine-theme';
 import { inviteComeBannerText } from '@/lib/invite-entry';
 import { isComeWithMeParam } from '@/lib/visitor-come';
-import { formatVisitorShareDate, notifyComeWithMeShare, shareComeWithMe, shareEventPublic, shareVenuePublic } from '@/lib/visitor-share';
+import {
+  formatVisitorShareDate,
+  notifyComeWithMeShare,
+  shareComeWithMe,
+  shareEventPublic,
+  shareVenuePublic,
+} from '@/lib/visitor-share';
 import {
   buildVenuePublicEvents,
   combineVenueAbout,
@@ -59,12 +62,52 @@ import {
 } from '@/lib/venue-public-profile';
 import type { PublicOffer } from '@/services/venue-discovery.service';
 import { ESTABLISHMENT_TYPE_LABEL, type EstablishmentType } from '@/types/professional-application';
-import { spacing, createThemedStyles } from '@/constants/theme';
+import { fonts, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+
+const LUX = {
+  bg: '#100F17',
+  surface: '#1C1A28',
+  surfaceDeep: '#10141A',
+  gold: '#B9A6F7',
+  goldBright: '#AD9ED1',
+  goldDeep: '#6E5F92',
+  ivory: '#EEEAF4',
+  muted: '#A8ADB8',
+  dim: '#7A818F',
+  line: 'rgba(255,255,255,0.07)',
+  goldLine: 'rgba(185,166,247,0.26)',
+  green: '#3DD68C',
+} as const;
 
 function typeLabel(type: string | null | undefined): string | null {
   if (!type) return null;
   return (ESTABLISHMENT_TYPE_LABEL as Record<string, string>)[type as EstablishmentType] ?? type;
+}
+
+function EditorialHeading({
+  title,
+  right,
+  onRightPress,
+}: {
+  title: string;
+  right?: string;
+  onRightPress?: () => void;
+}) {
+  return (
+    <View style={styles.sectionHead}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {right ? (
+        onRightPress ? (
+          <PressableClean onPress={onRightPress} pressedOpacity={0.8}>
+            <Text style={styles.sectionRight}>{right}</Text>
+          </PressableClean>
+        ) : (
+          <Text style={styles.sectionRight}>{right}</Text>
+        )
+      ) : null}
+    </View>
+  );
 }
 
 function VenueAccessGuidanceBlock({
@@ -72,135 +115,204 @@ function VenueAccessGuidanceBlock({
   body,
   bullets,
   icon,
+  divider = false,
 }: {
   title: string;
   body: string | null;
   bullets?: VenueAccessBullet[];
   icon: 'qr' | 'location';
+  divider?: boolean;
 }) {
   if (!body && (!bullets || bullets.length === 0)) return null;
   return (
-    <View style={styles.accessCard}>
-      <View style={styles.accessCardHead}>
-        <InvoraIcon name={icon === 'qr' ? 'scan' : 'information-circle'} size={18} color={VITRINE.accent} />
-        <Text style={styles.accessCardTitle}>{title}</Text>
+    <View style={[styles.visitRow, divider && styles.visitRowDivider]}>
+      <View style={styles.visitIconBox}>
+        <InvoraIon
+          name={icon === 'qr' ? 'qr-code-outline' : 'enter-outline'}
+          size={20}
+          color={LUX.gold}
+        />
       </View>
-      {body ? <Text style={styles.accessCardBody}>{body}</Text> : null}
-      {bullets?.map((b) => (
-        <Text key={b.label} style={styles.accessBullet}>
-          · {b.label}
-        </Text>
-      ))}
+      <View style={styles.visitCopy}>
+        <Text style={styles.visitTitle}>{title}</Text>
+        {body ? <Text style={styles.visitBody}>{body}</Text> : null}
+        {bullets?.map((b) => (
+          <Text key={b.label} style={styles.visitBullet}>
+            · {b.label}
+          </Text>
+        ))}
+      </View>
+      <InvoraIon name="chevron-forward" size={16} color={LUX.dim} />
     </View>
   );
 }
 
-function OfferChip({
+function OfferRowCard({
   offer,
   selected,
+  thumbUri,
   onSelect,
 }: {
   offer: PublicOffer;
   selected: boolean;
+  thumbUri: string | null;
   onSelect: () => void;
 }) {
   const soldOut = offer.quantity != null && (offer.remaining ?? 0) <= 0;
   const price =
     offer.priceFcfa === 0 ? 'Gratuit' : formatFcfa(visitorTotalFcfa(offer.priceFcfa));
   const saleWindow = formatOfferSaleWindow(offer.saleStartsAt, offer.saleEndsAt);
+  const subtitle =
+    offer.description?.trim() ||
+    (offer.productKind === 'pass' ? 'Accès pass exclusif' : 'Entrée individuelle');
 
   return (
     <PressableClean
       onPress={onSelect}
-      pressedOpacity={0.94}
+      pressedOpacity={0.92}
       disabled={soldOut}
       accessibilityRole="button"
       accessibilityState={{ selected, disabled: soldOut }}
       accessibilityLabel={`${offer.name}, ${soldOut ? 'épuisé' : price}`}
-      style={[styles.offerChip, selected && styles.offerChipOn, soldOut && styles.offerChipSold]}
+      style={[
+        styles.offerRow,
+        selected && styles.offerRowSelected,
+        soldOut && styles.offerRowSold,
+      ]}
     >
-      <View style={styles.offerChipTop}>
-        <Text
-          style={[
-            styles.offerKind,
-            offer.productKind === 'pass' ? styles.offerKindPass : styles.offerKindEntry,
-            soldOut && styles.offerMuted,
-          ]}
-        >
-          {soldOut ? 'ÉPUISÉ' : offer.productKind === 'pass' ? 'PASS' : 'ENTRÉE'}
+      <View style={styles.offerThumbWrap}>
+        {thumbUri ? (
+          <Image
+            source={{ uri: thumbUri }}
+            style={styles.offerThumb}
+            contentFit="cover"
+            transition={180}
+          />
+        ) : (
+          <LinearGradient
+            colors={['#252B36', '#1C1A28']}
+            style={styles.offerThumbFallback}
+          >
+            <InvoraIon name="ticket-outline" size={20} color={LUX.gold} />
+          </LinearGradient>
+        )}
+      </View>
+
+      <View style={styles.offerMain}>
+        <Text style={styles.offerName} numberOfLines={1}>
+          {offer.name}
         </Text>
-        <Text style={[styles.offerPrice, soldOut && styles.offerMuted]} numberOfLines={1}>
-          {soldOut ? '—' : price}
+        <Text style={styles.offerDesc} numberOfLines={1}>
+          {soldOut ? 'Complet' : saleWindow || subtitle}
+        </Text>
+        <Text style={[styles.offerPrice, soldOut && styles.offerPriceMuted]} numberOfLines={1}>
+          {soldOut ? 'Épuisé' : price}
         </Text>
       </View>
-      <Text style={styles.offerName} numberOfLines={1}>
-        {offer.name}
-      </Text>
-      {selected && !soldOut && offer.description ? (
-        <Text style={styles.offerDesc} numberOfLines={1}>
-          {offer.description}
-        </Text>
-      ) : null}
-      {saleWindow ? <Text style={styles.offerMeta}>{saleWindow}</Text> : null}
+
+      <InvoraIon
+        name="chevron-forward"
+        size={17}
+        color={selected ? LUX.goldBright : LUX.dim}
+      />
     </PressableClean>
   );
 }
 
-function EventRailCard({
+function parseEventBadge(startsAt?: string | null): { dow: string; day: string; mon: string } | null {
+  if (!startsAt) return null;
+  const d = new Date(startsAt);
+  if (Number.isNaN(d.getTime())) return null;
+  const dow = d
+    .toLocaleDateString('fr-FR', { weekday: 'short' })
+    .replace('.', '')
+    .toUpperCase()
+    .slice(0, 3);
+  const day = String(d.getDate());
+  const mon = d
+    .toLocaleDateString('fr-FR', { month: 'short' })
+    .replace('.', '')
+    .toUpperCase()
+    .slice(0, 3);
+  return { dow, day, mon };
+}
+
+function EventPhotoCard({
   ev,
+  coverUri,
   pinned,
   pinBusy,
   canPin,
   onPin,
 }: {
   ev: VenuePublicEventCard;
+  coverUri: string | null;
   pinned: boolean;
   pinBusy: boolean;
   canPin: boolean;
   onPin: () => void;
 }) {
+  const badge = parseEventBadge(ev.startsAt);
   const when = formatVenueEventWhen(ev.startsAt);
   const evPrice = formatExplorerMinPrice(ev.minPriceCents);
 
   return (
-    <View style={styles.eventCard}>
-      <Text style={styles.eventEyebrow}>À venir</Text>
-      <Text style={styles.eventTitle} numberOfLines={2}>
-        {ev.title}
-      </Text>
-      {when ? (
-        <Text style={styles.eventWhen} accessibilityLabel={`${when.date}, ${when.time}`}>
-          {when.date}
-          {'\n'}
-          {when.time}
-        </Text>
+    <View style={styles.eventPhotoCard}>
+      {coverUri ? (
+        <Image source={{ uri: coverUri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+      ) : (
+        <LinearGradient
+          colors={['#232836', '#11151B']}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={StyleSheet.absoluteFill}
+        />
+      )}
+      <LinearGradient
+        colors={['rgba(11,14,19,0.2)', 'rgba(11,14,19,0.55)', 'rgba(11,14,19,0.92)']}
+        locations={[0, 0.5, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+
+      {badge ? (
+        <View style={styles.eventDateBadge}>
+          <Text style={styles.eventDateDow}>{badge.dow}</Text>
+          <Text style={styles.eventDateDay}>{badge.day}</Text>
+          <Text style={styles.eventDateMon}>{badge.mon}</Text>
+        </View>
       ) : null}
-      {ev.location ? (
-        <Text style={styles.eventMeta} numberOfLines={2}>
-          {ev.location}
-        </Text>
-      ) : null}
-      <View style={styles.eventMetaRow}>
-        {evPrice ? <Text style={styles.eventTag}>{evPrice}</Text> : null}
-        {ev.hasAvailableOffer ? (
-          <Text style={[styles.eventTag, styles.eventTagLive]}>Places ouvertes</Text>
+
+      <View style={styles.eventBottomRow}>
+        <View style={styles.eventTextCol}>
+          <Text style={styles.eventCardTitle} numberOfLines={1}>
+            {ev.title}
+          </Text>
+          <Text style={styles.eventCardSub} numberOfLines={1}>
+            {[when?.time, evPrice, ev.location].filter(Boolean).join(' · ') || 'À venir'}
+          </Text>
+        </View>
+        {canPin ? (
+          <PressableClean
+            onPress={onPin}
+            disabled={pinBusy || pinned}
+            pressedOpacity={0.82}
+            accessibilityRole="button"
+            accessibilityLabel={pinned ? 'Dans mon agenda' : 'Ajouter à mon agenda'}
+            style={[styles.eventPinBtn, pinned && styles.eventPinBtnOn]}
+          >
+            <InvoraIon
+              name={pinned ? 'checkmark' : 'calendar-outline'}
+              size={16}
+              color={pinned ? '#100F17' : LUX.goldBright}
+            />
+          </PressableClean>
         ) : null}
       </View>
-      {canPin ? (
-        <CtaButton
-          label={pinned ? 'Dans mon agenda' : 'Ajouter à mon agenda'}
-          onPress={onPin}
-          disabled={pinBusy || pinned}
-          loading={pinBusy}
-          variant={pinned ? 'secondary' : 'glass'}
-          size="sm"
-        />
-      ) : null}
     </View>
   );
 }
 
-function VenueMapBlock({
+function VenueMapCard({
   title,
   address,
   city,
@@ -216,15 +328,11 @@ function VenueMapBlock({
   visitorCoords?: { lat: number; lng: number } | null;
 }) {
   const point =
-    locationLat != null && locationLng != null
-      ? { lat: locationLat, lng: locationLng }
-      : null;
+    locationLat != null && locationLng != null ? { lat: locationLat, lng: locationLng } : null;
   const hasCoords = isValidGeoPoint(point);
-  const placeLine = [address, city].filter(Boolean).join(' · ') || null;
+  const placeLine = [address, city].filter(Boolean).join(', ') || null;
   const distanceLabel =
-    hasCoords && visitorCoords && point
-      ? distanceLabelBetween(visitorCoords, point)
-      : null;
+    hasCoords && visitorCoords && point ? distanceLabelBetween(visitorCoords, point) : null;
 
   if (!placeLine && !hasCoords) {
     return <Text style={styles.emptyInline}>Localisation non renseignée.</Text>;
@@ -243,80 +351,67 @@ function VenueMapBlock({
   }
 
   return (
-    <View style={styles.mapBlock}>
+    <View style={styles.mapCard}>
       {hasCoords && point ? (
-        <PressableClean onPress={() => void onGo()} pressedOpacity={0.96}>
+        <PressableClean onPress={() => void onGo()} pressedOpacity={0.94} style={styles.mapVisualWrap}>
           <VenueStaticMap
             lat={point.lat}
             lng={point.lng}
-            height={148}
+            height={132}
             accessibilityLabel={`Carte de ${title}`}
           />
         </PressableClean>
       ) : null}
-      <View style={styles.mapCopy}>
-        <InvoraIcon name="location" size={16} color={VITRINE.accent} />
-        <View style={styles.mapTextCol}>
-          {placeLine ? (
+
+      <View style={styles.mapInfoCol}>
+        {placeLine ? (
+          <View style={styles.mapMetaLine}>
+            <InvoraIon name="location-outline" size={14} color={LUX.gold} />
             <Text style={styles.mapAddr} numberOfLines={3}>
               {placeLine}
             </Text>
-          ) : null}
-          {distanceLabel ? (
-            <Text style={styles.mapDist}>{distanceLabel} de vous</Text>
-          ) : null}
-        </View>
-      </View>
-      <View style={styles.mapCta}>
-        <CtaButton label="S’y rendre" variant="glass" size="sm" onPress={() => void onGo()} />
+          </View>
+        ) : null}
+        {hasCoords && point ? (
+          <View style={styles.mapMetaLine}>
+            <InvoraIon name="compass-outline" size={14} color={LUX.gold} />
+            <Text style={styles.mapCoords} numberOfLines={1}>
+              {point.lat.toFixed(4)}, {point.lng.toFixed(4)}
+            </Text>
+          </View>
+        ) : null}
+        {distanceLabel ? (
+          <View style={styles.mapMetaLine}>
+            <InvoraIon name="navigate-outline" size={14} color={LUX.gold} />
+            <Text style={styles.mapDist} numberOfLines={1}>
+              À {distanceLabel} de vous
+            </Text>
+          </View>
+        ) : null}
+        <PressableClean
+          onPress={() => void onGo()}
+          pressedOpacity={0.86}
+          accessibilityRole="button"
+          accessibilityLabel="Itinéraire"
+          style={styles.mapRouteBtn}
+        >
+          <InvoraIon name="navigate" size={13} color={LUX.goldBright} />
+          <Text style={styles.mapRouteText}>Itinéraire</Text>
+        </PressableClean>
       </View>
     </View>
   );
 }
 
-function InfoLine({
-  icon,
-  label,
-  value,
-  onPress,
-  accessibilityLabel,
-}: {
-  icon: 'time' | 'chatbubble' | 'mail' | 'open' | 'people' | 'business';
+type ContactTile = {
+  id: string;
   label: string;
-  value: string;
-  onPress?: () => void;
-  accessibilityLabel?: string;
-}) {
-  const inner = (
-    <>
-      <InvoraIcon name={icon} size={16} color={VITRINE.accent} />
-      <View style={styles.infoCopy}>
-        <Text style={styles.infoLabel}>{label}</Text>
-        <Text style={styles.infoValue}>{value}</Text>
-      </View>
-    </>
-  );
-  if (!onPress) {
-    return (
-      <View style={styles.infoRow} accessible accessibilityLabel={`${label} : ${value}`}>
-        {inner}
-      </View>
-    );
-  }
-  return (
-    <PressableClean
-      style={styles.infoRow}
-      onPress={onPress}
-      pressedOpacity={0.88}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel ?? `${label} : ${value}`}
-    >
-      {inner}
-    </PressableClean>
-  );
-}
+  icon: 'call-outline' | 'logo-whatsapp' | 'logo-instagram' | 'globe-outline' | 'mail-outline';
+  iconColor: string;
+  onPress: () => void;
+};
 
-/** Profil public établissement — vitrine visiteur (chrome Braise). */
+/** Profil public établissement — vitrine éditoriale premium (maquette de référence). */
 export function PublicVenueOffersWorkspace() {
   useTheme();
   const router = useRouter();
@@ -342,23 +437,14 @@ export function PublicVenueOffersWorkspace() {
   const [comeBusy, setComeBusy] = useState(false);
 
   const reveal = useRef(new Animated.Value(0)).current;
-  const pulse = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
     Animated.timing(reveal, {
       toValue: 1,
-      duration: 520,
+      duration: 460,
       useNativeDriver: true,
     }).start();
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1.035, duration: 1400, useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 1, duration: 1400, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [reveal, pulse]);
+  }, [reveal]);
 
   const venue = profile.venue;
   const displayTitle = venue?.title || title || 'Établissement';
@@ -460,45 +546,74 @@ export function PublicVenueOffersWorkspace() {
     website,
     socialCount: socials.length,
   });
-  const contactItems = useMemo((): VenueContactBandItem[] => {
+
+  const contactTiles = useMemo((): ContactTile[] => {
     if (!venue) return [];
-    const items: VenueContactBandItem[] = [];
+    const tiles: ContactTile[] = [];
     const phone = venue.contactPhone?.trim();
     if (phone) {
-      items.push({
-        id: 'phone',
-        icon: 'chatbubble',
-        label: phone,
+      const cleanDigits = phone.replace(/\D/g, '');
+      tiles.push({
+        id: 'call',
+        label: 'Appeler',
+        icon: 'call-outline',
+        iconColor: LUX.ivory,
         onPress: () => void Linking.openURL(`tel:${phone.replace(/\s+/g, '')}`),
       });
+      if (cleanDigits.length >= 8) {
+        tiles.push({
+          id: 'whatsapp',
+          label: 'WhatsApp',
+          icon: 'logo-whatsapp',
+          iconColor: '#25D366',
+          onPress: () => void Linking.openURL(`https://wa.me/${cleanDigits}`),
+        });
+      }
     }
-    const mail = venue.contactEmail?.trim();
-    if (mail) {
-      items.push({
-        id: 'email',
-        icon: 'mail',
-        label: mail,
-        onPress: () => void Linking.openURL(`mailto:${mail}`),
+    const insta = socials.find((s) => /insta/i.test(s.label) || /instagram/i.test(s.url));
+    if (insta) {
+      tiles.push({
+        id: 'instagram',
+        label: 'Instagram',
+        icon: 'logo-instagram',
+        iconColor: '#E1306C',
+        onPress: () => void Linking.openURL(insta.url),
       });
+    } else {
+      const mail = venue.contactEmail?.trim();
+      if (mail) {
+        tiles.push({
+          id: 'email',
+          label: 'E-mail',
+          icon: 'mail-outline',
+          iconColor: LUX.goldBright,
+          onPress: () => void Linking.openURL(`mailto:${mail}`),
+        });
+      }
     }
     if (website) {
-      items.push({
+      tiles.push({
         id: 'website',
-        icon: 'open',
-        label: website.replace(/^https?:\/\//i, ''),
+        label: 'Site web',
+        icon: 'globe-outline',
+        iconColor: LUX.ivory,
         onPress: () => void Linking.openURL(website),
       });
     }
-    for (const social of socials) {
-      items.push({
-        id: social.url,
-        icon: 'open',
-        label: social.label,
-        onPress: () => void Linking.openURL(social.url),
+    for (const s of socials) {
+      if (insta && s.url === insta.url) continue;
+      if (tiles.length >= 4) break;
+      tiles.push({
+        id: s.url,
+        label: s.label,
+        icon: 'globe-outline',
+        iconColor: LUX.goldBright,
+        onPress: () => void Linking.openURL(s.url),
       });
     }
-    return items;
+    return tiles.slice(0, 4);
   }, [socials, venue, website]);
+
   const buyableOffers = useMemo(
     () =>
       profile.offers.filter(
@@ -512,6 +627,15 @@ export function PublicVenueOffersWorkspace() {
   }, [buyableOffers]);
   const selectedOffer =
     buyableOffers.find((offer) => offer.id === pickedOfferId) ?? featuredOffer;
+
+  const hasAvailableOffers = buyableOffers.length > 0;
+  const minPriceDisplay =
+    priceLabel ||
+    (featuredOffer
+      ? featuredOffer.priceFcfa === 0
+        ? 'Gratuit'
+        : formatFcfa(visitorTotalFcfa(featuredOffer.priceFcfa))
+      : null);
 
   const supportLine = [category, venue?.city, distanceLabel ? `${distanceLabel} de vous` : null]
     .filter(Boolean)
@@ -617,12 +741,19 @@ export function PublicVenueOffersWorkspace() {
   }
 
   const pinned = Boolean(pinQuery.data);
-  const heroH = Math.min(Math.max(winH * 0.48, 280), 420);
+  const heroH = Math.min(Math.max(winH * 0.34, 220), 290);
+  const showStickyBar = true;
 
-  function openCheckout() {
+  function openCheckout(offerOverride?: PublicOffer) {
+    const target = offerOverride ?? selectedOffer;
+    if (!target) return;
     router.push({
       pathname: '/(tabs)/explorer/etablissement/checkout' as never,
-      params: { eventId, title: displayTitle },
+      params: {
+        eventId,
+        title: displayTitle,
+        ...(target?.id ? { offerId: target.id } : {}),
+      },
     } as never);
   }
 
@@ -632,7 +763,7 @@ export function PublicVenueOffersWorkspace() {
       {
         translateY: reveal.interpolate({
           inputRange: [0, 1],
-          outputRange: [18, 0],
+          outputRange: [14, 0],
         }),
       },
     ],
@@ -640,22 +771,22 @@ export function PublicVenueOffersWorkspace() {
 
   return (
     <View style={styles.root}>
-      <LinearGradient colors={[...atmospherePage.base]} style={StyleSheet.absoluteFill} />
-      <LinearGradient
-        colors={[...atmospherePage.top]}
-        style={styles.atmosTop}
-        pointerEvents="none"
-      />
-
       <ScrollView
-        contentContainerStyle={[styles.body, { paddingBottom: 28 + insets.bottom }]}
+        contentContainerStyle={[
+          styles.scrollBody,
+          { paddingBottom: (showStickyBar ? 104 : 32) + insets.bottom },
+        ]}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} tintColor={VITRINE.accent} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void onRefresh()}
+            tintColor={LUX.gold}
+          />
         }
       >
-        {/* Hero plein écran — brand + titre + CTA */}
-        <View style={[styles.hero, { height: heroH }]}>
+        {/* 1. Photographie immersive pleine largeur */}
+        <View style={[styles.heroPhotoWrap, { height: heroH }]}>
           {media.cover ? (
             <Image
               source={{ uri: media.cover }}
@@ -667,163 +798,193 @@ export function PublicVenueOffersWorkspace() {
             />
           ) : (
             <LinearGradient
-              colors={[VITRINE.surface2, VITRINE.bg, VITRINE.bgDeep]}
+              colors={['#1E2430', '#12161E', LUX.bg]}
               start={{ x: 0.2, y: 0 }}
               end={{ x: 0.8, y: 1 }}
               style={StyleSheet.absoluteFill}
             />
           )}
           <LinearGradient
-            colors={['rgba(15,13,12,0.15)', 'rgba(15,13,12,0.55)', VITRINE.bg]}
-            locations={[0, 0.45, 1]}
+            colors={['rgba(11,14,19,0.28)', 'rgba(11,14,19,0.22)', 'rgba(11,14,19,0.88)', LUX.bg]}
+            locations={[0, 0.42, 0.84, 1]}
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
           />
-          <View style={styles.heroContent}>
-            <View style={styles.heroSpacer} />
-            <Animated.View style={[revealStyle, styles.heroIdentity]}>
-              <VenueLogoMedallion
-                uri={logoUri}
-                size={84}
-                label={`Logo de ${displayTitle}`}
-                style={styles.heroLogo}
-              />
-              <View style={styles.heroTitleStack}>
-                <Text style={styles.heroKicker}>{category || 'Établissement'}</Text>
-                <Text style={styles.heroTitle} numberOfLines={3}>
-                  {displayTitle}
-                </Text>
-              </View>
-              {venue.discoveryCode ? (
-                <VenueDiscoveryCodeChip code={venue.discoveryCode} variant="vitrine" />
-              ) : null}
-              {supportLine ? (
-                <Text style={styles.heroSupport} numberOfLines={2}>
-                  {supportLine}
-                </Text>
-              ) : null}
-              <View style={styles.heroChips}>
-                {venue.city ? <Text style={styles.heroChip}>{venue.city}</Text> : null}
-                {distanceLabel ? <Text style={styles.heroChip}>{distanceLabel}</Text> : null}
-                {venue.openingHours ? (
-                  <Text style={styles.heroChip} numberOfLines={1}>
-                    {venue.openingHours}
-                  </Text>
-                ) : null}
-                {priceLabel ? <Text style={styles.heroChip}>Dès {priceLabel}</Text> : null}
-              </View>
-            </Animated.View>
-          </View>
         </View>
 
-        <Animated.View style={[styles.pad, revealStyle]}>
-          {comeWithMe ? (
-            <View style={styles.inviteStrip} accessibilityRole="text">
-              <InvoraIcon name="heart" size={16} color={VITRINE.accent} />
-              <Text style={styles.inviteTxt}>
-                {inviteComeBannerText(displayTitle, fromRaw)}
-              </Text>
+        {/* 2. Médaillon flottant + Identité éditoriale centrée */}
+        <Animated.View style={[styles.identitySection, revealStyle]}>
+          <View style={styles.medallionFloat}>
+            <VenueLogoMedallion
+              uri={logoUri}
+              size={86}
+              label={`Logo de ${displayTitle}`}
+              style={styles.heroLogo}
+            />
+            <View style={styles.verifiedDot}>
+              <InvoraIon name="checkmark" size={11} color="#100F17" />
             </View>
-          ) : null}
-
-          {/* CTA — Voir les billets (panier du lieu) puis Viens avec moi */}
-          <View style={styles.ctaCluster}>
-            {profile.offers.some((o) => o.remaining == null || (o.remaining ?? 0) > 0) ? (
-              <CtaButton
-                label="Voir les billets disponibles"
-                variant="braise"
-                size="lg"
-                onPress={() => openCheckout()}
-              />
-            ) : profile.offers.length > 0 ? (
-              <CtaButton label="Épuisé" variant="secondary" disabled onPress={() => undefined} />
-            ) : null}
-
-            <Animated.View style={{ transform: [{ scale: pulse }] }}>
-              <PressableClean
-                style={styles.magicBtn}
-                onPress={() => void onComeWithMe()}
-                disabled={comeBusy}
-                pressedOpacity={0.9}
-                accessibilityRole="button"
-                accessibilityLabel="Viens avec moi — inviter quelqu’un"
-              >
-                <LinearGradient
-                  colors={['rgba(227,171,85,0.22)', 'rgba(227,171,85,0.06)']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.magicBtnInner}
-                >
-                  <InvoraIcon name="heart" size={18} color={VITRINE.accentText} />
-                  <Text style={styles.magicLabel}>
-                    {comeBusy ? 'Ouverture…' : 'Viens avec moi'}
-                  </Text>
-                </LinearGradient>
-              </PressableClean>
-            </Animated.View>
-
-            {selectedOffer && priceLabel ? (
-              <Text style={styles.ctaHint}>Accès sélectionné · {priceLabel}</Text>
-            ) : null}
           </View>
 
-          <VenueVitrineSection style={styles.sectionGap} label="Le lieu">
+          <View style={styles.categoryPill}>
+            <Text style={styles.categoryPillText}>{category || 'Établissement'}</Text>
+          </View>
+
+          <Text style={styles.venueTitle} numberOfLines={3}>
+            {displayTitle}
+          </Text>
+
+          {venue.discoveryCode ? (
+            <VenueDiscoveryCodeChip code={venue.discoveryCode} variant="vitrine" />
+          ) : null}
+
+          {supportLine ? (
+            <Text style={styles.venueSupport} numberOfLines={2}>
+              {supportLine}
+            </Text>
+          ) : null}
+
+          {/* 3. Rangée des 4 blocs d’infos essentielles */}
+          <View style={styles.infoGrid}>
+            <View style={styles.infoTile}>
+              <InvoraIon name="location-outline" size={17} color={LUX.gold} />
+              <Text style={styles.infoTileValue} numberOfLines={1}>
+                {venue.city || '—'}
+              </Text>
+            </View>
+            <View style={styles.infoTile}>
+              <InvoraIon name="navigate-outline" size={17} color={LUX.gold} />
+              <Text style={styles.infoTileValue} numberOfLines={1}>
+                {distanceLabel || 'Sur place'}
+              </Text>
+            </View>
+            <View style={styles.infoTile}>
+              <InvoraIon name="time-outline" size={17} color={LUX.gold} />
+              {venue.openingHours ? (
+                <>
+                  <Text style={styles.infoTileOpen}>Ouvert</Text>
+                  <Text style={styles.infoTileSub} numberOfLines={1}>
+                    {venue.openingHours}
+                  </Text>
+                </>
+              ) : (
+                <Text style={styles.infoTileValue} numberOfLines={1}>
+                  Horaires
+                </Text>
+              )}
+            </View>
+            <View style={styles.infoTile}>
+              <InvoraIon name="pricetag-outline" size={17} color={LUX.gold} />
+              <Text style={styles.infoTileSub}>Dès</Text>
+              <Text style={styles.infoTileValue} numberOfLines={1}>
+                {minPriceDisplay ? minPriceDisplay.replace(' FCFA', ' F') : '—'}
+              </Text>
+            </View>
+          </View>
+
+          {/* 4. Boutons d’action */}
+          <View style={styles.ctaStack}>
+            <PressableClean
+              onPress={() => openCheckout()}
+              disabled={!hasAvailableOffers}
+              pressedOpacity={0.9}
+              accessibilityRole="button"
+              accessibilityLabel="Voir les billets disponibles"
+              style={[styles.goldCtaWrap, !hasAvailableOffers && styles.stickyCtaDisabled]}
+            >
+              <LinearGradient
+                colors={[LUX.goldBright, LUX.gold, LUX.goldDeep]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.goldCta}
+              >
+                <InvoraIon name="ticket-outline" size={19} color="#120E08" />
+                <Text style={styles.goldCtaText}>
+                  {hasAvailableOffers
+                    ? 'Voir les billets disponibles'
+                    : profile.offers.length > 0
+                      ? 'Billets épuisés'
+                      : 'Billets bientôt disponibles'}
+                </Text>
+                {hasAvailableOffers ? (
+                  <InvoraIon name="arrow-forward" size={17} color="#120E08" />
+                ) : null}
+              </LinearGradient>
+            </PressableClean>
+
+            <PressableClean
+              onPress={() => void onComeWithMe()}
+              disabled={comeBusy}
+              pressedOpacity={0.88}
+              accessibilityRole="button"
+              accessibilityLabel="Viens avec moi — inviter quelqu’un"
+              style={styles.secondaryCta}
+            >
+              <InvoraIon name="heart-outline" size={18} color={LUX.goldBright} />
+              <Text style={styles.secondaryCtaText}>
+                {comeBusy ? 'Ouverture…' : 'Viens avec moi'}
+              </Text>
+            </PressableClean>
+
+            {comeWithMe ? (
+              <View style={styles.inviteStrip} accessibilityRole="text">
+                <InvoraIon name="people-outline" size={17} color={LUX.goldBright} />
+                <Text style={styles.inviteTxt}>{inviteComeBannerText(displayTitle, fromRaw)}</Text>
+              </View>
+            ) : null}
+          </View>
+        </Animated.View>
+
+        {/* 5. Corps éditorial */}
+        <Animated.View style={[styles.editorialBody, revealStyle]}>
+          {/* L’expérience */}
+          <View style={styles.block}>
+            <EditorialHeading title="L’expérience" />
             {aboutBlock.full ? (
-              <View style={styles.aboutBlock}>
+              <View style={styles.aboutWrap}>
                 <Text style={styles.aboutText}>
                   {aboutOpen ? aboutBlock.full : aboutBlock.preview}
                 </Text>
                 {aboutBlock.truncated ? (
                   <PressableClean
                     onPress={() => setAboutOpen((v) => !v)}
-                    pressedOpacity={0.85}
+                    pressedOpacity={0.8}
                     accessibilityRole="button"
                     accessibilityLabel={aboutOpen ? 'Réduire' : 'Voir plus'}
-                    style={styles.seeMore}
+                    style={styles.seeMoreRow}
                   >
                     <Text style={styles.seeMoreTxt}>{aboutOpen ? 'Réduire' : 'Voir plus'}</Text>
+                    <InvoraIon
+                      name={aboutOpen ? 'chevron-up' : 'chevron-down'}
+                      size={14}
+                      color={LUX.gold}
+                    />
                   </PressableClean>
                 ) : null}
               </View>
             ) : (
               <Text style={styles.emptyInline}>Pas encore de présentation publique.</Text>
             )}
-          </VenueVitrineSection>
+          </View>
 
-          {hasPractical ? (
-            <VenueVitrineSection style={styles.sectionGap} label="Infos pratiques">
-              <View style={styles.practicalBlock}>
-                {venue.openingHours ? (
-                  <InfoLine icon="time" label="Horaires" value={venue.openingHours} />
-                ) : null}
-                {venue.accessibility ? (
-                  <InfoLine icon="people" label="Accessibilité" value={venue.accessibility} />
-                ) : null}
-                {venue.parking ? (
-                  <InfoLine icon="business" label="Parking" value={venue.parking} />
-                ) : null}
-              </View>
-            </VenueVitrineSection>
-          ) : null}
-
+          {/* Galerie photographique */}
           {media.gallery.length > 1 ? (
-            <VenueVitrineSection style={styles.sectionGap} label="Galerie">
+            <View style={styles.block}>
+              <EditorialHeading title="Galerie" right={`Voir tout (${media.gallery.length})`} />
               <PublicVenueGallery uris={media.gallery} venueTitle={displayTitle} />
-            </VenueVitrineSection>
+            </View>
           ) : null}
 
-          <VenueVitrineSection style={styles.sectionGap} label="Localisation">
-            <VenueMapBlock
-              title={displayTitle}
-              address={venue.locationAddress}
-              city={venue.city}
-              locationLat={venue.locationLat}
-              locationLng={venue.locationLng}
-              visitorCoords={visitorLoc.coords}
+          {/* Nos offres d’accès */}
+          <View style={styles.block}>
+            <EditorialHeading
+              title="Nos offres d’accès"
+              right={
+                profile.offers.length > 0
+                  ? `${profile.offers.length} offre${profile.offers.length > 1 ? 's' : ''}`
+                  : undefined
+              }
             />
-          </VenueVitrineSection>
-
-          <VenueVitrineSection style={styles.sectionGap} label="Accès">
             {profile.offersQuery.isLoading ? (
               <Text style={styles.emptyInline}>Chargement des accès…</Text>
             ) : profile.offersError ? (
@@ -835,38 +996,101 @@ export function PublicVenueOffersWorkspace() {
               <Text style={styles.emptyInline}>Aucun billet d’entrée publié.</Text>
             ) : (
               <View style={styles.offerList}>
-                {profile.offers.map((offer) => (
-                  <OfferChip
+                {profile.offers.map((offer, idx) => (
+                  <OfferRowCard
                     key={offer.id}
                     offer={offer}
                     selected={selectedOffer?.id === offer.id}
+                    thumbUri={media.gallery[idx % Math.max(media.gallery.length, 1)] ?? media.cover}
                     onSelect={() => {
                       if (offer.quantity != null && (offer.remaining ?? 0) <= 0) return;
                       setPickedOfferId(offer.id);
+                      openCheckout(offer);
                     }}
                   />
                 ))}
               </View>
             )}
-          </VenueVitrineSection>
+          </View>
 
-          {(accessSections.afterPurchase || accessSections.onSite) && (
-            <VenueVitrineSection style={styles.sectionGap} label="Votre visite">
-              <VenueAccessGuidanceBlock
-                title="Après votre achat"
-                body={accessSections.afterPurchase}
-                icon="qr"
-              />
-              <VenueAccessGuidanceBlock
-                title="Sur place"
-                body={accessSections.onSite}
-                bullets={accessSections.onSiteBullets}
-                icon="location"
-              />
-            </VenueVitrineSection>
-          )}
+          {/* Infos pratiques */}
+          {hasPractical ? (
+            <View style={styles.block}>
+              <EditorialHeading title="Infos pratiques" />
+              <View style={styles.practicalCard}>
+                {venue.openingHours ? (
+                  <View style={styles.practicalCol}>
+                    <InvoraIon name="time-outline" size={20} color={LUX.gold} />
+                    <Text style={styles.practicalLabel}>Horaires</Text>
+                    <Text style={styles.practicalValue} numberOfLines={2}>
+                      {venue.openingHours}
+                    </Text>
+                  </View>
+                ) : null}
+                {venue.parking ? (
+                  <View style={[styles.practicalCol, Boolean(venue.openingHours) && styles.practicalDivider]}>
+                    <InvoraIon name="car-outline" size={20} color={LUX.gold} />
+                    <Text style={styles.practicalLabel}>Parking</Text>
+                    <Text style={styles.practicalValue} numberOfLines={2}>
+                      {venue.parking}
+                    </Text>
+                  </View>
+                ) : null}
+                {venue.accessibility ? (
+                  <View
+                    style={[
+                      styles.practicalCol,
+                      Boolean(venue.openingHours || venue.parking) && styles.practicalDivider,
+                    ]}
+                  >
+                    <InvoraIon name="accessibility-outline" size={20} color={LUX.gold} />
+                    <Text style={styles.practicalLabel}>Accessibilité</Text>
+                    <Text style={styles.practicalValue} numberOfLines={2}>
+                      {venue.accessibility}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
+            </View>
+          ) : null}
 
-          <VenueVitrineSection style={styles.sectionGap} label="Événements à venir">
+          {/* Localisation */}
+          <View style={styles.block}>
+            <EditorialHeading title="Localisation" />
+            <VenueMapCard
+              title={displayTitle}
+              address={venue.locationAddress}
+              city={venue.city}
+              locationLat={venue.locationLat}
+              locationLng={venue.locationLng}
+              visitorCoords={visitorLoc.coords}
+            />
+          </View>
+
+          {/* Votre visite */}
+          {(accessSections.afterPurchase || accessSections.onSite) ? (
+            <View style={styles.block}>
+              <EditorialHeading title="Votre visite" />
+              <View style={styles.visitCard}>
+                <VenueAccessGuidanceBlock
+                  title="Après votre achat"
+                  body={accessSections.afterPurchase}
+                  icon="qr"
+                />
+                <VenueAccessGuidanceBlock
+                  title="Sur place"
+                  body={accessSections.onSite}
+                  bullets={accessSections.onSiteBullets}
+                  icon="location"
+                  divider={Boolean(accessSections.afterPurchase)}
+                />
+              </View>
+            </View>
+          ) : null}
+
+          {/* Événements à venir */}
+          <View style={styles.block}>
+            <EditorialHeading title="Événements à venir" />
             {events.length === 0 ? (
               <Text style={styles.emptyInline}>Aucun événement annoncé pour le moment.</Text>
             ) : (
@@ -875,10 +1099,11 @@ export function PublicVenueOffersWorkspace() {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.eventRail}
               >
-                {events.map((ev) => (
-                  <EventRailCard
+                {events.map((ev, i) => (
+                  <EventPhotoCard
                     key={ev.eventId}
                     ev={ev}
+                    coverUri={media.gallery[i % Math.max(media.gallery.length, 1)] ?? media.cover}
                     pinned={pinned}
                     pinBusy={pinBusy}
                     canPin={Boolean(user && ev.startsAt)}
@@ -887,32 +1112,84 @@ export function PublicVenueOffersWorkspace() {
                 ))}
               </ScrollView>
             )}
-          </VenueVitrineSection>
+          </View>
 
-          {hasContact ? (
-            <VenueVitrineSection style={styles.sectionGap} label="Contact">
-              <VenueContactBand items={contactItems} />
-            </VenueVitrineSection>
+          {/* Contact */}
+          {hasContact && contactTiles.length > 0 ? (
+            <View style={styles.block}>
+              <EditorialHeading title="Contact" />
+              <View style={styles.contactGrid}>
+                {contactTiles.map((item) => (
+                  <PressableClean
+                    key={item.id}
+                    onPress={item.onPress}
+                    pressedOpacity={0.84}
+                    accessibilityRole="button"
+                    accessibilityLabel={item.label}
+                    style={styles.contactTile}
+                  >
+                    <InvoraIon name={item.icon} size={20} color={item.iconColor} />
+                    <Text style={styles.contactTileLabel} numberOfLines={1}>
+                      {item.label}
+                    </Text>
+                  </PressableClean>
+                ))}
+              </View>
+            </View>
           ) : null}
 
-          <VenueVitrineSection style={styles.sectionGap} label="Partager">
-            <PressableClean
-              style={styles.shareBtn}
-              onPress={() => void onShareVenue()}
-              pressedOpacity={0.9}
-              accessibilityRole="button"
-              accessibilityLabel={
-                shareMode === 'venue' ? 'Partager l’établissement' : 'Partager l’événement'
-              }
-            >
-              <InvoraIcon name="share" size={18} color={VITRINE.text} />
-              <Text style={styles.shareLabel}>
-                {shareMode === 'venue' ? 'Partager l’établissement' : 'Partager l’événement'}
-              </Text>
-            </PressableClean>
-          </VenueVitrineSection>
+          {/* Partager */}
+          <PressableClean
+            style={styles.shareRow}
+            onPress={() => void onShareVenue()}
+            pressedOpacity={0.86}
+            accessibilityRole="button"
+            accessibilityLabel={
+              shareMode === 'venue' ? 'Partager l’établissement' : 'Partager l’événement'
+            }
+          >
+            <InvoraIcon name="share" size={18} color={LUX.gold} />
+            <Text style={styles.shareLabel}>
+              {shareMode === 'venue' ? 'Partager l’établissement' : 'Partager l’événement'}
+            </Text>
+            <InvoraIon name="chevron-forward" size={16} color={LUX.dim} />
+          </PressableClean>
         </Animated.View>
       </ScrollView>
+
+      {/* Barre d’action fixe en bas */}
+      {showStickyBar ? (
+        <View style={[styles.stickyBar, { paddingBottom: Math.max(insets.bottom, 12) }]}>
+          <View style={styles.stickyPriceCol}>
+            <Text style={styles.stickyPriceLabel}>À partir de</Text>
+            <Text style={styles.stickyPriceValue} numberOfLines={1}>
+              {minPriceDisplay ?? 'Sur place'}
+            </Text>
+          </View>
+          <PressableClean
+            onPress={() => openCheckout()}
+            disabled={!hasAvailableOffers}
+            pressedOpacity={0.9}
+            accessibilityRole="button"
+            accessibilityLabel="Acheter un billet"
+            style={[styles.stickyCtaWrap, !hasAvailableOffers && styles.stickyCtaDisabled]}
+          >
+            <LinearGradient
+              colors={[LUX.goldBright, LUX.gold, LUX.goldDeep]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.stickyCta}
+            >
+              <Text style={styles.stickyCtaText}>
+                {hasAvailableOffers ? 'Acheter un billet' : 'Bientôt disponible'}
+              </Text>
+              {hasAvailableOffers ? (
+                <InvoraIon name="arrow-forward" size={15} color="#120E08" />
+              ) : null}
+            </LinearGradient>
+          </PressableClean>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -920,148 +1197,121 @@ export function PublicVenueOffersWorkspace() {
 const styles = createThemedStyles(() => ({
   root: {
     flex: 1,
-    backgroundColor: VITRINE.bg,
+    backgroundColor: LUX.bg,
   },
-  atmosTop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 180,
-  },
-  body: {
+  scrollBody: {
     flexGrow: 1,
   },
-  hero: {
+  heroPhotoWrap: {
     width: '100%',
     overflow: 'hidden',
-    backgroundColor: VITRINE.surface,
+    backgroundColor: LUX.surface,
   },
-  heroContent: {
-    flex: 1,
-    paddingHorizontal: spacing.screenGutter,
-    paddingBottom: 28,
-    justifyContent: 'flex-end',
+  identitySection: {
+    paddingHorizontal: 18,
+    alignItems: 'center',
+    gap: 10,
   },
-  heroSpacer: {
-    flex: 1,
-    minHeight: 24,
-  },
-  heroKicker: {
-    fontFamily: vitrineFonts.uiMedium,
-    fontSize: 11,
-    letterSpacing: 2.4,
-    textTransform: 'uppercase',
-    color: VITRINE.accentText,
-    marginBottom: 8,
-  },
-  heroTitle: {
-    fontFamily: vitrineFonts.serif,
-    fontSize: 40,
-    lineHeight: 44,
-    color: VITRINE.text,
-    letterSpacing: -0.4,
-  },
-  heroSupport: {
-    marginTop: 10,
-    fontFamily: vitrineFonts.ui,
-    fontSize: 14,
-    lineHeight: 20,
-    color: VITRINE.text2,
-  },
-  heroIdentity: {
-    gap: 12,
+  medallionFloat: {
+    marginTop: -46,
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   heroLogo: {
-    marginBottom: 2,
+    borderWidth: 2,
+    borderColor: LUX.gold,
+    backgroundColor: '#0E1117',
   },
-  heroTitleStack: {
-    gap: 8,
-  },
-  heroChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginTop: 4,
-  },
-  heroChip: {
-    fontFamily: vitrineFonts.uiMedium,
-    fontSize: 11,
-    color: VITRINE.text2,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 8,
-    overflow: 'hidden',
-    backgroundColor: 'rgba(255,248,238,0.10)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(242,217,152,0.28)',
-  },
-  accessCard: {
-    marginTop: 10,
-    padding: 14,
-    borderRadius: 14,
-    backgroundColor: VITRINE.surface2,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: VITRINE.line,
-    gap: 8,
-  },
-  accessCardHead: {
-    flexDirection: 'row',
+  verifiedDot: {
+    position: 'absolute',
+    right: 0,
+    bottom: 2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: LUX.goldBright,
+    borderWidth: 2,
+    borderColor: LUX.bg,
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  categoryPill: {
+    marginTop: 2,
+    paddingHorizontal: 14,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: LUX.surface,
+    borderWidth: 1,
+    borderColor: LUX.goldLine,
+  },
+  categoryPillText: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 11,
+    letterSpacing: 0.4,
+    color: LUX.goldBright,
+  },
+  venueTitle: {
+    fontFamily: fonts.serif,
+    fontSize: 32,
+    lineHeight: 37,
+    letterSpacing: -0.3,
+    color: LUX.ivory,
+    textAlign: 'center',
+  },
+  venueSupport: {
+    fontFamily: fonts.serifItalic,
+    fontSize: 13.5,
+    lineHeight: 18,
+    color: LUX.muted,
+    textAlign: 'center',
+  },
+  infoGrid: {
+    marginTop: 6,
+    width: '100%',
+    flexDirection: 'row',
     gap: 8,
   },
-  accessCardTitle: {
-    fontFamily: vitrineFonts.uiSemiBold,
-    fontSize: 13,
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-    color: VITRINE.accentText,
-  },
-  accessCardBody: {
-    fontFamily: vitrineFonts.ui,
-    fontSize: 14,
-    lineHeight: 20,
-    color: VITRINE.text2,
-  },
-  accessBullet: {
-    fontFamily: vitrineFonts.ui,
-    fontSize: 13,
-    lineHeight: 18,
-    color: VITRINE.muted,
-  },
-  pad: {
-    paddingHorizontal: spacing.screenGutter,
-    gap: 28,
-    marginTop: 8,
-  },
-  inviteStrip: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-    backgroundColor: VITRINE.accentSoft,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(227,171,85,0.28)',
-  },
-  inviteTxt: {
+  infoTile: {
     flex: 1,
-    fontFamily: vitrineFonts.ui,
-    fontSize: 13,
-    lineHeight: 18,
-    color: VITRINE.accentText,
+    minHeight: 72,
+    borderRadius: 14,
+    backgroundColor: LUX.surface,
+    borderWidth: 1,
+    borderColor: LUX.line,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 6,
+    paddingVertical: 10,
+    gap: 4,
   },
-  ctaCluster: {
-    gap: 12,
+  infoTileOpen: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 11,
+    color: LUX.green,
   },
-  magicBtn: {
+  infoTileSub: {
+    fontFamily: fonts.sans,
+    fontSize: 10,
+    color: LUX.muted,
+    textAlign: 'center',
+  },
+  infoTileValue: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 11.5,
+    color: LUX.ivory,
+    textAlign: 'center',
+  },
+  ctaStack: {
+    marginTop: 6,
+    width: '100%',
+    gap: 10,
+  },
+  goldCtaWrap: {
     borderRadius: 14,
     overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: 'rgba(227,171,85,0.45)',
   },
-  magicBtnInner: {
+  goldCta: {
     minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1069,252 +1319,477 @@ const styles = createThemedStyles(() => ({
     gap: 10,
     paddingHorizontal: 18,
   },
-  magicLabel: {
-    fontFamily: vitrineFonts.uiSemiBold,
+  goldCtaText: {
+    fontFamily: fonts.sansBold,
     fontSize: 15,
-    letterSpacing: 0.3,
-    color: VITRINE.accentText,
+    color: '#120E08',
+    letterSpacing: 0.2,
   },
-  ctaHint: {
-    fontFamily: vitrineFonts.ui,
+  soldOutBtn: {
+    minHeight: 50,
+    borderRadius: 14,
+    backgroundColor: LUX.surface,
+    borderWidth: 1,
+    borderColor: LUX.line,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  soldOutBtnText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 14,
+    color: LUX.dim,
+  },
+  secondaryCta: {
+    minHeight: 48,
+    borderRadius: 14,
+    backgroundColor: LUX.surface,
+    borderWidth: 1,
+    borderColor: LUX.goldLine,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 9,
+    paddingHorizontal: 16,
+  },
+  secondaryCtaText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 14,
+    color: LUX.ivory,
+  },
+  inviteStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    backgroundColor: 'rgba(185,166,247,0.12)',
+    borderWidth: 1,
+    borderColor: LUX.goldLine,
+  },
+  inviteTxt: {
+    flex: 1,
+    fontFamily: fonts.sans,
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: LUX.goldBright,
+  },
+  editorialBody: {
+    paddingHorizontal: 18,
+    marginTop: 26,
+    gap: 28,
+  },
+  block: {
+    gap: 12,
+  },
+  sectionHead: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  sectionTitle: {
+    fontFamily: fonts.serif,
+    fontSize: 22,
+    lineHeight: 26,
+    color: LUX.ivory,
+  },
+  sectionRight: {
+    fontFamily: fonts.sansMedium,
     fontSize: 12,
-    color: VITRINE.muted,
-    textAlign: 'center',
+    color: LUX.gold,
   },
-  sectionGap: {
-    marginTop: 14,
+  aboutWrap: {
+    gap: 8,
+  },
+  aboutText: {
+    fontFamily: fonts.sans,
+    fontSize: 14,
+    lineHeight: 22,
+    color: LUX.muted,
+  },
+  seeMoreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+  },
+  seeMoreTxt: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 13,
+    color: LUX.gold,
   },
   emptyInline: {
-    fontFamily: vitrineFonts.ui,
-    fontSize: 14,
+    fontFamily: fonts.sans,
+    fontSize: 13.5,
     lineHeight: 20,
-    color: VITRINE.muted,
+    color: LUX.dim,
+  },
+  offerList: {
+    gap: 10,
+  },
+  offerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 10,
+    borderRadius: 16,
+    backgroundColor: LUX.surface,
+    borderWidth: 1,
+    borderColor: LUX.line,
+  },
+  offerRowSelected: {
+    borderColor: LUX.goldLine,
+  },
+  offerRowSold: {
+    opacity: 0.5,
+  },
+  offerThumbWrap: {
+    width: 68,
+    height: 54,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  offerThumb: {
+    width: '100%',
+    height: '100%',
+  },
+  offerThumbFallback: {
+    width: '100%',
+    height: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  offerMain: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  offerName: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 14.5,
+    color: LUX.ivory,
+  },
+  offerDesc: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: LUX.muted,
+  },
+  offerPrice: {
+    marginTop: 2,
+    fontFamily: fonts.sansBold,
+    fontSize: 13.5,
+    color: LUX.goldBright,
+  },
+  offerPriceMuted: {
+    color: LUX.dim,
+  },
+  practicalCard: {
+    flexDirection: 'row',
+    borderRadius: 16,
+    backgroundColor: LUX.surface,
+    borderWidth: 1,
+    borderColor: LUX.line,
+    paddingVertical: 14,
+  },
+  practicalCol: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+    gap: 5,
+  },
+  practicalDivider: {
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderLeftColor: LUX.line,
+  },
+  practicalLabel: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 12,
+    color: LUX.ivory,
+  },
+  practicalValue: {
+    fontFamily: fonts.sans,
+    fontSize: 11.5,
+    color: LUX.muted,
+    textAlign: 'center',
+  },
+  mapCard: {
+    flexDirection: 'row',
+    gap: 12,
+    padding: 12,
+    borderRadius: 16,
+    backgroundColor: LUX.surface,
+    borderWidth: 1,
+    borderColor: LUX.line,
+    alignItems: 'center',
+  },
+  mapVisualWrap: {
+    width: '46%',
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  mapInfoCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 7,
+  },
+  mapMetaLine: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+  },
+  mapAddr: {
+    flex: 1,
+    fontFamily: fonts.sansMedium,
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: LUX.ivory,
+  },
+  mapCoords: {
+    flex: 1,
+    fontFamily: fonts.mono,
+    fontSize: 11,
+    color: LUX.muted,
+  },
+  mapDist: {
+    flex: 1,
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    color: LUX.muted,
+  },
+  mapRouteBtn: {
+    marginTop: 4,
+    minHeight: 34,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: LUX.goldLine,
+    backgroundColor: 'rgba(185,166,247,0.08)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+  },
+  mapRouteText: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 12,
+    color: LUX.goldBright,
+  },
+  visitCard: {
+    borderRadius: 16,
+    backgroundColor: LUX.surface,
+    borderWidth: 1,
+    borderColor: LUX.line,
+    overflow: 'hidden',
+  },
+  visitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+  },
+  visitRowDivider: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: LUX.line,
+  },
+  visitIconBox: {
+    width: 38,
+    height: 38,
+    borderRadius: 11,
+    backgroundColor: 'rgba(185,166,247,0.1)',
+    borderWidth: 1,
+    borderColor: LUX.goldLine,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  visitCopy: {
+    flex: 1,
+    minWidth: 0,
+    gap: 3,
+  },
+  visitTitle: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13.5,
+    color: LUX.ivory,
+  },
+  visitBody: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    lineHeight: 17,
+    color: LUX.muted,
+  },
+  visitBullet: {
+    fontFamily: fonts.sans,
+    fontSize: 12,
+    lineHeight: 17,
+    color: LUX.dim,
   },
   eventRail: {
     gap: 12,
     paddingRight: 8,
   },
-  eventCard: {
-    width: 268,
-    gap: 8,
-    padding: 16,
+  eventPhotoCard: {
+    width: 248,
+    height: 144,
     borderRadius: 16,
-    backgroundColor: VITRINE.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: VITRINE.lineStrong,
-  },
-  eventEyebrow: {
-    fontFamily: vitrineFonts.uiMedium,
-    fontSize: 10,
-    letterSpacing: 1.8,
-    textTransform: 'uppercase',
-    color: VITRINE.accent,
-  },
-  eventTitle: {
-    fontFamily: vitrineFonts.serif,
-    fontSize: 22,
-    lineHeight: 26,
-    color: VITRINE.text,
-  },
-  eventWhen: {
-    fontFamily: vitrineFonts.ui,
-    fontSize: 13,
-    lineHeight: 18,
-    color: VITRINE.text2,
-    textTransform: 'capitalize',
-  },
-  eventMeta: {
-    fontFamily: vitrineFonts.ui,
-    fontSize: 12,
-    lineHeight: 16,
-    color: VITRINE.muted,
-  },
-  eventMetaRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 4,
-  },
-  eventTag: {
-    fontFamily: vitrineFonts.uiMedium,
-    fontSize: 11,
-    color: VITRINE.text2,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    backgroundColor: VITRINE.surface2,
     overflow: 'hidden',
-  },
-  eventTagLive: {
-    color: VITRINE.successText,
-    backgroundColor: 'rgba(82,169,140,0.12)',
-  },
-  offerList: {
-    gap: 8,
-  },
-  offerChip: {
-    gap: 2,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 12,
-    backgroundColor: VITRINE.surface,
     borderWidth: 1,
-    borderColor: VITRINE.line,
-    borderLeftWidth: 3,
-    borderLeftColor: VITRINE.accent,
-  },
-  offerKindEntry: {
-    color: VITRINE.accent,
-  },
-  offerKindPass: {
-    color: VITRINE.successText ?? VITRINE.accent,
-  },
-  offerChipOn: {
-    borderColor: VITRINE.accent,
-    backgroundColor: VITRINE.accentSoft,
-  },
-  offerChipSold: {
-    opacity: 0.55,
-  },
-  offerChipTop: {
-    flexDirection: 'row',
+    borderColor: LUX.line,
     justifyContent: 'space-between',
+    padding: 12,
+  },
+  eventDateBadge: {
+    alignSelf: 'flex-start',
+    minWidth: 44,
+    paddingVertical: 5,
+    paddingHorizontal: 8,
+    borderRadius: 10,
+    backgroundColor: 'rgba(11,14,19,0.78)',
+    borderWidth: 1,
+    borderColor: LUX.goldLine,
     alignItems: 'center',
+  },
+  eventDateDow: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 8.5,
+    letterSpacing: 0.8,
+    color: LUX.goldBright,
+  },
+  eventDateDay: {
+    fontFamily: fonts.sansBold,
+    fontSize: 16,
+    lineHeight: 18,
+    color: LUX.ivory,
+  },
+  eventDateMon: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 8.5,
+    letterSpacing: 0.6,
+    color: LUX.muted,
+  },
+  eventBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 10,
+  },
+  eventTextCol: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  eventCardTitle: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 14.5,
+    color: LUX.ivory,
+  },
+  eventCardSub: {
+    fontFamily: fonts.sans,
+    fontSize: 11.5,
+    color: LUX.muted,
+  },
+  eventPinBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: 'rgba(11,14,19,0.78)',
+    borderWidth: 1,
+    borderColor: LUX.goldLine,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  eventPinBtnOn: {
+    backgroundColor: LUX.goldBright,
+    borderColor: LUX.goldBright,
+  },
+  contactGrid: {
+    flexDirection: 'row',
     gap: 8,
   },
-  offerKind: {
-    fontFamily: vitrineFonts.uiMedium,
-    fontSize: 10,
-    letterSpacing: 1.6,
-    color: VITRINE.accent,
-  },
-  offerPrice: {
-    fontFamily: vitrineFonts.uiSemiBold,
-    fontSize: 14,
-    color: VITRINE.text,
-  },
-  offerMuted: {
-    color: VITRINE.muted,
-  },
-  offerName: {
-    fontFamily: vitrineFonts.uiSemiBold,
-    fontSize: 16,
-    color: VITRINE.text,
-  },
-  offerDesc: {
-    fontFamily: vitrineFonts.ui,
-    fontSize: 13,
-    lineHeight: 18,
-    color: VITRINE.text2,
-  },
-  offerMeta: {
-    fontFamily: vitrineFonts.ui,
-    fontSize: 12,
-    color: VITRINE.muted,
-  },
-  offerPick: {
-    fontFamily: vitrineFonts.uiMedium,
-    fontSize: 10,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-    color: VITRINE.accent,
-    marginTop: 2,
-  },
-  aboutBlock: {
-    gap: 10,
-  },
-  aboutText: {
-    fontFamily: vitrineFonts.ui,
-    fontSize: 15,
-    lineHeight: 23,
-    color: VITRINE.text2,
-  },
-  seeMore: {
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  seeMoreTxt: {
-    fontFamily: vitrineFonts.uiSemiBold,
-    fontSize: 14,
-    color: VITRINE.accent,
-  },
-  practicalBlock: {
-    gap: 4,
-    paddingVertical: 4,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    minHeight: 48,
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: VITRINE.line,
-  },
-  infoCopy: { flex: 1, minWidth: 0, gap: 2 },
-  infoLabel: {
-    fontFamily: vitrineFonts.uiBold,
-    fontSize: 11,
-    letterSpacing: 0.9,
-    textTransform: 'uppercase',
-    color: VITRINE.accentText,
-  },
-  infoValue: {
-    fontFamily: vitrineFonts.ui,
-    fontSize: 14,
-    lineHeight: 20,
-    color: VITRINE.text,
-  },
-  mapBlock: {
-    gap: 12,
-    borderRadius: 16,
-    overflow: 'hidden',
-    backgroundColor: VITRINE.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: VITRINE.lineStrong,
-    paddingBottom: 14,
-  },
-  mapImage: {
-    width: '100%',
-    height: 148,
-    backgroundColor: VITRINE.surface2,
-  },
-  mapCopy: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    paddingHorizontal: 14,
-  },
-  mapTextCol: { flex: 1, gap: 4 },
-  mapAddr: {
-    fontFamily: vitrineFonts.ui,
-    fontSize: 14,
-    lineHeight: 20,
-    color: VITRINE.text,
-  },
-  mapDist: {
-    fontFamily: vitrineFonts.uiMedium,
-    fontSize: 12,
-    color: VITRINE.accent,
-  },
-  mapCta: {
-    paddingHorizontal: 14,
-  },
-  shareBtn: {
-    minHeight: 52,
-    flexDirection: 'row',
+  contactTile: {
+    flex: 1,
+    minHeight: 68,
+    borderRadius: 14,
+    backgroundColor: LUX.surface,
+    borderWidth: 1,
+    borderColor: LUX.line,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: VITRINE.lineStrong,
-    backgroundColor: VITRINE.surface,
+    paddingHorizontal: 6,
+    gap: 6,
+  },
+  contactTileLabel: {
+    fontFamily: fonts.sansMedium,
+    fontSize: 11.5,
+    color: LUX.ivory,
+  },
+  shareRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 52,
     paddingHorizontal: 16,
+    borderRadius: 14,
+    backgroundColor: LUX.surface,
+    borderWidth: 1,
+    borderColor: LUX.line,
   },
   shareLabel: {
-    fontFamily: vitrineFonts.uiMedium,
+    flex: 1,
+    fontFamily: fonts.sansSemiBold,
     fontSize: 14,
-    color: VITRINE.text,
+    color: LUX.ivory,
+  },
+  stickyBar: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 14,
+    paddingTop: 12,
+    paddingHorizontal: 18,
+    backgroundColor: 'rgba(11,14,19,0.96)',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: LUX.goldLine,
+  },
+  stickyPriceCol: {
+    minWidth: 0,
+    gap: 1,
+  },
+  stickyPriceLabel: {
+    fontFamily: fonts.sans,
+    fontSize: 11,
+    color: LUX.muted,
+  },
+  stickyPriceValue: {
+    fontFamily: fonts.sansBold,
+    fontSize: 17,
+    color: LUX.ivory,
+  },
+  stickyCtaWrap: {
+    flex: 1,
+    maxWidth: 220,
+    borderRadius: 13,
+    overflow: 'hidden',
+  },
+  stickyCtaDisabled: {
+    opacity: 0.45,
+  },
+  stickyCta: {
+    minHeight: 46,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  stickyCtaText: {
+    fontFamily: fonts.sansBold,
+    fontSize: 13.5,
+    color: '#120E08',
   },
 }));

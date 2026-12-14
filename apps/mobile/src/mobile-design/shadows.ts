@@ -14,7 +14,7 @@ export function glowShadow(accent: string): ViewStyle {
 
 function buildElevation(scheme: ColorSchemeName) {
   const night = scheme !== 'light';
-  const lift = night ? '#000' : '#C2562A';
+  const lift = night ? '#000' : '#3A2F55';
   return {
     e0: {
       borderWidth: 0,
@@ -68,7 +68,7 @@ function buildEmberGlow(): ViewStyle {
 
 function buildShadows(scheme: ColorSchemeName) {
   const night = scheme !== 'light';
-  const lift = night ? '#000' : '#C2562A';
+  const lift = night ? '#000' : '#3A2F55';
   const elevation = buildElevation(scheme);
   const ember = buildEmberGlow();
   return {

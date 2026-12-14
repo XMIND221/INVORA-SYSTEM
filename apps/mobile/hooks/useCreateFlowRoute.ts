@@ -8,12 +8,14 @@ export function useCreateFlowRoute(): boolean {
   return routeKey.startsWith('evenements/create');
 }
 
-/** Masque la barre d’onglets — création, ou fiche établissement (évite 3 barres). */
+/** Masque la barre d’onglets — création, fiche établissement (évite 3 barres) ou demande pro (navigation fixe). */
 export function useHideAppTabBar(): boolean {
   const segments = useSegments();
   const routeKey = resolveRouteKey(segments);
   return (
     routeKey.startsWith('evenements/create') ||
-    routeKey.startsWith('explorer/etablissement')
+    routeKey.startsWith('explorer/etablissement') ||
+    routeKey === 'compte/professionnel/demande' ||
+    routeKey === 'compte/professionnel/etablissement/creer'
   );
 }

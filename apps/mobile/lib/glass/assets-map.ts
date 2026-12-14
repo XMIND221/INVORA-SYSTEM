@@ -68,9 +68,9 @@ function loadGlassAsset(p: string): unknown {
     case 'brand/symbol-ink.svg':
       return INVORA_BRAND.symboleNoir;
     case 'brand/wordmark-white.svg':
-      return INVORA_BRAND.typographie;
+      return INVORA_BRAND.typographieNuit;
     case 'brand/wordmark-ink.svg':
-      return INVORA_BRAND.logoCompletNoir;
+      return INVORA_BRAND.typographie;
     default:
       return undefined;
   }

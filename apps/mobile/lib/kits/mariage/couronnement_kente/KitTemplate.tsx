@@ -114,7 +114,7 @@ export const COURONNEMENT_KENTE_META = {
   ],
   "tags": [
     "kente",
-    "or",
+    "pourpre",
     "cultural"
   ],
   "brief": "Photo encadrée or entre deux bandes kente verticales colorées.",

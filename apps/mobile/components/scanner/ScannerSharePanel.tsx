@@ -1,3 +1,4 @@
+import { whatsappBold } from '@/lib/invora-official-code';
 import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Share, StyleSheet, Text, View } from 'react-native';
@@ -72,7 +73,7 @@ export function ScannerSharePanel({ eventId, onRefresh, guided = true }: Props) 
   async function onShareLink(share: ScannerShareCode) {
     const role = terrainScannerRole(share.terrainRole);
     await Share.share({
-      message: `Accès scanner INVORA · ${role.label}\nCode : ${share.code}\n${share.shareLink}\n\nConnectez-vous avec ce code — permissions ${role.label} appliquées automatiquement.`,
+      message: `*Accès scanner INVORA* · ${role.label}\nCode : ${whatsappBold(share.code)}\n${share.shareLink}\n\nConnectez-vous avec ce code — permissions ${role.label} appliquées automatiquement.`,
       title: `Scanner · ${role.label}`,
     });
   }

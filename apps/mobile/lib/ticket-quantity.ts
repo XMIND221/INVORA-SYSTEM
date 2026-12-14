@@ -77,8 +77,8 @@ export function purchaseSuccessCopy(input: {
     return {
       title: 'Confirmation en cours',
       body: plural
-        ? 'Si votre paiement PayTech est confirmé, vos cartes seront émises automatiquement sous quelques secondes.'
-        : 'Si votre paiement PayTech est confirmé, votre carte sera émise automatiquement sous quelques secondes.',
+        ? 'Si votre paiement Bictorys est confirmé, vos cartes seront émises automatiquement sous quelques secondes.'
+        : 'Si votre paiement Bictorys est confirmé, votre carte sera émise automatiquement sous quelques secondes.',
     };
   }
   return {

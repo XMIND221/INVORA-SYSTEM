@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { InvoraFieldLabel } from '@/components/ux/InvoraFieldLabel';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { PressableClean } from '@/components/PressableClean';
 import type { TicketBenefit } from '@/lib/ticket-type-presets';
@@ -28,7 +29,7 @@ export function TicketBenefitsEditor({
 }: Props) {
   useTheme();
   const [focusId, setFocusId] = useState<string | null>(null);
-  const inputRefs = useRef<Record<string, TextInput | null>>({});
+  const inputRefs = useRef<Record<string, React.ComponentRef<typeof TextInput> | null>>({});
 
   useEffect(() => {
     if (!focusId) return;
@@ -77,7 +78,7 @@ export function TicketBenefitsEditor({
 
       {benefits.map((b, index) => (
         <View key={b.id} style={styles.rowCard}>
-          <Text style={styles.fieldLabel}>Détail {index + 1}</Text>
+          <InvoraFieldLabel>{`Détail ${index + 1}`}</InvoraFieldLabel>
           <View style={styles.row}>
             {!readOnly ? (
               <PressableClean
@@ -201,9 +202,12 @@ const styles = createThemedStyles(() => ({
     borderBottomColor: colors.border,
   },
   fieldLabel: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 11,
-    color: colors.mutedForeground,
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
+    color: colors.textPrimary,
+    textAlign: 'left',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   check: { padding: 2 },

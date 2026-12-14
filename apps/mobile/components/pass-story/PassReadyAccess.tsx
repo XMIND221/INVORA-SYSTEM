@@ -18,7 +18,7 @@ type Props = {
 /** Première page : carte Accès seule (pas de Mother Card). */
 export const PassReadyAccess = forwardRef<PassReadyAccessHandle, Props>(
   function PassReadyAccess({ pass }, ref) {
-    const accessShotRef = useRef<ViewShot>(null);
+    const accessShotRef = useRef<React.ComponentRef<typeof ViewShot>>(null);
 
     const { width: winW } = useWindowDimensions();
     const labelOrCode = pass.accessTypeLabel || pass.passType;

@@ -83,7 +83,7 @@ function MotherCardCollectionItemInner({ event, featured = false }: Props) {
         />
         <LinearGradient
           colors={['rgba(0,0,0,0.05)', 'rgba(0,0,0,0.88)']}
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
         />
 
         <View style={[styles.badge, { borderColor: 'rgba(255,255,255,0.35)' }]}>

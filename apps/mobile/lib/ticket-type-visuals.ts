@@ -17,7 +17,7 @@ export type TicketTierVisual = {
 
 const TIER_VISUALS: Record<string, TicketTierVisual> = {
   standard: { accent: '#64748B', soft: '#64748B22', label: 'Standard' },
-  vip: { accent: '#D4AF37', soft: '#D4AF3722', label: 'VIP' },
+  vip: { accent: '#9D88E6', soft: '#D4AF3722', label: 'VIP' },
   vvip: { accent: '#8B5CF6', soft: '#8B5CF622', label: 'VVIP' },
   early_bird: { accent: '#F59E0B', soft: '#F59E0B22', label: 'Early Bird' },
   sponsor: { accent: '#10B981', soft: '#10B98122', label: 'Sponsor' },

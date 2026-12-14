@@ -83,7 +83,7 @@ export function CoachMark({
 
 const styles = createThemedStyles(() => ({
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(0,0,0,0.6)',
   },
   sheet: {

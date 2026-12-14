@@ -39,7 +39,7 @@ export function MotherCardPremiumCard({
   const summary = summaryProp ?? computeMotherCardListSummary(event);
   const unified = resolveUnifiedEventStatus(summary);
   const isInviter = event.universe === 'inviter';
-  const accent = isInviter ? '#D4AF37' : '#3B82F6';
+  const accent = isInviter ? '#9D88E6' : '#3B82F6';
   const city = event.location?.split(',')[0]?.trim() || event.location || '—';
   const cardHeight = compact ? 190 : featured ? 250 : 220;
   const lifecycleColor = lifecycleStatusColor(unified.phase);
@@ -116,8 +116,8 @@ export function MotherCardPremiumCard({
 const styles = createThemedStyles(() => ({
   shell: { marginBottom: spacing.md },
   card: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.card },
-  cover: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  overlay: { ...StyleSheet.absoluteFillObject },
+  cover: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  overlay: { ...StyleSheet.absoluteFill },
   badges: {
     position: 'absolute',
     top: spacing.sm,

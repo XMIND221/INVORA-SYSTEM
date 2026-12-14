@@ -66,63 +66,43 @@ export function PilotDock({
         </View>
       ) : null}
 
-      <View style={styles.steppers}>
-        {mode === 'tables' && L.count ? (
-          <PilotStepper
-            label={L.count.label}
-            value={p.count}
-            min={L.count.min}
-            max={L.count.max}
-            onChange={(value) => dispatch({ type: 'param', key: 'count', value })}
-          />
-        ) : null}
-        {mode === 'guests' ? (
-          <PilotStepper
-            label="Invités"
-            value={config.guests}
-            min={GUESTS.min}
-            max={L.kind === 'arc' ? 240 : GUESTS.max}
-            onChange={(value) => dispatch({ type: 'guests', value })}
-          />
-        ) : null}
-        {L.per ? (
-          <PilotStepper
-            label={L.per.label}
-            value={p.per}
-            min={L.per.min}
-            max={L.per.max}
-            onChange={(value) => dispatch({ type: 'param', key: 'per', value })}
-          />
-        ) : null}
-      </View>
+      <View style={styles.console}>
+        <View style={styles.tiles}>
+          {mode === 'tables' && L.count ? (
+            <PilotTile
+              label={L.count.label}
+              value={p.count}
+              min={L.count.min}
+              max={L.count.max}
+              onChange={(value) => dispatch({ type: 'param', key: 'count', value })}
+            />
+          ) : null}
+          {mode === 'guests' ? (
+            <PilotTile
+              label="Invités"
+              value={config.guests}
+              min={GUESTS.min}
+              max={L.kind === 'arc' ? 240 : GUESTS.max}
+              onChange={(value) => dispatch({ type: 'guests', value })}
+            />
+          ) : null}
+          {L.per ? (
+            <PilotTile
+              label={L.per.label}
+              value={p.per}
+              min={L.per.min}
+              max={L.per.max}
+              onChange={(value) => dispatch({ type: 'param', key: 'per', value })}
+            />
+          ) : null}
+        </View>
 
-      <View style={styles.links}>
-        <PressableClean
-          style={[styles.row, sheet === 'layout' && styles.rowOn]}
-          onPress={() => setSheet((prev) => (prev === 'layout' ? null : 'layout'))}
-          pressedOpacity={0.88}
+        <Text style={styles.consoleKicker}>Disposition</Text>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.layoutStrip}
         >
-          <View style={styles.rowCopy}>
-            <Text style={styles.rowKicker}>Disposition</Text>
-            <Text style={styles.rowValue} numberOfLines={1}>
-              {L.short}
-            </Text>
-          </View>
-          <Text style={[styles.chevron, sheet === 'layout' && styles.chevronOpen]}>›</Text>
-        </PressableClean>
-        <PressableClean style={styles.row} onPress={() => setSheet('options')} pressedOpacity={0.88}>
-          <View style={styles.rowCopy}>
-            <Text style={styles.rowKicker}>Places réservées</Text>
-            <Text style={styles.rowValue} numberOfLines={1}>
-              {reservedLabel}
-            </Text>
-          </View>
-          <Text style={styles.chevron}>›</Text>
-        </PressableClean>
-      </View>
-
-      {sheet === 'layout' ? (
-        <View style={styles.layoutStrip}>
           {LAYOUTS.map((l) => (
             <LayoutCard
               key={l.id}
@@ -134,8 +114,23 @@ export function PilotDock({
               }}
             />
           ))}
-        </View>
-      ) : null}
+        </ScrollView>
+
+        <PressableClean style={styles.reservedRow} onPress={() => setSheet('options')} pressedOpacity={0.88}>
+          <View style={styles.reservedDots}>
+            {(activeRoles.length > 0 ? activeRoles : roles).slice(0, 4).map((r) => (
+              <View key={r.code} style={[styles.reservedDot, { backgroundColor: r.color }]} />
+            ))}
+          </View>
+          <View style={styles.rowCopy}>
+            <Text style={styles.rowKicker}>Places réservées</Text>
+            <Text style={styles.rowValue} numberOfLines={1}>
+              {reservedLabel}
+            </Text>
+          </View>
+          <Text style={styles.chevron}>›</Text>
+        </PressableClean>
+      </View>
 
       <Modal visible={sheet === 'options'} transparent animationType="slide" onRequestClose={() => setSheet(null)}>
         <View style={styles.modalRoot}>
@@ -249,6 +244,53 @@ function LayoutCard({
         {label}
       </Text>
     </PressableClean>
+  );
+}
+
+function PilotTile({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <View style={styles.tile}>
+      <Text style={styles.tileLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      <View style={styles.tileControls}>
+        <PressableClean
+          disabled={value <= min}
+          onPress={() => {
+            hapticSelection();
+            onChange(value - 1);
+          }}
+          style={[styles.tileBtn, value <= min && styles.stepBtnOff]}
+          accessibilityLabel={`Moins · ${label}`}
+        >
+          <Text style={styles.tileBtnTxt}>−</Text>
+        </PressableClean>
+        <Text style={styles.tileValue}>{value.toLocaleString('fr-FR')}</Text>
+        <PressableClean
+          disabled={value >= max}
+          onPress={() => {
+            hapticSelection();
+            onChange(value + 1);
+          }}
+          style={[styles.tileBtn, value >= max && styles.stepBtnOff]}
+          accessibilityLabel={`Plus · ${label}`}
+        >
+          <Text style={styles.tileBtnTxt}>+</Text>
+        </PressableClean>
+      </View>
+    </View>
   );
 }
 
@@ -493,30 +535,100 @@ const styles = createThemedStyles(() => ({
   rowOn: { borderColor: colors.accent, backgroundColor: colors.accentSubtle },
   layoutStrip: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: 6,
+    paddingRight: 4,
   },
   layoutCard: {
-    width: '23%',
-    flexGrow: 1,
-    minHeight: 32,
-    borderRadius: radius.sm,
+    minHeight: 34,
+    borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.card,
-    paddingHorizontal: 6,
-    paddingVertical: 6,
+    backgroundColor: colors.background,
+    paddingHorizontal: 14,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  layoutCardOn: { borderColor: colors.accent, backgroundColor: colors.accentSubtle },
+  layoutCardOn: { borderColor: '#0B0E13', backgroundColor: '#0B0E13' },
   layoutCardLabel: {
     fontFamily: fonts.sansSemiBold,
-    fontSize: 11,
+    fontSize: 12,
     color: colors.foreground,
     textAlign: 'center',
   },
-  layoutCardLabelOn: { color: colors.accentText },
+  layoutCardLabelOn: { color: '#9D88E6' },
+  console: {
+    gap: 10,
+    padding: 12,
+    borderRadius: 22,
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: 'rgba(157,136,230,0.26)',
+  },
+  consoleKicker: {
+    fontFamily: fonts.monoSemiBold,
+    fontSize: 10,
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
+    color: colors.mutedForeground,
+    marginBottom: -4,
+  },
+  tiles: { flexDirection: 'row', gap: 8 },
+  tile: {
+    flex: 1,
+    gap: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  tileLabel: {
+    fontFamily: fonts.monoSemiBold,
+    fontSize: 10,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: colors.mutedForeground,
+    textAlign: 'center',
+  },
+  tileControls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  tileBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#0B0E13',
+  },
+  tileBtnTxt: { fontSize: 20, lineHeight: 22, color: '#9D88E6' },
+  tileValue: {
+    flex: 1,
+    textAlign: 'center',
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 24,
+    color: colors.foreground,
+    fontVariant: ['tabular-nums'],
+  },
+  reservedRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 52,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  reservedDots: { flexDirection: 'row' },
+  reservedDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    marginRight: -4,
+    borderWidth: 2,
+    borderColor: colors.background,
+  },
   chevronOpen: { transform: [{ rotate: '90deg' }] },
   rowCopy: { flex: 1 },
   rowKicker: {

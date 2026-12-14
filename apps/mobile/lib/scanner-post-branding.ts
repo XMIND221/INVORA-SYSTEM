@@ -19,7 +19,7 @@ export const SCANNER_BRAND = {
     agentNoun: 'agent Sécurité',
     shareTitle: 'INVORA Sécurité',
     codeHint: 'INV-SEC',
-    placeholder: 'INV-SEC-…',
+    placeholder: 'INV-SEC-XXXX-XXXX',
   },
 } as const;
 

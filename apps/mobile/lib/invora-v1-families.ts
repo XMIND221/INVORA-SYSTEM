@@ -213,6 +213,24 @@ const INVORA_V1_FAMILY_DEFS: V1FamilyDef[] = [
         image: businessProfessionnelImageUri('evenement-entreprise'),
       },
       {
+        id: 'bp-forum-entreprise',
+        slug: 'entreprise',
+        label: "Forum d'entreprise",
+        description: 'Entreprises, partenaires & invités',
+      },
+      {
+        id: 'bp-reunion',
+        slug: 'entreprise',
+        label: 'Réunion',
+        description: 'Équipe, partenaires & invités',
+      },
+      {
+        id: 'bp-entretien',
+        slug: 'entreprise',
+        label: 'Entretien',
+        description: 'Rendez-vous sur invitation',
+      },
+      {
         id: 'bp-seminaire',
         slug: 'seminaire',
         label: 'Séminaire',
@@ -336,6 +354,12 @@ const INVORA_V1_FAMILY_DEFS: V1FamilyDef[] = [
         image: prestigePriveImageUri('gala-prive'),
       },
       {
+        id: 'pp-spectacle',
+        slug: 'gala_prive',
+        label: 'Spectacle privé',
+        description: 'Scène & invités privés',
+      },
+      {
         id: 'pp-diner',
         slug: 'diner_prive',
         label: 'Dîner privé',
@@ -457,6 +481,18 @@ const INVORA_V1_FAMILY_DEFS: V1FamilyDef[] = [
         label: 'Soirée culturelle',
         description: 'Arts & invités',
         image: cultureTraditionImageUri('soiree-culturelle'),
+      },
+      {
+        id: 'ct-exposition',
+        slug: 'evenement_culturel',
+        label: 'Exposition artistique',
+        description: 'Œuvres & invités',
+      },
+      {
+        id: 'ct-spectacle',
+        slug: 'evenement_culturel',
+        label: 'Spectacle théâtral',
+        description: 'Scène & invités',
       },
       {
         id: 'ct-ressortissants',

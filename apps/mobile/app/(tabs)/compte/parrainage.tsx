@@ -11,8 +11,8 @@ export default function CompteParrainageScreen() {
       header={
         <ScreenHeader
           back={'/(tabs)/compte' as Href}
-          eyebrow="Parrainage Gagnant"
-          title="Espace partenaire"
+          eyebrow="Mode partenaire"
+          title="Proposez INVORA"
         />
       }
     >

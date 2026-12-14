@@ -26,7 +26,7 @@ type Props = {
 
 const PAPER = '#F6F4EF';
 const INK = '#0B0E13';
-const GOLD = '#D4AF37';
+const GOLD = '#9D88E6';
 
 function hexAlpha(hex: string, alpha: number): string {
   const h = hex.replace('#', '');

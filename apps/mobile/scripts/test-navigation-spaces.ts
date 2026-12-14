@@ -70,7 +70,7 @@ check('wallet_href_null', /name="wallet"[\s\S]*href:\s*null/.test(tabs) || (tabs
 check('no_global_fab', !tabs.includes('GlobalSpaceModeFab'));
 
 const bottomNav = src('components/BottomNav.tsx');
-check('orb_chroma', bottomNav.includes('INVORA_BRAND.symbole') && bottomNav.includes('Organisateur') && bottomNav.includes('Visiteur') && !bottomNav.includes('INVORA_CHROMA'));
+check('orb_chroma', bottomNav.includes('INVORA_BRAND.symbole') && bottomNav.includes('Prochainement') && bottomNav.includes('VENUE_VISITOR_LATER') && !bottomNav.includes('INVORA_CHROMA'));
 check(
   'nav_instrument_chrome',
   bottomNav.includes('goldLip')
@@ -316,7 +316,7 @@ check(
 );
 check(
   'paytech_100_150',
-  src('components/credits/PaytechTestModeBanner.tsx').includes('100–150 F'),
+  src('components/credits/PaytechTestModeBanner.tsx').includes('Bictorys'),
 );
 
 check('notif_tab_ticket', notificationInboxTab('ticket_purchased') === 'tickets');
@@ -364,7 +364,8 @@ check(
 );
 check(
   'venue_social_show_tabs',
-  src('app/(tabs)/compte/professionnel/etablissement/partager.tsx').includes('showTabs'),
+  // Plus de barre du bas dans l'espace établissement : aucune marge réservée.
+  !src('app/(tabs)/compte/professionnel/etablissement/partager.tsx').includes('showTabs'),
 );
 check(
   'venue_social_studio_export',
@@ -467,7 +468,7 @@ check(
 );
 check(
   'venue_social_cta',
-  src('components/professional/VenueDashboardWorkspace.tsx').includes('/partager'),
+  src('components/professional/VenueEstablishmentProfileWorkspace.tsx').includes('/partager'),
 );
 check(
   'venue_social_caption_safe',
@@ -494,16 +495,17 @@ check(
     && src('hooks/useVenueChromeRoute.ts').includes('etablissement/profil')
     && src('components/BottomNav.tsx').includes('VENUE_CHROME_ROUTES[id]')
     && !src('components/BottomNav.tsx').includes("router.replace('/(tabs)/compte'")
-    && src('components/professional/VenueEstablishmentProfileWorkspace.tsx').includes('Identité lieu')
-    && src('components/professional/VenueEstablishmentProfileWorkspace.tsx').includes('warmForeground')
-    && src('components/professional/VenueEstablishmentProfileWorkspace.tsx').includes('VenueLogoMedallion')
+    && src('components/professional/VenueEstablishmentProfileWorkspace.tsx').includes('IDENTIFIANTS PUBLICS')
+    && src('components/professional/VenueEstablishmentProfileWorkspace.tsx').includes('VITRINE À COMPLÉTER')
+    && src('components/professional/VenueEstablishmentProfileWorkspace.tsx').includes('?section=')
     && src('components/professional/VenueEstablishmentProfileWorkspace.tsx').includes('resizeMode="cover"'),
 );
 check(
   'venue_leave_spaces',
   src('components/professional/LeaveVenueSpacesButton.tsx').includes('experienceHomeRoute')
     && src('components/professional/LeaveVenueSpacesButton.tsx').includes('Retour aux espaces INVORA')
-    && src('app/(tabs)/compte/professionnel/etablissement/profil.tsx').includes('LeaveVenueSpacesButton'),
+    && src('app/(tabs)/compte/professionnel/etablissement/profil.tsx').includes('VenueShell')
+    && src('components/professional/venue/VenueShell.tsx').includes('LeaveVenueSpacesButton'),
 );
 check(
   'venue_discovery_slug_url',
@@ -541,7 +543,7 @@ check(
 );
 check(
   'scanner_explainer',
-  src('components/professional/VenueScannerWorkspace.tsx').includes('Un QR ouvre une carte')
+  src('components/professional/VenueScannerWorkspace.tsx').includes('Scanner un accès')
     && !src('components/professional/VenueScannerWorkspace.tsx').includes('Hub · Terrain'),
 );
 check(

@@ -89,9 +89,9 @@ export const EDUCATION_JEUNESSE_CARDS: OfficialMotherCardMeta[] = [
     ambiance: 'Victoire · Trophée · Prestige',
     universe: 'Éducation. Jeunesse. Prestige digital.',
     layout: 'center-stage',
-    glow: '42 70% 50%',
+    glow: '258 38% 50%',
     palette: [
-      { name: 'Or trophée', value: '#E6B422' },
+      { name: 'Pourpre trophée', value: '#6E4EBA' },
       { name: 'Ivoire prix', value: '#F0E6C0' },
       { name: 'Lumière', value: '#FFF8E0' },
       { name: 'Ébène', value: '#0A0500' },
@@ -143,7 +143,7 @@ export const EDUCATION_JEUNESSE_CARDS: OfficialMotherCardMeta[] = [
     layout: 'lower-third',
     glow: '35 45% 35%',
     palette: [
-      { name: 'Or parchemin', value: '#A67C3D' },
+      { name: 'Pourpre parchemin', value: '#66558E' },
       { name: 'Sceau', value: '#8B1A1A' },
       { name: 'Ivoire', value: '#F3ECD9' },
       { name: 'Encre', value: '#1A1208' },
@@ -170,7 +170,7 @@ export const EDUCATION_JEUNESSE_CARDS: OfficialMotherCardMeta[] = [
     layout: 'bottom-left',
     glow: '280 70% 50%',
     palette: [
-      { name: 'Or aurora', value: '#FFD27A' },
+      { name: 'Pourpre aurora', value: '#AE98E1' },
       { name: 'Magenta', value: '#E040A0' },
       { name: 'Violet', value: '#C8A0FF' },
       { name: 'Nuit conf', value: '#070014' },
@@ -198,7 +198,7 @@ export const EDUCATION_JEUNESSE_CARDS: OfficialMotherCardMeta[] = [
     glow: '155 40% 35%',
     palette: [
       { name: 'Émeraude', value: '#3DDC97' },
-      { name: 'Or seuil', value: '#FFD27A' },
+      { name: 'Pourpre seuil', value: '#AE98E1' },
       { name: 'Ivoire', value: '#FFF3C4' },
       { name: 'Forêt', value: '#0A1A14' },
     ],

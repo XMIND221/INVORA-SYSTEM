@@ -3,7 +3,8 @@ import type { OrganizerEventListItem } from '@/services/events.service';
 
 export type AccueilActivityItem = {
   id: string;
-  at: string;
+  /** Événement concerné — affiché à la place d'une heure (les métriques n'ont pas d'horodatage réel). */
+  eventTitle: string;
   label: string;
 };
 
@@ -23,7 +24,7 @@ export function accueilStatusLabel(status: EventStatus): string {
 export function accueilStatusColor(status: EventStatus): string {
   if (status === 'draft') return '#9CA3AF';
   if (status === 'ended' || status === 'cancelled' || status === 'archived') return '#6B7280';
-  return '#E8C547';
+  return '#CFC3FA';
 }
 
 /** Événement de l’espace organisateur — jamais un établissement visiteur. */
@@ -68,12 +69,10 @@ export function primaryEventForShortcuts(events: OrganizerEventListItem[]): Orga
   return recentInviterEvents(events, 1)[0] ?? null;
 }
 
-function activityTimestamp(event: OrganizerEventListItem, offsetMs: number): string {
-  const base = event.startsAt ? new Date(event.startsAt).getTime() : Date.now();
-  return new Date(base - offsetMs).toISOString();
-}
-
-/** Activité récente dérivée des métriques événements (sans appel réseau supplémentaire). */
+/**
+ * Activité récente dérivée des vraies métriques des événements (sans appel réseau supplémentaire).
+ * Aucune heure n'est inventée : chaque ligne indique l'événement concerné.
+ */
 export function buildAccueilActivity(events: OrganizerEventListItem[], limit = 6): AccueilActivityItem[] {
   const items: AccueilActivityItem[] = [];
 
@@ -85,36 +84,34 @@ export function buildAccueilActivity(events: OrganizerEventListItem[], limit = 6
     if (sent > 0) {
       items.push({
         id: `${event.id}-sent`,
-        at: activityTimestamp(event, 0),
+        eventTitle: event.title,
         label: `${sent} invitation${sent > 1 ? 's' : ''} distribuée${sent > 1 ? 's' : ''}`,
       });
     }
     if (claimed > 0) {
       items.push({
         id: `${event.id}-claimed`,
-        at: activityTimestamp(event, 60_000),
+        eventTitle: event.title,
         label: `${claimed} invité${claimed > 1 ? 's' : ''} ont récupéré leur accès`,
       });
     }
     if (scans > 0) {
       items.push({
         id: `${event.id}-scans`,
-        at: activityTimestamp(event, 120_000),
+        eventTitle: event.title,
         label: `${scans} accès scanné${scans > 1 ? 's' : ''}`,
       });
     }
     if (event.status === 'published' || event.status === 'live') {
       items.push({
         id: `${event.id}-published`,
-        at: activityTimestamp(event, 180_000),
+        eventTitle: event.title,
         label: 'Événement publié',
       });
     }
   }
 
-  return items
-    .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
-    .slice(0, limit);
+  return items.slice(0, limit);
 }
 
 export function guestCountLabel(event: OrganizerEventListItem): string {

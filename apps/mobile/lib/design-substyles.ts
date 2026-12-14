@@ -46,7 +46,7 @@ function subs(
 /** 5 sous-styles exclusifs par système graphique (30 au total) */
 export const SUB_STYLES: Record<GraphicSystemId, SubStyle[]> = {
   prestige: subs('prestige', [
-    ['Royal', 'Cadre or monumental · titre centré majestueux', { ornamentScale: 1.1, titleScale: 1.05, accentWeight: 'bold' }],
+    ['Royal', 'Cadre pourpre monumental · titre centré majestueux', { ornamentScale: 1.1, titleScale: 1.05, accentWeight: 'bold' }],
     ['Diamond', 'Angles précis · géométrie diamant', { borderRadiusDelta: -2, ornamentScale: 1.25, titleScale: 1.02 }],
     ['Imperial', 'Overlay dense · contraste impérial', { photoOverlayDelta: 0.12, titleScale: 1.08, accentWeight: 'bold' }],
     ['Luxury', 'Ornement amplifié · respiration luxe', { ornamentScale: 1.35, spacingScale: 1.12, accentWeight: 'bold' }],
@@ -68,7 +68,7 @@ export const SUB_STYLES: Record<GraphicSystemId, SubStyle[]> = {
   ]),
   luxury: subs('luxury', [
     ['Black Tie', 'Noir absolu · diamant corner', { ornamentScale: 1.1, photoOverlayDelta: 0.1 }],
-    ['Gold Leaf', 'Accents dorés renforcés', { accentWeight: 'bold', ornamentScale: 1.25 }],
+    ['Feuille pourpre', 'Accents lavande renforcés', { accentWeight: 'bold', ornamentScale: 1.25 }],
     ['Diamond Cut', 'Angles vifs · géométrie forte', { borderRadiusDelta: -4, titleScale: 1.05 }],
     ['Midnight', 'Bleu nuit · mystère', { photoOverlayDelta: 0.12, titleScale: 1.02 }],
     ['Platinum', 'Argenté · sobriété extrême', { ornamentScale: 0.7, spacingScale: 1.15 }],

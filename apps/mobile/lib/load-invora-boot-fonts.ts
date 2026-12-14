@@ -38,6 +38,8 @@ import {
   SpaceGrotesk_600SemiBold,
   SpaceGrotesk_700Bold,
 } from '@expo-google-fonts/space-grotesk';
+import { CormorantSC_600SemiBold, CormorantSC_700Bold } from '@expo-google-fonts/cormorant-sc';
+import { GreatVibes_400Regular } from '@expo-google-fonts/great-vibes';
 import * as Font from 'expo-font';
 
 /** Manrope + Space Grotesk — assez pour peindre. Ne pas importer ce module depuis _layout (ExpoAsset). */
@@ -50,6 +52,9 @@ export function loadCriticalBootFonts() {
     SpaceGrotesk_400Regular,
     SpaceGrotesk_600SemiBold,
     SpaceGrotesk_700Bold,
+    // Titres de l'espace organisateur : chargés tôt pour éviter un saut de police.
+    Cormorant_600SemiBold,
+    Cormorant_700Bold,
   });
 }
 
@@ -72,5 +77,9 @@ export function loadDeferredPackFonts() {
     BebasNeue_400Regular,
     DancingScript_400Regular,
     DancingScript_700Bold,
+    // Typographie « Sacre » de la carte d’accès en cuir.
+    CormorantSC_600SemiBold,
+    CormorantSC_700Bold,
+    GreatVibes_400Regular,
   });
 }

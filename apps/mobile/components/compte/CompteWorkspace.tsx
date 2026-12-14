@@ -5,8 +5,6 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { InvoraFineScrollView } from '@/components/ux/InvoraFineScrollView';
-import { InvoraPageHeader } from '@/components/ux/InvoraPageHeader';
-import { SegmentedControl } from '@/components/ux/SegmentedControl';
 import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import { useAuth } from '@/contexts/AuthContext';
 import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
@@ -19,15 +17,33 @@ import { useOrganizerEvents } from '@/hooks/useOrganizerEvents';
 import { useTheme } from '@/hooks/useTheme';
 import { useUniversalProfile } from '@/hooks/useUniversalProfile';
 import { feedback } from '@/lib/feedback';
-import { isVendreUiEnabled } from '@/lib/invora-v1';
+import { INVORA_V1, isVendreUiEnabled, showEstablishmentSurfaces, VENUE_VISITOR_LATER } from '@/lib/invora-v1';
 import { formatCredits } from '@/lib/invora-credits';
 import type { InvoraExperienceId } from '@/lib/preferred-invora-space';
 import { resolveEventCoverUri } from '@/lib/resolve-event-cover';
-import { themePreferenceLabel } from '@/lib/theme-scheme';
-import { venueDiscoveryHandle } from '@/lib/venue-discovery-key';
 import { ESTABLISHMENT_TYPE_LABEL } from '@/types/professional-application';
 import { signOut } from '@/services/auth.service';
 import { colors, fonts, gradients, radius, spacing, createThemedStyles } from '@/constants/theme';
+import { BUTTON_PALETTES, useButtonPaletteId, type ButtonPalette } from '@/lib/invora-button-palettes';
+import { CardBrandWatermark } from '@/components/ux/CardBrandWatermark';
+
+/** Couleurs des boutons : choix de l'organisateur (Apparence) ; l'espace visiteur garde ses couleurs. */
+function useCompteButtons(): ButtonPalette {
+  const { isDark } = useTheme();
+  const id = useButtonPaletteId();
+  if (!isDark) return BUTTON_PALETTES[id];
+  return {
+    label: 'Visiteur',
+    modeOn: colors.gold,
+    modeOnText: '#1A1208',
+    iconTile: 'rgba(124,104,156,0.12)',
+    iconTileBorder: 'rgba(157,136,230,0.35)',
+    icon: colors.accentText,
+    profileBg: 'rgba(128,128,128,0.22)',
+    profileBorder: 'transparent',
+    profileText: colors.textOnInverse,
+  };
+}
 
 function displayInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -36,28 +52,31 @@ function displayInitials(name: string): string {
   return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase();
 }
 
+/** Ligne de réglage compacte : icône · titre · info · chevron. */
 function Row({
   icon,
   title,
   meta,
   badge,
   onPress,
+  last,
 }: {
   icon: InvoraIconName;
   title: string;
   meta?: string;
   badge?: number;
   onPress: () => void;
+  last?: boolean;
 }) {
   return (
     <PressableClean
-      style={styles.row}
+      style={[styles.row, last && styles.rowLast]}
       onPress={onPress}
-      pressedOpacity={0.92}
+      pressedOpacity={0.9}
       accessibilityRole="button"
       accessibilityLabel={title}
     >
-      <InvoraIcon name={icon} size={18} color={colors.accent} />
+      <InvoraIcon name={icon} size={17} color={colors.textSecondary} />
       <Text style={styles.rowTitle}>{title}</Text>
       {typeof badge === 'number' && badge > 0 ? (
         <View style={styles.badge}>
@@ -68,15 +87,122 @@ function Row({
           {meta}
         </Text>
       ) : null}
-      <InvoraIcon name="chevron-forward" size={14} color={colors.textMuted} />
+      <InvoraIcon name="chevron-forward" size={13} color={colors.textMuted} />
     </PressableClean>
   );
 }
 
-/** Profil — identité, espace, liste courte. */
+/** Raccourci carré : icône + libellé + petite valeur. */
+function Shortcut({
+  icon,
+  label,
+  value,
+  onPress,
+}: {
+  icon: InvoraIconName;
+  label: string;
+  value?: string;
+  onPress: () => void;
+}) {
+  const btn = useCompteButtons();
+  return (
+    <PressableClean
+      style={styles.shortcut}
+      onPress={onPress}
+      pressedOpacity={0.88}
+      accessibilityRole="button"
+      accessibilityLabel={value ? `${label}, ${value}` : label}
+    >
+      <View style={[styles.shortcutIcon, { borderColor: btn.iconTileBorder, backgroundColor: btn.iconTile }]}>
+        <InvoraIcon name={icon} size={17} color={btn.icon} />
+      </View>
+      <Text style={styles.shortcutLabel} numberOfLines={1}>
+        {label}
+      </Text>
+      {value ? (
+        <Text style={styles.shortcutValue} numberOfLines={1}>
+          {value}
+        </Text>
+      ) : null}
+    </PressableClean>
+  );
+}
+
+/** Carte d'un espace professionnel (établissement, mode partenaire). */
+function SpaceCard({
+  icon,
+  thumb,
+  kicker,
+  title,
+  meta,
+  status,
+  onPress,
+}: {
+  icon: InvoraIconName;
+  thumb?: string | null;
+  kicker: string;
+  title: string;
+  meta: string;
+  status?: { label: string; tone: 'ok' | 'wait' | 'todo' };
+  onPress: () => void;
+}) {
+  const btn = useCompteButtons();
+  return (
+    <PressableClean
+      style={styles.spaceCard}
+      onPress={onPress}
+      pressedOpacity={0.92}
+      accessibilityRole="button"
+      accessibilityLabel={`${kicker}, ${title}${status ? `, ${status.label}` : ''}`}
+    >
+      {thumb ? (
+        <Image source={{ uri: thumb }} style={styles.spaceThumb} />
+      ) : (
+        <View style={[styles.spaceIcon, { borderColor: btn.iconTileBorder, backgroundColor: btn.iconTile }]}>
+          <InvoraIcon name={icon} size={19} color={btn.icon} />
+        </View>
+      )}
+      <View style={styles.spaceCopy}>
+        <Text style={styles.spaceKicker}>{kicker}</Text>
+        <Text style={styles.spaceTitle} numberOfLines={1}>
+          {title}
+        </Text>
+        <Text style={styles.spaceMeta} numberOfLines={1}>
+          {meta}
+        </Text>
+      </View>
+      {status ? (
+        <View
+          style={[
+            styles.chip,
+            status.tone === 'ok' ? styles.chipOk : status.tone === 'wait' ? styles.chipWait : styles.chipTodo,
+          ]}
+        >
+          <Text
+            style={[
+              styles.chipText,
+              status.tone === 'ok'
+                ? styles.chipTextOk
+                : status.tone === 'wait'
+                  ? styles.chipTextWait
+                  : styles.chipTextTodo,
+            ]}
+          >
+            {status.label}
+          </Text>
+        </View>
+      ) : (
+        <InvoraIcon name="chevron-forward" size={14} color={colors.textMuted} />
+      )}
+    </PressableClean>
+  );
+}
+
+/** Onglet Compte — identité, mode, raccourcis, espaces pro, réglages. */
 export function CompteWorkspace() {
+  const btn = useCompteButtons();
   const router = useRouter();
-  const { preference } = useTheme();
+  const { isDark } = useTheme();
   const { user, profile } = useAuth();
   const { experience, setExperience, isVisitor } = useInvoraExperience();
   const { permissionsPayload } = useRole();
@@ -91,7 +217,6 @@ export function CompteWorkspace() {
   const { unreadCount } = useNotifications();
   const dash = useOrganizerDashboard();
   const [signingOut, setSigningOut] = useState(false);
-  const [tab, setTab] = useState<'compte' | 'professionnels'>('compte');
 
   const displayName =
     identity?.publicName ??
@@ -136,6 +261,16 @@ export function CompteWorkspace() {
     open('/(tabs)/compte/professionnel');
   }
 
+  async function setSpace(next: InvoraExperienceId) {
+    if (next === 'visiteur' && !INVORA_V1.venueVisitorLive) {
+      feedback.info(VENUE_VISITOR_LATER, 4200);
+      return;
+    }
+    if (next === experience) return;
+    await setExperience(next, { navigate: false });
+  }
+
+  const venuesLive = showEstablishmentSurfaces();
   const venueApp = dash.application;
   const venue = dash.venue;
   const venueName =
@@ -146,31 +281,25 @@ export function CompteWorkspace() {
   const venueType = venueApp
     ? ESTABLISHMENT_TYPE_LABEL[venueApp.establishmentType] ?? venueApp.establishmentType
     : null;
-  const venueStatus =
+  const venueStatus: { label: string; tone: 'ok' | 'wait' | 'todo' } =
     venueApp?.status === 'approved'
       ? venue?.status === 'published' || venue?.status === 'live'
-        ? 'Publié'
-        : 'Dossier validé'
+        ? { label: 'En ligne', tone: 'ok' }
+        : { label: 'À publier', tone: 'todo' }
       : venueApp?.status === 'pending'
-        ? 'Vérification'
+        ? { label: 'En vérification', tone: 'wait' }
         : venueApp?.status === 'rejected'
-          ? 'À corriger'
+          ? { label: 'À corriger', tone: 'todo' }
           : venueApp
-            ? 'Suspendu'
-            : 'Créer mon lieu';
+            ? { label: 'Suspendu', tone: 'todo' }
+            : { label: 'Créer', tone: 'todo' };
   const venueCover = resolveEventCoverUri(venue?.coverUrl);
-  const venueHandle = venue?.id
-    ? venueDiscoveryHandle({
-        eventId: venue.id,
-        slug: venue.slug,
-        discoveryCode: venue.venueDiscoveryCode,
-      })
-    : null;
 
-  async function setSpace(next: InvoraExperienceId) {
-    if (next === experience) return;
-    await setExperience(next, { navigate: false });
-  }
+  const whatsappBalance = messageWallet.isLoading
+    ? '…'
+    : messageWallet.data
+      ? messageWallet.data.balance.toLocaleString('fr-FR')
+      : '—';
 
   return (
     <InvoraFineScrollView
@@ -178,201 +307,150 @@ export function CompteWorkspace() {
       contentContainerStyle={styles.body}
       refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={onRefresh} />}
     >
-      <InvoraPageHeader
-        size="page"
-        eyebrow="Compte"
-        monoEyebrow
-        title="Profil"
-        subtitle={
-          tab === 'professionnels'
-            ? 'Établissement et parrainage'
-            : 'Identité, espace et accès'
-        }
-      />
-      <SegmentedControl
-        options={[
-          { value: 'compte', label: 'Compte' },
-          { value: 'professionnels', label: 'Professionnels' },
-        ]}
-        value={tab}
-        onChange={setTab}
-      />
-      {tab === 'professionnels' ? (
-        <>
-          <View>
-            <Text style={styles.proTitle}>Espace professionnels</Text>
-            <Text style={styles.proHint}>
-              Votre lieu public (établissement) et le parrainage gagnant. Le reste du compte reste dans l’onglet Compte.
-            </Text>
-          </View>
-          <PressableClean
-            style={styles.venueBlock}
-            onPress={() => void openEtablissement()}
-            pressedOpacity={0.94}
-            accessibilityRole="button"
-            accessibilityLabel={`Établissement, ${venueName}, ${venueStatus}`}
-          >
-            {venueCover ? (
-              <Image source={{ uri: venueCover }} style={styles.venueCover} />
-            ) : (
-              <View style={styles.venueCoverFallback}>
-                <InvoraIcon name="business" size={22} color={colors.accent} />
-              </View>
-            )}
-            <View style={styles.venueCopy}>
-              <Text style={styles.venueKicker}>Établissement</Text>
-              <Text style={styles.venueName} numberOfLines={1}>
-                {venueName}
-              </Text>
-              <Text style={styles.venueMeta} numberOfLines={1}>
-                {[venueType, venueHandle, venueStatus].filter(Boolean).join(' · ')}
-              </Text>
-            </View>
-            <Text style={styles.venueCta}>{venueApp ? 'Ouvrir' : 'Commencer'}</Text>
-          </PressableClean>
-          <PressableClean
-            style={styles.referralBlock}
-            onPress={() => open('/(tabs)/compte/parrainage')}
-            pressedOpacity={0.94}
-            accessibilityRole="button"
-            accessibilityLabel="Parrainage Gagnant"
-          >
-            <View style={styles.venueCoverFallback}>
-              <InvoraIcon name="megaphone" size={22} color={colors.accent} />
-            </View>
-            <View style={styles.venueCopy}>
-              <Text style={styles.venueKicker}>Parrainage</Text>
-              <Text style={styles.venueName} numberOfLines={1}>
-                Parrainage Gagnant
-              </Text>
-              <Text style={styles.venueMeta} numberOfLines={1}>
-                Code officiel · commissions
-              </Text>
-            </View>
-            <Text style={styles.venueCta}>Ouvrir</Text>
-          </PressableClean>
-        </>
-      ) : (
-        <>
-      <PressableClean
-        style={styles.identity}
-        onPress={() => open('/(tabs)/compte/identite')}
-        pressedOpacity={0.94}
-      >
-        {avatarUrl ? (
-          <Image source={{ uri: avatarUrl }} style={styles.avatarImg} />
-        ) : (
-          <LinearGradient colors={[...gradients.gold]} style={styles.avatar}>
-            <Text style={styles.avatarText}>{displayInitials(displayName)}</Text>
-          </LinearGradient>
-        )}
-        <View style={styles.identityCopy}>
-          <Text style={styles.name} numberOfLines={1}>
-            {displayName}
-          </Text>
-          <Text style={styles.email} numberOfLines={1}>
-            {email || '—'}
-          </Text>
-        </View>
-        <InvoraIcon name="chevron-forward" size={14} color={colors.textMuted} />
-      </PressableClean>
-
-      {isVisitor ? null : (
-        <PressableClean
-          style={styles.creditsStrip}
-          onPress={() => open('/(tabs)/compte/credits')}
-          pressedOpacity={0.92}
-          accessibilityRole="button"
-          accessibilityLabel="Ouvrir les crédits"
-        >
-          <View>
-            <Text style={styles.creditsStripLabel}>Crédits</Text>
-            <Text style={styles.creditsStripValue}>
-              {creditsLoading
-                ? '…'
-                : `${formatCredits(credits.remaining)} disponibles`}
-            </Text>
-          </View>
-          <Text style={styles.creditsStripCta}>Recharger</Text>
-        </PressableClean>
-      )}
-
-      {isVisitor ? null : (
-        <PressableClean
-          style={styles.creditsStrip}
-          onPress={() => open('/(tabs)/compte/messages')}
-          pressedOpacity={0.92}
-          accessibilityRole="button"
-          accessibilityLabel="Ouvrir les messages WhatsApp"
-        >
-          <View>
-            <Text style={styles.creditsStripLabel}>Messages WhatsApp</Text>
-            <Text style={styles.creditsStripValue}>
-              {messageWallet.isLoading
-                ? '…'
-                : messageWallet.data
-                  ? `${messageWallet.data.balance.toLocaleString('fr-FR')} restants`
-                  : '—'}
-            </Text>
-          </View>
-          <Text style={styles.creditsStripCta}>Recharger</Text>
-        </PressableClean>
-      )}
-
-      <View style={styles.space}>
-          <PressableClean
-            style={[styles.spaceBtn, experience === 'organisateur' && styles.spaceBtnOn]}
-            onPress={() => void setSpace('organisateur')}
-            pressedOpacity={0.9}
-            accessibilityRole="button"
-            accessibilityState={{ selected: experience === 'organisateur' }}
-          >
-            <Text style={[styles.spaceLabel, experience === 'organisateur' && styles.spaceLabelOn]}>
-              Organisateur
-            </Text>
-          </PressableClean>
-          <PressableClean
-            style={[styles.spaceBtn, experience === 'visiteur' && styles.spaceBtnOn]}
-            onPress={() => void setSpace('visiteur')}
-            pressedOpacity={0.9}
-            accessibilityRole="button"
-            accessibilityState={{ selected: experience === 'visiteur' }}
-          >
-            <Text style={[styles.spaceLabel, experience === 'visiteur' && styles.spaceLabelOn]}>
-              Visiteur
-            </Text>
-          </PressableClean>
-        </View>
-
-      <PressableClean
-        style={styles.referralBlock}
-        onPress={() => open('/(tabs)/compte/agenda')}
-        pressedOpacity={0.94}
-        accessibilityRole="button"
-        accessibilityLabel="Agenda"
-      >
-        <View style={styles.venueCoverFallback}>
-          <InvoraIcon name="calendar" size={22} color={colors.accent} />
-        </View>
-        <View style={styles.venueCopy}>
-          <Text style={styles.venueKicker}>Agenda</Text>
-          <Text style={styles.venueName} numberOfLines={1}>
-            Mon agenda
-          </Text>
-          <Text style={styles.venueMeta} numberOfLines={1}>
-            Dates · rappels · événements
-          </Text>
-        </View>
-        <Text style={styles.venueCta}>Ouvrir</Text>
-      </PressableClean>
-
-      <View style={styles.list}>
-        <Row
-          icon="acces"
-          title="Mes accès"
-          meta="Visiteur · Organisateur"
-          onPress={() => open('/(tabs)/wallet')}
+      {/* ── Identité + mode ─────────────────────────────── */}
+      <View style={styles.idCard}>
+        <CardBrandWatermark />
+        <LinearGradient
+          colors={['rgba(124,104,156,0.18)', 'rgba(124,104,156,0)']}
+          start={{ x: 1, y: 0 }}
+          end={{ x: 0, y: 1 }}
+          style={styles.idGlow}
+          pointerEvents="none"
         />
+        <PressableClean
+          style={styles.idTop}
+          onPress={() => open('/(tabs)/compte/identite')}
+          pressedOpacity={0.9}
+          accessibilityRole="button"
+          accessibilityLabel={`Mon identité, ${displayName}`}
+        >
+          {avatarUrl ? (
+            <Image source={{ uri: avatarUrl }} style={styles.avatar} />
+          ) : (
+            <LinearGradient colors={[...gradients.gold]} style={styles.avatar}>
+              <Text style={styles.avatarText}>{displayInitials(displayName)}</Text>
+            </LinearGradient>
+          )}
+          <View style={styles.idCopy}>
+            <Text style={styles.idName} numberOfLines={1}>
+              {displayName}
+            </Text>
+            <Text style={styles.idEmail} numberOfLines={1}>
+              {email || 'Compléter mon profil'}
+            </Text>
+          </View>
+          <View style={[styles.editPill, { borderColor: btn.profileBorder, backgroundColor: btn.profileBg }]}>
+            <InvoraIcon name="pencil" size={12} color={btn.profileText} />
+            <Text style={[styles.editText, { color: btn.profileText }]}>Profil</Text>
+          </View>
+        </PressableClean>
+
+        {venuesLive ? (
+          <View style={styles.modeTrack} accessibilityRole="tablist">
+            {(['organisateur', 'visiteur'] as const).map((id) => {
+              const on = experience === id;
+              return (
+                <PressableClean
+                  key={id}
+                  style={[styles.modeBtn, on && { backgroundColor: btn.modeOn }]}
+                  onPress={() => void setSpace(id)}
+                  pressedOpacity={0.9}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: on }}
+                >
+                  <InvoraIcon
+                    name={id === 'organisateur' ? 'mother-cards' : 'compass'}
+                    size={13}
+                    color={on ? btn.modeOnText : colors.textOnInverse}
+                  />
+                  <Text style={[styles.modeLabel, on && styles.modeLabelOn, on && { color: btn.modeOnText }]}>
+                    {id === 'organisateur' ? 'Organisateur' : 'Visiteur'}
+                  </Text>
+                </PressableClean>
+              );
+            })}
+          </View>
+        ) : null}
+        <Text style={styles.modeHint}>
+          {venuesLive
+            ? isVisitor
+              ? 'Vous retrouvez vos accès. Les établissements arrivent prochainement.'
+              : 'Invitations et Proposez INVORA. Le mode visiteur des établissements arrive prochainement.'
+            : 'Invitations et Proposez INVORA.'}
+        </Text>
+      </View>
+
+      {/* ── Raccourcis ──────────────────────────────────── */}
+      <View style={styles.shortcuts}>
+        {isVisitor ? (
+          <>
+            <Shortcut icon="acces" label="Mes accès" onPress={() => open('/(tabs)/wallet')} />
+            <Shortcut icon="calendar" label="Agenda" onPress={() => open('/(tabs)/compte/agenda')} />
+            <Shortcut icon="heart" label="Favoris" onPress={() => open('/(tabs)/compte/favoris')} />
+            <Shortcut
+              icon="notifications"
+              label="Alertes"
+              value={unreadCount > 0 ? String(unreadCount) : undefined}
+              onPress={() => open('/(tabs)/compte/notifications')}
+            />
+          </>
+        ) : (
+          <>
+            <Shortcut
+              icon="wallet"
+              label="Crédits"
+              value={creditsLoading ? '…' : formatCredits(credits.remaining)}
+              onPress={() => open('/(tabs)/compte/credits')}
+            />
+            <Shortcut
+              icon="logo-whatsapp"
+              label="WhatsApp"
+              value={whatsappBalance}
+              onPress={() => open('/(tabs)/compte/messages')}
+            />
+            <Shortcut
+              icon="mother-cards"
+              label="Événements"
+              value={String(publishedCards)}
+              onPress={() => open('/(tabs)/evenements')}
+            />
+            <Shortcut icon="acces" label="Mes accès" onPress={() => open('/(tabs)/wallet')} />
+          </>
+        )}
+      </View>
+
+      {/* ── Espaces pro ─────────────────────────────────── */}
+      <Text style={styles.groupTitle}>Espaces pro</Text>
+      <View style={styles.spaces}>
+        {venuesLive ? (
+          <SpaceCard
+            icon="business"
+            thumb={venueCover}
+            kicker="Établissement"
+            title={venueApp ? venueName : 'Mon établissement'}
+            meta={venueApp ? [venueType, 'Offres · scanner · équipe'].filter(Boolean).join(' · ') : 'Publiez votre lieu et accueillez vos clients'}
+            status={venueStatus}
+            onPress={() => void openEtablissement()}
+          />
+        ) : null}
+        <SpaceCard
+          icon="megaphone"
+          kicker="Mode partenaire"
+          title="Proposez INVORA à vos clients"
+          meta="Votre code · vos commissions"
+          onPress={() => open('/(tabs)/compte/parrainage')}
+        />
+      </View>
+
+      {/* ── Réglages ────────────────────────────────────── */}
+      <Text style={styles.groupTitle}>Réglages</Text>
+      <View style={styles.list}>
+        {isVisitor ? null : (
+          <Row icon="calendar" title="Agenda" meta="Dates · rappels" onPress={() => open('/(tabs)/compte/agenda')} />
+        )}
+        {isVisitor ? null : (
+          <Row icon="heart" title="Favoris" onPress={() => open('/(tabs)/compte/favoris')} />
+        )}
         <Row
           icon="notifications"
           title="Notifications"
@@ -382,70 +460,44 @@ export function CompteWorkspace() {
         <Row
           icon="color-palette"
           title="Apparence"
-          meta={themePreferenceLabel(preference)}
+          meta={isDark ? 'Nuit améthyste' : btn.label}
           onPress={() => open('/(tabs)/compte/preferences')}
         />
-        <Row icon="shield" title="Sécurité" onPress={() => open('/(tabs)/compte/securite')} />
-        <Row
-          icon="chatbubble"
-          title="Support"
-          meta="Assistance"
-          onPress={() => open('/(tabs)/compte/support')}
-        />
-        <Row icon="heart" title="Favoris" onPress={() => open('/(tabs)/compte/favoris')} />
-        {isVisitor ? null : (
-          <Row
-            icon="mother-cards"
-            title="Mes événements"
-            meta={`${publishedCards}`}
-            onPress={() => open('/(tabs)/evenements')}
-          />
-        )}
-      </View>
-
-      {(!isVisitor && isVendreUiEnabled()) || isAdmin ? (
-      <View style={styles.list}>
+        <Row icon="shield" title="Sécurité" meta="Mot de passe" onPress={() => open('/(tabs)/compte/securite')} />
         {!isVisitor && isVendreUiEnabled() ? (
-          <Row icon="wallet" title="Finance" onPress={() => open('/(tabs)/finance')} />
+          <Row icon="cash" title="Finance" onPress={() => open('/(tabs)/finance')} />
         ) : null}
         {isAdmin ? (
-          <Row
-            icon="stats"
-            title="Administration"
-            meta="Super admin"
-            onPress={() => open('/(tabs)/compte/super-admin')}
-          />
+          <Row icon="stats" title="Administration" meta="Super admin" onPress={() => open('/(tabs)/compte/super-admin')} />
         ) : null}
         {isAdmin ? (
-          <Row
-            icon="stats"
-            title="Paiements crédits"
-            onPress={() => open('/(tabs)/compte/admin-paiements')}
-          />
+          <Row icon="card" title="Paiements crédits" onPress={() => open('/(tabs)/compte/admin-paiements')} />
         ) : null}
-      </View>
-      ) : null}
-
-      <View style={styles.legalRow}>
-        <PressableClean onPress={() => open('/legal/privacy')} pressedOpacity={0.8}>
-          <Text style={styles.legal}>Confidentialité</Text>
-        </PressableClean>
-        <Text style={styles.legal}>·</Text>
-        <PressableClean onPress={() => open('/legal/terms')} pressedOpacity={0.8}>
-          <Text style={styles.legal}>Accord</Text>
-        </PressableClean>
+        <Row icon="chatbubble" title="Aide & support" onPress={() => open('/(tabs)/compte/support')} last />
       </View>
 
-      <PressableClean
-        style={[styles.signOut, signingOut && styles.signOutDisabled]}
-        onPress={() => void handleSignOut()}
-        pressedOpacity={0.9}
-        disabled={signingOut}
-      >
-        <Text style={styles.signOutLabel}>{signingOut ? 'Déconnexion…' : 'Se déconnecter'}</Text>
-      </PressableClean>
-        </>
-      )}
+      {/* ── Pied ────────────────────────────────────────── */}
+      <View style={styles.footer}>
+        <PressableClean
+          style={styles.signOut}
+          onPress={() => void handleSignOut()}
+          pressedOpacity={0.85}
+          disabled={signingOut}
+          accessibilityRole="button"
+        >
+          <InvoraIcon name="log-out" size={15} color={colors.textSecondary} />
+          <Text style={styles.signOutLabel}>{signingOut ? 'Déconnexion…' : 'Se déconnecter'}</Text>
+        </PressableClean>
+        <View style={styles.legalRow}>
+          <PressableClean onPress={() => open('/legal/privacy')} pressedOpacity={0.8}>
+            <Text style={styles.legal}>Confidentialité</Text>
+          </PressableClean>
+          <Text style={styles.legal}>·</Text>
+          <PressableClean onPress={() => open('/legal/terms')} pressedOpacity={0.8}>
+            <Text style={styles.legal}>Conditions</Text>
+          </PressableClean>
+        </View>
+      </View>
     </InvoraFineScrollView>
   );
 }
@@ -456,114 +508,126 @@ const styles = createThemedStyles(() => ({
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
     paddingBottom: 120,
-    gap: spacing.md,
+    gap: 12,
   },
-  identity: {
+
+  idCard: {
+    overflow: 'hidden',
+    padding: 14,
+    gap: 12,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surfaceInverse,
+  },
+  idGlow: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 },
+  idTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  avatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: fonts.displaySemiBold, fontSize: 17, color: '#1A1208' },
+  idCopy: { flex: 1, minWidth: 0 },
+  idName: { fontFamily: fonts.displaySemiBold, fontSize: 19, letterSpacing: -0.3, color: colors.textOnInverse },
+  idEmail: { marginTop: 1, fontFamily: fonts.sans, fontSize: 12, color: colors.textOnInverse, opacity: 0.6 },
+  editPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarImg: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-  },
-  avatarText: {
-    fontFamily: fonts.displaySemiBold,
-    fontSize: 20,
-    color: '#1C1410',
-  },
-  identityCopy: { flex: 1, minWidth: 0, gap: 2 },
-  name: {
-    fontFamily: fonts.displaySemiBold,
-    fontSize: 22,
-    lineHeight: 26,
-    letterSpacing: -0.3,
-    color: colors.textPrimary,
-  },
-  email: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  creditsStrip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    paddingVertical: 14,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.lg,
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surfaceElevated,
+
   },
-  creditsStripLabel: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 11,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    color: colors.textSecondary,
-  },
-  creditsStripValue: {
-    marginTop: 2,
-    fontFamily: fonts.displaySemiBold,
-    fontSize: 18,
-    letterSpacing: -0.3,
-    color: colors.textPrimary,
-  },
-  creditsStripCta: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 13,
-    color: colors.accentText,
-  },
-  space: {
+  editText: { fontFamily: fonts.sans, fontSize: 11 },
+  modeTrack: {
     flexDirection: 'row',
     padding: 3,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surfaceInteractive,
-    borderWidth: 1,
-    borderColor: colors.border,
+    gap: 3,
+    borderRadius: 999,
+    backgroundColor: 'rgba(128,128,128,0.18)',
   },
-  spaceBtn: {
+  modeBtn: {
     flex: 1,
-    height: 40,
-    borderRadius: radius.pill,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 8,
+    borderRadius: 999,
   },
-  spaceBtnOn: {
-    backgroundColor: colors.button,
+  modeLabel: { fontFamily: fonts.sans, fontSize: 12, color: colors.textOnInverse, opacity: 0.75 },
+  modeLabelOn: { fontFamily: fonts.monoSemiBold, opacity: 1, letterSpacing: 0.4 },
+  modeHint: { fontFamily: fonts.sans, fontSize: 11, color: colors.textOnInverse, opacity: 0.55, textAlign: 'center' },
+
+  shortcuts: { flexDirection: 'row', gap: 8 },
+  shortcut: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    gap: 4,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  spaceLabel: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 14,
+  shortcutIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+
+  },
+  shortcutLabel: { fontFamily: fonts.sans, fontSize: 11, color: colors.textSecondary },
+  shortcutValue: { fontFamily: fonts.displaySemiBold, fontSize: 13, color: colors.textPrimary },
+
+  groupTitle: {
+    marginTop: 4,
+    fontFamily: fonts.monoSemiBold,
+    fontSize: 10,
+    letterSpacing: 1.6,
+    textTransform: 'uppercase',
     color: colors.textMuted,
   },
-  spaceLabelOn: {
-    color: colors.buttonText,
+  spaces: { gap: 8 },
+  spaceCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 12,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  proTitle: {
-    fontFamily: fonts.displaySemiBold,
-    fontSize: 22,
-    letterSpacing: -0.3,
-    color: colors.textPrimary,
+  spaceThumb: { width: 42, height: 42, borderRadius: 12 },
+  spaceIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+
   },
-  proHint: {
-    marginTop: 4,
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors.textSecondary,
+  spaceCopy: { flex: 1, minWidth: 0 },
+  spaceKicker: {
+    fontFamily: fonts.monoSemiBold,
+    fontSize: 9,
+    letterSpacing: 1.4,
+    textTransform: 'uppercase',
+    color: colors.gold,
   },
+  spaceTitle: { marginTop: 1, fontFamily: fonts.displaySemiBold, fontSize: 15, color: colors.textPrimary },
+  spaceMeta: { marginTop: 1, fontFamily: fonts.sans, fontSize: 11, color: colors.textMuted },
+  chip: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
+  chipOk: { backgroundColor: 'rgba(76,175,110,0.16)' },
+  chipWait: { backgroundColor: 'rgba(157,136,230,0.16)' },
+  chipTodo: { backgroundColor: 'rgba(124,104,156,0.16)' },
+  chipText: { fontFamily: fonts.monoSemiBold, fontSize: 9, letterSpacing: 0.6, textTransform: 'uppercase' },
+  chipTextOk: { color: '#4CAF6E' },
+  chipTextWait: { color: colors.gold },
+  chipTextTodo: { color: colors.accentText },
+
   list: {
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -574,119 +638,38 @@ const styles = createThemedStyles(() => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: 14,
-    minHeight: 48,
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     borderBottomWidth: 1,
     borderBottomColor: colors.border,
   },
-  rowTitle: {
-    flex: 1,
-    fontFamily: fonts.sansMedium,
-    fontSize: 15,
-    color: colors.textPrimary,
-  },
-  rowMeta: {
-    maxWidth: 88,
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: colors.textMuted,
-    textAlign: 'right',
-  },
+  rowLast: { borderBottomWidth: 0 },
+  rowTitle: { flex: 1, fontFamily: fonts.sans, fontSize: 14, color: colors.textPrimary },
+  rowMeta: { maxWidth: 130, fontFamily: fonts.sans, fontSize: 12, color: colors.textMuted },
   badge: {
-    minWidth: 22,
-    height: 22,
+    minWidth: 20,
+    height: 20,
     paddingHorizontal: 6,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accentSubtle,
+    borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.accent,
   },
-  badgeText: {
-    fontFamily: fonts.monoMedium,
-    fontSize: 11,
-    color: colors.accentText,
-  },
-  legalRow: {
+  badgeText: { fontFamily: fonts.monoSemiBold, fontSize: 10, color: '#FFFFFF' },
+
+  footer: { alignItems: 'center', gap: 10, marginTop: 6 },
+  signOut: {
     flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
-  },
-  legal: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
-  signOut: {
-    alignItems: 'center',
-    paddingVertical: 12,
-  },
-  signOutDisabled: { opacity: 0.6 },
-  signOutLabel: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 14,
-    color: colors.error,
-  },
-  venueBlock: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: radius.lg,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surfaceElevated,
-    minHeight: 88,
+    borderColor: colors.border,
   },
-  venueCover: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.md,
-  },
-  venueCoverFallback: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceInteractive,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  venueCopy: { flex: 1, minWidth: 0, gap: 2 },
-  venueKicker: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 11,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    color: colors.textSecondary,
-  },
-  venueName: {
-    fontFamily: fonts.displaySemiBold,
-    fontSize: 18,
-    letterSpacing: -0.3,
-    color: colors.textPrimary,
-  },
-  venueMeta: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: colors.textMuted,
-  },
-  venueCta: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 13,
-    color: colors.accentText,
-  },
-  referralBlock: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.sm,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surfaceElevated,
-    minHeight: 88,
-  },
+  signOutLabel: { fontFamily: fonts.sans, fontSize: 13, color: colors.textSecondary },
+  legalRow: { flexDirection: 'row', gap: 6 },
+  legal: { fontFamily: fonts.sans, fontSize: 11, color: colors.textMuted },
 }));

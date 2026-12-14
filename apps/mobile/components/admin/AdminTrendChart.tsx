@@ -46,7 +46,7 @@ type Props = {
 export function AdminTrendChart({
   title,
   points,
-  color = '#C9A227',
+  color = '#9D88E6',
   empty = 'Aucun volume sur 30 jours',
 }: Props) {
   useTheme();

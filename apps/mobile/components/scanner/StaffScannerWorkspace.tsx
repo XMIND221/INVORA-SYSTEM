@@ -7,6 +7,7 @@ import { StaffScannerMission } from '@/components/scanner/StaffScannerMission';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { EmptyState } from '@/components/states/EmptyState';
 import { formatScannerError } from '@/lib/format-scanner-error';
+import { formatInvoraCode } from '@/lib/invora-official-code';
 import { SCANNER_BRAND, scannerVariantFromCode } from '@/lib/scanner-post-branding';
 import {
   activateScannerTempSession,
@@ -140,7 +141,7 @@ export function StaffScannerWorkspace({ initialCode, title = 'Scanner' }: Props)
     return (
       <View style={styles.wrap}>
         <LinearGradient
-          colors={['rgba(228, 112, 58, 0.18)', 'rgba(42, 160, 150, 0.08)', 'transparent']}
+          colors={['rgba(124, 104, 156, 0.18)', 'rgba(42, 160, 150, 0.08)', 'transparent']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.heroCard}
@@ -158,6 +159,7 @@ export function StaffScannerWorkspace({ initialCode, title = 'Scanner' }: Props)
           style={styles.input}
           value={codeInput}
           onChangeText={setCodeInput}
+          onEndEditing={() => setCodeInput((c) => formatInvoraCode(c))}
           placeholder={brand.placeholder}
           placeholderTextColor={colors.textMuted}
           autoCapitalize="characters"
@@ -188,7 +190,7 @@ export function StaffScannerWorkspace({ initialCode, title = 'Scanner' }: Props)
     return (
       <View style={styles.wrap}>
         <LinearGradient
-          colors={['rgba(228, 112, 58, 0.18)', 'rgba(42, 160, 150, 0.08)', 'transparent']}
+          colors={['rgba(124, 104, 156, 0.18)', 'rgba(42, 160, 150, 0.08)', 'transparent']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.heroCard}
@@ -256,7 +258,7 @@ const styles = createThemedStyles(() => ({
   heroCard: {
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(228, 112, 58, 0.28)',
+    borderColor: 'rgba(124, 104, 156, 0.28)',
     padding: spacing.md,
     gap: spacing.xs,
     overflow: 'hidden',

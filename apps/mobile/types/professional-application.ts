@@ -47,6 +47,9 @@ export type ProfessionalApplicationStatus = 'pending' | 'approved' | 'rejected' 
 
 export type PayoutMethod = 'mobile_money' | 'bank_transfer' | 'other';
 
+/** Activité du lieu — colonne venue_mode (migration 20261213140001). */
+export type VenueMode = 'visitors' | 'events' | 'both';
+
 export type ProfessionalApplication = {
   id: string;
   organizerId: string;
@@ -70,6 +73,8 @@ export type ProfessionalApplication = {
   respEmail: string;
   payoutMethod: PayoutMethod | null;
   payoutContact: string | null;
+  /** NULL tant que l'établissement ne l'a pas précisée. */
+  venueMode: VenueMode | null;
   status: ProfessionalApplicationStatus;
   rejectionReason: string | null;
   venueEventId: string | null;

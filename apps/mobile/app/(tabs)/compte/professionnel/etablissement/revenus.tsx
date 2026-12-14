@@ -1,20 +1,11 @@
-import type { Href } from 'expo-router';
-import { MobileShell } from '@/components/invora/MobileShell';
-import { ScreenHeader } from '@/components/invora/ScreenHeader';
+import { VenueShell } from '@/components/professional/venue/VenueShell';
 import { VenueRevenueWorkspace } from '@/components/professional/VenueRevenueWorkspace';
 
-export default function ProfessionnelRevenusScreen() {
+/** Revenus — ce que l'établissement a encaissé. */
+export default function Screen() {
   return (
-    <MobileShell
-      header={
-        <ScreenHeader
-          back={'/(tabs)/compte/professionnel/etablissement' as Href}
-          eyebrow="Établissement"
-          title="Revenus"
-        />
-      }
-    >
+    <VenueShell>
       <VenueRevenueWorkspace />
-    </MobileShell>
+    </VenueShell>
   );
 }

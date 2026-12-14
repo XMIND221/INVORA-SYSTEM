@@ -11,10 +11,11 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
-import { CreateAccessWorkspace } from '@/components/create/CreateAccessWorkspace';
+import { ACCESS_PANES, CreateAccessWorkspace, type AccessPaneId } from '@/components/create/CreateAccessWorkspace';
 import { CreateAccessPreviewWorkspace } from '@/components/create/CreateAccessPreviewWorkspace';
 import { CreateGlassInvitationPreview } from '@/components/create/CreateGlassInvitationPreview';
 import { AfficheStepWorkspace } from '@/components/create/AfficheStepWorkspace';
+import { inviterOrder, inviterOrderFromRoles } from '@/lib/inviter-order';
 import { AfficheConfirmSheet } from '@/components/create/AfficheConfirmSheet';
 import { isPosterStyleId } from '@/components/glass/AfficheTemplates';
 import { CreateEssentielWorkspace } from '@/components/create/CreateEssentielWorkspace';
@@ -22,6 +23,7 @@ import { CtaButton } from '@/components/ux/CtaButton';
 import { CreateStudioShell } from '@/components/invora/CreateStudioShell';
 import { InvoraIon } from '@/components/invora/IconSymbol';
 import { IconWell } from '@/components/invora/Primitives';
+import { InvoraFieldLabel } from '@/components/ux/InvoraFieldLabel';
 import { SurfaceCard } from '@/components/ux/SurfaceCard';
 import { useAuth } from '@/contexts/AuthContext';
 import { useExperienceCreate } from '@/contexts/ExperienceCreateContext';
@@ -45,15 +47,11 @@ import { defaultCreateUniverse, INVORA_V1 } from '@/lib/invora-v1';
 import { pickCoverImageFromDevice } from '@/lib/pick-cover-image';
 import { createFlowStepNumber } from '@/lib/create-flow-steps';
 import {
-  creditGateMessage,
-  creditsRequiredForDistribution,
   formatCredits,
-  inviterBilledCredits,
-  scannerSeatQuantity,
-  teamBadgeQuantity,
+  formatFcfa,
 } from '@/lib/invora-credits';
-import { useInvoraCredits } from '@/hooks/useInvoraCredits';
 import { glassTypePhotoUri, resolveGlassTypeId } from '@/lib/glass/resolve-type';
+import { createVariantCoverUriForLabel } from '@/lib/create-variant-covers';
 import { officialMotherCardByLabel } from '@/lib/mother-cards';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
 import { colors, fonts, gradients, radius, spacing,
@@ -66,7 +64,10 @@ type AccessItem = CreateAccessItem;
 function draftCoverUrl(draft: ExperienceCreateDraft): string {
   const custom = draft.coverUri?.trim();
   if (custom) return custom;
-  const glassUri = glassTypePhotoUri(resolveGlassTypeId(draft.categorySlug, draft.categoryLabel));
+  // La couverture du type choisi (étape 1) est le fond par défaut de l'affiche.
+  const glassUri =
+    createVariantCoverUriForLabel(draft.categoryLabel) ||
+    glassTypePhotoUri(resolveGlassTypeId(draft.categorySlug, draft.categoryLabel));
   if (draft.photoSkipped && glassUri) return glassUri;
   return (
     draft.coverUrl?.trim() ||
@@ -143,7 +144,7 @@ export function CreateIntentScreen() {
           onPress={() => setSel('inviter')}
           style={[styles.universeCard, sel === 'inviter' && styles.universeSelectedInviter]}
         >
-          <LinearGradient colors={[...gradients.inviter]} style={StyleSheet.absoluteFillObject} />
+          <LinearGradient colors={[...gradients.inviter]} style={StyleSheet.absoluteFill} />
           <IconWell icon="crown" universe="inviter" size="lg" />
           <Text style={styles.universeTitle}>Inviter</Text>
           <Text style={styles.universeDesc}>Distribution privée à vos invités.</Text>
@@ -159,6 +160,7 @@ export function CreatePhotoScreen() {
   const { draft, updateDraft } = useExperienceCreate();
   const universe = draft.universe ?? 'inviter';
   const [picking, setPicking] = useState(false);
+  const [panningPhoto, setPanningPhoto] = useState(false);
   const [confirmAffiche, setConfirmAffiche] = useState(false);
   const going = useRef(false);
 
@@ -171,7 +173,10 @@ export function CreatePhotoScreen() {
   );
 
   const packCoverUri = useMemo(
-    () => glassTypePhotoUri(resolveGlassTypeId(draft.categorySlug, draft.categoryLabel)) || '',
+    () =>
+      createVariantCoverUriForLabel(draft.categoryLabel) ||
+      glassTypePhotoUri(resolveGlassTypeId(draft.categorySlug, draft.categoryLabel)) ||
+      '',
     [draft.categorySlug, draft.categoryLabel],
   );
 
@@ -217,7 +222,7 @@ export function CreatePhotoScreen() {
     try {
       const uri = await pickCoverImageFromDevice(source);
       if (!uri) return;
-      updateDraft({ coverUri: uri, coverUrl: uri, photoSkipped: false });
+      updateDraft({ coverUri: uri, coverUrl: uri, coverOffsetX: 0, coverOffsetY: 0, photoSkipped: false });
     } finally {
       setPicking(false);
     }
@@ -229,6 +234,8 @@ export function CreatePhotoScreen() {
     updateDraft({
       coverUri: null,
       coverUrl: visual,
+      coverOffsetX: 0,
+      coverOffsetY: 0,
       photoSkipped: true,
     });
   }
@@ -248,6 +255,7 @@ export function CreatePhotoScreen() {
     <CreateStudioShell
       step={createFlowStepNumber('photo')}
       back="/(tabs)/evenements/create/essentiel"
+      scroll={!panningPhoto}
       footer={
         <View style={styles.photoFooter}>
           <CtaButton
@@ -282,6 +290,8 @@ export function CreatePhotoScreen() {
           picking={picking}
           onPick={(src) => void onPick(src)}
           onRestorePack={onRestorePackVisual}
+          onPanPhoto={(offsetX, offsetY) => updateDraft({ coverOffsetX: offsetX, coverOffsetY: offsetY })}
+          onPanActiveChange={setPanningPhoto}
         />
       </View>
       <AfficheConfirmSheet
@@ -301,70 +311,13 @@ export function CreatePhotoScreen() {
   );
 }
 
+/** Étape « Gestion » retirée (déc. 2026) : l'événement est géré en solo, on passe directement à « Événement ». */
 export function CreateGestionScreen() {
-  useTheme();
-  const router = useRouter();
   const { draft, updateDraft } = useExperienceCreate();
-  const going = useRef(false);
-  const [sel, setSel] = useState<'solo' | 'team' | null>(
-    draft.managementMode === 'collaborative' ? 'team' : 'solo',
-  );
-
-  return (
-    <CreateStudioShell
-      step={createFlowStepNumber('gestion')}
-      back="/(tabs)/evenements/create/category"
-      footer={
-        <CtaButton
-          label="Continuer"
-          variant="primary"
-          disabled={!sel}
-          onPress={() => {
-            if (!sel || going.current) return;
-            going.current = true;
-            setTimeout(() => {
-              going.current = false;
-            }, 700);
-            updateDraft({ managementMode: sel === 'team' ? 'collaborative' : 'solo' });
-            router.push('/(tabs)/evenements/create/essentiel');
-          }}
-        />
-      }
-    >
-      <Text style={styles.title}>Comment gérez-vous ?</Text>
-      <Text style={styles.sub}>Vous pourrez changer plus tard.</Text>
-      <View style={styles.optionList}>
-        {(
-          [
-            { id: 'solo' as const, icon: 'user', title: 'Solo', desc: 'Vous pilotez seul.' },
-            {
-              id: 'team' as const,
-              icon: 'users',
-              title: 'Collaboratif',
-              desc: 'Invitez des membres avec des rôles.',
-            },
-          ] as const
-        ).map(({ id, icon, title, desc }) => (
-          <Pressable key={id} onPress={() => setSel(id)}>
-            <SurfaceCard
-              elevated
-              style={StyleSheet.flatten([
-                styles.optionCard,
-                sel === id ? styles.optionSelected : undefined,
-              ]) as ViewStyle}
-            >
-              <IconWell icon={icon} />
-              <View style={styles.optionText}>
-                <Text style={styles.optionTitle}>{title}</Text>
-                <Text style={styles.optionDesc}>{desc}</Text>
-              </View>
-              <View style={[styles.radio, sel === id && styles.radioOn]} />
-            </SurfaceCard>
-          </Pressable>
-        ))}
-      </View>
-    </CreateStudioShell>
-  );
+  useEffect(() => {
+    if (draft.managementMode !== 'solo') updateDraft({ managementMode: 'solo' });
+  }, [draft.managementMode, updateDraft]);
+  return <Redirect href="/(tabs)/evenements/create/essentiel" />;
 }
 
 export function CreateEssentielScreen() {
@@ -386,7 +339,7 @@ export function CreateEssentielScreen() {
   return (
     <CreateStudioShell
       step={createFlowStepNumber('essentiel')}
-      back="/(tabs)/evenements/create/gestion"
+      back="/(tabs)/evenements/create/category"
       keyboard
       footer={
         <CtaButton
@@ -427,31 +380,22 @@ export function CreateParticipantsScreen() {
   useTheme();
   const router = useRouter();
   const { draft, updateDraft, commitDraft } = useExperienceCreate();
-  const { balance, isLoading: creditsLoading } = useInvoraCredits();
   const advancing = useRef(false);
   const [openingPreview, setOpeningPreview] = useState(false);
   const universe = draft.universe ?? 'inviter';
   const categorySlug = (draft.categorySlug ?? '') as CreativeCategorySlug;
   const [items, setItems] = useState<AccessItem[]>(() => buildAccessItemsFromDraft(draft));
   const [teamRoles, setTeamRoles] = useState(() => teamRolesFromDraft(draft));
+  // Parcours en 3 temps : accès invités → badges équipe → agent scanner.
+  const [pane, setPane] = useState<AccessPaneId>('types');
+  const paneIndex = ACCESS_PANES.findIndex((p) => p.id === pane);
+  const nextPane = ACCESS_PANES[paneIndex + 1];
   const canContinue = hasConfiguredGuestAccess(items);
   const totalPlaces = items
     .filter((i) => i.enabled && i.quota > 0)
     .reduce((s, i) => s + i.quota, 0);
-  const creditsNeeded =
-    universe === 'inviter'
-      ? inviterBilledCredits({
-          guestPlaces: totalPlaces,
-          badgeQty: teamBadgeQuantity(teamRoles),
-          scannerQty: scannerSeatQuantity(teamRoles),
-        }).walletCredits
-      : 0;
-  const creditGate = creditGateMessage({
-    remaining: balance.remaining,
-    needed: creditsNeeded,
-  });
-  const creditsBlockContinue =
-    universe === 'inviter' && !creditsLoading && totalPlaces > 0 && !creditGate.ok;
+  const accessEstimateFcfa =
+    universe === 'inviter' ? inviterOrder({ guestPlaces: totalPlaces, teamRoles }).totalFcfa : 0;
 
   if (!categorySlug) {
     return <Redirect href="/(tabs)/evenements/create/category" />;
@@ -463,24 +407,6 @@ export function CreateParticipantsScreen() {
     setOpeningPreview(true);
     const roles = rolesFromAccessItems(items, universe, categorySlug, teamRoles);
     const total = roles.filter((r) => r.enabled).reduce((s, r) => s + r.quantity, 0);
-    if (universe === 'inviter' && creditsBlockContinue) {
-      advancing.current = false;
-      setOpeningPreview(false);
-      router.push('/(tabs)/compte/credits' as never);
-      return;
-    }
-    if (universe === 'inviter' && !creditGate.ok) {
-      advancing.current = false;
-      setOpeningPreview(false);
-      Alert.alert(creditGate.title, creditGate.body, [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Recharger',
-          onPress: () => router.push('/(tabs)/compte/credits' as never),
-        },
-      ]);
-      return;
-    }
     await commitDraft({
       participantRoles: roles,
       accessCount: String(total),
@@ -510,51 +436,36 @@ export function CreateParticipantsScreen() {
   return (
     <CreateStudioShell
       step={createFlowStepNumber('participants')}
-      back="/(tabs)/evenements/create/photo"
+      back={paneIndex === 0 ? '/(tabs)/evenements/create/photo' : undefined}
+      onBack={paneIndex > 0 ? () => setPane(ACCESS_PANES[paneIndex - 1]!.id) : undefined}
       keyboard
       footer={
         <CtaButton
           label={
             !canContinue
               ? 'Activez au moins un accès'
-              : creditsBlockContinue
-                ? 'Recharger des crédits'
-                : creditsLoading && universe === 'inviter'
-                  ? 'Vérification crédits…'
-                  : universe === 'inviter'
-                    ? `Voir l’aperçu · ${formatCredits(creditsNeeded)} crédit${creditsNeeded > 1 ? 's' : ''}`
-                    : `Voir l’aperçu · ${totalPlaces} place${totalPlaces > 1 ? 's' : ''}`
+              : nextPane
+                ? `Continuer · ${nextPane.label}`
+                : universe === 'inviter'
+                ? `Voir l’aperçu · ${formatFcfa(accessEstimateFcfa)}`
+                : `Voir l’aperçu · ${totalPlaces} place${totalPlaces > 1 ? 's' : ''}`
           }
           variant="primary"
-          disabled={!canContinue || openingPreview || (universe === 'inviter' && creditsLoading)}
-          loading={openingPreview || (universe === 'inviter' && creditsLoading)}
+          disabled={!canContinue || openingPreview}
+          loading={openingPreview}
           onPress={() => {
+            if (nextPane) {
+              setPane(nextPane.id);
+              return;
+            }
             void onContinue();
           }}
         />
       }
     >
-      {universe === 'inviter' && totalPlaces > 0 && creditsBlockContinue ? (
-        <View
-          style={{
-            marginBottom: spacing.md,
-            padding: spacing.md,
-            borderRadius: radius.lg,
-            borderWidth: 1,
-            borderColor: `${colors.destructive}66`,
-            backgroundColor: `${colors.destructive}14`,
-            gap: 4,
-          }}
-        >
-          <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.foreground }}>
-            Crédits insuffisants pour continuer
-          </Text>
-          <Text style={{ fontFamily: fonts.sans, fontSize: 12, lineHeight: 17, color: colors.textSecondary }}>
-            {creditGate.body}
-          </Text>
-        </View>
-      ) : null}
       <CreateAccessWorkspace
+        key={pane}
+        pane={pane}
         universe={universe}
         items={items}
         draft={draft}
@@ -573,8 +484,8 @@ export function CreatePublishScreen() {
   const queryClient = useQueryClient();
   const { user, session, loading: authLoading } = useAuth();
   const { draft, getDraft, resetDraft } = useExperienceCreate();
-  const { balance, isLoading: creditsLoading, refetch: refetchCredits } = useInvoraCredits();
   const [publishing, setPublishing] = useState(false);
+  const [hasOpenedCard, setHasOpenedCard] = useState(false);
   const publishingLock = useRef(false);
   const liveDraft = getDraft().participantRoles?.length ? getDraft() : draft;
   const universe = liveDraft.universe ?? 'inviter';
@@ -587,12 +498,9 @@ export function CreatePublishScreen() {
   const totalAccess = enabledGuestTypes.reduce((s, r) => s + r.quantity, 0);
   const totalTeam = enabledTeamTypes.reduce((s, r) => s + r.quantity, 0);
   const hasAccess = enabledGuestTypes.length > 0;
-  const creditsNeeded = creditsRequiredForDistribution(totalAccess + totalTeam);
-  const creditGate = creditGateMessage({
-    remaining: balance.remaining,
-    needed: creditsNeeded,
-  });
-  const creditsBlockPublish = universe === 'inviter' && !creditsLoading && !creditGate.ok;
+  // Les invités ne comptent qu’une fois : les badges ne prennent que l’équipe.
+  const publishEstimateFcfa =
+    universe === 'inviter' ? inviterOrderFromRoles(liveDraft.participantRoles).totalFcfa : 0;
 
   const categoryVisual = useMemo(
     () =>
@@ -633,24 +541,6 @@ export function CreatePublishScreen() {
         ],
       );
       return;
-    }
-    if (universe === 'inviter') {
-      const fresh = await refetchCredits();
-      const gate = creditGateMessage({
-        remaining: fresh.remaining,
-        needed: creditsNeeded,
-      });
-      if (!gate.ok) {
-        publishingLock.current = false;
-        Alert.alert(gate.title, gate.body, [
-          { text: 'Annuler', style: 'cancel' },
-          {
-            text: 'Recharger',
-            onPress: () => router.push('/(tabs)/compte/credits' as never),
-          },
-        ]);
-        return;
-      }
     }
     setPublishing(true);
     try {
@@ -703,60 +593,53 @@ export function CreatePublishScreen() {
     <CreateStudioShell
       step={createFlowStepNumber('publish')}
       back="/(tabs)/evenements/create/participants"
-      scroll
+      scroll={false}
       footer={
-        <CtaButton
-          label={
-            creditsBlockPublish
-              ? 'Recharger des crédits'
-              : creditsLoading
-                ? 'Vérification crédits…'
-                : 'Pilotez mon événement'
-          }
-          variant="primary"
-          universe={universe}
-          loading={publishing || creditsLoading}
-          disabled={publishing || creditsLoading}
-          onPress={() => {
-            if (creditsBlockPublish) {
-              router.push('/(tabs)/compte/credits' as never);
-              return;
-            }
-            void onPublish();
-          }}
-        />
+        <View style={{ gap: 8 }}>
+          {!hasOpenedCard ? (
+            <Text
+              style={{
+                textAlign: 'center',
+                fontFamily: fonts.sans,
+                fontSize: 12,
+                color: colors.textSecondary,
+              }}
+            >
+              Ouvrez au moins une carte pour vérifier les infos avant de continuer.
+            </Text>
+          ) : null}
+          <CtaButton
+            label="Pilotez mon événement"
+            variant="primary"
+            universe={universe}
+            loading={publishing}
+            disabled={publishing || !hasOpenedCard}
+            onPress={() => {
+              void onPublish();
+            }}
+          />
+        </View>
       }
     >
-      {universe === 'inviter' && creditsBlockPublish ? (
-        <View
-          style={{
-            marginBottom: spacing.md,
-            padding: spacing.md,
-            borderRadius: radius.lg,
-            borderWidth: 1,
-            borderColor: `${colors.destructive}66`,
-            backgroundColor: `${colors.destructive}14`,
-            gap: 4,
+      <View style={{ flex: 1, minHeight: 0 }}>
+        <CreateAccessPreviewWorkspace
+          draft={{
+            ...liveDraft,
+            coverUri: publishCover || liveDraft.coverUri,
+            coverUrl: publishCover || liveDraft.coverUrl,
           }}
-        >
-          <Text style={{ fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.foreground }}>
-            Crédits insuffisants
-          </Text>
-          <Text style={{ fontFamily: fonts.sans, fontSize: 12, lineHeight: 17, color: colors.textSecondary }}>
-            {creditGate.body}
-          </Text>
-        </View>
-      ) : null}
-      <CreateAccessPreviewWorkspace
-        draft={{
-          ...liveDraft,
-          coverUri: publishCover || liveDraft.coverUri,
-          coverUrl: publishCover || liveDraft.coverUrl,
-        }}
-        enabledGuestTypes={enabledGuestTypes}
-        totalAccess={totalAccess}
-        enabledTeamTypes={enabledTeamTypes}
-      />
+          enabledGuestTypes={enabledGuestTypes}
+          totalAccess={totalAccess}
+          enabledTeamTypes={enabledTeamTypes}
+          summary={
+            universe === 'inviter'
+              ? `${formatCredits(totalAccess)} accès · ${formatFcfa(publishEstimateFcfa)}.`
+              : `${formatCredits(totalAccess)} accès`
+          }
+          paymentAtDistribution={universe === 'inviter'}
+          onCardOpened={() => setHasOpenedCard(true)}
+        />
+      </View>
     </CreateStudioShell>
   );
 }
@@ -765,7 +648,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   useTheme();
   return (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <InvoraFieldLabel>{label}</InvoraFieldLabel>
       {children}
     </View>
   );
@@ -889,10 +772,11 @@ const styles = createThemedStyles(() => ({
   },
   photoBtnText: { fontSize: 14, fontWeight: '600', color: colors.textPrimary },
   identitySection: {
-    fontSize: 11,
-    letterSpacing: 1.6,
-    textTransform: 'uppercase',
-    color: colors.textMuted,
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
+    color: colors.textPrimary,
     marginBottom: 4,
   },
   universeList: { marginTop: 24, gap: 16 },
@@ -930,10 +814,12 @@ const styles = createThemedStyles(() => ({
   fieldList: { marginTop: 20, gap: 12 },
   field: { gap: 6 },
   fieldLabel: {
-    fontSize: 11,
-    letterSpacing: 1.8,
-    textTransform: 'uppercase',
-    color: colors.mutedForeground,
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
+    color: colors.textPrimary,
+    textAlign: 'left',
   },
   input: {
     height: 48,
@@ -948,10 +834,12 @@ const styles = createThemedStyles(() => ({
   previewBlock: { paddingTop: 12 },
   previewLabel: {
     marginBottom: 8,
-    fontSize: 11,
-    letterSpacing: 1.6,
-    textTransform: 'uppercase',
-    color: colors.mutedForeground,
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
+    color: colors.textPrimary,
+    textAlign: 'left',
   },
   itemHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   accessToggle: { padding: 4 },
@@ -960,10 +848,12 @@ const styles = createThemedStyles(() => ({
   itemHintDisabled: { marginTop: 2, fontSize: 12, color: colors.mutedForeground },
   accessRowIdle: { opacity: 0.72 },
   accessSectionLabel: {
-    fontSize: 11,
-    letterSpacing: 1.6,
-    textTransform: 'uppercase',
-    color: colors.mutedForeground,
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
+    color: colors.textPrimary,
+    textAlign: 'left',
   },
   accessEmptyCard: { gap: 4, opacity: 0.9 },
   accessEmptyTitle: { fontSize: 14, fontWeight: '600', color: colors.foreground },

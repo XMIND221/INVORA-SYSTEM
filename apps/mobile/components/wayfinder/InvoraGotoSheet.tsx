@@ -185,7 +185,7 @@ const styles = createThemedStyles(() => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: 'rgba(212,175,55,0.32)',
+    borderColor: 'rgba(157,136,230,0.32)',
     backgroundColor: colors.surfaceElevated,
   },
   kicker: {
@@ -209,7 +209,7 @@ const styles = createThemedStyles(() => ({
     marginBottom: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(212,175,55,0.42)',
+    borderColor: 'rgba(157,136,230,0.42)',
     backgroundColor: colors.surfaceElevated,
     paddingHorizontal: spacing.sm,
     minHeight: 52,
@@ -250,7 +250,7 @@ const styles = createThemedStyles(() => ({
     justifyContent: 'center',
     backgroundColor: colors.surfaceInteractive,
     borderWidth: 1,
-    borderColor: 'rgba(212,175,55,0.18)',
+    borderColor: 'rgba(157,136,230,0.18)',
   },
   copy: { flex: 1, minWidth: 0, gap: 2 },
   label: {

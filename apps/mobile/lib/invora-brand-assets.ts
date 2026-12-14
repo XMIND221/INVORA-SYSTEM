@@ -5,33 +5,37 @@ import type { ImageSourcePropType } from 'react-native';
  * Le mot-symbole reste toujours l’image fournie — jamais une police retapée.
  */
 export const INVORA_BRAND = {
-  /** Lockup horizontal Braise (chrome soft pack Mother Cards). */
-  logoLockup: require('@/assets/brand/invora-logo-lockup.png') as ImageSourcePropType,
-  /** Lockup carte / pass — contraste plein Braise. */
-  logoLockupCard: require('@/assets/brand/invora-logo-lockup-card.png') as ImageSourcePropType,
-  /** Pass visiteur — lockup horizontal clair. */
-  venueLockup: require('@/assets/brand/venue/logo-lockup.png') as ImageSourcePropType,
-  logoComplet: require('@/assets/brand/invora-logo-complet-transparent.png') as ImageSourcePropType,
-  logoCompletBlanc: require('@/assets/brand/invora-logo-complet-blanc.png') as ImageSourcePropType,
-  logoCompletNoir: require('@/assets/brand/invora-logo-complet-noir.png') as ImageSourcePropType,
-  symbole: require('@/assets/brand/invora-symbole-transparent.png') as ImageSourcePropType,
-  /** Faucon carte — contraste plein Braise. */
-  symboleCard: require('@/assets/brand/invora-symbole-card.png') as ImageSourcePropType,
-  symboleBlanc: require('@/assets/brand/invora-symbole-blanc.png') as ImageSourcePropType,
-  symboleNoir: require('@/assets/brand/invora-symbole-noir.png') as ImageSourcePropType,
-  typographie: require('@/assets/brand/invora-typographie-transparent.png') as ImageSourcePropType,
-  /** Sceau legacy — préférer `symboleCard` pour les nouveaux QR. */
-  iconeSceau: require('@/assets/brand/invora-icone-sceau.png') as ImageSourcePropType,
-  /**
-   * Icône app officielle (carré fond night.950, aigle seul).
-   * Réservé : icône store, splash, opening card — jamais sur Accès ni chrome pages.
+  /*
+   * Logo final INVORA (décembre 2026) — fichiers officiels du fondateur.
+   * « encre » = encre #12151B + anneau améthyste (fonds clairs, espace organisateur).
+   * « nuit » = logo en or sur fond sombre (espace visiteur). L'or est réservé au logo.
    */
-  iconeApp: require('@/assets/brand/invora-icone-app.png') as ImageSourcePropType,
-  iconeMaster: require('@/assets/brand/invora-icone-master.png') as ImageSourcePropType,
-  iconeLockup: require('@/assets/brand/invora-icone-lockup-1024.png') as ImageSourcePropType,
-  logoDarkComplet: require('@/assets/brand/invora-logo-complet-transparent.png') as ImageSourcePropType,
-  logoDarkLockup: require('@/assets/brand/invora-logo-lockup.png') as ImageSourcePropType,
-  symboleDark: require('@/assets/brand/access/vvip/invora-symbole-chrome.png') as ImageSourcePropType,
+  logoLockup: require('@/assets/brand/final/invora-horizontal-encre.png') as ImageSourcePropType,
+  logoLockupCard: require('@/assets/brand/final/invora-horizontal-nuit.png') as ImageSourcePropType,
+  venueLockup: require('@/assets/brand/final/invora-horizontal-nuit.png') as ImageSourcePropType,
+  logoComplet: require('@/assets/brand/final/invora-horizontal-encre.png') as ImageSourcePropType,
+  logoCompletBlanc: require('@/assets/brand/final/invora-horizontal-nuit.png') as ImageSourcePropType,
+  logoCompletNoir: require('@/assets/brand/final/invora-horizontal-encre.png') as ImageSourcePropType,
+  logoVerticalEncre: require('@/assets/brand/final/invora-vertical-encre.png') as ImageSourcePropType,
+  logoVerticalNuit: require('@/assets/brand/final/invora-vertical-nuit.png') as ImageSourcePropType,
+  /** Symbole pour fond sombre (or). */
+  symbole: require('@/assets/brand/final/invora-symbole-nuit.png') as ImageSourcePropType,
+  symboleCard: require('@/assets/brand/final/invora-symbole-nuit.png') as ImageSourcePropType,
+  /** Symbole blanc uni — à teinter avec tintColor. */
+  symboleBlanc: require('@/assets/brand/final/invora-symbole-blanc.png') as ImageSourcePropType,
+  /** Symbole encre + anneau améthyste (fond clair). */
+  symboleNoir: require('@/assets/brand/final/invora-symbole-encre.png') as ImageSourcePropType,
+  /** Mot INVORA seul (encre, fond clair). */
+  typographie: require('@/assets/brand/final/invora-typo-encre.png') as ImageSourcePropType,
+  typographieNuit: require('@/assets/brand/final/invora-typo-nuit.png') as ImageSourcePropType,
+  iconeSceau: require('@/assets/brand/final/invora-symbole-nuit.png') as ImageSourcePropType,
+  /** Icône app officielle — réservée store, splash, ouverture. */
+  iconeApp: require('@/assets/brand/final/invora-icone-app.png') as ImageSourcePropType,
+  iconeMaster: require('@/assets/brand/final/invora-icone-app.png') as ImageSourcePropType,
+  iconeLockup: require('@/assets/brand/final/invora-icone-app.png') as ImageSourcePropType,
+  logoDarkComplet: require('@/assets/brand/final/invora-horizontal-nuit.png') as ImageSourcePropType,
+  logoDarkLockup: require('@/assets/brand/final/invora-horizontal-nuit.png') as ImageSourcePropType,
+  symboleDark: require('@/assets/brand/final/invora-symbole-nuit.png') as ImageSourcePropType,
 } as const;
 
 /** Tagline officielle — le mot INVORA reste l’image lockup, jamais tapé. */
@@ -49,16 +53,20 @@ export const INVORA_BRAND_COLORS = {
   braise500: '#E4703A',
   braise400: '#EE8F5F',
   braise200: '#FAD5C0',
-  gold: '#D4AF37',
-  goldSoft: '#E8C547',
+  /** Plus d'or : alias historiques redirigés vers l'améthyste. */
+  gold: '#7C689C',
+  goldSoft: '#B9A6F7',
+  encre: '#12151B',
+  amethyste: '#7C689C',
+  lavande: '#B9A6F7',
   warmForeground: '#FFF8EE',
   monoNoir: '#0C0C0F',
   /** Alias historiques (UI chrome) */
-  orClair: '#FFF0B8',
-  or: '#F6DD8B',
-  orSignature: '#D4AF37',
-  orProfond: '#A67C1E',
-  bronze: '#5D4210',
+  orClair: '#E9E3F7',
+  or: '#B9A6F7',
+  orSignature: '#7C689C',
+  orProfond: '#5E4B85',
+  bronze: '#3A2F55',
   noir: '#0C0C0F',
   anthracite: '#1C1C1F',
   ivoire: '#E9E6DE',

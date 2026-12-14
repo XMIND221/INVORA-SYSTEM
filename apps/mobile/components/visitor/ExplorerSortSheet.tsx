@@ -145,7 +145,7 @@ export function ExplorerSortSheet({
 
 const styles = createThemedStyles(() => ({
   root: { flex: 1, justifyContent: 'flex-end' },
-  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: '#000' },
+  backdrop: { ...StyleSheet.absoluteFill, backgroundColor: '#000' },
   sheet: {
     backgroundColor: colors.surface,
     borderTopLeftRadius: radius.xl,

@@ -51,16 +51,16 @@ const FESTIVAL = specsFromMetas('festival');
 const SPECTACLE = specsFromMetas('spectacle');
 
 const PRESTIGE_PRIVE: S[] = [
-  K('black_tie', 'Black Tie', 'invitation', 1, ['#000000', '#D4AF37', '#FFFFFF'], ['elegant', 'modern'], 'Invitation black tie · or sur noir absolu'),
+  K('black_tie', 'Black Tie', 'invitation', 1, ['#000000', '#9D88E6', '#FFFFFF'], ['elegant', 'modern'], 'Invitation black tie · pourpre sur noir absolu'),
   K('crystal_gala', 'Crystal Gala', 'affiche', 4, ['#E0F2FE', '#0C4A6E', '#FFFFFF'], ['elegant', 'festive'], 'Affiche cristal · reflets et typographie display'),
   K('private_club', 'Private Club', 'digital', 12, ['#78350F', '#FEF3C7', '#1C1917'], ['intimate', 'elegant'], 'Pass club · seal embossé et accès VIP'),
   K('champagne_table', 'Table Champagne', 'invitation', 3, ['#FDE68A', '#92400E', '#FFFBEB'], ['festive', 'intimate'], 'Invitation dîner · flûtes et plan de table'),
   K('velvet_night', 'Velours Nocturne', 'story', 6, ['#581C87', '#F3E8FF', '#0F0F0F'], ['elegant', 'modern'], 'Story velours · pourpre profond et lumière spot'),
-  K('rooftop_cocktail', 'Rooftop Cocktail', 'digital', 10, ['#F97316', '#1E293B', '#FFF7ED'], ['modern', 'festive'], 'Pass cocktail · skyline et heure dorée'),
+  K('rooftop_cocktail', 'Rooftop Cocktail', 'digital', 10, ['#F97316', '#1E293B', '#FFF7ED'], ['modern', 'festive'], 'Pass cocktail · skyline et lumière du soir'),
   K('heritage_manor', 'Manoir Héritage', 'affiche', 7, ['#44403C', '#D6D3D1', '#FAFAF9'], ['elegant', 'cultural'], 'Affiche manoir · pierre et heraldique discrète'),
   K('diamond_soiree', 'Soirée Diamant', 'invitation', 15, ['#0891B2', '#FFFFFF', '#ECFEFF'], ['elegant', 'festive'], 'Invitation diamant · facette géométrique'),
-  K('exclusive_seal', 'Sceau Exclusif', 'digital', 8, ['#1A1A1A', '#C9A962', '#F5F5F5'], ['modern', 'elegant'], 'Pass exclusif · wax seal digital'),
-  K('grand_salon', 'Grand Salon', 'affiche', 2, ['#B45309', '#FFFBEB', '#292524'], ['cultural', 'elegant'], 'Affiche salon · dorures afro-européennes'),
+  K('exclusive_seal', 'Sceau Exclusif', 'digital', 8, ['#1A1A1A', '#8A79B2', '#F5F5F5'], ['modern', 'elegant'], 'Pass exclusif · wax seal digital'),
+  K('grand_salon', 'Grand Salon', 'affiche', 2, ['#B45309', '#FFFBEB', '#292524'], ['cultural', 'elegant'], 'Affiche salon · ornements afro-européens'),
 ];
 
 const FORMATION: S[] = [
@@ -74,7 +74,7 @@ const FORMATION: S[] = [
 const NETWORKING: S[] = [
   K('connect_nodes', 'Connect Nodes', 'digital', 12, ['#8B5CF6', '#1E1B4B', '#EDE9FE'], ['modern', 'festive'], 'Pass networking · graphe connexions'),
   K('mixer_card', 'Carte Mixer', 'invitation', 1, ['#0EA5E9', '#0C4A6E', '#E0F2FE'], ['modern', 'intimate'], 'Invitation mixer · icebreakers'),
-  K('founders_circle', 'Founders Circle', 'affiche', 3, ['#18181B', '#D4AF37', '#FAFAFA'], ['elegant', 'modern'], 'Affiche founders · exclusivité et pitch'),
+  K('founders_circle', 'Founders Circle', 'affiche', 3, ['#18181B', '#9D88E6', '#FAFAFA'], ['elegant', 'modern'], 'Affiche founders · exclusivité et pitch'),
   K('speed_meet', 'Speed Meet', 'story', 6, ['#F97316', '#431407', '#FFF7ED'], ['festive', 'modern'], 'Story speed · timer et slots'),
   K('pro_linkedin', 'Pro Link', 'digital', 8, ['#0077B5', '#FFFFFF', '#E8F4FC'], ['modern', 'cultural'], 'Pass pro · profil scan et match'),
 ];
@@ -93,7 +93,7 @@ const LANCEMENT: S[] = [
 const ENTREPRISE = specsFromMetas('entreprise');
 
 const EXPOSITION: S[] = [
-  K('vernissage_night', 'Vernissage', 'invitation', 1, ['#1C1917', '#D4AF37', '#FAFAF9'], ['elegant', 'cultural'], 'Invitation vernissage · œuvre teaser'),
+  K('vernissage_night', 'Vernissage', 'invitation', 1, ['#1C1917', '#9D88E6', '#FAFAF9'], ['elegant', 'cultural'], 'Invitation vernissage · œuvre teaser'),
   K('gallery_pass', 'Pass Galerie', 'digital', 12, ['#FFFFFF', '#18181B', '#F5F5F5'], ['modern', 'elegant'], 'Pass galerie · parcours QR rooms'),
   K('artist_poster', 'Poster Artiste', 'affiche', 3, ['#DC2626', '#FEF2F2', '#450A0A'], ['cultural', 'festive'], 'Affiche artiste · œuvre plein cadre'),
   K('exhibit_story', 'Exhibit Story', 'story', 6, ['#6366F1', '#312E81', '#EEF2FF'], ['modern', 'cultural'], 'Story expo · swipe œuvres'),
@@ -118,14 +118,14 @@ const SHOWCASE: S[] = [
 const PROJECTION: S[] = [
   K('cinema_poster', 'Affiche Cinéma', 'affiche', 1, ['#0A0A0A', '#FFFFFF', '#737373'], ['modern', 'elegant'], 'Affiche cinéma · ratio film'),
   K('screening_pass', 'Pass Séance', 'billet', 10, ['#7C3AED', '#FFFFFF', '#EDE9FE'], ['modern', 'cultural'], 'Billet séance · salle et heure'),
-  K('premiere_film', 'Avant-Première', 'invitation', 3, ['#D4AF37', '#1A1028', '#FDF6EC'], ['elegant', 'festive'], 'Invitation avant-première · red carpet'),
+  K('premiere_film', 'Avant-Première', 'invitation', 3, ['#9D88E6', '#1A1028', '#FDF6EC'], ['elegant', 'festive'], 'Invitation avant-première · red carpet'),
   K('director_cut', 'Director Cut', 'digital', 12, ['#1E293B', '#94A3B8', '#F8FAFC'], ['modern', 'intimate'], 'Pass director · notes exclusives'),
   K('film_story', 'Film Story', 'story', 6, ['#EF4444', '#450A0A', '#FEE2E2'], ['festive', 'modern'], 'Story film · frame 9:16'),
 ];
 
 const SOIREE_PAYANTE: S[] = [
   K('club_night', 'Club Night', 'billet', 10, ['#FF006E', '#0A0A0A', '#FFF0F6'], ['festive', 'modern'], 'Billet club · dress code et DJ'),
-  K('vip_table', 'Table VIP', 'digital', 12, ['#D4AF37', '#1A1028', '#FDF6EC'], ['elegant', 'festive'], 'Pass table · bouteille incluse'),
+  K('vip_table', 'Table VIP', 'digital', 12, ['#9D88E6', '#1A1028', '#FDF6EC'], ['elegant', 'festive'], 'Pass table · bouteille incluse'),
   K('neon_party_ticket', 'Néon Party', 'affiche', 6, ['#06B6D4', '#164E63', '#083344'], ['festive', 'modern'], 'Affiche néon · laser grid'),
   K('rooftop_soiree', 'Rooftop', 'story', 1, ['#F97316', '#431407', '#FFF7ED'], ['festive', 'intimate'], 'Story rooftop · skyline nuit'),
   K('latin_night', 'Latin Night', 'affiche', 2, ['#DC2626', '#FBBF24', '#1C1917'], ['cultural', 'festive'], 'Affiche latin · rythmes et danse'),

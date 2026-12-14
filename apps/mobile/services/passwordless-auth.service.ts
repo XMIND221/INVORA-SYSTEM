@@ -15,6 +15,19 @@ export type SendOtpResult = {
 
 const PHONE_RE = /^\+?[0-9\s().-]{8,20}$/;
 
+/** Numéro WhatsApp en E.164. Un numéro sénégalais sans indicatif reçoit +221. */
+export function normalizeWhatsAppPhone(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!PHONE_RE.test(trimmed)) return null;
+  let digits = trimmed.replace(/\D/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('221') && digits.length === 12) return `+${digits}`;
+  if (!trimmed.startsWith('+') && digits.startsWith('0') && digits.length === 10) digits = digits.slice(1);
+  if (!trimmed.startsWith('+') && !digits.startsWith('221') && digits.length === 9) return `+221${digits}`;
+  if (digits.length >= 8 && digits.length <= 15) return `+${digits}`;
+  return null;
+}
+
 function shouldFailClosedOnRateLimitError(): boolean {
   const env = readEnvValue('EXPO_PUBLIC_APP_ENV');
   return env === 'production' || env === 'staging';
@@ -28,11 +41,8 @@ export function parseAuthIdentifier(raw: string): SendOtpResult | null {
     return { kind: 'email', identifier: value.toLowerCase(), channel: 'email' };
   }
 
-  const digits = value.replace(/\D/g, '');
-  if (PHONE_RE.test(value) && digits.length >= 8) {
-    const phone = value.startsWith('+') ? `+${digits}` : `+${digits}`;
-    return { kind: 'phone', identifier: phone, channel: 'sms' };
-  }
+  const phone = normalizeWhatsAppPhone(value);
+  if (phone) return { kind: 'phone', identifier: phone, channel: 'whatsapp' };
 
   return null;
 }
@@ -86,7 +96,11 @@ export async function logOtpAttempt(input: {
   }
 }
 
-export async function sendOtp(identifier: SendOtpResult): Promise<{ error: string | null }> {
+export async function sendOtp(
+  identifier: SendOtpResult,
+  /** createUser:false = connexion seule (pas de compte créé sans nom ni conditions acceptées). */
+  options?: { userMetadata?: Record<string, string | boolean>; createUser?: boolean },
+): Promise<{ error: string | null }> {
   const allowed = await checkOtpRateLimit(identifier.identifier, identifier.channel);
   if (!allowed) {
     return { error: 'Trop de tentatives. Réessayez dans une heure.' };
@@ -96,7 +110,10 @@ export async function sendOtp(identifier: SendOtpResult): Promise<{ error: strin
     if (identifier.kind === 'email') {
       const { error } = await supabase.auth.signInWithOtp({
         email: identifier.identifier,
-        options: { shouldCreateUser: true },
+        options: {
+          shouldCreateUser: options?.createUser ?? true,
+          ...(options?.userMetadata ? { data: options.userMetadata } : {}),
+        },
       });
       if (error) {
         await logOtpAttempt({
@@ -104,19 +121,30 @@ export async function sendOtp(identifier: SendOtpResult): Promise<{ error: strin
           channel: 'email',
           attemptKind: 'fail',
         });
+        if (options?.createUser === false && /signups? not allowed|user not found/i.test(error.message)) {
+          return { error: 'Aucun compte avec cet email. Passez sur « Inscription » pour en créer un.' };
+        }
         return { error: mapOtpAuthError(error.message) };
       }
     } else {
+      // Le type interne reste « sms » : Supabase fabrique le code, notre fonction l’envoie sur WhatsApp.
       const { error } = await supabase.auth.signInWithOtp({
         phone: identifier.identifier,
-        options: { shouldCreateUser: true },
+        options: {
+          channel: 'sms',
+          shouldCreateUser: options?.createUser ?? true,
+          ...(options?.userMetadata ? { data: options.userMetadata } : {}),
+        },
       });
       if (error) {
         await logOtpAttempt({
           identifier: identifier.identifier,
-          channel: 'sms',
+          channel: 'whatsapp',
           attemptKind: 'fail',
         });
+        if (options?.createUser === false && /signups? not allowed|user not found/i.test(error.message)) {
+          return { error: 'Aucun compte avec ce numéro. L’inscription se fait avec le numéro WhatsApp.' };
+        }
         return { error: mapOtpAuthError(error.message) };
       }
     }
@@ -139,7 +167,7 @@ export async function verifyOtp(input: {
   identifier: string;
   token: string;
 }): Promise<{ session: boolean; error: string | null }> {
-  const channel: OtpChannel = input.kind === 'email' ? 'email' : 'sms';
+  const channel: OtpChannel = input.kind === 'email' ? 'email' : 'whatsapp';
   const code = input.token.trim();
 
   if (!code) return { session: false, error: 'Code requis.' };

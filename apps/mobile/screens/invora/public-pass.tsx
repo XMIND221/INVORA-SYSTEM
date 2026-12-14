@@ -79,9 +79,9 @@ export function PublicPassScreen() {
     return (
       <ProductErrorScreen
         code={errorCode ?? 'qr_invalid'}
-        onAction={() => undefined}
-        onSecondary={() => undefined}
-        secondaryLabel=""
+        onAction={() => router.replace('/public/passes' as never)}
+        onSecondary={() => router.replace('/public/claim' as never)}
+        secondaryLabel="J'ai une invitation"
       />
     );
   }

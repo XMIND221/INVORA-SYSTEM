@@ -106,7 +106,7 @@ const styles = createThemedStyles(() => ({
     justifyContent: 'center',
   },
   fullscreen: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     paddingHorizontal: 24,
     gap: 12,
   },

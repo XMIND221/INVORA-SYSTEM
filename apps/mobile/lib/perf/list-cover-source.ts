@@ -1,4 +1,10 @@
 import { coverModuleForLabel } from '@/lib/mother-cards/cover-module';
+import { createVariantCoverForLabel } from '@/lib/create-variant-covers';
+import {
+  EVENT_MEDIA_BUCKET,
+  eventMediaPublicUrl,
+  isEventMediaStoragePath,
+} from '@/services/cover-upload.service';
 import {
   motherCardImageSource,
   syncPackImageSource,
@@ -61,8 +67,21 @@ export function peekAssetModuleLocalUri(mod: number): string | null {
   return localUriByModule.get(mod) ?? null;
 }
 
+/** Couverture enregistrée et téléversée (photo de l'organisateur ou couverture du type choisi). */
+function storedUploadedCover(event: OrganizerEventListItem): string | null {
+  const raw = event.coverUrl?.trim() ?? '';
+  if (!raw) return null;
+  if (/^https:\/\//i.test(raw) && raw.includes(`/storage/v1/object/`) && raw.includes(`/${EVENT_MEDIA_BUCKET}/`)) {
+    return raw;
+  }
+  if (isEventMediaStoragePath(raw)) return eventMediaPublicUrl(raw.replace(/^\/+/, ''));
+  return null;
+}
+
 /** Trouve le module JPG pack pour un événement (label / slug / titre). */
 export function packModuleForEvent(event: OrganizerEventListItem): number | null {
+  // La couverture réellement enregistrée pour l'événement passe avant toute image de pack.
+  if (storedUploadedCover(event)) return null;
   const candidates: string[] = [];
 
   if (event.categorySlug) {
@@ -84,6 +103,12 @@ export function packModuleForEvent(event: OrganizerEventListItem): number | null
       if (word.toLowerCase() === 'mariage') candidates.push('Mariage');
       if (word.toLowerCase() === 'bapteme' || word.toLowerCase() === 'baptême') candidates.push('Baptême');
     }
+  }
+
+  // Couvertures des types fournies par le fondateur (déc. 2026) avant les anciennes photos de pack.
+  for (const c of candidates) {
+    const typeCover = createVariantCoverForLabel(c);
+    if (typeCover != null) return typeCover as number;
   }
 
   for (const c of candidates) {
@@ -130,6 +155,8 @@ export function listCoverSourceSync(event: OrganizerEventListItem): ImageSourceP
     return syncPackImageSource(packMod) ?? packMod;
   }
 
+  const stored = storedUploadedCover(event);
+  if (stored) return { uri: stored };
   return motherCardImageSource(event.coverUrl) ?? null;
 }
 

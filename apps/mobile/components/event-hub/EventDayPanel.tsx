@@ -28,13 +28,7 @@ export function EventDayPanel({ eventId, scanner, passesUsed = 0 }: Props) {
   const validated = scanner?.validated ?? 0;
 
   function open(action: (typeof DAY_ACTIONS)[number]) {
-    if (action.route) {
-      router.push(action.route as never);
-      return;
-    }
-    if (action.routeSuffix) {
-      router.push(`/(tabs)/evenements/${eventId}/${action.routeSuffix}` as never);
-    }
+    router.push(`/(tabs)/evenements/${eventId}/${action.routeSuffix}` as never);
   }
 
   return (

@@ -1,7 +1,7 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import type { SvgProps } from 'react-native-svg';
 
-export function DoorPrepareGlyph({ color = '#D4AF37', width = 24, height = 24, ...rest }: SvgProps & { color?: string }) {
+export function DoorPrepareGlyph({ color = '#9D88E6', width = 24, height = 24, ...rest }: SvgProps & { color?: string }) {
   return (
     <Svg width={width} height={height} viewBox="0 0 24 24" fill="none" {...rest}>
       <Rect x="4" y="3" width="16" height="18" rx="3" stroke={color} strokeWidth="1.6" />
@@ -11,7 +11,7 @@ export function DoorPrepareGlyph({ color = '#D4AF37', width = 24, height = 24, .
   );
 }
 
-export function DoorCommunicateGlyph({ color = '#D4AF37', width = 24, height = 24, ...rest }: SvgProps & { color?: string }) {
+export function DoorCommunicateGlyph({ color = '#9D88E6', width = 24, height = 24, ...rest }: SvgProps & { color?: string }) {
   return (
     <Svg width={width} height={height} viewBox="0 0 24 24" fill="none" {...rest}>
       <Path
@@ -25,7 +25,7 @@ export function DoorCommunicateGlyph({ color = '#D4AF37', width = 24, height = 2
   );
 }
 
-export function DoorEventDayGlyph({ color = '#D4AF37', width = 24, height = 24, ...rest }: SvgProps & { color?: string }) {
+export function DoorEventDayGlyph({ color = '#9D88E6', width = 24, height = 24, ...rest }: SvgProps & { color?: string }) {
   return (
     <Svg width={width} height={height} viewBox="0 0 24 24" fill="none" {...rest}>
       <Path d="M12 3v4M8 7h8" stroke={color} strokeWidth="1.6" strokeLinecap="round" />
@@ -55,7 +55,7 @@ export function ShareWhatsappGlyph({ color = '#25D366', width = 24, height = 24,
   );
 }
 
-export function KeyboardHideGlyph({ color = '#D4AF37', width = 24, height = 24, ...rest }: SvgProps & { color?: string }) {
+export function KeyboardHideGlyph({ color = '#9D88E6', width = 24, height = 24, ...rest }: SvgProps & { color?: string }) {
   return (
     <Svg width={width} height={height} viewBox="0 0 24 24" fill="none" {...rest}>
       <Rect x="3" y="2.5" width="18" height="13" rx="2.2" stroke={color} strokeWidth="1.6" />
@@ -70,7 +70,7 @@ export function KeyboardHideGlyph({ color = '#D4AF37', width = 24, height = 24, 
   );
 }
 
-export function ScanRingGlyph({ color = '#D4AF37', width = 24, height = 24, ...rest }: SvgProps & { color?: string }) {
+export function ScanRingGlyph({ color = '#9D88E6', width = 24, height = 24, ...rest }: SvgProps & { color?: string }) {
   return (
     <Svg width={width} height={height} viewBox="0 0 24 24" fill="none" {...rest}>
       <Path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2" stroke={color} strokeWidth="1.6" strokeLinecap="round" />

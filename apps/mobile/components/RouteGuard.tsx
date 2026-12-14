@@ -1,6 +1,7 @@
 import { useRouter, useSegments } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
+import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
 import { useRole, useRouteAccess } from '@/contexts/RoleContext';
 import { LoadingState } from '@/components/states/LoadingState';
 import { logSecurityEvent } from '@/services/permissions.service';
@@ -21,8 +22,12 @@ export function RouteGuard({ children, routeKey }: Props) {
   const router = useRouter();
   const { routeKey: resolved, redirectTo, loading } = useRouteAccess(segments);
   const { canAccess } = useRole();
+  const { isOrganizer } = useInvoraExperience();
   const key = routeKey ?? resolved;
-  const allowed = canAccess(key);
+  const organizerJourney =
+    isOrganizer &&
+    (key.startsWith('evenements') || key.startsWith('invitations') || key.startsWith('statistiques'));
+  const allowed = canAccess(key) || organizerJourney;
 
   useEffect(() => {
     if (loading) return;
@@ -40,7 +45,13 @@ export function RouteGuard({ children, routeKey }: Props) {
     );
   }
 
-  if (!allowed) return null;
+  if (!allowed) {
+    return (
+      <View style={styles.loader}>
+        <LoadingState message="Ouverture…" />
+      </View>
+    );
+  }
 
   return <>{children}</>;
 }

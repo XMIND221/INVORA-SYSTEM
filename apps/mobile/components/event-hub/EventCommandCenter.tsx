@@ -28,7 +28,7 @@ export function EventCommandCenter({
   nextActionLabel,
   onNextAction,
   blockage,
-  accent = '#D4AF37',
+  accent = '#9D88E6',
   distribution,
 }: Props) {
   useTheme();

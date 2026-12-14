@@ -3,21 +3,27 @@ import { View } from 'react-native';
 import { BottomNav } from '@/components/BottomNav';
 import { SignupTutorialHost } from '@/components/tutorial/SignupTutorialHost';
 import { ExperienceCreateProvider } from '@/contexts/ExperienceCreateContext';
+import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
+import { useRole } from '@/contexts/RoleContext';
 import { useResolvedNavigation } from '@/hooks/useResolvedNavigation';
 import { useTabRouteProtection } from '@/hooks/useTabRouteProtection';
 import { getTabLabel, isTabVisible } from '@/lib/navigation-engine';
 import { colors } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
-function tabHref(visible: boolean): null | undefined {
-  return visible ? undefined : null;
-}
-
 export default function TabsLayout() {
   useTheme();
   const resolvedNav = useResolvedNavigation();
   const tabs = resolvedNav.tabs;
+  const { ready: experienceReady } = useInvoraExperience();
+  const { loading: roleLoading } = useRole();
   useTabRouteProtection();
+
+  // Au démarrage à froid l'espace (visiteur / organisateur) n'est pas encore connu : on ne masque
+  // aucun onglet avant, sinon le changement de configuration ramène un lien direct vers l'accueil.
+  const navSettled = experienceReady && !roleLoading;
+  const tabHref = (visible: boolean): null | undefined =>
+    !navSettled || visible ? undefined : null;
 
   return (
     <ExperienceCreateProvider>
@@ -49,7 +55,9 @@ export default function TabsLayout() {
             options={{ title: 'Accès', href: tabHref(isTabVisible('invitations', tabs)) }}
           />
           <Tabs.Screen name="statistiques" options={{ title: 'Suivi', href: null }} />
-          <Tabs.Screen name="wallet" options={{ href: null, title: 'Mes accès' }} />
+          {/* Pas de `href: null` : le navigateur refuserait la route et renverrait à l'accueil
+              (Profil → « Mes accès »). La barre BottomNav décide seule des onglets affichés. */}
+          <Tabs.Screen name="wallet" options={{ title: 'Mes accès' }} />
           <Tabs.Screen
             name="compte"
             options={{ title: 'Profil', href: tabHref(isTabVisible('compte', tabs)) }}

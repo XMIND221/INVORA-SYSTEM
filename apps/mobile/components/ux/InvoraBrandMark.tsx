@@ -40,14 +40,14 @@ type Props = {
 };
 
 const CHROMA = [
-  '#F6DE8B',
-  '#EE8F5F',
-  '#E4703A',
-  '#D4AF37',
+  '#B5A3DE',
+  '#9D88E6',
+  '#7C689C',
+  '#9D88E6',
   '#C9A0E8',
   '#7AB8E8',
   '#6EE7C5',
-  '#F6DE8B',
+  '#B5A3DE',
 ] as const;
 
 /** Exporté pour synchroniser d’autres marques (ex. pastille bascule mode). */

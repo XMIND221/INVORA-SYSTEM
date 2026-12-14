@@ -3,6 +3,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import type { CardModel, FormFamily } from './types';
+import { InvoraWordmark } from '@/components/ux/InvoraWordmark';
 
 /** Taille minimale lisible pour un QR en preview mobile. */
 export const MIN_QR_DISPLAY_PX = 56;
@@ -95,9 +96,8 @@ export function ScannableQr({
 }
 
 export function Brand({ color, scale }: { color: string; scale: number }) {
-  const ls = Math.min(4 * scale, 3.2);
   return (
-    <Text style={[styles.display, { color, fontSize: 12 * scale, letterSpacing: ls }]}>INVORA</Text>
+    <InvoraWordmark height={12 * scale} tint={color} />
   );
 }
 

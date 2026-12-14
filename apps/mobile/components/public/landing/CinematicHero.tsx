@@ -124,7 +124,7 @@ export function CinematicHero({ onCommencer, onExistingAccess }: Props) {
 
 const styles = createThemedStyles(() => ({
   wrap: { position: 'relative', overflow: 'hidden', backgroundColor: colors.background },
-  imageLayer: { ...StyleSheet.absoluteFillObject },
+  imageLayer: { ...StyleSheet.absoluteFill },
   image: { width: '100%', height: '100%' },
   content: {
     flex: 1,

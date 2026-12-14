@@ -8,7 +8,7 @@ export type AccessRoleMeta = {
 const META: Record<string, AccessRoleMeta> = {
   famille: { accent: '#EC4899', soft: '#EC489918', description: 'Proches & famille proche', tier: 'essential' },
   standard: { accent: '#94A3B8', soft: '#94A3B818', description: 'Invités principaux · accès général', tier: 'essential' },
-  vip: { accent: '#D4AF37', soft: '#D4AF3718', description: 'Zones privilégiées · placement prioritaire', tier: 'premium' },
+  vip: { accent: '#9D88E6', soft: '#D4AF3718', description: 'Zones privilégiées · placement prioritaire', tier: 'premium' },
   vvip: { accent: '#F59E0B', soft: '#F59E0B18', description: 'Accès ultra-premium · loges & coulisses', tier: 'premium' },
   sponsor: { accent: '#10B981', soft: '#10B98118', description: 'Partenaires financiers · badge équipe', tier: 'operational' },
   partner: { accent: '#6366F1', soft: '#6366F118', description: 'Partenaires institutionnels · badge équipe', tier: 'operational' },
@@ -28,7 +28,7 @@ const META: Record<string, AccessRoleMeta> = {
 };
 
 const FALLBACK: AccessRoleMeta = {
-  accent: '#D4AF37',
+  accent: '#9D88E6',
   soft: '#D4AF3718',
   description: 'Accès configuré pour votre événement',
   tier: 'essential',

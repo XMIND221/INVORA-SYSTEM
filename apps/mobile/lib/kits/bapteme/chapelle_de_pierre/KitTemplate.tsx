@@ -102,7 +102,7 @@ export const CHAPELLE_DE_PIERRE_META = {
   "primarySupportKind": "affiche",
   "palette": {
     "primary": "#7A6E5D",
-    "accent": "#D4AF37",
+    "accent": "#9D88E6",
     "text": "#2A2418",
     "surface": "#E8E0CE",
     "ink": "#1A1408"

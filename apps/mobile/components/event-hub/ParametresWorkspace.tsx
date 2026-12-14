@@ -6,6 +6,7 @@ import { CollaboratorsHubPanel } from '@/components/event-hub/CollaboratorsHubPa
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { InvoraFieldLabel } from '@/components/ux/InvoraFieldLabel';
 import { SectionHeader } from '@/components/ux/SectionHeader';
 import { LoadingState } from '@/components/invora/States';
 import { useAuth } from '@/contexts/AuthContext';
@@ -338,7 +339,7 @@ function Field({
   useTheme();
   return (
     <View style={[styles.field, half && styles.fieldHalf]}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <InvoraFieldLabel>{label}</InvoraFieldLabel>
       {children}
     </View>
   );
@@ -406,11 +407,12 @@ const styles = createThemedStyles(() => ({
   field: { gap: 4 },
   fieldHalf: { flex: 1 },
   fieldLabel: {
-    fontSize: 10,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    color: colors.mutedForeground,
-    fontFamily: fonts.sansMedium,
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
+    color: colors.textPrimary,
+    textAlign: 'left',
   },
   input: {
     borderWidth: 1,

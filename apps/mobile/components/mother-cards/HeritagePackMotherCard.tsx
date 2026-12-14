@@ -947,19 +947,19 @@ const styles = StyleSheet.create({
   },
   corner: { position: 'absolute', zIndex: 20 },
   borderOuter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 12,
     borderRadius: 22,
     borderWidth: 1,
   },
   borderInner: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 14,
     borderRadius: 18,
     borderWidth: 1,
   },
   borderSingle: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 16,
     borderRadius: 20,
     borderWidth: 1,
@@ -1121,12 +1121,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   rencontreRing: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: 999,
     borderWidth: 2,
   },
   rencontreMotif: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 12,
   },
   rencontrePill: {

@@ -1,7 +1,6 @@
-import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Linking, Modal, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIon } from '@/components/invora/IconSymbol';
 import { CtaButton } from '@/components/ux/CtaButton';
@@ -28,18 +27,14 @@ import type {
   VoraxRisk,
   VoraxRiskLevel,
 } from '@/lib/vorax-iq/types';
-import { newVoraxId } from '@/lib/vorax-iq/store';
-import { cancelVoraxReminder, scheduleVoraxReminder } from '@/services/vorax-reminders.service';
 import type { ActivityFeedItem } from '@/types/experience-hub';
 
 type Vorax = ReturnType<typeof useVoraxIq>;
-type TabId = 'pilotage' | 'plan' | 'contacts' | 'rappels' | 'conseiller';
+type TabId = 'pilotage' | 'contacts' | 'conseiller';
 
 const TABS: { id: TabId; label: string }[] = [
   { id: 'pilotage', label: 'Pilotage' },
-  { id: 'plan', label: 'Plan' },
   { id: 'contacts', label: 'Contacts' },
-  { id: 'rappels', label: 'Rappels' },
   { id: 'conseiller', label: 'Conseiller' },
 ];
 
@@ -96,16 +91,8 @@ export function VoraxIqWorkspace({ eventId, vorax }: { eventId: string; vorax: V
       open(action.route);
       return;
     }
-    if (action.id === 'review' || action.taskId) {
-      setTab('plan');
-      return;
-    }
-    if (action.id === 'bilan') {
+    if (action.id === 'review' || action.taskId || action.id === 'bilan') {
       setTab('pilotage');
-      return;
-    }
-    if (action.id === 'rappels') {
-      setTab('rappels');
       return;
     }
     if (action.id === 'contacts' || action.contactRole) {
@@ -159,15 +146,15 @@ export function VoraxIqWorkspace({ eventId, vorax }: { eventId: string; vorax: V
       </View>
 
       {tab === 'pilotage' ? (
-        <PilotagePane briefing={briefing} vorax={vorax} onAction={runAction} onRisk={(r) => {
-          if (r.route) open(r.route);
-          else if (r.id.startsWith('no-contact')) setTab('contacts');
-          else setTab('plan');
-        }} />
+        <>
+          <PilotagePane briefing={briefing} vorax={vorax} onAction={runAction} onRisk={(r) => {
+            if (r.route) open(r.route);
+            else if (r.id.startsWith('no-contact')) setTab('contacts');
+          }} />
+          <VoraxPlanBoard briefing={briefing} vorax={vorax} onOpen={open} />
+        </>
       ) : null}
-      {tab === 'plan' ? <VoraxPlanBoard briefing={briefing} vorax={vorax} onOpen={open} /> : null}
       {tab === 'contacts' ? <ContactsPane briefing={briefing} vorax={vorax} /> : null}
-      {tab === 'rappels' ? <RemindersPane briefing={briefing} vorax={vorax} eventId={eventId} /> : null}
       {tab === 'conseiller' ? (
         <AdvisorPane briefing={briefing} contactsCount={vorax.memory.contacts.length} onAction={runAction} />
       ) : null}
@@ -575,341 +562,6 @@ function ContactsPane({ briefing, vorax }: { briefing: VoraxBriefing; vorax: Vor
   );
 }
 
-function defaultReminderAt(): Date {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  d.setHours(10, 0, 0, 0);
-  return d;
-}
-
-function tonightAt(): Date {
-  const d = new Date();
-  d.setHours(18, 0, 0, 0);
-  if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1);
-  return d;
-}
-
-function inOneHour(): Date {
-  return new Date(Date.now() + 60 * 60 * 1000);
-}
-
-function ReminderCard({
-  kind,
-  title,
-  when,
-  actionLabel,
-  onAction,
-  busy,
-}: {
-  kind: 'proposal' | 'yours' | 'confirmed';
-  title: string;
-  when: Date;
-  actionLabel: string;
-  onAction: () => void;
-  busy?: boolean;
-}) {
-  const rail =
-    kind === 'proposal' ? colors.goldSoft : kind === 'yours' ? colors.accent : colors.textMuted;
-  const tag = kind === 'proposal' ? 'Proposition VORAX' : kind === 'yours' ? 'Créé par vous' : 'Programmé';
-  return (
-    <View style={styles.remindCard}>
-      <View style={[styles.remindRail, { backgroundColor: rail }]} />
-      <View style={styles.remindBody}>
-        <InvoraIon
-          name={kind === 'proposal' ? 'notifications-outline' : 'notifications'}
-          size={18}
-          color={rail}
-        />
-        <View style={styles.flex}>
-          <Text style={styles.remindTag}>{tag}</Text>
-          <Text style={styles.rowTitle}>{title}</Text>
-          <Text style={styles.rowSub}>{formatWhen(when)}</Text>
-        </View>
-        <PressableClean
-          style={kind === 'proposal' ? styles.pillOn : styles.pill}
-          onPress={onAction}
-          disabled={busy}
-          pressedOpacity={0.9}
-          hitSlop={6}
-        >
-          <Text style={kind === 'proposal' ? styles.pillOnTxt : styles.pillTxt}>
-            {busy ? '…' : actionLabel}
-          </Text>
-        </PressableClean>
-      </View>
-    </View>
-  );
-}
-
-function RemindersPane({ briefing, vorax, eventId }: { briefing: VoraxBriefing; vorax: Vorax; eventId: string }) {
-  const [busy, setBusy] = useState<string | null>(null);
-  const [label, setLabel] = useState('');
-  const [note, setNote] = useState('');
-  const [fireAt, setFireAt] = useState(defaultReminderAt);
-  const [picker, setPicker] = useState<'date' | 'time' | null>(null);
-  const [tempDate, setTempDate] = useState(fireAt);
-  const scheduled = Object.entries(vorax.memory.reminders)
-    .filter(([, r]) => new Date(r.fireAt).getTime() > Date.now())
-    .sort(([, a], [, b]) => new Date(a.fireAt).getTime() - new Date(b.fireAt).getTime());
-  const ownScheduled = scheduled.filter(([id]) => id.startsWith('custom-'));
-  const confirmedScheduled = scheduled.filter(([id]) => !id.startsWith('custom-'));
-  const suggestions = briefing.reminders.filter((r) => !vorax.memory.reminders[r.id]);
-
-  function openPicker(mode: 'date' | 'time') {
-    if (Platform.OS === 'web') {
-      Alert.alert('Choisir l’heure', 'Utilisez un raccourci ci-dessous, ou créez le rappel depuis l’application mobile.');
-      return;
-    }
-    setTempDate(fireAt);
-    setPicker(mode);
-  }
-
-  function onPickerChange(event: DateTimePickerEvent, value?: Date) {
-    if (Platform.OS === 'android') setPicker(null);
-    if (event.type === 'dismissed' || !value) return;
-    setTempDate(value);
-    if (Platform.OS === 'android') applyPicker(value);
-  }
-
-  function applyPicker(value: Date) {
-    const next = new Date(fireAt);
-    if (picker === 'date') {
-      next.setFullYear(value.getFullYear(), value.getMonth(), value.getDate());
-    } else {
-      next.setHours(value.getHours(), value.getMinutes(), 0, 0);
-    }
-    setFireAt(next);
-    setPicker(null);
-  }
-
-  function program(id: string, title: string, body: string, when: Date, onOk?: () => void) {
-    if (Platform.OS === 'web') {
-      Alert.alert('Rappels', 'Les rappels fonctionnent sur l’application mobile.');
-      return;
-    }
-    Alert.alert(
-      'Programmer ce rappel ?',
-      `VORAX IQ vous enverra une notification sur ce téléphone le ${formatWhen(when)}. Personne d’autre ne la reçoit.`,
-      [
-        { text: 'Annuler', style: 'cancel' },
-        {
-          text: 'Programmer',
-          onPress: () => {
-            setBusy(id);
-            void scheduleVoraxReminder({ eventId, reminderId: id, title, body, fireAt: when }).then((res) => {
-              setBusy(null);
-              if (res.ok) {
-                vorax.setReminder(id, { notificationId: res.notificationId, fireAt: when.toISOString(), label: title });
-                onOk?.();
-              } else if (res.reason === 'permission') {
-                Alert.alert('Notifications désactivées', 'Autorisez les notifications d’INVORA dans les réglages du téléphone.');
-              } else if (res.reason === 'past') {
-                Alert.alert('Date passée', 'Choisissez un moment dans le futur.');
-              } else {
-                Alert.alert('Rappel non programmé', 'Réessayez dans un instant.');
-              }
-            });
-          },
-        },
-      ],
-    );
-  }
-
-  function createOwn() {
-    const title = label.trim();
-    if (!title) return;
-    hapticLight();
-    const body = note.trim() || `Rappel pour ${briefing.phaseLabel.toLowerCase()}.`;
-    program(newVoraxId('custom'), title, body, fireAt, () => {
-      setLabel('');
-      setNote('');
-      setFireAt(defaultReminderAt());
-    });
-  }
-
-  return (
-    <View style={styles.pane}>
-      <VoraxSection
-        step={1}
-        title="Créer un rappel"
-        hint="Notification uniquement sur votre téléphone. Rien n’est envoyé aux invités."
-      >
-      <SurfaceCard style={styles.block}>
-        <TextInput
-          style={styles.input}
-          value={label}
-          onChangeText={setLabel}
-          placeholder="Quoi rappeler"
-          placeholderTextColor={colors.textMuted}
-          returnKeyType="next"
-        />
-        <TextInput
-          style={styles.input}
-          value={note}
-          onChangeText={setNote}
-          placeholder="Détail (optionnel)"
-          placeholderTextColor={colors.textMuted}
-        />
-        <View style={styles.whenRow}>
-          <PressableClean style={styles.whenField} onPress={() => openPicker('date')} pressedOpacity={0.92}>
-            <InvoraIon name="calendar-outline" size={16} color={colors.textMuted} />
-            <View style={styles.flex}>
-              <Text style={styles.fieldLabel}>Date</Text>
-              <Text style={styles.fieldValue}>{formatDay(fireAt)}</Text>
-            </View>
-          </PressableClean>
-          <PressableClean style={styles.whenField} onPress={() => openPicker('time')} pressedOpacity={0.92}>
-            <InvoraIon name="time-outline" size={16} color={colors.textMuted} />
-            <View style={styles.flex}>
-              <Text style={styles.fieldLabel}>Heure</Text>
-              <Text style={styles.fieldValue}>
-                {fireAt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
-              </Text>
-            </View>
-          </PressableClean>
-        </View>
-        <View style={styles.chips}>
-          {[
-            { id: '1h', label: 'Dans 1 h', at: inOneHour },
-            { id: 'soir', label: 'Ce soir 18 h', at: tonightAt },
-            { id: 'demain', label: 'Demain 10 h', at: defaultReminderAt },
-          ].map((p) => (
-            <PressableClean
-              key={p.id}
-              style={styles.pill}
-              onPress={() => {
-                hapticSelection();
-                setFireAt(p.at());
-              }}
-              pressedOpacity={0.9}
-            >
-              <Text style={styles.pillTxt}>{p.label}</Text>
-            </PressableClean>
-          ))}
-        </View>
-        <CtaButton label="Programmer" variant="braise" size="sm" disabled={!label.trim()} onPress={createOwn} />
-      </SurfaceCard>
-      </VoraxSection>
-
-      {picker && Platform.OS === 'ios' ? (
-        <Modal transparent animationType="slide" onRequestClose={() => setPicker(null)}>
-          <View style={styles.modalBackdrop}>
-            <PressableClean style={StyleSheet.absoluteFill} onPress={() => setPicker(null)} pressedOpacity={1} />
-            <View style={styles.modalSheet}>
-              <DateTimePicker
-                value={tempDate}
-                mode={picker}
-                display="spinner"
-                minimumDate={picker === 'date' ? new Date() : undefined}
-                onChange={onPickerChange}
-              />
-              <View style={styles.actions}>
-                <PressableClean style={styles.pill} onPress={() => setPicker(null)} pressedOpacity={0.9}>
-                  <Text style={styles.pillTxt}>Annuler</Text>
-                </PressableClean>
-                <PressableClean style={styles.pillOn} onPress={() => applyPicker(tempDate)} pressedOpacity={0.9}>
-                  <Text style={styles.pillOnTxt}>OK</Text>
-                </PressableClean>
-              </View>
-            </View>
-          </View>
-        </Modal>
-      ) : null}
-
-      {picker && Platform.OS === 'android' ? (
-        <DateTimePicker
-          value={tempDate}
-          mode={picker}
-          display="default"
-          minimumDate={picker === 'date' ? new Date() : undefined}
-          onChange={onPickerChange}
-        />
-      ) : null}
-
-      <View style={styles.remindSplit}>
-        <VoraxSection
-          step={2}
-          title="Proposés par VORAX IQ"
-          hint={
-            briefing.daysLeft == null
-              ? 'Ajoutez la date de l’événement pour recevoir des propositions.'
-              : 'Suggestions selon le calendrier. Confirmez avant d’envoyer la notification.'
-          }
-          count={suggestions.length}
-        >
-          {suggestions.length === 0 ? (
-            <Text style={styles.muted}>Aucune proposition pour l’instant.</Text>
-          ) : (
-            suggestions.map((r) => (
-              <ReminderCard
-                key={r.id}
-                kind="proposal"
-                title={r.label}
-                when={r.fireAt}
-                actionLabel="Programmer"
-                busy={busy === r.id}
-                onAction={() => program(r.id, r.label, r.body, r.fireAt)}
-              />
-            ))
-          )}
-        </VoraxSection>
-      </View>
-
-      <View style={styles.remindSplit}>
-        <VoraxSection
-          step={3}
-          title="Déjà programmés"
-          hint="Séparé : vos rappels, puis ceux confirmés depuis une proposition."
-          count={scheduled.length}
-        >
-          {scheduled.length === 0 ? (
-            <Text style={styles.muted}>Aucun rappel programmé.</Text>
-          ) : (
-            <View style={styles.remindList}>
-              {ownScheduled.length > 0 ? (
-                <View style={styles.remindGroup}>
-                  <Text style={styles.remindGroupTitle}>Créés par vous</Text>
-                  {ownScheduled.map(([id, r]) => (
-                    <ReminderCard
-                      key={id}
-                      kind="yours"
-                      title={r.label}
-                      when={new Date(r.fireAt)}
-                      actionLabel="Annuler"
-                      onAction={() => {
-                        void cancelVoraxReminder(r.notificationId);
-                        vorax.setReminder(id, null);
-                      }}
-                    />
-                  ))}
-                </View>
-              ) : null}
-              {confirmedScheduled.length > 0 ? (
-                <View style={styles.remindGroup}>
-                  <Text style={styles.remindGroupTitle}>Confirmés depuis VORAX IQ</Text>
-                  {confirmedScheduled.map(([id, r]) => (
-                    <ReminderCard
-                      key={id}
-                      kind="confirmed"
-                      title={r.label}
-                      when={new Date(r.fireAt)}
-                      actionLabel="Annuler"
-                      onAction={() => {
-                        void cancelVoraxReminder(r.notificationId);
-                        vorax.setReminder(id, null);
-                      }}
-                    />
-                  ))}
-                </View>
-              ) : null}
-            </View>
-          )}
-        </VoraxSection>
-      </View>
-    </View>
-  );
-}
-
 function AdvisorPane({
   briefing,
   contactsCount,
@@ -1244,10 +896,12 @@ const styles = createThemedStyles(() => ({
     backgroundColor: colors.surface,
   },
   fieldLabel: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 10,
-    letterSpacing: 0.4,
-    color: colors.textMuted,
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
+    color: colors.textPrimary,
+    textAlign: 'left',
   },
   fieldValue: { fontFamily: fonts.sansSemiBold, fontSize: 13, color: colors.textPrimary },
   modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },

@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text, TextInput, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Text, TextInput, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { CreateCategoryFamilySheet } from '@/components/create/CreateCategoryFamilySheet';
 import { CreateCategoryVariantList } from '@/components/create/CreateCategoryVariantList';
-import { RideauCategoryTile } from '@/components/create/RideauCategoryTile';
+import { CreateCategoryCarousel } from '@/components/create/CreateCategoryCarousel';
 import { InvoraIon } from '@/components/invora/IconSymbol';
 import { createFamilyTheme } from '@/lib/create-family-theme';
 import type { SubcategoryFamily, SubcategoryVariant } from '@/lib/event-subcategory-families';
-import { rideauCoverSource, rideauGridRows } from '@/lib/mother-cards/rideau-covers';
 import { hapticLight } from '@/lib/haptics';
 import { colors, fonts, radius, spacing,
   createThemedStyles,
@@ -29,14 +28,6 @@ function isVariantSelected(
   if (selectedLabel) return selectedLabel === variant.label;
   if (selectedSlug) return selectedSlug === variant.slug;
   return false;
-}
-
-function familyHasSelection(
-  family: SubcategoryFamily,
-  selectedSlug?: string | null,
-  selectedLabel?: string | null,
-): boolean {
-  return family.variants.some((v) => isVariantSelected(v, selectedSlug, selectedLabel));
 }
 
 function selectedVariantInFamily(
@@ -64,33 +55,6 @@ export function CreateCategoryPicker({
   const [query, setQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
 
-  useEffect(() => {
-    const rows = rideauGridRows(families.map((f) => f.id));
-    const jobs: { id: string; layout: 'wide' | 'tile' }[] = [];
-    for (const row of rows) {
-      if (row.kind === 'wide') jobs.push({ id: row.familyId, layout: 'wide' });
-      else {
-        for (const id of row.familyIds) jobs.push({ id, layout: 'tile' });
-      }
-    }
-    let i = 0;
-    let tick: ReturnType<typeof setInterval> | undefined;
-    const start = setTimeout(() => {
-      tick = setInterval(() => {
-        const job = jobs[i];
-        i += 1;
-        if (!job) {
-          if (tick) clearInterval(tick);
-          return;
-        }
-        rideauCoverSource(job.id, job.layout);
-      }, 50);
-    }, 120);
-    return () => {
-      clearTimeout(start);
-      if (tick) clearInterval(tick);
-    };
-  }, [families]);
 
   const searchGroups = useMemo((): SearchGroup[] => {
     const q = query.trim().toLowerCase();
@@ -106,8 +70,11 @@ export function CreateCategoryPicker({
   }, [families, query]);
 
   const isSearching = query.trim().length > 0;
-  const byId = useMemo(() => new Map(families.map((f) => [f.id, f])), [families]);
-  const gridRows = useMemo(() => rideauGridRows(families.map((f) => f.id)), [families]);
+  const selectedByFamily = useMemo(() => {
+    const out: Record<string, string | undefined> = {};
+    for (const f of families) out[f.id] = selectedVariantInFamily(f, selectedSlug, selectedLabel)?.label;
+    return out;
+  }, [families, selectedSlug, selectedLabel]);
   const catalogHint = useMemo(() => {
     const types = families.reduce((n, f) => n + f.variants.length, 0);
     return `${families.length} UNIVERS · ${types} TYPES D’ÉVÉNEMENTS`;
@@ -189,50 +156,11 @@ export function CreateCategoryPicker({
             </View>
           )
         ) : (
-          <ScrollView
-            style={styles.gridScroll}
-            contentContainerStyle={styles.grid}
-            showsVerticalScrollIndicator={false}
-          >
-            {gridRows.map((row, rowIdx) => {
-              if (row.kind === 'wide') {
-                const family = byId.get(row.familyId);
-                if (!family) return null;
-                const selected = selectedVariantInFamily(family, selectedSlug, selectedLabel);
-                return (
-                  <RideauCategoryTile
-                    key={family.id}
-                    family={family}
-                    layout="wide"
-                    index={row.index}
-                    selectedLabel={selected?.label ?? null}
-                    hasSelection={familyHasSelection(family, selectedSlug, selectedLabel)}
-                    onPress={() => openFamily(family)}
-                  />
-                );
-              }
-              return (
-                <View key={`row-${rowIdx}`} style={styles.gridRow}>
-                  {row.familyIds.map((id, col) => {
-                    const family = byId.get(id);
-                    if (!family) return null;
-                    const selected = selectedVariantInFamily(family, selectedSlug, selectedLabel);
-                    return (
-                      <RideauCategoryTile
-                        key={family.id}
-                        family={family}
-                        layout="tile"
-                        index={row.indices[col]}
-                        selectedLabel={selected?.label ?? null}
-                        hasSelection={familyHasSelection(family, selectedSlug, selectedLabel)}
-                        onPress={() => openFamily(family)}
-                      />
-                    );
-                  })}
-                </View>
-              );
-            })}
-          </ScrollView>
+          <CreateCategoryCarousel
+            families={families}
+            selectedByFamily={selectedByFamily}
+            onOpenFamily={openFamily}
+          />
         )}
       </View>
 
@@ -286,9 +214,6 @@ const styles = createThemedStyles(() => ({
     flexShrink: 0,
   },
   searchInput: { flex: 1, fontSize: 14, color: colors.foreground },
-  gridScroll: { flex: 1, minHeight: 0 },
-  grid: { gap: 10, paddingBottom: 24 },
-  gridRow: { flexDirection: 'row', gap: 10 },
   searchResults: { gap: spacing.md, flex: 1 },
   searchSection: { gap: spacing.sm },
   searchSectionTitle: {

@@ -1,22 +1,13 @@
-import { useLocalSearchParams, type Href } from 'expo-router';
-import { MobileShell } from '@/components/invora/MobileShell';
-import { ScreenHeader } from '@/components/invora/ScreenHeader';
-import { OfferEditWorkspace } from '@/components/professional/OfferEditWorkspace';
+import { useLocalSearchParams } from 'expo-router';
+import { VenueShell } from '@/components/professional/venue/VenueShell';
+import { VenueOfferEditWorkspace } from '@/components/professional/VenueOfferEditWorkspace';
 
-export default function ProfessionnelOffreDetailScreen() {
+/** Modifier un accès existant. */
+export default function Screen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-
   return (
-    <MobileShell
-      header={
-        <ScreenHeader
-          back={'/(tabs)/compte/professionnel/etablissement/offres' as Href}
-          eyebrow="Offres"
-          title="Modifier l'offre"
-        />
-      }
-    >
-      <OfferEditWorkspace offerId={id} />
-    </MobileShell>
+    <VenueShell back="/(tabs)/compte/professionnel/etablissement/offres" keyboard>
+      <VenueOfferEditWorkspace offerId={id} />
+    </VenueShell>
   );
 }

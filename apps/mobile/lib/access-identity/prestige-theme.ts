@@ -64,8 +64,8 @@ export const PRESTIGE_TIERS: Record<PassType, PrestigeTierTheme> = {
     sub: 'Guest Access',
     initials: 'IN',
     bgColors: ['#1d1f27', '#2a2d38', '#1a1c24'],
-    accent: '#e8d6a8',
-    accentSoft: 'rgba(232,214,168,.15)',
+    accent: '#c1b6da',
+    accentSoft: 'rgba(193,182,218,.15)',
     textOnAccent: '#1a1c24',
     qrFg: '#0a0a0a',
     qrBg: '#fff',
@@ -100,8 +100,8 @@ export const PRESTIGE_TIERS: Record<PassType, PrestigeTierTheme> = {
     sub: 'Very Important',
     initials: 'VI',
     bgColors: ['#0a0a0a', '#1a1206', '#000000'],
-    accent: '#d4af37',
-    accentSoft: 'rgba(212,175,55,.22)',
+    accent: '#9d88e6',
+    accentSoft: 'rgba(157,136,230,.22)',
     textOnAccent: '#0a0a0a',
     qrFg: '#0a0a0a',
     qrBg: '#f8eecf',
@@ -352,8 +352,8 @@ export const PRESTIGE_TIERS: Record<PassType, PrestigeTierTheme> = {
     sub: 'Speaker',
     initials: 'CF',
     bgColors: ['#0b0d24', '#181a44', '#08091a'],
-    accent: '#f6c463',
-    accentSoft: 'rgba(246,196,99,.18)',
+    accent: '#9c84d5',
+    accentSoft: 'rgba(156,132,213,.18)',
     textOnAccent: '#08091a',
     qrFg: '#08091a',
     qrBg: '#fff6dd',
@@ -406,8 +406,8 @@ export const PRESTIGE_TIERS: Record<PassType, PrestigeTierTheme> = {
     sub: 'Institutional',
     initials: 'AU',
     bgColors: ['#0b0906', '#1a1408', '#050301'],
-    accent: '#d4b25a',
-    accentSoft: 'rgba(212,178,90,.2)',
+    accent: '#8a75b9',
+    accentSoft: 'rgba(138,117,185,.2)',
     textOnAccent: '#0b0906',
     qrFg: '#0b0906',
     qrBg: '#f5e9c4',
@@ -430,10 +430,10 @@ export const PRESTIGE_LEVEL_ORDER: PrestigeAccessLevel[] = [
 ];
 
 export function prestigeFoilBackground(foil: PrestigeFoil): string[] {
-  if (foil === 'gold') return ['#f6d77a', '#b9892f', '#f6d77a'];
+  if (foil === 'gold') return ['#aa96da', '#654e9a', '#aa96da'];
   if (foil === 'platinum') return ['#f5f5f7', '#a8a8b0', '#f5f5f7'];
   if (foil === 'copper') return ['#e8a16a', '#7b4424', '#e8a16a'];
-  if (foil === 'iridescent') return ['#ffd27a', '#8ab4ff', '#7af0c8'];
+  if (foil === 'iridescent') return ['#ae98e1', '#8ab4ff', '#7af0c8'];
   if (foil === 'tricolore') return ['#0055A4', '#ffffff', '#EF4135'];
   return ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0.04)', 'rgba(255,255,255,0.22)'];
 }

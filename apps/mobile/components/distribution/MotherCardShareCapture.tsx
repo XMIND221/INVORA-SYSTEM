@@ -28,7 +28,7 @@ export const MotherCardShareCapture = forwardRef<MotherCardShareCaptureHandle, P
     { card, officialContext, variant = 'hidden', maxHeight = 460 },
     ref,
   ) {
-    const shotRef = useRef<ViewShot>(null);
+    const shotRef = useRef<React.ComponentRef<typeof ViewShot>>(null);
     const prepared = prepareOfficialCardProps(card, officialContext).card;
 
     useImperativeHandle(ref, () => ({

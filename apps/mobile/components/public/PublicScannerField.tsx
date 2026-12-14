@@ -43,13 +43,16 @@ export function PublicScannerField({ session, onEnd }: Props) {
   const scannedRef = useRef(false);
 
   const dismissFlash = useCallback(() => {
+    scannedRef.current = false;
     setFlashState('idle');
     setResult(null);
   }, []);
 
   const runScan = useCallback(
     async (raw: string) => {
-      if (busy || !raw.trim()) return;
+      // La caméra émet plusieurs détections par seconde : la ref bloque les doublons
+      // avant le re-rendu (sinon le 2e appel répond « déjà scanné » sur un QR valide).
+      if (busy || scannedRef.current || !raw.trim()) return;
       setBusy(true);
       scannedRef.current = true;
       try {
@@ -220,7 +223,7 @@ const styles = createThemedStyles(() => ({
     justifyContent: 'center',
   },
   overlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: colors.scrim,
     alignItems: 'center',
     justifyContent: 'center',

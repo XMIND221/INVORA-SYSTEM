@@ -27,11 +27,11 @@ export function CancellationInbox({ eventId }: { eventId: string }) {
     try {
       await decideAccessCancellation(requestId, accept);
       feedback.success(accept ? 'Place annulée. L’argent n’est pas renvoyé automatiquement.' : 'Demande refusée.');
-      await queryClient.invalidateQueries({ queryKey: ['cancellation-requests', eventId] });
     } catch (err) {
       feedback.error(err instanceof Error ? err.message : 'Décision impossible');
     } finally {
       setBusyId(null);
+      await queryClient.invalidateQueries({ queryKey: ['cancellation-requests', eventId] });
     }
   }
 

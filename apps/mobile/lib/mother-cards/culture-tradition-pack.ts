@@ -37,7 +37,7 @@ export const CULTURE_TRADITION_CARDS: OfficialMotherCardMeta[] = [
     layout: 'bottom-left',
     glow: '35 55% 55%',
     palette: [
-      { name: 'Or ancestral', value: '#D4A04A' },
+      { name: 'Pourpre ancestral', value: '#8069B5' },
       { name: 'Rouge sacré', value: '#8B1E1E' },
       { name: 'Ivoire', value: '#F5E6C8' },
       { name: 'Brun', value: '#1A0F08' },
@@ -51,7 +51,7 @@ export const CULTURE_TRADITION_CARDS: OfficialMotherCardMeta[] = [
       placeSample: 'Grande Cour · Bouaké',
       motif: 'adinkra',
       border: 'double',
-      colors: { bg: '#1A0F08', ink: '#F5E6C8', gold: '#D4A04A', accent: '#8B1E1E' },
+      colors: { bg: '#1A0F08', ink: '#F5E6C8', gold: '#8069B5', accent: '#8B1E1E' },
     },
   },
   {
@@ -65,7 +65,7 @@ export const CULTURE_TRADITION_CARDS: OfficialMotherCardMeta[] = [
     layout: 'top-banner',
     glow: '270 40% 40%',
     palette: [
-      { name: 'Or kente', value: '#E8B84A' },
+      { name: 'Pourpre kente', value: '#886EC4' },
       { name: 'Pourpre roi', value: '#5B2C8A' },
       { name: 'Ivoire', value: '#EDE4D3' },
       { name: 'Nuit', value: '#0A0A12' },
@@ -79,7 +79,7 @@ export const CULTURE_TRADITION_CARDS: OfficialMotherCardMeta[] = [
       placeSample: 'Domaine Akwaba',
       motif: 'kente',
       border: 'single',
-      colors: { bg: '#0A0A12', ink: '#EDE4D3', gold: '#E8B84A', accent: '#5B2C8A' },
+      colors: { bg: '#0A0A12', ink: '#EDE4D3', gold: '#886EC4', accent: '#5B2C8A' },
     },
   },
   {
@@ -93,7 +93,7 @@ export const CULTURE_TRADITION_CARDS: OfficialMotherCardMeta[] = [
     layout: 'center-stage',
     glow: '330 55% 45%',
     palette: [
-      { name: 'Or scène', value: '#E4B765' },
+      { name: 'Pourpre scène', value: '#9782C7' },
       { name: 'Magenta scène', value: '#C23A6B' },
       { name: 'Ivoire', value: '#F0E9DC' },
       { name: 'Nuit arts', value: '#120A18' },
@@ -107,7 +107,7 @@ export const CULTURE_TRADITION_CARDS: OfficialMotherCardMeta[] = [
       placeSample: 'Palais des Arts',
       motif: 'mask',
       border: 'none',
-      colors: { bg: '#120A18', ink: '#F0E9DC', gold: '#E4B765', accent: '#C23A6B' },
+      colors: { bg: '#120A18', ink: '#F0E9DC', gold: '#9782C7', accent: '#C23A6B' },
     },
   },
   {
@@ -121,7 +121,7 @@ export const CULTURE_TRADITION_CARDS: OfficialMotherCardMeta[] = [
     layout: 'side-rail',
     glow: '150 45% 30%',
     palette: [
-      { name: 'Or diaspora', value: '#B8964A' },
+      { name: 'Pourpre diaspora', value: '#75639F' },
       { name: 'Vert terre', value: '#1F7A4D' },
       { name: 'Ivoire', value: '#E8E4D0' },
       { name: 'Forêt', value: '#0A1410' },
@@ -135,7 +135,7 @@ export const CULTURE_TRADITION_CARDS: OfficialMotherCardMeta[] = [
       placeSample: 'Cercle Diaspora',
       motif: 'calabash',
       border: 'dashed',
-      colors: { bg: '#0A1410', ink: '#E8E4D0', gold: '#B8964A', accent: '#1F7A4D' },
+      colors: { bg: '#0A1410', ink: '#E8E4D0', gold: '#75639F', accent: '#1F7A4D' },
     },
   },
   {
@@ -149,7 +149,7 @@ export const CULTURE_TRADITION_CARDS: OfficialMotherCardMeta[] = [
     layout: 'lower-third',
     glow: '30 40% 40%',
     palette: [
-      { name: 'Or bogolan', value: '#C4843A' },
+      { name: 'Pourpre bogolan', value: '#7059A5' },
       { name: 'Terre', value: '#6B3F1F' },
       { name: 'Ivoire', value: '#EFE2C8' },
       { name: 'Ombre', value: '#120A08' },
@@ -177,7 +177,7 @@ export const CULTURE_TRADITION_CARDS: OfficialMotherCardMeta[] = [
     layout: 'bottom-left',
     glow: '10 60% 40%',
     palette: [
-      { name: 'Or trône', value: '#CF9A3A' },
+      { name: 'Pourpre trône', value: '#745CAD' },
       { name: 'Rouge coutume', value: '#9A1C14' },
       { name: 'Ivoire', value: '#F4E3C4' },
       { name: 'Ébène', value: '#0F0807' },
@@ -191,7 +191,7 @@ export const CULTURE_TRADITION_CARDS: OfficialMotherCardMeta[] = [
       placeSample: 'Cour Royale',
       motif: 'adinkra',
       border: 'double',
-      colors: { bg: '#0F0807', ink: '#F4E3C4', gold: '#CF9A3A', accent: '#9A1C14' },
+      colors: { bg: '#0F0807', ink: '#F4E3C4', gold: '#745CAD', accent: '#9A1C14' },
     },
   },
 ];

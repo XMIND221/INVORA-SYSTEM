@@ -32,12 +32,31 @@ export const SmartWalletCard = memo(function SmartWalletCard({
 }) {
   useTheme();
   const [liveQr, setLiveQr] = useState<string | null>(null);
+  const [allowStaticQr, setAllowStaticQr] = useState(false);
   useEffect(() => {
-    if (variant === 'compact' || qrOverride) return;
+    if (qrOverride) return;
     let stop = false;
+    setLiveQr(null);
+    setAllowStaticQr(false);
     const load = async () => {
       const result = await fetchLiveEntryQr(access.publicToken);
-      if (!stop && result.kind === 'live') setLiveQr(result.payload);
+      if (stop) return;
+      if (result.kind === 'live') {
+        setLiveQr(result.payload);
+        setAllowStaticQr(false);
+        return;
+      }
+      if (result.kind === 'legacy') {
+        setLiveQr(null);
+        setAllowStaticQr(true);
+        return;
+      }
+      if (result.kind === 'hidden') {
+        setLiveQr(null);
+        setAllowStaticQr(false);
+        return;
+      }
+      setAllowStaticQr(false);
     };
     void load();
     const timer = setInterval(() => void load(), 60_000);
@@ -45,8 +64,9 @@ export const SmartWalletCard = memo(function SmartWalletCard({
       stop = true;
       clearInterval(timer);
     };
-  }, [access.publicToken, qrOverride, variant]);
+  }, [access.publicToken, qrOverride]);
   const shownQr = qrOverride ?? liveQr;
+  const blockStaticQr = !qrOverride && !shownQr && !allowStaticQr;
   const visualHint = inferPassVisualType(access);
   const theme = PASS_THEMES[visualHint];
   const smartStatus = getSmartWalletStatus(access);
@@ -57,6 +77,7 @@ export const SmartWalletCard = memo(function SmartWalletCard({
       access={access}
       size={size}
       qrOverride={shownQr}
+      blockStaticQr={blockStaticQr}
       startFlipped={startFlipped}
     />
   );

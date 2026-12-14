@@ -32,7 +32,7 @@ export function StaffScannerMission({ session, onScan, onDisconnect }: Props) {
       />
 
       <LinearGradient
-        colors={['rgba(228, 112, 58, 0.12)', 'rgba(42, 160, 150, 0.06)', 'transparent']}
+        colors={['rgba(124, 104, 156, 0.12)', 'rgba(42, 160, 150, 0.06)', 'transparent']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={styles.card}
@@ -60,7 +60,7 @@ const styles = createThemedStyles(() => ({
   card: {
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(228, 112, 58, 0.28)',
+    borderColor: 'rgba(124, 104, 156, 0.28)',
     padding: spacing.md,
     gap: spacing.xs,
     overflow: 'hidden',

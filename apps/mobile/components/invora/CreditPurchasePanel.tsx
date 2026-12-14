@@ -7,6 +7,7 @@ import {
   Text,
   TextInput,
   View,
+  Platform,
 } from 'react-native';
 import { PaytechCheckoutSheet } from '@/components/invora/PaytechCheckoutSheet';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
@@ -235,7 +236,7 @@ export function CreditPurchasePanel({
 
   async function handleBuy() {
     if (!isPaytechConfigured()) {
-      Alert.alert('Paiement indisponible', 'PayTech n’est pas configuré sur cette app.');
+      Alert.alert('Paiement indisponible', 'Bictorys n’est pas configuré sur cette app.');
       return;
     }
     if (totalCredits < 1) {
@@ -249,7 +250,7 @@ export function CreditPurchasePanel({
         referralCode.trim() || undefined,
       );
       if (!session.checkoutUrl) {
-        throw new Error('La page de paiement PayTech est indisponible.');
+        throw new Error('La page de paiement Bictorys est indisponible.');
       }
       checkoutTx.current = session.paymentTransactionId;
       setCheckoutUrl(session.checkoutUrl);
@@ -265,7 +266,7 @@ export function CreditPurchasePanel({
       <Text style={styles.sectionSub}>
         Composez votre recharge par type d’accès. Le total devient un solde unique (1 accès = 1
         crédit)
-        {isPaytechTestMode() ? ' · mode test PayTech' : ''}
+        {isPaytechTestMode() ? ' · mode test Bictorys' : ''}
         {!isPaytechConfigured() ? ' · paiement indisponible' : ''}
         .
       </Text>
@@ -368,7 +369,7 @@ export function CreditPurchasePanel({
           accessibilityState={{ disabled: locked || totalCredits < 1 || !isPaytechConfigured() }}
         >
           {locked ? (
-            <ActivityIndicator color={colors.buttonText} />
+            <ActivityIndicator color="#0B0E13" />
           ) : (
             <Text style={styles.payBtnText}>
               {!isPaytechConfigured()
@@ -387,6 +388,18 @@ export function CreditPurchasePanel({
     const tx = checkoutTx.current;
     setCheckoutUrl(null);
     if (tx) void pollUntilSettled(tx);
+  }
+
+  // Règle App Store 3.1.1 : sur iPhone, pas d’achat de crédits dans l’app.
+  // Les crédits sont réglés via le récapitulatif reçu sur WhatsApp au moment de distribuer.
+  if (Platform.OS === 'ios') {
+    return (
+      <View style={compact ? styles.compact : undefined}>
+        <Text style={{ fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.textSecondary }}>
+          Vos crédits sont ajoutés automatiquement quand votre récapitulatif de distribution est validé.
+        </Text>
+      </View>
+    );
   }
 
   const checkout = <PaytechCheckoutSheet url={checkoutUrl} onClose={closeCheckout} />;
@@ -498,17 +511,22 @@ export function CreditPurchasePanel({
 
 const styles = createThemedStyles(() => ({
   root: {
-    gap: spacing.xl,
+    gap: spacing.md,
   },
   compact: {
     gap: spacing.sm,
   },
   section: {
     gap: spacing.sm,
+    padding: 16,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: 'rgba(157,136,230,0.26)',
+    backgroundColor: colors.card,
   },
   sectionTitle: {
-    fontFamily: fonts.display,
-    fontSize: 22,
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 20,
     letterSpacing: -0.4,
     color: colors.textPrimary,
     flex: 1,
@@ -521,18 +539,16 @@ const styles = createThemedStyles(() => ({
     marginBottom: 4,
   },
   gridBtn: {
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surfaceElevated,
+    paddingVertical: 7,
+    paddingHorizontal: 12,
+    borderRadius: 999,
+    backgroundColor: '#0B0E13',
   },
   gridBtnText: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 11,
     letterSpacing: 0.2,
-    color: colors.accentText,
+    color: '#9D88E6',
   },
   sectionSub: {
     fontFamily: fonts.sans,
@@ -547,8 +563,8 @@ const styles = createThemedStyles(() => ({
   groupLabel: {
     marginTop: spacing.sm,
     marginBottom: 4,
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 11,
+    fontFamily: fonts.monoSemiBold,
+    fontSize: 10,
     letterSpacing: 1.4,
     textTransform: 'uppercase',
     color: colors.textSecondary,
@@ -565,9 +581,9 @@ const styles = createThemedStyles(() => ({
     borderBottomColor: colors.borderStrong,
   },
   typeIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 34,
+    height: 34,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.accentSubtle,
@@ -591,7 +607,7 @@ const styles = createThemedStyles(() => ({
   },
   codeField: {
     height: 48,
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
     backgroundColor: colors.surfaceElevated,
@@ -604,10 +620,10 @@ const styles = createThemedStyles(() => ({
   typeInput: {
     width: 72,
     height: 44,
-    borderRadius: 10,
+    borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surfaceElevated,
+    borderColor: 'rgba(157,136,230,0.35)',
+    backgroundColor: colors.background,
     textAlign: 'center',
     fontFamily: fonts.display,
     fontSize: 18,
@@ -617,9 +633,9 @@ const styles = createThemedStyles(() => ({
   summary: {
     marginTop: spacing.md,
     gap: 8,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderStrong,
+    padding: 14,
+    borderRadius: 18,
+    backgroundColor: '#0B0E13',
   },
   summaryRow: {
     flexDirection: 'row',
@@ -630,36 +646,36 @@ const styles = createThemedStyles(() => ({
   summaryLabel: {
     fontFamily: fonts.sansMedium,
     fontSize: 13,
-    color: colors.textSecondary,
+    color: 'rgba(255,248,238,0.6)',
   },
   summaryValue: {
-    fontFamily: fonts.display,
-    fontSize: 22,
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 24,
     letterSpacing: -0.4,
-    color: colors.textPrimary,
+    color: 'rgba(255,248,238,0.97)',
   },
   summaryMeta: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 13,
-    color: colors.textPrimary,
+    color: 'rgba(255,248,238,0.9)',
   },
   summaryTotal: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 16,
-    color: colors.accentText,
+    fontFamily: fonts.sansBold,
+    fontSize: 17,
+    color: '#9D88E6',
   },
   hintGold: {
     fontFamily: fonts.sansMedium,
     fontSize: 12,
     lineHeight: 17,
-    color: colors.accentText,
+    color: '#9D88E6',
     marginTop: 2,
   },
   hintSoft: {
     fontFamily: fonts.sans,
     fontSize: 12,
     lineHeight: 17,
-    color: colors.textSecondary,
+    color: 'rgba(255,248,238,0.55)',
     marginTop: 2,
   },
   actions: {
@@ -676,20 +692,20 @@ const styles = createThemedStyles(() => ({
     color: colors.textSecondary,
   },
   payBtn: {
-    minHeight: 52,
-    borderRadius: 12,
+    minHeight: 54,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.button,
+    backgroundColor: '#9D88E6',
     paddingHorizontal: 16,
   },
   payBtnDisabled: {
     opacity: 0.5,
   },
   payBtnText: {
-    fontFamily: fonts.sansSemiBold,
+    fontFamily: fonts.sansBold,
     fontSize: 15,
-    color: colors.buttonText,
+    color: '#0B0E13',
   },
   activityHead: {
     flexDirection: 'row',
@@ -700,33 +716,39 @@ const styles = createThemedStyles(() => ({
   },
   segment: {
     flexDirection: 'row',
-    gap: 4,
+    gap: 2,
+    padding: 3,
+    borderRadius: 999,
+    backgroundColor: '#0B0E13',
   },
   segmentBtn: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 12,
     paddingVertical: 6,
+    borderRadius: 999,
   },
   segmentBtnOn: {
-    borderBottomWidth: 2,
-    borderBottomColor: colors.textPrimary,
+    backgroundColor: '#9D88E6',
   },
   segmentText: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: colors.textSecondary,
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    color: 'rgba(255,248,238,0.7)',
   },
   segmentTextOn: {
-    fontFamily: fonts.sansSemiBold,
-    color: colors.textPrimary,
+    fontFamily: fonts.sansBold,
+    color: '#0B0E13',
   },
   line: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'flex-start',
+    alignItems: 'center',
     gap: 12,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderStrong,
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: colors.background,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
   },
   lineMain: {
     flex: 1,

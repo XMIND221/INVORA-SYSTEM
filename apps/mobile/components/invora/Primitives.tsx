@@ -48,7 +48,7 @@ export function SurfaceCard({
   useTheme();
   const borderColor =
     universe === 'inviter'
-      ? 'rgba(212,175,55,0.4)'
+      ? 'rgba(157,136,230,0.4)'
       : universe === 'vendre'
         ? 'rgba(59,130,246,0.4)'
         : colors.border;
@@ -80,7 +80,7 @@ export function IconWell({
   const iconSize = size === 'sm' ? 16 : size === 'lg' ? 24 : 20;
   const grad =
     universe === 'inviter'
-      ? (['#E8C547', '#C9A227'] as const)
+      ? (['#CFC3FA', '#9D88E6'] as const)
       : universe === 'vendre'
         ? (['#6B8EFF', '#3B82F6'] as const)
         : (['#3A3A48', '#232329'] as const);
@@ -212,7 +212,7 @@ const styles = createThemedStyles(() => ({
     color: colors.mutedForeground,
   },
   ringCenter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
   },

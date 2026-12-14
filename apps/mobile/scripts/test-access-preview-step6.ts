@@ -89,16 +89,20 @@ check('preview_qr_disclaimer', preview.includes('aperçu') && preview.includes('
 check('custom_pass_uses_label', preview.includes("role.code?.startsWith('custom_')"));
 check(
   'preview_large_pass',
-  preview.includes("winW < 340 ? 'md' : 'lg'") &&
-    preview.includes('winW * 0.94') &&
+  src('components/create/InvoraPassCard.tsx').includes('1.586') &&
     !preview.includes("winW < 400 ? 'sm'"),
 );
-check('preview_type_chips', preview.includes('chipRow') && preview.includes('goTo(i)'));
+check('preview_type_chips', preview.includes('accessList') && preview.includes('select(i)'));
 check(
-  'preview_swipe_hint',
-  preview.includes('Glisser') && preview.includes('Accès suivant') && preview.includes('chevron-forward'),
+  'preview_fan_keeps_others',
+  preview.includes('accessList') &&
+    preview.includes('Accès choisis') &&
+    !preview.includes('return <View style={styles.wrap}>{detailPane}</View>'),
 );
-check('preview_detail_is_page', preview.includes('presentation="page"'));
+check(
+  'preview_detail_is_page',
+  preview.includes('InvoraAccessSheet') && preview.includes('onClose={() => setOpened(null)}'),
+);
 
 const passCfg = src('lib/access-identity/pass-config.ts');
 check('custom_not_invite', passCfg.includes('passTypeForCustomLabel') && passCfg.includes("normalized.includes('custom_')"));

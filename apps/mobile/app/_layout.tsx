@@ -1,8 +1,8 @@
-import { Stack, Redirect, useRouter, useSegments } from 'expo-router';
+import { Stack, Redirect, ThemeProvider as NavThemeProvider, DefaultTheme, useRouter, useSegments } from 'expo-router';
 import * as Linking from 'expo-linking';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Dimensions, Platform, StyleSheet, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/contexts/AuthContext';
@@ -22,6 +22,7 @@ import { runWhenIdle } from '@/lib/run-when-idle';
 import { initSentryMobile } from '@/lib/sentry';
 import { isUnauthenticatedRouteAllowed } from '@/lib/auth-gate';
 import { consumePostAuthRoute, savePostAuthParams } from '@/lib/post-auth-route';
+import { showEstablishmentSurfaces } from '@/lib/invora-v1';
 import { inviteEntryHref, parseInviteEntry } from '@/lib/invite-entry';
 import { colors,
   createThemedStyles,
@@ -93,6 +94,7 @@ function IncomingLinkBridge() {
   const applyUrl = useCallback(
     async (url: string) => {
       const entry = parseInviteEntry(url);
+      if (entry.kind === 'visitor_venue' && !showEstablishmentSurfaces()) return;
       const href = inviteEntryHref(entry);
       if (!href) return;
       if (!session) {
@@ -139,7 +141,16 @@ function PostLoginRedirect() {
   const router = useRouter();
 
   useEffect(() => {
-    if (loading || roleLoading || !ready || !session) return;
+    if (loading || !session) return;
+    // Inscription par email pas terminée (code confirmé, mot de passe pas encore créé) :
+    // on revient toujours à cette étape, où que l'on soit dans l'app.
+    if (session.user.user_metadata?.password_set === false) {
+      if (!(segments[0] === 'auth' && segments[1] === 'create-password')) {
+        router.replace('/auth/create-password' as never);
+      }
+      return;
+    }
+    if (roleLoading || !ready) return;
     const inAuth = segments[0] === 'auth';
     // L'écran « Mot de passe oublié » se connecte avant d'enregistrer le nouveau mot de passe :
     // il gère lui-même sa sortie.
@@ -298,10 +309,29 @@ function ChromeRoot({ children }: { children: ReactNode }) {
 
 function ThemedRoot() {
   const { resolvedScheme } = useTheme();
+  // Le navigateur natif part sur un fond blanc (thème par défaut). Sur le téléphone,
+  // le fondu d'un écran laisse voir ce blanc à chaque appui.
+  const navTheme = useMemo(
+    () => ({
+      ...DefaultTheme,
+      dark: resolvedScheme === 'dark',
+      colors: {
+        ...DefaultTheme.colors,
+        background: colors.bgBase,
+        card: colors.bgBase,
+        text: colors.text,
+        border: colors.border,
+        primary: colors.accent,
+        notification: colors.error,
+      },
+    }),
+    [resolvedScheme],
+  );
 
   return (
-    <View style={styles.rootShell}>
+    <View style={[styles.rootShell, { backgroundColor: colors.bgBase }]}>
       <StatusBar style={resolvedScheme === 'dark' ? 'light' : 'dark'} />
+      <NavThemeProvider value={navTheme}>
       <QueryProvider>
         <AuthProvider>
           <ErrorBoundary>
@@ -311,7 +341,7 @@ function ThemedRoot() {
               screenOptions={{
                 headerShown: false,
                 contentStyle: { backgroundColor: colors.bgBase },
-                animation: 'fade',
+                animation: Platform.OS === 'web' ? 'fade' : 'none',
               }}
             >
               <Stack.Screen name="index" />
@@ -328,6 +358,7 @@ function ThemedRoot() {
           </ErrorBoundary>
         </AuthProvider>
       </QueryProvider>
+      </NavThemeProvider>
     </View>
   );
 }
@@ -348,14 +379,14 @@ const styles = createThemedStyles(() => ({
     overflow: 'hidden',
     borderRadius: 28,
     borderWidth: 1,
-    borderColor: 'rgba(212,175,55,0.22)',
+    borderColor: 'rgba(157,136,230,0.22)',
   },
   bootNight: {
     flex: 1,
     backgroundColor: INVORA_OPENING_BG,
   },
   openingOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 9999,
     elevation: 9999,
   },

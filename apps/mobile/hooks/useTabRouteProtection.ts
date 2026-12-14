@@ -4,6 +4,7 @@ import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
 import { useRole } from '@/contexts/RoleContext';
 import { useOrganizerEvents } from '@/hooks/useOrganizerEvents';
 import { useResolvedNavigation } from '@/hooks/useResolvedNavigation';
+import { INVORA_V1 } from '@/lib/invora-v1';
 import { resolveRouteKey } from '@/lib/navigation-engine';
 import { logSecurityEvent } from '@/services/permissions.service';
 
@@ -18,15 +19,22 @@ export function useTabRouteProtection() {
   const segments = useSegments();
   const router = useRouter();
   const { canAccess, defaultHome, loading, permissionsPayload } = useRole();
-  const { isVisitor, setExperience } = useInvoraExperience();
+  const { isVisitor, setExperience, ready: experienceReady } = useInvoraExperience();
   const resolvedNav = useResolvedNavigation();
-  const { data: organizerEvents } = useOrganizerEvents();
+  const { data: organizerEvents, isLoading: organizerEventsLoading } = useOrganizerEvents();
 
   useEffect(() => {
-    if (loading) return;
+    // Au démarrage à froid (lien direct, notification, rechargement), l'espace et la liste
+    // d'événements ne sont pas encore chargés : ne rien décider avant, sinon on renvoie à tort vers l'accueil.
+    if (loading || !experienceReady) return;
     const routeKey = resolveRouteKey(segments);
     if (!routeKey || routeKey === 'accueil' || routeKey === 'compte') return;
     if (routeKey.startsWith('explorer')) {
+      if (!INVORA_V1.venueVisitorLive) {
+        if (isVisitor) void setExperience('organisateur', { navigate: false });
+        router.replace('/(tabs)/accueil' as never);
+        return;
+      }
       if (!isVisitor) {
         void setExperience('visiteur', { navigate: false });
       }
@@ -53,6 +61,7 @@ export function useTabRouteProtection() {
       return;
     }
 
+    if (organizerEventsLoading && routeKey.startsWith('evenements')) return;
     const hasOrganizerEvents = (organizerEvents?.length ?? 0) > 0;
     const hasCollaboratorGrants =
       permissionsPayload?.eventCollaborators?.some((g) => g.status === 'accepted') ?? false;
@@ -101,5 +110,7 @@ export function useTabRouteProtection() {
     permissionsPayload?.eventCollaborators,
     isVisitor,
     setExperience,
+    experienceReady,
+    organizerEventsLoading,
   ]);
 }

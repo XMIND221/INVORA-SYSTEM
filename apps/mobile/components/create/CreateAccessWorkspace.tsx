@@ -23,6 +23,7 @@ import {
   totalPriceForCredits,
 } from '@/lib/invora-credits';
 import { hapticLight, hapticSelection } from '@/lib/haptics';
+import { ScannerAgentExplainer } from '@/components/create/ScannerAgentExplainer';
 import { inviterOrder } from '@/lib/inviter-order';
 import { AccessPriceCalculator } from '@/components/create/AccessPriceCalculator';
 import { TEAM_BADGE_CODES } from '@/lib/invora-supports';
@@ -45,12 +46,13 @@ type DraftPreview = Pick<
 const BADGE_CODE_SET = new Set<string>(TEAM_BADGE_CODES);
 const HIDDEN_GUEST_CODES = new Set(['participant', 'staff']);
 
-type AccessPaneId = 'types' | 'scanner' | 'badges';
+export type AccessPaneId = 'types' | 'badges' | 'scanner';
 
-const ACCESS_PANES: { id: AccessPaneId; label: string }[] = [
-  { id: 'types', label: 'Accès invités' },
-  { id: 'scanner', label: 'Agent scanner' },
-  { id: 'badges', label: 'Badges/équipes' },
+/** Ordre du parcours : d'abord les invités, puis les badges équipe, puis l'agent scanner. */
+export const ACCESS_PANES: { id: AccessPaneId; label: string; title: string; sub: string }[] = [
+  { id: 'types', label: 'Accès invités', title: 'Accès invités', sub: 'Combien de cartes, et pour qui.' },
+  { id: 'badges', label: 'Badges équipe', title: 'Badges équipe', sub: 'Les personnes qui travaillent sur l’événement. Facultatif.' },
+  { id: 'scanner', label: 'Agent scanner', title: 'Agent scanner', sub: 'Qui contrôle les cartes à l’entrée. Facultatif.' },
 ];
 
 type Props = {
@@ -61,6 +63,8 @@ type Props = {
   categorySlug?: CreativeCategorySlug | string;
   teamRoles?: AccessTypeItem[];
   onChangeTeam?: (roles: AccessTypeItem[]) => void;
+  /** Parcours guidé : l'écran affiche une seule partie à la fois, sans onglets. */
+  pane?: AccessPaneId;
 };
 
 export function CreateAccessWorkspace({
@@ -71,10 +75,15 @@ export function CreateAccessWorkspace({
   categorySlug,
   teamRoles,
   onChangeTeam,
+  pane: guidedPane,
 }: Props) {
   useTheme();
   const [addOpen, setAddOpen] = useState(false);
-  const [pane, setPane] = useState<AccessPaneId>('types');
+  const [localPane, setPane] = useState<AccessPaneId>('types');
+  const guided = guidedPane != null;
+  const pane = guidedPane ?? localPane;
+  const paneMeta = ACCESS_PANES.find((p) => p.id === pane) ?? ACCESS_PANES[0]!;
+  const paneIndex = ACCESS_PANES.findIndex((p) => p.id === pane);
   const [customOpen, setCustomOpen] = useState(false);
   const [customName, setCustomName] = useState('');
 
@@ -233,15 +242,33 @@ export function CreateAccessWorkspace({
 
   return (
     <View style={styles.wrap}>
+      {guided ? (
+        <View style={styles.guideRow}>
+          {ACCESS_PANES.map((p, i) => (
+            <View key={p.id} style={styles.guideItem}>
+              <View style={[styles.guideBar, i <= paneIndex && styles.guideBarOn]} />
+              <Text style={[styles.guideTxt, i === paneIndex && styles.guideTxtOn]} numberOfLines={1}>
+                {i + 1}. {p.label}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
       <View style={styles.head}>
-        <Text style={styles.stepTitle}>{universe === 'inviter' ? 'Accès' : 'Billets'}</Text>
+        <Text style={styles.stepTitle}>
+          {guided ? paneMeta.title : universe === 'inviter' ? 'Accès' : 'Billets'}
+        </Text>
         <Text style={styles.stepSub}>
-          {universe === 'inviter'
-            ? 'Combien de cartes, et pour qui.'
-            : 'Tarifs, stock et prix par type.'}
+          {guided
+            ? paneMeta.sub
+            : universe === 'inviter'
+              ? 'Combien de cartes, et pour qui.'
+              : 'Tarifs, stock et prix par type.'}
         </Text>
       </View>
 
+      {pane === 'types' ? (
       <AccessRecapBlock
         universe={universe}
         ready={ready}
@@ -249,10 +276,6 @@ export function CreateAccessWorkspace({
         types={activeCount}
         credits={creditsNeeded}
         estimateFcfa={estimateFcfa}
-        onCreate={() => {
-          hapticLight();
-          setAddOpen(true);
-        }}
       >
         {universe === 'inviter' ? (
           <AccessPriceCalculator
@@ -263,8 +286,19 @@ export function CreateAccessWorkspace({
           />
         ) : null}
       </AccessRecapBlock>
+      ) : (
+        <AccessRecapCompact
+          universe={universe}
+          ready={ready}
+          estimateFcfa={estimateFcfa}
+          places={totalPlaces}
+          badges={badgeQty}
+          scanners={scannerQty}
+          credits={creditsNeeded}
+        />
+      )}
 
-
+      {guided ? null : (
       <View style={styles.paneTabs} accessibilityRole="tablist">
         {ACCESS_PANES.map((tab) => {
           const on = pane === tab.id;
@@ -292,6 +326,7 @@ export function CreateAccessWorkspace({
           );
         })}
       </View>
+      )}
 
       {pane === 'types' ? (
         <View style={styles.paneBody}>
@@ -460,6 +495,7 @@ export function CreateAccessWorkspace({
               </Text>
             </View>
           )}
+          <ScannerAgentExplainer />
         </View>
       ) : null}
 
@@ -481,8 +517,7 @@ export function CreateAccessWorkspace({
             <View style={styles.paneEmpty}>
               <Text style={styles.paneEmptyTitle}>Badges/équipes</Text>
               <Text style={styles.paneEmptyTxt}>
-                Aucun badge équipe pour cette catégorie. Les accès invités restent dans l’onglet
-                Accès invités.
+                Aucun badge équipe pour cette catégorie. Vous pouvez passer à la suite.
               </Text>
             </View>
           )}
@@ -510,7 +545,6 @@ function AccessRecapBlock({
   types,
   credits,
   estimateFcfa,
-  onCreate,
   children,
 }: {
   children?: ReactNode;
@@ -520,7 +554,6 @@ function AccessRecapBlock({
   types: number;
   credits: number;
   estimateFcfa: number;
-  onCreate: () => void;
 }) {
   const dash = '—';
   const kpis =
@@ -571,23 +604,46 @@ function AccessRecapBlock({
         ))}
       </View>
 
-      <PressableClean
-        style={styles.addTrigger}
-        onPress={onCreate}
-        pressedOpacity={0.9}
-        accessibilityRole="button"
-        accessibilityLabel="Créer un ou plusieurs accès"
-      >
-        <View style={styles.addIcon}>
-          <InvoraIon name="add" size={18} color="#1A1408" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.addTriggerTxt}>Créer un ou plusieurs accès</Text>
-          <Text style={styles.addTriggerSub}>Depuis le catalogue ou sur mesure</Text>
-        </View>
-        <InvoraIon name="chevron-forward" size={16} color="rgba(246,243,236,0.6)" />
-      </PressableClean>
       {children}
+    </View>
+  );
+}
+
+/** Rappel de la commande sur les écrans Badges et Scanner : une seule ligne, tout le détail. */
+function AccessRecapCompact({
+  universe,
+  ready,
+  estimateFcfa,
+  places,
+  badges,
+  scanners,
+  credits,
+}: {
+  universe: 'inviter' | 'vendre';
+  ready: boolean;
+  estimateFcfa: number;
+  places: number;
+  badges: number;
+  scanners: number;
+  credits: number;
+}) {
+  const parts = [
+    `${places} place${places > 1 ? 's' : ''}`,
+    `${badges} badge${badges > 1 ? 's' : ''}`,
+    `${scanners} scanner${scanners > 1 ? 's' : ''}`,
+  ];
+  if (universe === 'inviter') parts.push(`${credits} crédit${credits > 1 ? 's' : ''}`);
+  return (
+    <View style={styles.recapMini}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={styles.recapEyebrow}>{universe === 'inviter' ? 'VOTRE COMMANDE' : 'VOTRE BILLETTERIE'}</Text>
+        <Text style={styles.recapMiniDetail} numberOfLines={2}>
+          {parts.join(' · ')}
+        </Text>
+      </View>
+      <Text style={styles.recapMiniTotal} numberOfLines={1}>
+        {ready ? formatFcfa(estimateFcfa) : '—'}
+      </Text>
     </View>
   );
 }
@@ -696,7 +752,7 @@ const styles = createThemedStyles(() => ({
     fontFamily: fonts.monoMedium,
     fontSize: 10,
     letterSpacing: 1.6,
-    color: '#C5A36A',
+    color: '#B9A6F7',
   },
   recapTotal: {
     marginTop: 4,
@@ -779,6 +835,23 @@ const styles = createThemedStyles(() => ({
   recapKpiValueOn: {
     color: '#F6F3EC',
   },
+  recapMini: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 12,
+    borderRadius: 16,
+    backgroundColor: '#15171C',
+  },
+  recapMiniDetail: { fontFamily: fonts.sansMedium, fontSize: 12, color: 'rgba(246,243,236,0.72)', marginTop: 3 },
+  recapMiniTotal: { fontFamily: fonts.displaySemiBold, fontSize: 18, color: '#F6F3EC' },
+  guideRow: { flexDirection: 'row', gap: 6 },
+  guideItem: { flex: 1, gap: 6 },
+  guideBar: { height: 4, borderRadius: 2, backgroundColor: colors.border },
+  guideBarOn: { backgroundColor: colors.accent },
+  guideTxt: { fontFamily: fonts.sansMedium, fontSize: 11, color: colors.textMuted },
+  guideTxtOn: { fontFamily: fonts.sansSemiBold, color: colors.textPrimary },
   paneTabs: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -992,7 +1065,7 @@ const styles = createThemedStyles(() => ({
     borderRadius: radius.lg,
     backgroundColor: 'rgba(255,255,255,0.07)',
     borderWidth: 1,
-    borderColor: 'rgba(224,192,128,0.35)',
+    borderColor: 'rgba(185,166,247,0.35)',
   },
   addIcon: {
     width: 34,
@@ -1000,7 +1073,7 @@ const styles = createThemedStyles(() => ({
     borderRadius: 17,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#E0C080',
+    backgroundColor: '#CFC3FA',
   },
   addTriggerTxt: {
     fontFamily: fonts.sansSemiBold,

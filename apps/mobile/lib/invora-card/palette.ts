@@ -23,13 +23,13 @@ export type ThemeKey =
 const THEMES: Record<ThemeKey, InvoraLightTheme> = {
   champagne_or: {
     primary: '#1A1410',
-    accent: '#E8C26B',
+    accent: '#9C87CC',
     text: '#FBF6EA',
     surface: '#0A0806',
     ink: '#F5EDD8',
-    lightCore: 'rgba(232, 194, 107, 0.45)',
+    lightCore: 'rgba(156, 135, 204, 0.45)',
     gradientBottom: ['rgba(10,8,6,0)', 'rgba(26,20,16,0.72)', '#0A0806'],
-    ambianceLabel: 'Champagne · Or',
+    ambianceLabel: 'Lilas · Pourpre',
   },
   bleu_perle: {
     primary: '#0E1A28',
@@ -73,13 +73,13 @@ const THEMES: Record<ThemeKey, InvoraLightTheme> = {
   },
   noir_or: {
     primary: '#0A0A0A',
-    accent: '#D4AF37',
+    accent: '#9D88E6',
     text: '#F5F1E8',
     surface: '#050505',
     ink: '#E8D9B5',
-    lightCore: 'rgba(212, 175, 55, 0.35)',
+    lightCore: 'rgba(157, 136, 230, 0.35)',
     gradientBottom: ['rgba(5,5,5,0)', 'rgba(10,10,10,0.85)', '#050505'],
-    ambianceLabel: 'Noir & Or',
+    ambianceLabel: 'Noir & Pourpre',
   },
   vert_energie: {
     primary: '#0A1A10',

@@ -482,7 +482,7 @@ export function ExplorerFiltersSheet({
 const styles = createThemedStyles(() => ({
   root: { flex: 1, justifyContent: 'flex-end' },
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: '#000',
   },
   sheet: {

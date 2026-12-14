@@ -70,10 +70,10 @@ export function AccessCoverImage({ uri, style, fallback }: Props) {
 
 const styles = StyleSheet.create({
   shell: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   image: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     width: '100%',
     height: '100%',
   },

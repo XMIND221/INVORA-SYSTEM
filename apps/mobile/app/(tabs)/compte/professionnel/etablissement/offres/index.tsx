@@ -1,23 +1,11 @@
-import type { Href } from 'expo-router';
-import { MobileShell } from '@/components/invora/MobileShell';
-import { ScreenHeader } from '@/components/invora/ScreenHeader';
-import { LeaveVenueSpacesButton } from '@/components/professional/LeaveVenueSpacesButton';
-import { VenueOffersWorkspace } from '@/components/professional/VenueOffersWorkspace';
+import { VenueShell } from '@/components/professional/venue/VenueShell';
+import { VenueAccessWorkspace } from '@/components/professional/VenueAccessWorkspace';
 
-export default function ProfessionnelOffresScreen() {
+/** Accès — billets et passes de l'établissement. */
+export default function Screen() {
   return (
-    <MobileShell
-      showTabs
-      header={
-        <ScreenHeader
-          back={'/(tabs)/compte/professionnel/etablissement' as Href}
-          eyebrow="Établissement"
-          title="Accès"
-          right={<LeaveVenueSpacesButton />}
-        />
-      }
-    >
-      <VenueOffersWorkspace />
-    </MobileShell>
+    <VenueShell>
+      <VenueAccessWorkspace />
+    </VenueShell>
   );
 }

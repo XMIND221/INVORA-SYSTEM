@@ -76,7 +76,7 @@ export function TourTarget({
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
-  const ref = useRef<View>(null);
+  const ref = useRef<React.ComponentRef<typeof View>>(null);
 
   useEffect(() => {
     registerTourTarget(id, ref.current);

@@ -7,7 +7,7 @@ export const INVORA_CARD_VARIANT: VariantPreset = {
   label: 'INVORA',
   palette: {
     primary: '#0A0A0A',
-    accent: '#E8C26B',
+    accent: '#9C87CC',
     text: '#F5F1E8',
   },
 };

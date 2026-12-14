@@ -88,7 +88,7 @@ function renderLayout(kit: StyleKit, w: number, h: number, pad: number) {
   if (layout.contentFlow === 'overlay' && layout.titleZone === 'bottom') {
     return (
       <>
-        <View style={[StyleSheet.absoluteFillObject, { backgroundColor: accent, opacity: 0.35 }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: accent, opacity: 0.35 }]} />
         <View style={[styles.bar, { left: pad, right: pad, bottom: pad + 4, height: 4, backgroundColor: text }]} />
         <View style={[styles.barThin, { left: pad + 4, right: pad + 4, bottom: pad + 12, height: 2, backgroundColor: text, opacity: 0.6 }]} />
       </>
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   barThin: { position: 'absolute', borderRadius: 1 },
   splitLeft: { position: 'absolute', borderRadius: 2 },
   frameAccent: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderWidth: 1.5,
     borderRadius: radius.sm,
     opacity: 0.35,

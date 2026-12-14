@@ -39,7 +39,7 @@ export function VenueVisitorPassCatalog({ live, size = 'sm' }: Props) {
   const side = Math.max(spacing.md, Math.round((winW - cardW) / 2));
   const types = useMemo(() => typesStartingWith(live.establishmentType), [live.establishmentType]);
   const [index, setIndex] = useState(0);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const syncIndex = useCallback(
     (x: number) => {

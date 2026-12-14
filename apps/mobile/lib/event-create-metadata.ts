@@ -16,6 +16,8 @@ export type EventCreateMetadata = {
   categorySlug?: string;
   /** Création rapide (chat) — 2 crédits / invitation et 2 000 FCFA une fois. */
   briefTariff?: boolean;
+  /** Style d’affiche choisi à l’étape 4 (montré à l’invité). */
+  posterStyle?: string;
 };
 
 const TAG_RE = /\[([a-z_]+):([^\]]*)\]/gi;
@@ -45,6 +47,7 @@ export function serializeCreateMetadataInDescription(
     draft.dressCode?.trim() ? tag('dress_code', draft.dressCode) : '',
     draft.guestNotes?.trim() ? tag('guest_notes', draft.guestNotes) : '',
     draft.briefTariff ? tag('brief_tariff', '1') : '',
+    draft.posterStyle?.trim() ? tag('poster_style', draft.posterStyle) : '',
   ].filter(Boolean);
 
   const base = descriptionBody.trim();
@@ -101,6 +104,9 @@ export function parseEventCreateMetadata(
         break;
       case 'brief_tariff':
         meta.briefTariff = value === '1' || value.toLowerCase() === 'true';
+        break;
+      case 'poster_style':
+        meta.posterStyle = value;
         break;
       default:
         break;

@@ -24,7 +24,7 @@ export function SupportsStudioHeader({ universe, formatCount, eventTitle }: Prop
       colors={isInviter ? ['#221c38', '#14141c', '#0a0a0f'] : ['#0f172a', '#111827', '#0a0a0f']}
       style={styles.shell}
     >
-      <View style={[styles.glow, { backgroundColor: isInviter ? 'rgba(232,197,71,0.12)' : 'rgba(107,142,255,0.12)' }]} />
+      <View style={[styles.glow, { backgroundColor: isInviter ? 'rgba(207,195,250,0.12)' : 'rgba(107,142,255,0.12)' }]} />
 
       <View style={styles.topRow}>
         <View style={styles.iconWell}>

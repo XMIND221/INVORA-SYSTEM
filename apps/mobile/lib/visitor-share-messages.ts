@@ -2,6 +2,7 @@
  * Messages + URLs de partage visiteur (purs — sans react-native).
  * Deep link = même path Expo Router que buildVenueExplorerUrl.
  */
+import { whatsappBold } from './invora-official-code';
 import { venueDiscoveryKey } from './venue-discovery-key';
 
 const PRIVATE_SHARE_HOST =
@@ -58,11 +59,12 @@ export type VisitorShareEventInput = {
 };
 
 function publicWebBase(): string {
+  const configured = process.env.EXPO_PUBLIC_PUBLIC_CLAIM_URL || '';
+  const claim = /invora-claim\.vercel\.app|my-invitation-pass-main\.vercel\.app/i.test(configured)
+    ? ''
+    : configured;
   return (
-    resolvePublicShareBase(
-      process.env.EXPO_PUBLIC_PUBLIC_CLAIM_URL || '',
-      'https://invoravenue.com',
-    ) || 'https://invoravenue.com'
+    resolvePublicShareBase(claim, 'https://invoravenue.com') || 'https://invoravenue.com'
   );
 }
 
@@ -124,7 +126,7 @@ export function buildVenueShareMessage(input: VisitorShareVenueInput): string {
   const place = placeLine([input.address, input.city]);
   const code = input.discoveryCode?.trim();
   const lines = [`INVORA — ${input.title.trim()}`, '', input.title.trim()];
-  if (code) lines.push(`Code : ${code.toUpperCase()}`);
+  if (code) lines.push(`Code : ${whatsappBold(code.toUpperCase())}`);
   if (place) lines.push(place);
   lines.push('', 'Découvrir sur INVORA :', link);
   return lines.join('\n');
@@ -140,7 +142,7 @@ export function buildEventShareMessage(input: VisitorShareEventInput): string {
   const place = input.location?.trim() || null;
   const code = input.discoveryCode?.trim();
   const lines = [`🎟️ ${input.title.trim()}`, ''];
-  if (code) lines.push(`Code : ${code.toUpperCase()}`);
+  if (code) lines.push(`Code : ${whatsappBold(code.toUpperCase())}`);
   if (place) lines.push(`📍 ${place}`);
   if (date) lines.push(`📅 ${date}`);
   if (place || date || code) lines.push('');
@@ -172,7 +174,7 @@ export function buildComeWithMeMessage(input: VisitorShareEventInput): string {
   const code = input.discoveryCode?.trim();
   const who = fromName || 'Un ami';
   const lines = [`🎟️ ${who} t’invite à ${input.title.trim()}`, ''];
-  if (code) lines.push(`Code : ${code.toUpperCase()}`);
+  if (code) lines.push(`Code : ${whatsappBold(code.toUpperCase())}`);
   if (place) lines.push(`📍 ${place}`);
   if (date) lines.push(`📅 ${date}`);
   if (place || date || code) lines.push('');

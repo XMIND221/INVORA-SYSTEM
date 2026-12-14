@@ -11,7 +11,7 @@ type Props = {
   accent?: string;
 };
 
-export function EventReadinessBar({ readiness, accent = '#D4AF37' }: Props) {
+export function EventReadinessBar({ readiness, accent = '#9D88E6' }: Props) {
   useTheme();
   return (
     <View style={styles.wrap}>

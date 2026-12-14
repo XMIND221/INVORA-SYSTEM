@@ -68,8 +68,8 @@ export type GraphicSystem = {
 export const GRAPHIC_SYSTEMS: Record<GraphicSystemId, GraphicSystem> = {
   prestige: {
     id: 'prestige',
-    label: 'Prestige Gold',
-    description: 'Monument centré · cadre or · serif majestueux',
+    label: 'Prestige Améthyste',
+    description: 'Monument centré · cadre pourpre · serif majestueux',
     hierarchy: 'monument-center',
     typography: {
       eyebrow: { family: 'sans', size: 8, weight: 'medium', letterSpacing: 3, lineHeight: 12, transform: 'uppercase' },

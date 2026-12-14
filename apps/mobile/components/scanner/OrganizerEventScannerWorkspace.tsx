@@ -1,7 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { RefreshControl, ScrollView, Text, View } from 'react-native';
-import { JourJLiveStrip } from '@/components/event-hub/JourJLiveStrip';
 import { EmptyState } from '@/components/states/EmptyState';
 import { OrganizerScannerField } from '@/components/scanner/OrganizerScannerField';
 import { ScannerHistoryList } from '@/components/scanner/ScannerHistoryList';
@@ -22,7 +21,7 @@ type Props = {
 };
 
 /**
- * Scanner organisateur — même bandeau live Jour J, caméra d’abord.
+ * Scanner organisateur — l’appareil INVORA d’abord (compteurs live intégrés), puis l’historique.
  */
 export function OrganizerEventScannerWorkspace({ eventId, eventTitle, readOnly = false }: Props) {
   useTheme();
@@ -77,9 +76,6 @@ export function OrganizerEventScannerWorkspace({ eventId, eventTitle, readOnly =
 
   const entered = stats?.todayValidated ?? 0;
   const denied = stats?.todayDenied ?? 0;
-  const liveLine = stats
-    ? `LIVE · ${entered} OK · ${denied} refus · ${stats.validationRate}%`
-    : null;
 
   return (
     <ScrollView
@@ -89,20 +85,11 @@ export function OrganizerEventScannerWorkspace({ eventId, eventTitle, readOnly =
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void onRefresh()} />}
     >
       <View style={styles.head}>
-        <Text style={styles.eyebrow}>Jour J · Scanner</Text>
+        <Text style={styles.eyebrow}>Agents scanner · Jour J</Text>
         <Text style={styles.title} numberOfLines={1}>
           {eventTitle}
         </Text>
       </View>
-
-      <JourJLiveStrip
-        metrics={[
-          { value: entered, label: 'Entrées', tone: 'ok' },
-          { value: denied, label: 'Refus', tone: denied > 0 ? 'bad' : 'muted' },
-          { value: agents, label: 'Agents', tone: 'warm' },
-          { value: scannersOn, label: 'On', tone: 'teal' },
-        ]}
-      />
 
       {readOnly ? (
         <EmptyState
@@ -114,21 +101,31 @@ export function OrganizerEventScannerWorkspace({ eventId, eventTitle, readOnly =
         <OrganizerScannerField
           eventId={eventId}
           eventTitle={eventTitle}
-          liveLine={liveLine}
+          metrics={[
+            { value: entered, label: 'Entrées', tone: 'ok' },
+            { value: denied, label: 'Refus', tone: denied > 0 ? 'bad' : 'muted' },
+            { value: agents, label: 'Agents', tone: 'gold' },
+            { value: scannersOn, label: 'Actifs', tone: scannersOn > 0 ? 'ok' : 'muted' },
+          ]}
           onValidated={() => void loadMeta()}
         />
       )}
 
-      <Text style={styles.histEyebrow}>Historique</Text>
-      {history.length === 0 ? (
-        <EmptyState
-          icon="scan"
-          title="En attente du premier scan"
-          description="Les validations et refus apparaîtront ici en temps réel."
-        />
-      ) : (
-        <ScannerHistoryList entries={history} />
-      )}
+      <View style={styles.histCard}>
+        <View style={styles.histHead}>
+          <Text style={styles.histTitle}>Derniers scans</Text>
+          {stats ? <Text style={styles.histRate}>{stats.validationRate}% validés</Text> : null}
+        </View>
+        {history.length === 0 ? (
+          <EmptyState
+            icon="scan"
+            title="En attente du premier scan"
+            description="Les validations et refus apparaîtront ici en temps réel."
+          />
+        ) : (
+          <ScannerHistoryList entries={history} />
+        )}
+      </View>
     </ScrollView>
   );
 }
@@ -140,7 +137,7 @@ const styles = createThemedStyles(() => ({
     paddingBottom: 64,
     gap: spacing.md,
   },
-  head: { gap: 4 },
+  head: { gap: 2, paddingHorizontal: 2 },
   eyebrow: {
     fontFamily: fonts.monoSemiBold,
     fontSize: 10,
@@ -150,16 +147,32 @@ const styles = createThemedStyles(() => ({
   },
   title: {
     fontFamily: fonts.displaySemiBold,
-    fontSize: 22,
-    lineHeight: 26,
+    fontSize: 24,
+    lineHeight: 28,
     color: colors.textPrimary,
   },
-  histEyebrow: {
-    fontFamily: fonts.monoSemiBold,
-    fontSize: 10,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
+  histCard: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: 22,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: 'rgba(157,136,230,0.22)',
+  },
+  histHead: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+  },
+  histTitle: {
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 16,
+    color: colors.textPrimary,
+  },
+  histRate: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 11,
+    letterSpacing: 0.6,
     color: colors.mutedForeground,
-    marginTop: spacing.xs,
   },
 }));

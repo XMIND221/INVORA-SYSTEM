@@ -102,7 +102,7 @@ export const VITRAIL_SACRE_META = {
   "primarySupportKind": "affiche",
   "palette": {
     "primary": "#3A5A8B",
-    "accent": "#D4AF37",
+    "accent": "#9D88E6",
     "text": "#FBF6EA",
     "surface": "#1A2A4A",
     "ink": "#FBF6EA"

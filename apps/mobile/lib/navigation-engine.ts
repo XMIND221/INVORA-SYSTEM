@@ -2,7 +2,7 @@ import type { NavigationPayload, NavigationTab } from '@/services/permissions.se
 import type { AppRole } from '@/lib/role-capabilities';
 import { ROLE_PERMISSION_KEYS } from '@/lib/invora-spaces';
 import { hasEffectivePermission, resolveEffectivePermissions } from '@/lib/effective-permissions';
-import { isVendreUiEnabled } from '@/lib/invora-v1';
+import { INVORA_V1, isVendreUiEnabled } from '@/lib/invora-v1';
 
 /** Navigation organisateur — pilote événements (cartes reçues → Profil). */
 export const ORGANIZER_TABS: NavigationTab[] = [
@@ -24,7 +24,7 @@ export const VISITOR_TABS: NavigationTab[] = [
 export function navigationForExperience(
   experience: 'visiteur' | 'organisateur',
 ): NavigationPayload {
-  if (experience === 'visiteur') {
+  if (experience === 'visiteur' && INVORA_V1.venueVisitorLive) {
     return { defaultTab: 'accueil', tabs: VISITOR_TABS };
   }
   return { defaultTab: 'accueil', tabs: ORGANIZER_TABS };

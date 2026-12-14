@@ -23,10 +23,9 @@ export type CreateFlowStepKey = 'intent' | 'gestion' | 'essentiel' | 'participan
 
 export const CREATE_FLOW_STEPS = [
   { step: 1, key: 'intent' as const, label: 'Univers' },
-  { step: 2, key: 'gestion' as const, label: 'Gestion' },
-  { step: 3, key: 'essentiel' as const, label: 'Événement' },
-  { step: 4, key: 'participants' as const, label: 'Accès' },
-  { step: 5, key: 'publish' as const, label: 'Aperçu' },
+  { step: 2, key: 'essentiel' as const, label: 'Événement' },
+  { step: 3, key: 'participants' as const, label: 'Accès' },
+  { step: 4, key: 'publish' as const, label: 'Aperçu' },
 ] as const;
 
 const LEGACY_FLOW_MAP: Partial<Record<CreateStepKey, CreateFlowStepKey>> = {

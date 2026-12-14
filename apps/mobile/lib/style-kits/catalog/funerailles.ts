@@ -15,7 +15,7 @@ export const FUNERAILLES_STYLE_KITS = buildCategoryStyleKits('funerailles', [
     name: 'lumiere_eternelle',
     label: 'Lumière éternelle',
     mood: ['elegant', 'intimate'],
-    brief: 'Crème lumineuse, or discret, paix et permanence.',
+    brief: 'Crème lumineuse, pourpre discret, paix et permanence.',
     palette: surfacePalette('#FFFBEB', '#B45309', '#44403C'),
     tags: ['gold-foil', 'cormorant', 'light'],
   }),

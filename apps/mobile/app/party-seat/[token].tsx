@@ -18,7 +18,11 @@ export default function PartySeatClaimScreen() {
   const { session } = useAuth();
   const { token } = useLocalSearchParams<{ token: string | string[] }>();
   const raw = Array.isArray(token) ? token[0] : token;
-  const shareToken = packShareTokenFromRef(`pack.${raw ?? ''}`) ?? String(raw ?? '').trim();
+  const rawToken = String(raw ?? '').trim();
+  // Lien de place valide : au moins 8 caractères alphanumériques (format des jetons de partage).
+  const shareToken =
+    packShareTokenFromRef(`pack.${rawToken}`) ??
+    (/^[A-Za-z0-9_-]{8,}$/.test(rawToken) ? rawToken : '');
   const [busy, setBusy] = useState(false);
 
   async function claim() {
@@ -50,6 +54,21 @@ export default function PartySeatClaimScreen() {
     } finally {
       setBusy(false);
     }
+  }
+
+  if (!shareToken) {
+    return (
+      <MobileShell header={<ScreenHeader back="/(tabs)/accueil" title="Une place" />}>
+        <View style={styles.body}>
+          <Text style={styles.title}>Lien invalide</Text>
+          <Text style={styles.bodyTxt}>
+            Ce lien de place est incomplet ou n’existe pas. Demandez à la personne qui vous l’a
+            envoyé de vous le renvoyer.
+          </Text>
+          <CtaButton label="Retour à l’accueil" onPress={() => router.replace('/' as never)} />
+        </View>
+      </MobileShell>
+    );
   }
 
   return (

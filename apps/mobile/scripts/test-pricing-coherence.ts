@@ -6,6 +6,7 @@
 import {
   INVORA_CREDIT_PRICING,
   pricePerCreditForQuantity,
+  accessCountForBudget,
   totalPriceForCredits,
   FALCON_SCANNER_SEAT_CREDITS,
   FALCON_SCANNER_SEAT_FCFA,
@@ -59,6 +60,8 @@ for (const [qty, unit, total] of INVITER) {
   check(`inviter_${qty}_total`, totalPriceForCredits(qty) === total);
 }
 
+check('budget_20000', accessCountForBudget(20000).count === 22 && accessCountForBudget(20000).totalFcfa === 19800);
+check('budget_below_one', accessCountForBudget(500).count === 0);
 check('inviter_zero', totalPriceForCredits(0) === 0);
 check('inviter_neg', totalPriceForCredits(-8) === 0);
 check('inviter_grid_950', INVORA_CREDIT_PRICING[0]?.pricePerCreditFcfa === 950);

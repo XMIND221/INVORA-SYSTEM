@@ -27,7 +27,7 @@ export function MotherCardPreview({
   return (
     <View style={[styles.wrap, glow, { height: h }, style]}>
       {hasCover ? (
-        <Image source={{ uri: event.coverUrl }} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
+        <Image source={{ uri: event.coverUrl }} style={StyleSheet.absoluteFill} resizeMode="cover" />
       ) : (
         <LinearGradient
           colors={
@@ -35,7 +35,7 @@ export function MotherCardPreview({
               ? ['#1A1028', '#0C0A09']
               : ['#0F172A', '#080808']
           }
-          style={StyleSheet.absoluteFillObject}
+          style={StyleSheet.absoluteFill}
         />
       )}
       <LinearGradient
@@ -44,7 +44,7 @@ export function MotherCardPreview({
             ? ['rgba(26,16,40,0.2)', 'rgba(12,10,9,0.85)']
             : ['rgba(15,23,42,0.2)', 'rgba(8,8,8,0.85)']
         }
-        style={StyleSheet.absoluteFillObject}
+        style={StyleSheet.absoluteFill}
       />
       <View style={styles.badge}>
         <View

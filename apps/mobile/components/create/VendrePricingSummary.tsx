@@ -89,7 +89,7 @@ export function VendrePricingSummary({ roles, totalRevenue }: Props) {
             <Text style={[styles.totalVal, styles.highlight]}>{formatFcfa(venueNetTotal)}</Text>
           </View>
           <Text style={styles.footnote}>
-            INVORA net = brut − frais PayTech (communiqués après paiement · mode test).
+            INVORA net = brut − frais Bictorys (communiqués après paiement · mode test).
           </Text>
         </View>
       ) : null}

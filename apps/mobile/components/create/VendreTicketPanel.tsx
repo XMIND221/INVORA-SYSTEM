@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 1.6,
     textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.45)',
+    color: '#C6CBD4',
   },
   title: {
     marginTop: 4,
@@ -76,7 +76,13 @@ const styles = StyleSheet.create({
   },
   fields: { flexDirection: 'row', gap: spacing.sm },
   field: { flex: 1, gap: 6 },
-  label: { fontFamily: fonts.sansMedium, fontSize: 11, color: 'rgba(255,255,255,0.55)' },
+  label: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#F2EFEA',
+    textAlign: 'left',
+  },
   inputWrap: { position: 'relative' },
   input: {
     backgroundColor: 'rgba(0,0,0,0.35)',

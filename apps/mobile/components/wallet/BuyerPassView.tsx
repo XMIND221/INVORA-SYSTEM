@@ -29,6 +29,8 @@ type Props = {
   guestEstablishmentType?: EstablishmentType | null;
   size?: Size;
   qrOverride?: string | null;
+  /** Vrai : ne jamais encoder le QR figé du pass tant que le QR vivant n’est pas là. */
+  blockStaticQr?: boolean;
   startFlipped?: boolean;
 };
 
@@ -39,6 +41,7 @@ export function BuyerPassView({
   guestEstablishmentType,
   size = 'md',
   qrOverride,
+  blockStaticQr = false,
   startFlipped,
 }: Props) {
   const venueLive = useMemo(() => {
@@ -71,21 +74,22 @@ export function BuyerPassView({
     return null;
   }, [access, guest, seatLabel, venueLive]);
 
+  const doorQr = qrOverride?.trim() ?? '';
+  const heldQr = doorQr || (blockStaticQr ? 'INVORA:PREVIEW:LIVE' : '');
+
   if (venueLive) {
     return (
       <VenueVisitorPass
         live={venueLive}
         size={size}
-        qrOverride={qrOverride}
+        qrOverride={heldQr || null}
         startFlipped={startFlipped}
       />
     );
   }
 
   if (invitation) {
-    const live = qrOverride?.trim()
-      ? { ...invitation.live, qrValue: qrOverride.trim() }
-      : invitation.live;
+    const live = heldQr ? { ...invitation.live, qrValue: heldQr } : invitation.live;
     return <OfficialAccessPass type={invitation.type} live={live} size={size} />;
   }
 

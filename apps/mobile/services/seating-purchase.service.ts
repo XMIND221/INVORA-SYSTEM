@@ -61,3 +61,18 @@ export async function getSeatingPurchaseStatus(paymentTransactionId: string): Pr
     paidAt: row.paidAt ? String(row.paidAt) : null,
   };
 }
+
+/** Compte test uniquement : active le plan de salle de l’événement sans paiement Bictorys. */
+export async function activateSeatingPlanTest(eventId: string): Promise<void> {
+  const { error } = await (
+    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+  )('activate_seating_plan_test', { p_event_id: eventId });
+  if (!error) return;
+  const msg = getSupabaseMessage(error);
+  if (msg.includes('not_test_account')) throw new Error('Ce compte n’est pas un compte test.');
+  if (msg.includes('not_event_owner')) throw new Error('Seul l’organisateur peut activer le plan de salle.');
+  if (msg.includes('activate_seating_plan_test')) {
+    throw new Error('Activation test indisponible : la migration du plan de salle test n’est pas appliquée.');
+  }
+  throw new Error(formatNetworkError(msg));
+}

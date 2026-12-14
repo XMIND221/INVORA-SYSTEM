@@ -42,7 +42,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-const DEFAULT_GOLD = '#d4af37';
+const DEFAULT_GOLD = '#9d88e6';
 const IVORY = '#f5efe0';
 /** ZIP aspect-[3/4] → height = width * (4/3) */
 const MAX_H = { xs: 280, sm: 360, md: 460, lg: 560, hero: 640 } as const;
@@ -1027,12 +1027,12 @@ const styles = StyleSheet.create({
 
   /* Grain / frame */
   grainTint: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(212,175,55,0.04)',
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(157,136,230,0.04)',
     opacity: 0.35,
   },
   frameInner: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 12,
     borderRadius: 16,
     borderWidth: 1,
@@ -1189,7 +1189,7 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   galaCenter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     zIndex: 20,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1245,7 +1245,7 @@ const styles = StyleSheet.create({
 
   /* VIP */
   scanlines: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     opacity: 0.2,
     justifyContent: 'space-between',
   },
@@ -1415,24 +1415,24 @@ const styles = StyleSheet.create({
     zIndex: 20,
   },
   clubRingOuter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: 999,
     borderWidth: 2,
   },
   clubRingMid: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 16,
     borderRadius: 999,
     borderWidth: 1,
   },
   clubRingInner: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 32,
     borderRadius: 999,
     borderWidth: 1,
   },
   clubCenter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
   },

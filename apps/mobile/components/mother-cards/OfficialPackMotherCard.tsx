@@ -60,7 +60,7 @@ type Props = {
 };
 
 const IVORY = OVERLAY_INK;
-const GOLD = '#C9A24B';
+const GOLD = '#7C67AD';
 const MAX_H = { xs: 240, sm: 320, md: 420, lg: 560, hero: 640 } as const;
 
 /** Compat Fast Refresh — délègue aux templates Mother. */
@@ -449,7 +449,7 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   frame: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 12,
     borderRadius: radius.lg,
     borderWidth: 1,
@@ -566,7 +566,7 @@ const styles = StyleSheet.create({
     paddingTop: 56,
   },
   compCenter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,

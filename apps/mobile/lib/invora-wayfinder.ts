@@ -1,4 +1,5 @@
 import type { InvoraIconName } from './invora-icon-registry';
+import { showEstablishmentSurfaces } from './invora-v1';
 import { INVITER_DISTRIBUTION_ROUTE } from './mes-acces-routes';
 import type { InvoraExperienceId } from './preferred-invora-space';
 import { eventHubChromeHref, eventHubChromeTabForSegment } from './event-hub-chrome';
@@ -24,7 +25,7 @@ const EVENT_SCREEN: Record<string, string> = {
   [INVITER_DISTRIBUTION_ROUTE]: 'Envoi',
   distribute: 'Envoi',
   'cartes-sociales': 'Social',
-  'jour-j': 'Terrain',
+  'jour-j': 'Agents scanner',
   scanner: 'Scanner',
   statistiques: 'Suivi',
   parametres: 'Réglages',
@@ -38,7 +39,7 @@ const EVENT_HUB_LABEL: Record<string, string> = {
   guests: 'Invités',
   distribute: 'Envoi',
   social: 'Social',
-  terrain: 'Terrain',
+  terrain: 'Agents scanner',
 };
 
 const COMPTE_SCREEN: Record<string, string> = {
@@ -50,7 +51,7 @@ const COMPTE_SCREEN: Record<string, string> = {
   support: 'Support',
   favoris: 'Favoris',
   agenda: 'Agenda',
-  parrainage: 'Parrainage',
+  parrainage: 'Mode partenaire',
   'super-admin': 'Administration',
   'admin-paiements': 'Paiements',
   professionnel: 'Professionnels',
@@ -133,20 +134,28 @@ export function resolveWayfinderCrumbs(input: {
 
   if (key.startsWith('compte/professionnel/etablissement')) {
     const leaf = key.includes('/offres')
-      ? 'Offres'
+      ? 'Accès'
       : key.includes('/partager')
-        ? 'Vitrine'
-        : key.includes('/scanner')
-          ? 'Scanner'
-          : key.includes('/profil')
-            ? 'Fiche'
-            : 'Établissement';
+        ? 'Cartes sociales'
+        : key.includes('/modifier')
+          ? 'Vitrine'
+          : key.includes('/scanner')
+            ? 'Scanner'
+            : key.includes('/profil')
+              ? 'Profil'
+              : key.includes('/equipe')
+                ? 'Équipe'
+                : key.includes('/analytics') || key.includes('/ventes')
+                  ? 'Statistiques'
+                  : key.includes('/revenus')
+                    ? 'Revenus'
+                  : 'Établissement';
     const base: WayfinderCrumb = {
       id: 'venue',
       label: 'Établissement',
       href: '/(tabs)/compte/professionnel/etablissement',
     };
-    if (leaf === 'Établissement') return [space, { id: 'pro', label: 'Professionnels', href: '/(tabs)/compte' }, base];
+    if (leaf === 'Établissement') return [space, { id: 'pro', label: 'Espaces pro', href: '/(tabs)/compte' }, base];
     return [space, base, { id: 'leaf', label: leaf }];
   }
 
@@ -258,8 +267,8 @@ export function buildGotoCatalog(input: {
     {
       id: 'pro',
       label: 'Professionnels',
-      hint: 'Établissement et parrainage',
-      keywords: 'pro établissement lieu parrainage',
+      hint: showEstablishmentSurfaces() ? 'Établissement et parrainage' : 'Code et commissions',
+      keywords: showEstablishmentSurfaces() ? 'pro établissement lieu parrainage' : 'pro parrainage',
       href: '/(tabs)/compte',
       icon: 'business',
       group: 'pro',
@@ -275,7 +284,7 @@ export function buildGotoCatalog(input: {
     },
     {
       id: 'parrainage',
-      label: 'Parrainage',
+      label: 'Mode partenaire',
       hint: 'Code et commissions',
       keywords: 'parrainage partenaire',
       href: '/(tabs)/compte/parrainage',
@@ -369,10 +378,13 @@ export function buildGotoCatalog(input: {
     });
   }
 
+  const visible = showEstablishmentSurfaces()
+    ? items
+    : items.filter((item) => item.id !== 'explorer' && item.id !== 'venue');
   if (input.experience === 'visiteur') {
-    return items.filter((item) => item.id !== 'events' && item.id !== 'create');
+    return visible.filter((item) => item.id !== 'events' && item.id !== 'create');
   }
-  return items;
+  return visible;
 }
 
 export const GOTO_GROUP_LABEL: Record<GotoDestination['group'], string> = {

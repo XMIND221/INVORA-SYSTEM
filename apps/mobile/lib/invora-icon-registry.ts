@@ -122,11 +122,13 @@ export type InvoraIconName =
   | 'logo-tiktok'
   | 'logo-linkedin'
   | 'logo-whatsapp'
+  | 'logo-google'
   | 'color-palette'
   | 'paint'
   | 'refresh'
   | 'today'
   | 'eye'
+  | 'eye-off'
   | 'ellipse'
   | 'add-circle'
   | 'keyboard-hide';
@@ -253,11 +255,13 @@ export const INVORA_ICON_REGISTRY: Record<InvoraIconName, IconDef> = {
   'logo-tiktok': { ion: { outline: 'logo-tiktok', filled: 'logo-tiktok' } },
   'logo-linkedin': { ion: { outline: 'logo-linkedin', filled: 'logo-linkedin' } },
   'logo-whatsapp': { ion: { outline: 'logo-whatsapp', filled: 'logo-whatsapp' } },
+  'logo-google': { ion: { outline: 'logo-google', filled: 'logo-google' } },
   'color-palette': { ion: { outline: 'color-palette-outline', filled: 'color-palette' } },
   paint: { ion: { outline: 'brush-outline', filled: 'brush' } },
   refresh: { ion: { outline: 'refresh-outline', filled: 'refresh' } },
   today: { ion: { outline: 'today-outline', filled: 'today' } },
   eye: { ion: { outline: 'eye-outline', filled: 'eye' } },
+  'eye-off': { ion: { outline: 'eye-off-outline', filled: 'eye-off' } },
   ellipse: { ion: { outline: 'ellipse-outline', filled: 'ellipse' } },
   'add-circle': { ion: { outline: 'add-circle-outline', filled: 'add-circle' } },
   'keyboard-hide': {

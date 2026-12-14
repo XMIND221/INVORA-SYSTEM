@@ -102,7 +102,7 @@ export const CRISTAL_DE_RECEPTION_META = {
   "primarySupportKind": "invitation",
   "palette": {
     "primary": "#A8C8D8",
-    "accent": "#D4AF37",
+    "accent": "#9D88E6",
     "text": "#1A2E3A",
     "surface": "#EEF5F8",
     "ink": "#0F1A22"

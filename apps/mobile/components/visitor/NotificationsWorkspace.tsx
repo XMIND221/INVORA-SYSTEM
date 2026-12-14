@@ -23,18 +23,50 @@ import { colors, fonts, radius, spacing,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
+type NotificationGroup = { item: InboxNotification; ids: string[]; unreadIds: string[] };
+
+/**
+ * Regroupe les notifications identiques qui se suivent (même type, même texte, même événement) :
+ * « dn mamad a ouvert l'invitation Séminaire » ×3 au lieu de trois lignes.
+ */
+function groupNotifications(list: InboxNotification[]): NotificationGroup[] {
+  const groups: NotificationGroup[] = [];
+  const keyOf = (n: InboxNotification) => {
+    const p = n.payload ?? {};
+    const eventId = String(p.eventId ?? p.event_id ?? '');
+    return `${n.type}|${n.title}|${n.body ?? ''}|${eventId}`;
+  };
+  for (const n of list) {
+    const last = groups[groups.length - 1];
+    if (last && keyOf(last.item) === keyOf(n)) {
+      last.ids.push(n.id);
+      if (isUnread(n)) {
+        last.unreadIds.push(n.id);
+        // La ligne affichée reste « non lue » tant qu'une des notifications du groupe l'est.
+        if (!isUnread(last.item)) last.item = { ...last.item, readAt: null };
+      }
+      continue;
+    }
+    groups.push({ item: n, ids: [n.id], unreadIds: isUnread(n) ? [n.id] : [] });
+  }
+  return groups;
+}
+
 function NotificationRow({
   item,
+  count = 1,
   onOpen,
 }: {
   item: InboxNotification;
+  count?: number;
   onOpen: () => void;
 }) {
   const unread = isUnread(item);
   const age = formatNotificationAge(item.createdAt);
+  const times = count > 1 ? ` (${count} fois)` : '';
   const a11y = unread
-    ? `Non lue. ${item.title}. ${item.body ?? ''}. ${age}`
-    : `Lue. ${item.title}. ${item.body ?? ''}. ${age}`;
+    ? `Non lue. ${item.title}${times}. ${item.body ?? ''}. ${age}`
+    : `Lue. ${item.title}${times}. ${item.body ?? ''}. ${age}`;
 
   return (
     <PressableClean
@@ -51,7 +83,7 @@ function NotificationRow({
       <View style={styles.rowBody}>
         <View style={styles.rowTop}>
           <BraiseText variant="label" style={styles.rowTitle} numberOfLines={2}>
-            {item.title}
+            {count > 1 ? `${item.title} ×${count}` : item.title}
           </BraiseText>
           {unread ? <Badge label="Non lue" tone="accent" /> : <Badge label="Lue" tone="neutral" />}
         </View>
@@ -86,6 +118,7 @@ export function NotificationsWorkspace() {
         : notifications.filter((item) => notificationInboxTab(item.type) === tab),
     [notifications, tab],
   );
+  const groups = useMemo(() => groupNotifications(visible), [visible]);
 
   if (isLoading && notifications.length === 0) {
     return <LoadingState message="Chargement des notifications…" />;
@@ -142,13 +175,14 @@ export function NotificationsWorkspace() {
         />
       ) : (
         <SurfaceCard flat style={styles.list}>
-          {visible.map((item, index) => (
+          {groups.map(({ item, ids, unreadIds }, index) => (
             <View key={item.id}>
               {index > 0 ? <View style={styles.sep} /> : null}
               <NotificationRow
                 item={item}
+                count={ids.length}
                 onOpen={() => {
-                  if (isUnread(item)) markAsRead(item.id);
+                  for (const id of unreadIds) markAsRead(id);
                   router.push(resolveNotificationRoute(item) as Href);
                 }}
               />

@@ -22,7 +22,7 @@ function SectionHeader({ label, right, onRightPress }: HeaderProps) {
   return (
     <View style={styles.headerShell}>
       <LinearGradient
-        colors={['rgba(227,171,85,0.14)', 'rgba(227,171,85,0.05)', 'rgba(15,13,12,0.02)']}
+        colors={['rgba(140,117,195,0.14)', 'rgba(140,117,195,0.05)', 'rgba(15,13,12,0.02)']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={StyleSheet.absoluteFill}
@@ -74,13 +74,13 @@ const styles = createThemedStyles(() => ({
   section: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(227,171,85,0.22)',
+    borderColor: 'rgba(140,117,195,0.22)',
     backgroundColor: VITRINE.surface,
     overflow: 'hidden',
   },
   headerShell: {
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(227,171,85,0.2)',
+    borderBottomColor: 'rgba(140,117,195,0.2)',
     overflow: 'hidden',
   },
   headerRow: {

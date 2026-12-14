@@ -18,7 +18,7 @@ export function variantPresetFromCreative(variant: CreativeVariant): VariantPres
     label: variant.label,
     palette: {
       primary: palette?.primary ?? '#0C0A09',
-      accent: palette?.accent ?? '#D4AF37',
+      accent: palette?.accent ?? '#9D88E6',
       text: palette?.text ?? '#FAFAF9',
     },
   };

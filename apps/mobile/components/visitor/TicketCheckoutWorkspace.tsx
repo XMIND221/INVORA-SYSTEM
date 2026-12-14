@@ -251,7 +251,7 @@ export function TicketCheckoutWorkspace() {
 
       if (!session.checkoutUrl) throw new Error('Aucune page de paiement reçue.');
       const canOpen = await Linking.canOpenURL(session.checkoutUrl);
-      if (!canOpen) throw new Error('Impossible d’ouvrir la page de paiement PayTech.');
+      if (!canOpen) throw new Error('Impossible d’ouvrir la page de paiement Bictorys.');
       await Linking.openURL(session.checkoutUrl);
 
       router.replace(

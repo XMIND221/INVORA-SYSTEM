@@ -40,7 +40,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-const DEFAULT_GOLD = '#f5d57a';
+const DEFAULT_GOLD = '#aa96d9';
 const SHELL = '#0a0a0f';
 /** ZIP aspect-[9/16] */
 const ASPECT = 16 / 9;
@@ -515,9 +515,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.1)',
   },
-  fill: { ...StyleSheet.absoluteFillObject },
+  fill: { ...StyleSheet.absoluteFill },
   artSafe: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     paddingTop: 64,
     paddingBottom: 96,
     paddingHorizontal: 20,
@@ -527,7 +527,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   innerBorder: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 10,
     borderRadius: 22,
     borderWidth: 1,

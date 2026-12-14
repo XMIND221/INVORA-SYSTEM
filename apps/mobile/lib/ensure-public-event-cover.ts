@@ -78,7 +78,7 @@ export async function materializeCoverLocalUri(uri: string): Promise<string> {
       if (!FileSystem.cacheDirectory) throw new Error('Cache indisponible pour la couverture.');
       const dest = `${FileSystem.cacheDirectory}invora-cover-${Date.now()}.jpg`;
       const { uri: downloaded, status } = await FileSystem.downloadAsync(local, dest);
-      if (status < 200 || status >= 300 || !downloaded) {
+      if (status == null || status < 200 || status >= 300 || !downloaded) {
         throw new Error('Téléchargement couverture pack impossible.');
       }
       return downloaded;
@@ -94,7 +94,7 @@ export async function materializeCoverLocalUri(uri: string): Promise<string> {
     const ext = raw.toLowerCase().includes('.png') ? 'png' : 'jpg';
     const dest = `${FileSystem.cacheDirectory}invora-cover-${Date.now()}.${ext}`;
     const { uri: downloaded, status } = await FileSystem.downloadAsync(raw, dest);
-    if (status < 200 || status >= 300 || !downloaded) {
+    if (status == null || status < 200 || status >= 300 || !downloaded) {
       throw new Error('Téléchargement couverture impossible.');
     }
     return downloaded;

@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 1.6,
     textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.55)',
+    color: '#C6CBD4',
   },
   headline: {
     marginTop: spacing.xs,
@@ -139,7 +139,7 @@ const styles = StyleSheet.create({
     fontFamily: fonts.sans,
     fontSize: 13,
     lineHeight: 19,
-    color: 'rgba(255,255,255,0.62)',
+    color: '#C6CBD4',
   },
   kpiRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
   kpi: {
@@ -159,13 +159,13 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.5)',
+    color: '#C6CBD4',
   },
   kpiDot: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: 6, height: 6, borderRadius: 3 },
   progressBlock: { marginTop: spacing.md, gap: spacing.xs },
   progressHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  progressLabel: { fontFamily: fonts.sansMedium, fontSize: 11, color: 'rgba(255,255,255,0.55)' },
-  progressVal: { fontFamily: fonts.sansSemiBold, fontSize: 11, color: 'rgba(255,255,255,0.85)' },
+  progressLabel: { fontFamily: fonts.sansMedium, fontSize: 13, lineHeight: 18, color: '#F2EFEA' },
+  progressVal: { fontFamily: fonts.sansSemiBold, fontSize: 13, lineHeight: 18, color: '#F2EFEA' },
   track: {
     height: 4,
     borderRadius: 2,
@@ -182,6 +182,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  revenueLabel: { fontFamily: fonts.sans, fontSize: 12, color: 'rgba(255,255,255,0.55)' },
+  revenueLabel: { fontFamily: fonts.sans, fontSize: 13, lineHeight: 18, color: '#F2EFEA' },
   revenueVal: { fontFamily: fonts.serif, fontSize: 18, color: INVORA_GOLD },
 });

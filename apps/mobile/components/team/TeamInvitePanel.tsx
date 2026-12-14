@@ -4,6 +4,7 @@ import { Alert, Linking, Pressable, Share, StyleSheet, Text, TextInput, View } f
 import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { InvoraFieldLabel } from '@/components/ux/InvoraFieldLabel';
 import type { CreativeCategorySlug } from '@/lib/creative-categories';
 import { hapticLight } from '@/lib/haptics';
 import {
@@ -226,7 +227,7 @@ export function TeamInvitePanel({
         </View>
       ) : (
         <>
-          {!compact && !minimal ? <Text style={styles.fieldLabel}>Identité</Text> : null}
+          {!compact && !minimal ? <InvoraFieldLabel>Identité</InvoraFieldLabel> : null}
           <TextInput
             style={styles.input}
             placeholder="Nom"
@@ -259,7 +260,7 @@ export function TeamInvitePanel({
 
       {!useGuestLayout && !minimal ? (
         <>
-          <Text style={styles.fieldLabel}>{simple ? 'Rôle' : roleSectionLabel}</Text>
+          <InvoraFieldLabel>{simple ? 'Rôle' : roleSectionLabel}</InvoraFieldLabel>
           <View style={styles.missionGrid}>
             {missionOptions.map((option, index) => {
               const active = index === missionIndex;
@@ -355,8 +356,11 @@ const styles = createThemedStyles(() => ({
   },
   fieldLabel: {
     fontFamily: fonts.sansSemiBold,
-    fontSize: 12,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
     color: colors.textPrimary,
+    textAlign: 'left',
     marginTop: spacing.xs,
   },
   roleRow: {

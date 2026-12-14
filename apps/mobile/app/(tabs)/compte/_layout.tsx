@@ -14,14 +14,11 @@ export default function CompteLayout() {
     >
       <Stack.Screen name="index" />
       <Stack.Screen name="identite" />
-      <Stack.Screen name="activite" />
-      <Stack.Screen name="profil-public" />
       <Stack.Screen name="securite" />
       <Stack.Screen name="preferences" />
       <Stack.Screen name="notifications" />
       <Stack.Screen name="agenda" />
       <Stack.Screen name="favoris" />
-      <Stack.Screen name="historique" />
       <Stack.Screen name="credits" />
       <Stack.Screen name="messages" />
       <Stack.Screen name="admin-paiements" />

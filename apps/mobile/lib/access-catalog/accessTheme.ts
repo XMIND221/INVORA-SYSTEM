@@ -73,9 +73,9 @@ export const FONT = {
 export const ND = Platform.OS !== 'web';
 
 export const MOTION = {
-  tileEnter: { duration: 520, translateY: 28, stagger: 55 },
-  tilePress: { scale: 0.98 },
-  sheetIn: { backdrop: 260, translateY: 28, scaleFrom: 0.97 },
+  tileEnter: { duration: 760, translateY: 12, stagger: 90 },
+  tilePress: { scale: 0.975 },
+  sheetIn: { backdrop: 420, translateY: 36, scaleFrom: 0.985 },
   sheetOut: { duration: 220 },
   qrRingPeriod: 30000,
   sheen: { travel: 4900, rest: 4100 },
@@ -108,6 +108,46 @@ export const ACCESS_ROLE_CODE: Record<string, { code: string; group: 'guest' | '
 const NAME_BY_CODE = Object.fromEntries(
   ACCESS_TYPES.map((type) => [ACCESS_ROLE_CODE[type.key]?.code, type.name]),
 );
+
+const ACCESS_MARK: Record<string, string> = {
+  inv: 'STANDARD',
+  fam: 'FAMILLE',
+  vip: 'VIP',
+  vvip: 'VVIP',
+  par: 'PARTICIPANT',
+  cnf: 'CONFÉRENCE',
+  for: 'FORMATION',
+  jry: 'JURY',
+  aut: 'OFFICIEL',
+  prs: 'PRESSE',
+  org: 'STAFF',
+  stf: 'STAFF',
+  sec: 'SÉCURITÉ',
+  pho: 'PHOTO',
+  vid: 'VIDÉO',
+  tec: 'TECHNIQUE',
+  ptn: 'PARTENAIRE',
+  spo: 'SPONSOR',
+  ben: 'BÉNÉVOLE',
+  loge: 'LOGE',
+};
+
+/** Marque courte sous INVORA : Standard, Famille, VIP, Loge… */
+export function accessTypeMark(key: string, name?: string | null): string {
+  const known = ACCESS_MARK[key];
+  if (known) return known;
+  const blob = `${key} ${name ?? ''}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (blob.includes('loge')) return 'LOGE';
+  if (blob.includes('famille') || blob.includes('family')) return 'FAMILLE';
+  if (blob.includes('vvip')) return 'VVIP';
+  if (blob.includes('vip')) return 'VIP';
+  if (blob.includes('standard') || blob.includes('invite')) return 'STANDARD';
+  const word = (name ?? key).trim().split(/[\s/]+/)[0] ?? key;
+  return word.toLocaleUpperCase('fr-FR');
+}
 
 export function officialAccessName(code: string): string | null {
   return NAME_BY_CODE[code] ?? null;

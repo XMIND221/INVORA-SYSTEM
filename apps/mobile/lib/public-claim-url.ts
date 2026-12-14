@@ -60,13 +60,22 @@ function stripClaimPath(base: string): string {
 
 /** Site claim au logo officiel. L’ancien hôte Lovable reste l’aigle. */
 const OFFICIAL_CLAIM_BASE = 'https://invoravenue.com';
-const RETIRED_CLAIM_HOST = 'my-invitation-pass-main.vercel.app';
+const LEGACY_CLAIM_HOSTS = ['my-invitation-pass-main.vercel.app', 'invora-claim.vercel.app'];
+
+function isLegacyClaimHost(url: string): boolean {
+  try {
+    const host = new URL(url.startsWith('http') ? url : `https://${url}`).hostname.toLowerCase();
+    return LEGACY_CLAIM_HOSTS.includes(host);
+  } catch {
+    return LEGACY_CLAIM_HOSTS.some((host) => url.includes(host));
+  }
+}
 
 function publicAppBase(): string {
   const explicit = readEnvValue('EXPO_PUBLIC_PUBLIC_CLAIM_URL').trim();
-  if (explicit && !explicit.includes(RETIRED_CLAIM_HOST)) {
+  if (explicit && !isLegacyClaimHost(explicit)) {
     const resolved = resolveDevHostUrl(explicit);
-    if (isProductionClaimHost(resolved)) {
+    if (isProductionClaimHost(resolved) && !isLegacyClaimHost(resolved)) {
       return stripClaimPath(resolved);
     }
   }

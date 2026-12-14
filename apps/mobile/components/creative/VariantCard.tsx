@@ -7,7 +7,7 @@ import { colors, fonts, radius, spacing,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
-const PALETTE_FALLBACK = ['#1A1A1A', '#C9A962', '#0F172A', '#E11D48', '#6366F1'];
+const PALETTE_FALLBACK = ['#1A1A1A', '#8A79B2', '#0F172A', '#E11D48', '#6366F1'];
 
 function paletteFromIdentity(identity: Record<string, unknown>, index: number): [string, string] {
   const palette = identity.palette as Record<string, string> | undefined;

@@ -8,9 +8,9 @@ export type CreateFamilyTheme = {
 };
 
 const DEFAULT_THEME: CreateFamilyTheme = {
-  accent: '#D4AF37',
-  accentSoft: '#E8C96A',
-  gradient: ['rgba(212,175,55,0.22)', 'rgba(212,175,55,0.04)'],
+  accent: '#9D88E6',
+  accentSoft: '#9B86CC',
+  gradient: ['rgba(157,136,230,0.22)', 'rgba(157,136,230,0.04)'],
   icon: 'sparkles',
 };
 
@@ -29,15 +29,15 @@ const FAMILY_THEMES: Record<string, CreateFamilyTheme> = {
     icon: 'heart',
   },
   religion_spiritualite: {
-    accent: '#C9A24C',
-    accentSoft: '#E8D3A2',
-    gradient: ['rgba(201,162,76,0.32)', 'rgba(201,162,76,0.06)'],
+    accent: '#7D68AD',
+    accentSoft: '#BDB2D8',
+    gradient: ['rgba(125,104,173,0.32)', 'rgba(125,104,173,0.06)'],
     icon: 'star',
   },
   business_pro: {
-    accent: '#f5d57a',
-    accentSoft: '#ffd98a',
-    gradient: ['rgba(245,213,122,0.32)', 'rgba(245,213,122,0.06)'],
+    accent: '#aa96d9',
+    accentSoft: '#b8a4e5',
+    gradient: ['rgba(170,150,217,0.32)', 'rgba(170,150,217,0.06)'],
     icon: 'briefcase',
   },
   education_jeunesse: {
@@ -47,9 +47,9 @@ const FAMILY_THEMES: Record<string, CreateFamilyTheme> = {
     icon: 'document',
   },
   prestige_prive: {
-    accent: '#D4AF37',
-    accentSoft: '#F0D078',
-    gradient: ['rgba(212,175,55,0.32)', 'rgba(212,175,55,0.06)'],
+    accent: '#9D88E6',
+    accentSoft: '#A793D5',
+    gradient: ['rgba(157,136,230,0.32)', 'rgba(157,136,230,0.06)'],
     icon: 'diamond',
   },
   associations_communautes: {
@@ -65,9 +65,9 @@ const FAMILY_THEMES: Record<string, CreateFamilyTheme> = {
     icon: 'ribbon',
   },
   institutionnel_officiel: {
-    accent: '#D4AF37',
-    accentSoft: '#E8C45A',
-    gradient: ['rgba(212,175,55,0.32)', 'rgba(212,175,55,0.06)'],
+    accent: '#9D88E6',
+    accentSoft: '#917AC8',
+    gradient: ['rgba(157,136,230,0.32)', 'rgba(157,136,230,0.06)'],
     icon: 'shield',
   },
   billetterie_publique: {

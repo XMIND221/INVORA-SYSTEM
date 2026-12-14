@@ -17,8 +17,8 @@ export function InvoraAccessSymbol({ size, opacity = 1 }: { size: number; color?
 export function InvoraAccessWordmark({ height = 12 }: { height?: number }) {
   return (
     <Image
-      source={INVORA_BRAND.typographie}
-      style={{ height, width: height * 6.2 }}
+      source={INVORA_BRAND.typographieNuit}
+      style={{ height, width: height * (901 / 185) }}
       resizeMode="contain"
       accessibilityLabel="INVORA"
     />

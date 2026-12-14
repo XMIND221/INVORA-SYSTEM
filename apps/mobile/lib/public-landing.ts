@@ -167,7 +167,7 @@ export const LANDING_CAPABILITIES = [
   { id: 'revenus', label: 'Revenus', description: 'Billetterie VENDRE, commissions et retraits' },
 ] as const;
 
-export const ACCENT_GOLD = '#C9A962';
+export const ACCENT_GOLD = '#8A79B2';
 
 export const AFRICAN_MARKETS = [
   'Sénégal',

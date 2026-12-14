@@ -9,10 +9,10 @@ export type AccessTypeTheme = {
 };
 
 const DEFAULT: AccessTypeTheme = {
-  accent: '#D4AF37',
-  accentSoft: '#E8C96A',
-  gradient: ['rgba(212,175,55,0.24)', 'rgba(212,175,55,0.05)'],
-  border: 'rgba(212,175,55,0.35)',
+  accent: '#9D88E6',
+  accentSoft: '#9B86CC',
+  gradient: ['rgba(157,136,230,0.24)', 'rgba(157,136,230,0.05)'],
+  border: 'rgba(157,136,230,0.35)',
   icon: 'sparkles',
 };
 
@@ -32,10 +32,10 @@ const THEMES: Record<string, AccessTypeTheme> = {
     icon: 'heart',
   },
   vip: {
-    accent: '#D4AF37',
-    accentSoft: '#F0D078',
-    gradient: ['rgba(212,175,55,0.32)', 'rgba(212,175,55,0.06)'],
-    border: 'rgba(212,175,55,0.42)',
+    accent: '#9D88E6',
+    accentSoft: '#A793D5',
+    gradient: ['rgba(157,136,230,0.32)', 'rgba(157,136,230,0.06)'],
+    border: 'rgba(157,136,230,0.42)',
     icon: 'star',
   },
   vvip: {
@@ -67,10 +67,10 @@ const THEMES: Record<string, AccessTypeTheme> = {
     icon: 'musical-notes',
   },
   loge: {
-    accent: '#B8860B',
-    accentSoft: '#D4A84A',
-    gradient: ['rgba(184,134,11,0.28)', 'rgba(184,134,11,0.05)'],
-    border: 'rgba(184,134,11,0.4)',
+    accent: '#6B5891',
+    accentSoft: '#8069B5',
+    gradient: ['rgba(78,50,145,0.28)', 'rgba(78,50,145,0.05)'],
+    border: 'rgba(78,50,145,0.4)',
     icon: 'diamond',
   },
   artist: {

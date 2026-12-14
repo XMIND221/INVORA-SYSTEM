@@ -22,7 +22,7 @@ export default function PublicParrainageScreen() {
   return (
     <MobileShell
       keyboard
-      header={<ScreenHeader back="/" eyebrow="Parrainage Gagnant" title="Devenir partenaire" />}
+      header={<ScreenHeader back="/" eyebrow="Mode partenaire" title="Devenir partenaire" />}
     >
       {user ? (
         <ReferralApplyForm onSubmitted={() => router.replace('/(tabs)/compte/parrainage')} />

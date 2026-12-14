@@ -102,7 +102,7 @@ export const MEMOIRE_DES_LIGNAGES_META = {
   "primarySupportKind": "invitation",
   "palette": {
     "primary": "#8B5E34",
-    "accent": "#C9A876",
+    "accent": "#9689B6",
     "text": "#3A2818",
     "surface": "#F2E8D5",
     "ink": "#1F1408"

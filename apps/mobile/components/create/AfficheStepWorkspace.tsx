@@ -36,6 +36,8 @@ type Props = {
   picking: boolean;
   onPick: (source: 'library' | 'camera') => void;
   onRestorePack: () => void;
+  onPanPhoto: (x: number, y: number) => void;
+  onPanActiveChange: (active: boolean) => void;
 };
 
 /**
@@ -53,12 +55,19 @@ export function AfficheStepWorkspace({
   picking,
   onPick,
   onRestorePack,
+  onPanPhoto,
+  onPanActiveChange,
 }: Props) {
   const [w, setW] = useState(0);
+  const [reframe, setReframe] = useState(false);
   const list = useRef<FlatList<(typeof POSTER_STYLES)[number]>>(null);
   const chips = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const index = Math.max(0, POSTER_STYLES.findIndex((s) => s.id === value));
   const current = POSTER_STYLES[index]!;
+
+  useEffect(() => {
+    if (!customCover) setReframe(false);
+  }, [customCover]);
 
   const goTo = useCallback(
     (i: number, animated = true) => {
@@ -100,7 +109,7 @@ export function AfficheStepWorkspace({
       <View style={{ borderRadius: radius.xl, backgroundColor: STAGE_BG, overflow: 'hidden' }} onLayout={onLayout}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingTop: 14 }}>
           <View style={{ flexShrink: 1 }}>
-            <Text style={{ fontFamily: fonts.monoMedium, fontSize: 10, letterSpacing: 1.6, color: '#C5A36A' }}>
+            <Text style={{ fontFamily: fonts.monoMedium, fontSize: 10, letterSpacing: 1.6, color: '#B9A6F7' }}>
               {String(index + 1).padStart(2, '0')} / {POSTER_STYLES.length}
             </Text>
             <Text style={{ marginTop: 2, fontFamily: fonts.displaySemiBold, fontSize: 18, color: '#F6F3EC' }}>{current.label}</Text>
@@ -142,6 +151,7 @@ export function AfficheStepWorkspace({
             keyExtractor={(s) => s.id}
             horizontal
             pagingEnabled
+            scrollEnabled={!reframe}
             showsHorizontalScrollIndicator={false}
             initialNumToRender={1}
             maxToRenderPerBatch={1}
@@ -158,6 +168,8 @@ export function AfficheStepWorkspace({
                     coverUri={coverUri}
                     maxHeight={POSTER_H}
                     posterStyle={item.id}
+                    onPanPhoto={reframe && i === index ? onPanPhoto : undefined}
+                    onPanActiveChange={onPanActiveChange}
                   />
                 ) : null}
               </View>
@@ -176,7 +188,7 @@ export function AfficheStepWorkspace({
                 width: i === index ? 18 : 6,
                 height: 6,
                 borderRadius: 3,
-                backgroundColor: i === index ? '#E0C080' : 'rgba(255,255,255,0.22)',
+                backgroundColor: i === index ? '#CFC3FA' : 'rgba(255,255,255,0.22)',
               }}
             />
           ))}
@@ -235,8 +247,21 @@ export function AfficheStepWorkspace({
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <PhotoBtn icon="image-outline" label={picking ? 'Chargement…' : 'Galerie'} onPress={() => onPick('library')} disabled={picking} />
           <PhotoBtn icon="camera-outline" label="Caméra" onPress={() => onPick('camera')} disabled={picking} />
+          {customCover ? (
+            <PhotoBtn
+              icon="move-outline"
+              label={reframe ? 'Terminer' : 'Recadrer'}
+              active={reframe}
+              onPress={() => setReframe((r) => !r)}
+            />
+          ) : null}
           {canRestorePack ? <PhotoBtn icon="refresh-outline" label="Photo d’exemple" onPress={onRestorePack} /> : null}
         </View>
+        {reframe ? (
+          <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground }}>
+            Glissez la photo sur l’affiche pour la placer, puis touchez « Terminer ».
+          </Text>
+        ) : null}
       </View>
       {draft.categoryLabel ? (
         <Text style={{ textAlign: 'center', fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground }}>

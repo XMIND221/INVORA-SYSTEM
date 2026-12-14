@@ -1,28 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, LayoutChangeEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { ACCESS_IMAGES } from '@/lib/access-catalog/accessImages';
-import { AccessType, FONT, MOTION, ND } from '@/lib/access-catalog/accessTheme';
+import { accessTypeMark, AccessType, FONT, MOTION, ND } from '@/lib/access-catalog/accessTheme';
 import { hapticSelection } from '@/lib/haptics';
 import { InvoraAccessSymbol } from '@/components/access-catalog/InvoraAccessSymbol';
 import { useReducedMotion, useSkipEntry } from '@/components/access-catalog/useReducedMotion';
+import { InvoraWordmark } from '@/components/ux/InvoraWordmark';
 
 type Props = {
   type: AccessType;
   index?: number;
+  /** Nombre d’accès de cette carte. Remplace le numéro de catalogue en haut à droite. */
+  count?: number;
   onPress: (type: AccessType) => void;
 };
 
 const R = 26;
 
-export function AccessTile({ type, index = 0, onPress }: Props) {
+export function AccessTile({ type, index = 0, count, onPress }: Props) {
   const t = type.tokens;
   const reduce = useReducedMotion();
   const skipEntry = useSkipEntry();
   const enter = useRef(new Animated.Value(skipEntry ? 1 : 0)).current;
   const press = useRef(new Animated.Value(1)).current;
   const sheen = useRef(new Animated.Value(0)).current;
+  const glow = useRef(new Animated.Value(reduce ? 1 : 0)).current;
   const [box, setBox] = useState({ w: 0, h: 0 });
   const artH = box.h * 0.86;
   const artW = artH * 1.27;
@@ -43,25 +47,50 @@ export function AccessTile({ type, index = 0, onPress }: Props) {
   }, [enter, skipEntry, index]);
 
   useEffect(() => {
-    if (!type.metal || reduce || !w) return;
+    if (reduce || !w) return;
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(sheen, {
           toValue: 1,
-          duration: MOTION.sheen.travel,
-          easing: Easing.bezier(0.45, 0, 0.2, 1),
+          duration: MOTION.sheen.travel + 800,
+          easing: Easing.bezier(0.4, 0, 0.2, 1),
           useNativeDriver: ND,
         }),
-        Animated.delay(MOTION.sheen.rest),
+        Animated.delay(MOTION.sheen.rest + 600),
         Animated.timing(sheen, { toValue: 0, duration: 0, useNativeDriver: ND }),
       ]),
     );
-    const id = setTimeout(() => loop.start(), (index * 700) % 6000);
+    const id = setTimeout(() => loop.start(), (index * 900) % 7000);
     return () => {
       clearTimeout(id);
       loop.stop();
     };
-  }, [type.metal, reduce, w, sheen, index]);
+  }, [reduce, w, sheen, index]);
+
+  useEffect(() => {
+    if (reduce) {
+      glow.setValue(1);
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(glow, {
+          toValue: 1,
+          duration: 980,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: ND,
+        }),
+        Animated.timing(glow, {
+          toValue: 0,
+          duration: 980,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: ND,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [reduce, glow]);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -135,55 +164,56 @@ export function AccessTile({ type, index = 0, onPress }: Props) {
           />
 
           {foil ? (
-            <>
+            <LinearGradient
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, { opacity: 0.12 }]}
+              start={{ x: 0, y: 0.2 }}
+              end={{ x: 1, y: 0.8 }}
+              colors={['rgba(255,255,255,0)', foil[0]!, foil[1]!, foil[2]!, 'rgba(255,255,255,0)']}
+              locations={[0.28, 0.44, 0.52, 0.6, 0.76]}
+            />
+          ) : null}
+          {w > 0 ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                s.sheen,
+                {
+                  width: w * 0.42,
+                  opacity: 0.85,
+                  transform: [
+                    { translateX: sheen.interpolate({ inputRange: [0, 1], outputRange: [-w * 0.7, w * 1.15] }) },
+                    { skewX: '-16deg' },
+                  ],
+                },
+              ]}
+            >
               <LinearGradient
-                pointerEvents="none"
-                style={[StyleSheet.absoluteFill, { opacity: 0.14 }]}
-                start={{ x: 0, y: 0.2 }}
-                end={{ x: 1, y: 0.8 }}
-                colors={['rgba(255,255,255,0)', foil[0]!, foil[1]!, foil[2]!, 'rgba(255,255,255,0)']}
-                locations={[0.28, 0.44, 0.52, 0.6, 0.76]}
+                style={StyleSheet.absoluteFill}
+                start={{ x: 0, y: 0.5 }}
+                end={{ x: 1, y: 0.5 }}
+                colors={['rgba(255,248,236,0)', 'rgba(255,248,236,0.1)', 'rgba(255,255,255,0.04)', 'rgba(255,248,236,0)']}
+                locations={[0, 0.42, 0.55, 1]}
               />
-              {w > 0 ? (
-                <Animated.View
-                  pointerEvents="none"
-                  style={[
-                    s.sheen,
-                    {
-                      width: w * 0.55,
-                      transform: [
-                        { translateX: sheen.interpolate({ inputRange: [0, 1], outputRange: [-w * 0.6, w * 1.05] }) },
-                        { skewX: '-18deg' },
-                      ],
-                    },
-                  ]}
-                >
-                  <LinearGradient
-                    style={StyleSheet.absoluteFill}
-                    start={{ x: 0, y: 0.5 }}
-                    end={{ x: 1, y: 0.5 }}
-                    colors={['rgba(255,240,214,0)', 'rgba(255,240,214,0.16)', 'rgba(255,255,255,0.05)', 'rgba(255,240,214,0)']}
-                    locations={[0, 0.45, 0.55, 1]}
-                  />
-                </Animated.View>
-              ) : null}
-            </>
+            </Animated.View>
           ) : null}
 
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, s.rim, { borderColor: t.rimTile }]} />
           <View pointerEvents="none" style={s.topLight} />
 
           <View style={s.header}>
-            <View style={s.brand}>
-              <InvoraAccessSymbol size={15} opacity={0.92} />
-              <Text style={s.brandText}>INVORA</Text>
-            </View>
-            {type.metal ? (
-              <View style={[s.finish, { borderColor: t.rimTile }]}>
-                <View style={[s.finishDot, { backgroundColor: t.ink }]} />
-                <Text style={[s.finishText, { color: t.ink }]}>{type.metal.label}</Text>
+            <View style={s.brandCol}>
+              <View style={s.brand}>
+                <InvoraAccessSymbol size={15} opacity={0.92} />
+                <InvoraWordmark height={11} />
               </View>
-            ) : null}
+              <Text style={[s.mark, compact && s.markCompact, { color: t.ink }]} numberOfLines={1}>
+                {accessTypeMark(type.key, type.name)}
+              </Text>
+            </View>
+            <Text style={[s.cornerNum, compact && s.cornerNumCompact, { color: t.ink }]}>
+              {count != null ? String(count) : type.num}
+            </Text>
           </View>
 
           <LinearGradient
@@ -192,7 +222,6 @@ export function AccessTile({ type, index = 0, onPress }: Props) {
           >
             <View style={{ flex: 1, minWidth: 0, gap: compact ? 3 : 5 }}>
               <View style={s.nameRow}>
-                <Text style={[s.num, compact && s.numCompact, { color: t.ink }]}>{type.num}</Text>
                 <Text style={[s.name, compact && s.nameCompact]} numberOfLines={2}>
                   {type.name}
                 </Text>
@@ -202,9 +231,20 @@ export function AccessTile({ type, index = 0, onPress }: Props) {
               </Text>
             </View>
             <View style={[s.chev, compact && s.chevCompact]}>
-              <Svg width={compact ? 12 : 15} height={compact ? 12 : 15} viewBox="0 0 24 24" fill="none">
-                <Path d="M9 6l6 6-6 6" stroke="#FFFFFF" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
-              </Svg>
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  s.glow,
+                  compact && s.glowCompact,
+                  {
+                    opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.12, 0.9] }),
+                    transform: [{ scale: glow.interpolate({ inputRange: [0, 1], outputRange: [0.72, 1.35] }) }],
+                  },
+                ]}
+              />
+              <Animated.View style={{ opacity: glow.interpolate({ inputRange: [0, 1], outputRange: [0.45, 1] }) }}>
+                <InvoraAccessSymbol size={compact ? 16 : 20} />
+              </Animated.View>
             </View>
           </LinearGradient>
         </View>
@@ -225,14 +265,19 @@ const s = StyleSheet.create({
     position: 'absolute',
     left: 18,
     right: 16,
-    top: 16,
+    top: 14,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
     gap: 10,
   },
+  brandCol: { flex: 1, minWidth: 0, gap: 4 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brandText: { fontFamily: FONT.mono, fontSize: 10, letterSpacing: 2.4, color: 'rgba(255,255,255,0.78)' },
+  mark: { fontFamily: FONT.monoSemi, fontSize: 11, letterSpacing: 1.8 },
+  markCompact: { fontSize: 9, letterSpacing: 1.2 },
+  cornerNum: { fontFamily: FONT.mono, fontSize: 18, letterSpacing: 0.4 },
+  cornerNumCompact: { fontSize: 14 },
   finish: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -271,8 +316,6 @@ const s = StyleSheet.create({
     gap: 8,
   },
   nameRow: { flexDirection: 'row', alignItems: 'baseline', gap: 10, minWidth: 0 },
-  num: { fontFamily: FONT.mono, fontSize: 12 },
-  numCompact: { fontSize: 10 },
   name: { flexShrink: 1, fontFamily: FONT.bold, fontSize: 22, lineHeight: 24, letterSpacing: -0.44, color: '#FFFFFF' },
   nameCompact: { fontSize: 15, lineHeight: 17, letterSpacing: -0.3 },
   label: { fontFamily: FONT.monoSemi, fontSize: 10, letterSpacing: 1.6, color: 'rgba(255,255,255,0.72)' },
@@ -281,11 +324,16 @@ const s = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.22)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   chevCompact: { width: 28, height: 28, borderRadius: 14 },
+  glow: {
+    position: 'absolute',
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: '#FFFFFF',
+  },
+  glowCompact: { width: 22, height: 22, borderRadius: 11 },
 });

@@ -23,7 +23,7 @@ const MOOD_BG: Record<PassStorySlide['mood'], [string, string]> = {
 };
 
 const FAMILY_ACCENT: Record<PassStoryFamily, string> = {
-  mariage: '#C9A24B',
+  mariage: '#7C67AD',
   generic: colors.accent,
 };
 
@@ -151,20 +151,20 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   coverWrap: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   cover: {
     width: '100%',
     height: '100%',
   },
   coverScrim: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   fallbackBg: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   veil: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   content: {
     paddingHorizontal: spacing.lg,
@@ -197,7 +197,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(201,162,75,0.45)',
+    borderColor: 'rgba(124,103,173,0.45)',
   },
   mapsLabel: {
     fontFamily: fonts.sansSemiBold,

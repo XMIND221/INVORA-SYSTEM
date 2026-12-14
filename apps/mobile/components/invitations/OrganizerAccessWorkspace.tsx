@@ -7,6 +7,7 @@ import { InvoraPageHeader } from '@/components/ux/InvoraPageHeader';
 import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
 import { normalizeClaimRef } from '@/lib/claim-ref';
 import type { ProductErrorCode } from '@/lib/error-states';
+import { showEstablishmentSurfaces } from '@/lib/invora-v1';
 import { inviteEntryHref, parseInviteEntry } from '@/lib/invite-entry';
 import { InviteClaimScreen } from '@/screens/invora/invite-claim';
 import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
@@ -32,6 +33,10 @@ export function OrganizerAccessWorkspace() {
   async function onContinue() {
     const entry = parseInviteEntry(typed);
     if (entry.kind === 'visitor_venue') {
+      if (!showEstablishmentSurfaces()) {
+        setError('link_invalid');
+        return;
+      }
       const href = inviteEntryHref(entry);
       if (href) {
         await setExperience('visiteur', { navigate: false });
@@ -77,8 +82,9 @@ export function OrganizerAccessWorkspace() {
         ) : (
           <View style={styles.form}>
             <Text style={styles.lead}>
-              Invitation organisateur, lien événement ou code LIEU d’un établissement.
-              Un lieu visiteur s’ouvre dans l’espace visiteur.
+              {showEstablishmentSurfaces()
+                ? 'Invitation organisateur, lien événement ou code LIEU d’un établissement. Un lieu visiteur s’ouvre dans l’espace visiteur.'
+                : 'Collez le lien ou le code reçu avec votre invitation.'}
             </Text>
             <TextInput
               value={typed}
@@ -86,7 +92,11 @@ export function OrganizerAccessWorkspace() {
                 setTyped(value);
                 setError(null);
               }}
-              placeholder="Lien, LIEU-XXXXXX, ou code événement"
+              placeholder={
+                showEstablishmentSurfaces()
+                  ? 'Lien, LIEU-XXXXXX, ou code événement'
+                  : 'Lien ou code de l’invitation'
+              }
               placeholderTextColor={colors.mutedForeground}
               autoCapitalize="none"
               autoCorrect={false}

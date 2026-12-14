@@ -102,7 +102,7 @@ export const CANOPEE_NUPTIALE_META = {
   "primarySupportKind": "invitation",
   "palette": {
     "primary": "#3A5A3F",
-    "accent": "#D4B976",
+    "accent": "#9B8BBF",
     "text": "#1F2E22",
     "surface": "#F1ECDA",
     "ink": "#0F1A12"

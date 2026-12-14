@@ -102,7 +102,7 @@ export const PALME_BENEDICTION_META = {
   "primarySupportKind": "invitation",
   "palette": {
     "primary": "#5A7A4F",
-    "accent": "#C9A876",
+    "accent": "#9689B6",
     "text": "#22321F",
     "surface": "#F1ECDA",
     "ink": "#10180D"

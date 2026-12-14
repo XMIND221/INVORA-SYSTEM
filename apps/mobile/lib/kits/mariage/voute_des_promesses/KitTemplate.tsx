@@ -101,7 +101,7 @@ export const VOUTE_DES_PROMESSES_META = {
   "label": "Voûte des Promesses",
   "primarySupportKind": "affiche",
   "palette": {
-    "primary": "#B8893C",
+    "primary": "#6C589C",
     "accent": "#E8D9B5",
     "text": "#2A1F12",
     "surface": "#FBF6EA",
@@ -114,10 +114,10 @@ export const VOUTE_DES_PROMESSES_META = {
   ],
   "tags": [
     "arche",
-    "or",
+    "pourpre",
     "voûte"
   ],
-  "brief": "Arche dorée voûtée enchâssant la photo, double cadre or sacralisant l'union.",
+  "brief": "Arche dorée voûtée enchâssant la photo, double cadre pourpre sacralisant l'union.",
   "templateId": "voute-arch-double-frame",
   "photoComposition": "arch"
 } as const;

@@ -12,11 +12,11 @@ type PressableCleanProps = PressableProps & {
   feedback?: 'opacity' | 'none';
 };
 
-function flattenStyle(
-  style: StyleProp<ViewStyle> | ((state: { pressed: boolean }) => StyleProp<ViewStyle>),
-  pressed: boolean,
-): StyleProp<ViewStyle>[] {
-  const resolved = typeof style === 'function' ? style({ pressed }) : style;
+function flattenStyle(style: PressableProps['style'], pressed: boolean): StyleProp<ViewStyle>[] {
+  const resolved =
+    typeof style === 'function'
+      ? (style as (state: { pressed: boolean }) => StyleProp<ViewStyle>)({ pressed })
+      : style;
   if (resolved == null) return [];
   return Array.isArray(resolved) ? resolved : [resolved];
 }
@@ -29,16 +29,19 @@ export function PressableClean({
   pressedOpacity = 0.82,
   feedback = 'opacity',
   disabled,
-  delayPressOut = 0,
-  android_ripple = null,
   children,
+  accessibilityRole,
+  accessibilityState,
   ...rest
 }: PressableCleanProps) {
+  // Accessibilité : un élément touchable est annoncé comme bouton (VoiceOver / TalkBack),
+  // sauf si l'appelant précise un autre rôle (onglet, lien…).
+  const role = accessibilityRole ?? (rest.onPress ? 'button' : undefined);
   return (
     <Pressable
+      accessibilityRole={role}
+      accessibilityState={disabled ? { ...accessibilityState, disabled: true } : accessibilityState}
       disabled={disabled}
-      delayPressOut={delayPressOut}
-      android_ripple={android_ripple ?? undefined}
       style={(state) => [
         ...flattenStyle(style, state.pressed),
         feedback === 'opacity' && state.pressed && !disabled

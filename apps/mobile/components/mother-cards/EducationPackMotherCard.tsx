@@ -44,7 +44,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-const DEFAULT_GOLD = '#d4a64a';
+const DEFAULT_GOLD = '#8069b5';
 const MAX_H = { xs: 280, sm: 360, md: 480, lg: 580, hero: 680 } as const;
 
 function hexAlpha(hex: string, alpha: number): string {
@@ -157,7 +157,7 @@ function InvoraFrameChrome({ gold, serial, light }: { gold: string; serial: stri
     <>
       {/* radial overlay */}
       <LinearGradient
-        colors={['rgba(255,225,160,0.10)', 'transparent']}
+        colors={['rgba(197,181,234,0.10)', 'transparent']}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 0.55 }}
         style={[StyleSheet.absoluteFill, { opacity: 0.4 }]}
@@ -321,7 +321,7 @@ function LayoutJourneeCulturelle({
       <Svg style={StyleSheet.absoluteFill} viewBox="0 0 380 670" opacity={0.4}>
         <Defs>
           <SvgLinearGradient id={`${uid}-jcg`} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#ffd27a" />
+            <Stop offset="0" stopColor="#ae98e1" />
             <Stop offset="1" stopColor="#ff5fa2" />
           </SvgLinearGradient>
         </Defs>
@@ -361,7 +361,7 @@ function LayoutJourneeCulturelle({
                   style={[
                     styles.titleSerifXl,
                     italic && styles.titleItalic,
-                    { color: italic ? '#ffd27a' : '#ffffff' },
+                    { color: italic ? '#ae98e1' : '#ffffff' },
                   ]}
                 >
                   {line}
@@ -487,7 +487,7 @@ function LayoutRemisePrix({
         pointerEvents="none"
       />
       <LinearGradient
-        colors={['rgba(245,200,80,0.45)', 'transparent']}
+        colors={['rgba(144,117,208,0.45)', 'transparent']}
         start={{ x: 0.5, y: 0 }}
         end={{ x: 0.5, y: 0.65 }}
         style={styles.spotlight}
@@ -498,8 +498,8 @@ function LayoutRemisePrix({
           <Defs>
             <SvgLinearGradient id={`${uid}-goldL`} x1="0" y1="0" x2="1" y2="1">
               <Stop offset="0" stopColor="#fff3c4" />
-              <Stop offset="0.5" stopColor="#d4a64a" />
-              <Stop offset="1" stopColor="#7a4b00" />
+              <Stop offset="0.5" stopColor="#8069b5" />
+              <Stop offset="1" stopColor="#301b5f" />
             </SvgLinearGradient>
           </Defs>
           <Path d="M70 60 H150 V130 Q150 180 110 195 Q70 180 70 130 Z" fill={`url(#${uid}-goldL)`} />
@@ -729,7 +729,7 @@ function LayoutSoutenance({
   return (
     <View style={[styles.fill, { backgroundColor: '#f3ecd9' }]}>
       <LinearGradient
-        colors={['#f3ecd9', '#e7dcc0', '#cfbf94']}
+        colors={['#f3ecd9', '#e7dcc0', '#aba1c2']}
         locations={[0, 0.6, 1]}
         style={StyleSheet.absoluteFill}
         pointerEvents="none"
@@ -751,11 +751,11 @@ function LayoutSoutenance({
       </View>
       <View style={styles.columnsWrap} pointerEvents="none">
         <Svg width={320} height={180} viewBox="0 0 320 180">
-          <Rect x={20} y={20} width={280} height={14} fill="#8b6a2e" />
+          <Rect x={20} y={20} width={280} height={14} fill="#524376" />
           {[40, 110, 180, 250].map((x) => (
             <G key={x}>
               <Rect x={x} y={34} width={30} height={120} fill="#a98655" />
-              <Rect x={x - 4} y={154} width={38} height={10} fill="#8b6a2e" />
+              <Rect x={x - 4} y={154} width={38} height={10} fill="#524376" />
             </G>
           ))}
         </Svg>
@@ -826,13 +826,13 @@ function LayoutConference({
       <View style={styles.auroraA} pointerEvents="none" />
       <View style={styles.auroraB} pointerEvents="none" />
       <LinearGradient
-        colors={['#ffd27a', '#ff6ad5', '#7a3cff']}
+        colors={['#ae98e1', '#ff6ad5', '#7a3cff']}
         locations={[0, 0.5, 1]}
         style={styles.sunOrb}
         pointerEvents="none"
       />
       <LinearGradient
-        colors={['transparent', '#ffd27a', 'transparent']}
+        colors={['transparent', '#ae98e1', 'transparent']}
         start={{ x: 0, y: 0.5 }}
         end={{ x: 1, y: 0.5 }}
         style={styles.horizon}
@@ -876,7 +876,7 @@ function LayoutConference({
                 style={[
                   styles.titleLight,
                   i === 1 && [styles.titleItalic, styles.titleSerifLg],
-                  { color: i === 1 ? '#ffd27a' : '#ffffff' },
+                  { color: i === 1 ? '#ae98e1' : '#ffffff' },
                 ]}
               >
                 {line}
@@ -952,7 +952,7 @@ function LayoutPortesOuvertes({
                 key={`${line}-${i}`}
                 style={[
                   i === 0 ? styles.titleLight : [styles.titleSerifXl, styles.titleItalic],
-                  { color: i === 0 ? '#ffffff' : '#ffd27a', textAlign: 'center' },
+                  { color: i === 0 ? '#ffffff' : '#ae98e1', textAlign: 'center' },
                 ]}
               >
                 {line}
@@ -1082,7 +1082,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 18 },
     elevation: 10,
   },
-  fill: { ...StyleSheet.absoluteFillObject },
+  fill: { ...StyleSheet.absoluteFill },
   artPad: {
     flex: 1,
     paddingHorizontal: 24,
@@ -1097,7 +1097,7 @@ const styles = StyleSheet.create({
 
   /* chrome */
   stripeOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     opacity: 0.06,
     flexDirection: 'row',
     transform: [{ rotate: '115deg' }, { scale: 1.8 }],
@@ -1109,13 +1109,13 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.6)',
   },
   innerBorder: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 10,
     borderRadius: 22,
     borderWidth: 1,
   },
   brackets: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 14,
     zIndex: 10,
   },
@@ -1273,7 +1273,7 @@ const styles = StyleSheet.create({
 
   /* concours */
   cyanGrid: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     opacity: 0.3,
   },
   cyanGridH: {
@@ -1305,7 +1305,7 @@ const styles = StyleSheet.create({
     borderRadius: 88,
   },
   sphereRing: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: 88,
     borderWidth: 1,
     borderColor: 'rgba(103,232,249,0.4)',
@@ -1380,7 +1380,7 @@ const styles = StyleSheet.create({
   },
 
   /* soutenance */
-  parchmentLines: { ...StyleSheet.absoluteFillObject, opacity: 0.3 },
+  parchmentLines: { ...StyleSheet.absoluteFill, opacity: 0.3 },
   parchmentLine: {
     position: 'absolute',
     left: 0,
@@ -1512,8 +1512,8 @@ const styles = StyleSheet.create({
     left: '50%',
     marginLeft: -1,
     width: 2,
-    backgroundColor: '#ffe9b0',
-    shadowColor: '#ffdc8c',
+    backgroundColor: '#cfc2ed',
+    shadowColor: '#b9a6e5',
     shadowOpacity: 0.8,
     shadowRadius: 30,
     shadowOffset: { width: 0, height: 0 },
@@ -1525,7 +1525,7 @@ const styles = StyleSheet.create({
     right: 40,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(255,210,122,0.25)',
+    backgroundColor: 'rgba(174,152,225,0.25)',
   },
 
   /* palette */

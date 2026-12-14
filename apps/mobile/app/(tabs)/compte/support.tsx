@@ -9,7 +9,7 @@ export default function CompteSupportScreen() {
     <MobileShell
       showTabs
       scroll={false}
-      header={<ScreenHeader back="/(tabs)/compte" eyebrow="Compte" title="Assistance" />}
+      header={<ScreenHeader back="/(tabs)/compte" eyebrow="Compte" title="Support" />}
     >
       <SupportWorkspace />
     </MobileShell>

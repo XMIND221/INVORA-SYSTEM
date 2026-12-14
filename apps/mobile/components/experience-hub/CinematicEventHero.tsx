@@ -98,8 +98,8 @@ const styles = createThemedStyles(() => ({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  cover: { ...StyleSheet.absoluteFillObject },
-  overlay: { ...StyleSheet.absoluteFillObject },
+  cover: { ...StyleSheet.absoluteFill },
+  overlay: { ...StyleSheet.absoluteFill },
   glowOrb: {
     position: 'absolute',
     width: 160,

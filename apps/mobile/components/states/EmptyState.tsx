@@ -21,9 +21,6 @@ export function EmptyState({
 }) {
   return (
     <View style={styles.wrap} accessibilityRole="text">
-      <View style={styles.archMark} accessibilityElementsHidden>
-        <View style={styles.archInner} />
-      </View>
       {icon ? (
         <View style={styles.iconWrap}>
           <InvoraIcon name={icon} size={28} color={colors.textSecondary} variant="duotone" />
@@ -51,28 +48,16 @@ const styles = createThemedStyles(() => ({
     alignSelf: 'center',
     width: '100%',
   },
-  archMark: {
-    width: 40,
-    height: 40,
-    borderWidth: 1.5,
-    borderColor: colors.borderStrong,
-    borderTopLeftRadius: radius.arch.topLeft,
-    borderTopRightRadius: radius.arch.topRight,
-    borderBottomLeftRadius: radius.arch.bottomLeft,
-    borderBottomRightRadius: radius.arch.bottomRight,
-    marginBottom: spacing.md,
+  iconWrap: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  archInner: {
-    width: 12,
-    height: 12,
-    borderRadius: 2,
+    marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.border,
-  },
-  iconWrap: {
-    marginBottom: spacing.sm,
+    backgroundColor: colors.surface,
   },
   title: {
     fontSize: 18,

@@ -376,7 +376,7 @@ export const VenueSocialAtelierWorkspace = forwardRef<VenueSocialAtelierHandle>(
               style={[styles.toolBtn, variantTotal < 2 && styles.toolBtnDisabled]}
               disabled={variantTotal < 2}
             >
-              <InvoraIcon name="refresh" size={16} color={colors.gold} />
+              <InvoraIcon name="refresh" size={16} color={colors.accentText} />
               <Text style={styles.toolLabel} numberOfLines={1}>
                 {variantLabel ?? 'Variante'}
               </Text>
@@ -391,7 +391,7 @@ export const VenueSocialAtelierWorkspace = forwardRef<VenueSocialAtelierHandle>(
               {coverThumb ? (
                 <Image source={coverThumb} style={styles.coverThumb} />
               ) : (
-                <InvoraIcon name="camera" size={16} color={colors.gold} />
+                <InvoraIcon name="camera" size={16} color={colors.accentText} />
               )}
               <Text style={styles.toolLabel} numberOfLines={1}>
                 Couverture

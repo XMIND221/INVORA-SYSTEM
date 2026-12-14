@@ -34,10 +34,7 @@ export { default as editorial_age } from '../anniversaire/editorial_age/KitTempl
 export { default as sanctuaire_lumiere } from '../ceremonie_religieuse/sanctuaire_lumiere/KitTemplate';
 export { default as parchemin_foi } from '../ceremonie_religieuse/parchemin_foi/KitTemplate';
 export { default as procession_sacree } from '../ceremonie_religieuse/procession_sacree/KitTemplate';
-export { default as mihrab_minimal } from '../ceremonie_religieuse/mihrab_minimal/KitTemplate';
 export { default as esprit_kente } from '../ceremonie_religieuse/esprit_kente/KitTemplate';
 export { default as veillee_priere } from '../ceremonie_religieuse/veillee_priere/KitTemplate';
-export { default as banniere_solennelle } from '../ceremonie_religieuse/banniere_solennelle/KitTemplate';
-export { default as voute_de_pierre } from '../ceremonie_religieuse/voute_de_pierre/KitTemplate';
 export { default as communaute_ensemble } from '../ceremonie_religieuse/communaute_ensemble/KitTemplate';
 export { default as meditation } from '../ceremonie_religieuse/meditation/KitTemplate';

@@ -39,7 +39,7 @@ export const CREATIVE_LINES: Record<CreativeLineId, CreativeLine> = {
   romance: { id: 'romance', familyId: 'emotion', label: 'Romance', tagline: 'Amour, douceur, émotion', accent: '#FB7185' },
   bohemian_warm: { id: 'bohemian_warm', familyId: 'emotion', label: 'Bohème', tagline: 'Nature, chaleur, artisanal', accent: '#D97706' },
   sacred_reverence: { id: 'sacred_reverence', familyId: 'emotion', label: 'Sacré', tagline: 'Recueillement, dignité', accent: '#94A3B8' },
-  noir_luxe: { id: 'noir_luxe', familyId: 'prestige', label: 'Noir Luxe', tagline: 'Prestige absolu, silence', accent: '#D4AF37' },
+  noir_luxe: { id: 'noir_luxe', familyId: 'prestige', label: 'Noir Luxe', tagline: 'Prestige absolu, silence', accent: '#9D88E6' },
   royal_court: { id: 'royal_court', familyId: 'prestige', label: 'Cour Royale', tagline: 'Majesté, protocole', accent: '#EAB308' },
   editorial: { id: 'editorial', familyId: 'prestige', label: 'Éditorial', tagline: 'Magazine, asymétrie chic', accent: '#6366F1' },
   afro_heritage: { id: 'afro_heritage', familyId: 'culture', label: 'Afro Heritage', tagline: 'Racines, kente, fierté', accent: '#F59E0B' },
@@ -65,7 +65,7 @@ export const CREATIVE_FAMILIES: CreativeFamily[] = [
     id: 'prestige',
     label: 'Prestige',
     tagline: 'Luxe & grandeur',
-    accent: '#D4AF37',
+    accent: '#9D88E6',
     lineIds: ['noir_luxe', 'royal_court', 'editorial'],
   },
   {

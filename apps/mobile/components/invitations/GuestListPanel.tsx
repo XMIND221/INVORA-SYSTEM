@@ -1,10 +1,11 @@
 import { useMemo, useState, useEffect } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { PremiumEmptyState } from '@/components/states/PremiumEmptyState';
 import { accessVisualForCode } from '@/lib/inviter-access-visuals';
 import { EMPTY_PRESETS } from '@/lib/empty-state-presets';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
+import { InvoraIon } from '@/components/invora/IconSymbol';
 import type { EventGuestListItem } from '@/services/inviter-guest.service';
 import { colors, fonts, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -19,6 +20,10 @@ type Props = {
   quiet?: boolean;
   /** Le parent affiche déjà le titre (onglet Liste). */
   hideTitle?: boolean;
+  /** Distribue directement un invité via WhatsApp depuis la ligne. */
+  onDistributeGuest?: (guest: EventGuestListItem) => void;
+  /** Invité en cours d’envoi WhatsApp. */
+  distributingGuestId?: string | null;
 };
 
 function initials(name: string): string {
@@ -35,7 +40,15 @@ function statusColor(status: string): string {
   return colors.textSecondary;
 }
 
-export function GuestListPanel({ guests, onAddGuest, lockedFilter, quiet, hideTitle }: Props) {
+export function GuestListPanel({
+  guests,
+  onAddGuest,
+  lockedFilter,
+  quiet,
+  hideTitle,
+  onDistributeGuest,
+  distributingGuestId,
+}: Props) {
   useTheme();
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<Filter>(lockedFilter ?? 'all');
@@ -125,6 +138,13 @@ export function GuestListPanel({ guests, onAddGuest, lockedFilter, quiet, hideTi
         filtered.map((guest) => {
           const visual = accessVisualForCode(guest.accessTypeCode);
           const tone = statusColor(guest.status);
+          const isPending = guest.status === 'created' || guest.status === 'pending';
+          const isSending = distributingGuestId === guest.id;
+          const distributedLabel =
+            guest.status === 'distributed' || guest.status === 'sent'
+              ? 'Distribué'
+              : guest.statusLabel;
+
           return (
             <View key={guest.id} style={styles.row}>
               <View style={[styles.avatar, { backgroundColor: `${visual.accent}22` }]}>
@@ -140,7 +160,30 @@ export function GuestListPanel({ guests, onAddGuest, lockedFilter, quiet, hideTi
                 </Text>
               </View>
               <View style={styles.rowEnd}>
-                <Text style={[styles.status, { color: tone }]}>{guest.statusLabel}</Text>
+                {isPending && onDistributeGuest ? (
+                  <PressableClean
+                    onPress={() => onDistributeGuest(guest)}
+                    disabled={Boolean(distributingGuestId)}
+                    pressedOpacity={0.82}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Distribuer à ${guest.guestName} sur WhatsApp`}
+                    style={[
+                      styles.waBtn,
+                      Boolean(distributingGuestId) && !isSending && styles.waBtnDim,
+                    ]}
+                  >
+                    {isSending ? (
+                      <ActivityIndicator size="small" color="#25D366" />
+                    ) : (
+                      <InvoraIon name="logo-whatsapp" size={20} color="#25D366" />
+                    )}
+                  </PressableClean>
+                ) : (
+                  <View style={styles.distributedBadge}>
+                    <InvoraIon name="checkmark-circle" size={14} color={tone} />
+                    <Text style={[styles.status, { color: tone }]}>{distributedLabel}</Text>
+                  </View>
+                )}
               </View>
             </View>
           );
@@ -197,11 +240,12 @@ const styles = createThemedStyles(() => ({
     color: colors.accentText,
   },
   search: {
-    backgroundColor: colors.surfaceElevated,
+    backgroundColor: colors.background,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: 10,
-    padding: spacing.sm,
+    borderColor: colors.border,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     fontFamily: fonts.sans,
     fontSize: 14,
     color: colors.textPrimary,
@@ -214,35 +258,41 @@ const styles = createThemedStyles(() => ({
     marginBottom: spacing.sm,
   },
   chip: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.background,
   },
   chipActive: {
-    borderBottomColor: colors.textPrimary,
+    borderColor: '#0B0E13',
+    backgroundColor: '#0B0E13',
   },
   chipText: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
     color: colors.textSecondary,
   },
   chipTextActive: {
     fontFamily: fonts.sansSemiBold,
-    color: colors.textPrimary,
+    color: '#9D88E6',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.borderStrong,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 16,
+    backgroundColor: colors.background,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.border,
   },
   avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -262,7 +312,29 @@ const styles = createThemedStyles(() => ({
     fontSize: 12,
     color: colors.textSecondary,
   },
-  rowEnd: { alignItems: 'flex-end', gap: 4 },
+  rowEnd: { alignItems: 'flex-end', justifyContent: 'center', gap: 4 },
+  waBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(37, 211, 102, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(37, 211, 102, 0.45)',
+  },
+  waBtnDim: {
+    opacity: 0.45,
+  },
+  distributedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: colors.card,
+  },
   badgeText: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 10,

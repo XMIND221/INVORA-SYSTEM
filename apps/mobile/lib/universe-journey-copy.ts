@@ -3,7 +3,7 @@ import type { MotherCardUniverse } from '@/lib/mother-card';
 import type { OperatingStepDef } from '@/lib/mode-operating-system';
 
 export const UNIVERSE_ACCENT: Record<MotherCardUniverse, string> = {
-  inviter: '#D4AF37',
+  inviter: '#9D88E6',
   vendre: '#3B82F6',
 };
 

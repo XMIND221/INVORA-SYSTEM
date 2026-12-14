@@ -37,7 +37,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-const DEFAULT_GOLD = '#D4AF37';
+const DEFAULT_GOLD = '#9D88E6';
 const IVORY = '#F5EFE0';
 const SHELL = '#0A0806';
 /** ZIP aspect-[9/16] → height = width * (16/9) */
@@ -129,7 +129,7 @@ function LuxOverlay() {
         pointerEvents="none"
       />
       <LinearGradient
-        colors={['transparent', 'rgba(255,230,170,0.12)', 'transparent']}
+        colors={['transparent', 'rgba(203,189,236,0.12)', 'transparent']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
         style={[StyleSheet.absoluteFill, { opacity: 0.35 }]}
@@ -615,9 +615,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.08)',
   },
-  fill: { ...StyleSheet.absoluteFillObject },
+  fill: { ...StyleSheet.absoluteFill },
   insetRing: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     margin: 12,
     borderRadius: 18,
     borderWidth: 1,
@@ -696,7 +696,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   ceremonieBody: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     paddingHorizontal: 28,
     paddingTop: 56,
@@ -894,7 +894,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   gridOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     opacity: 0.2,
     borderWidth: StyleSheet.hairlineWidth,
   },

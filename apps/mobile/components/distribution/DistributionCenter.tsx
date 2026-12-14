@@ -224,21 +224,30 @@ export function DistributionCenter({
   }
 
   async function sendOfficialWhatsApp(guest: (typeof readyGuests)[number]) {
-    const result = await Promise.race([
-      distributeInvitationsNow(eventId, [guest.id], {
-        claimUrl: distributionShare.claimUrl,
-        channels: ['whatsapp'],
-      }),
-      new Promise<never>((_, reject) => {
-        setTimeout(() => reject(new Error('cloud-timeout')), 8000);
-      }),
-    ]);
+    let result: { queued: number; sent: number; failed: number };
+    try {
+      result = await Promise.race([
+        distributeInvitationsNow(eventId, [guest.id], {
+          claimUrl: distributionShare.claimUrl,
+          channels: ['whatsapp'],
+        }),
+        new Promise<never>((_, reject) => {
+          setTimeout(() => reject(new Error('cloud-timeout')), 25000);
+        }),
+      ]);
+    } catch (error) {
+      void refreshAll();
+      if (error instanceof Error && error.message === 'cloud-timeout') {
+        throw new Error('L’envoi WhatsApp Business est trop long. Réessayez.');
+      }
+      throw error;
+    }
     void refreshAll();
     if (result.sent <= 0) {
-      throw new Error('Le bouton Meta n’est pas encore parti. Le modèle doit être approuvé.');
+      throw new Error('WhatsApp Business n’a pas pu envoyer. Réessayez dans un instant.');
     }
     feedback.success(
-      `Bouton envoyé · ${guestFirstName(guest.displayName, guest.firstName)}`,
+      `Envoyé par Invora · ${guestFirstName(guest.displayName, guest.firstName)}`,
     );
   }
 
@@ -249,13 +258,8 @@ export function DistributionCenter({
       return;
     }
     if (isWhatsAppCloudReady()) {
-      try {
-        await sendOfficialWhatsApp(guest);
-        return;
-      } catch {
-        await sendPersonalWhatsApp(guest);
-        return;
-      }
+      await sendOfficialWhatsApp(guest);
+      return;
     }
     await sendPersonalWhatsApp(guest);
   }
@@ -536,7 +540,7 @@ export function DistributionCenter({
             <>
               <Text style={styles.sectionLabel}>Sans WhatsApp · {missingContact.length}</Text>
               <Text style={styles.hint}>
-                Ajoutez leur numéro dans Invités → Ajouter, puis revenez envoyer.
+                Ajoutez leur numéro dans Invités → Ajouter contact, puis revenez envoyer.
               </Text>
               {missingContact.map((guest) => (
                 <View key={guest.id} style={[styles.guestRow, styles.guestRowError]}>

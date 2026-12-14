@@ -149,7 +149,7 @@ const styles = createThemedStyles(() => ({
     backgroundColor: colors.surface,
   },
   secondaryOn: {
-    borderColor: 'rgba(212,175,55,0.55)',
+    borderColor: 'rgba(157,136,230,0.55)',
     backgroundColor: colors.surfaceElevated,
   },
   secondaryLabel: {

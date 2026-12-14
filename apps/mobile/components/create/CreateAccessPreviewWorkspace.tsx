@@ -1,420 +1,257 @@
-import { useRef, useState } from 'react';
-import {
-  NativeScrollEvent,
-  NativeSyntheticEvent,
-  ScrollView,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
-import { AccessDetailSheet } from '@/components/access-catalog/AccessDetailSheet';
-import { AccessPreviewBoard } from '@/components/access-catalog/AccessPreviewBoard';
-import { AccessQR } from '@/components/access-catalog/AccessQR';
-import { QR_SIZE } from '@/components/access-catalog/AccessPass';
-import {
-  ACCESS_PASS_WIDTH,
-  OfficialAccessPass,
-  type OfficialAccessPassSize,
-} from '@/components/access-identity/OfficialAccessPass';
+import { useState } from 'react';
+import { ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import Svg, { Path, Rect } from 'react-native-svg';
+import { AccessPassCard, PASS_ASPECT } from '@/components/create/AccessPassCard';
+import { InvoraAccessSheet } from '@/components/create/InvoraAccessSheet';
+import { type PassPreview, type PassTier } from '@/components/create/InvoraPassCard';
 import { officialAccessByCode, type AccessType } from '@/lib/access-catalog/accessTheme';
-import { storyInputFromDraft } from '@/lib/access-catalog/from-live';
-import { PressableClean } from '@/components/PressableClean';
-import { InvoraIcon } from '@/components/ux/InvoraIcon';
-import {
-  accessPassLiveFromDraft,
-  accessPassTypeFromLabel,
-} from '@/lib/access-identity/from-pass';
 import type { AccessTypeItem } from '@/lib/access-types';
 import { hapticSelection } from '@/lib/haptics';
 import type { ExperienceCreateDraft } from '@/types/experience-create';
-import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
+import { colors, fonts, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
-
-const PASS_ASPECT = 340 / 580;
-
-function holderInitials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return '—';
-  return parts
-    .slice(0, 2)
-    .map((part) => part[0]!.toUpperCase())
-    .join('');
-}
 
 type Props = {
   draft: ExperienceCreateDraft;
   enabledGuestTypes: AccessTypeItem[];
   totalAccess: number;
   enabledTeamTypes?: AccessTypeItem[];
+  /** Déjà calculé par l’app, par ex. « 22 accès · 19 800 FCFA. » */
+  summary?: string;
+  /** Ajoute la phrase de paiement sous le résumé. */
+  paymentAtDistribution?: boolean;
+  /** Appelé dès que l’organisateur ouvre au moins une carte pour vérifier les infos. */
+  onCardOpened?: () => void;
 };
 
+function tierOf(card: AccessTypeItem): PassTier {
+  const code = card.code.toLowerCase();
+  if (code === 'vip' || code === 'vvip') return 'vip';
+  if (code === 'famille' || code.includes('famil')) return 'famille';
+  if (card.group === 'team') return 'staff';
+  return 'invite';
+}
+
+const TILE_ASPECT = PASS_ASPECT;
+
 /**
- * Étape 6 — une carte par écran, glisser pour les autres.
+ * Pile : la carte de devant reste entière ; celles de derrière ne montrent
+ * que leur en-tête (42 px mini). Les cartes rétrécissent un peu si besoin,
+ * jamais sous 270 px de large ; au-delà, la pile défile.
+ */
+function fitStack(count: number, boxW: number, boxH: number) {
+  const maxW = Math.min(boxW, 420);
+  if (count <= 1) return { cardW: maxW, cardH: maxW / TILE_ASPECT, peek: 0 };
+  const PEEK_MIN = 42;
+  const PEEK_MAX = 72;
+  let cardW = maxW;
+  let cardH = cardW / TILE_ASPECT;
+  let peek = Math.min(PEEK_MAX, (boxH - cardH) / (count - 1));
+  if (peek < PEEK_MIN) {
+    peek = PEEK_MIN;
+    const fitH = boxH - (count - 1) * PEEK_MIN;
+    cardW = Math.max(Math.min(maxW, 270), Math.min(maxW, fitH * TILE_ASPECT));
+    cardH = cardW / TILE_ASPECT;
+  }
+  return { cardW, cardH, peek };
+}
+
+/**
+ * Étape 6 — pile de passes. Un appui ouvre la fenêtre, la pile reste derrière.
  */
 export function CreateAccessPreviewWorkspace({
   draft,
   enabledGuestTypes,
   totalAccess,
   enabledTeamTypes = [],
+  summary,
+  paymentAtDistribution = false,
+  onCardOpened,
 }: Props) {
   useTheme();
-  const { width: winW } = useWindowDimensions();
-  const trackRef = useRef<ScrollView>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [detailIndex, setDetailIndex] = useState<number | null>(null);
-  const previewCards = [...enabledGuestTypes, ...enabledTeamTypes];
-  const teamQty = enabledTeamTypes.reduce((s, r) => s + r.quantity, 0);
-  const officialTypes = previewCards
-    .map((role) => officialAccessByCode(role.code))
-    .filter((type): type is AccessType => Boolean(type));
+  const { width: winW, height: winH } = useWindowDimensions();
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const [opened, setOpened] = useState<number | null>(null);
+  const cards = [...enabledGuestTypes, ...enabledTeamTypes];
 
-  const passSize: OfficialAccessPassSize = winW < 340 ? 'md' : 'lg';
-  const nativeW = ACCESS_PASS_WIDTH[passSize];
-  const nativeH = Math.round(nativeW / PASS_ASPECT);
-  const cardW = Math.min(winW - 16, Math.max(nativeW, Math.round(winW * 0.94)));
-  const scale = cardW / nativeW;
-  const cardH = Math.round(nativeH * scale);
-  const gap = 16;
-  const snap = cardW + gap;
-  const side = Math.max(8, Math.round((winW - cardW) / 2));
+  const passes: Array<PassPreview & { official: AccessType | null }> = cards.map((card) => {
+    const official = officialAccessByCode(card.code) ?? null;
+    const role = card;
+    const name = role.code?.startsWith('custom_') ? card.label : (official?.name ?? card.label);
+    const unit =
+      card.group === 'team'
+        ? card.quantity > 1
+          ? 'badges'
+          : 'badge'
+        : card.quantity > 1
+          ? 'places'
+          : 'place';
+    return {
+      key: card.code,
+      code: card.code,
+      official,
+      tier: tierOf(card),
+      name,
+      quantity: card.quantity,
+      unit,
+      eyebrow: official?.name,
+      title: official?.label,
+      description: official?.description,
+      zones: official?.zones,
+      perks: official?.perks,
+    };
+  });
 
-  const focusRole = previewCards[activeIndex] ?? previewCards[0] ?? null;
+  const availW = box.w || Math.max(160, winW - 8);
+  const availH = box.h || Math.round(winH * 0.46);
+  const stack = fitStack(Math.max(passes.length, 1), availW, Math.max(140, availH));
 
-  function goTo(index: number) {
-    const clamped = Math.max(0, Math.min(previewCards.length - 1, index));
-    trackRef.current?.scrollTo({ x: clamped * snap, animated: true });
-    if (clamped !== activeIndex) {
-      hapticSelection();
-      setActiveIndex(clamped);
-    }
+  function select(index: number) {
+    const clamped = Math.max(0, Math.min(passes.length - 1, index));
+    hapticSelection();
+    setOpened(clamped);
+    onCardOpened?.();
   }
 
-  function onMomentumEnd(e: NativeSyntheticEvent<NativeScrollEvent>) {
-    const next = Math.round(e.nativeEvent.contentOffset.x / snap);
-    const clamped = Math.max(0, Math.min(previewCards.length - 1, next));
-    if (clamped !== activeIndex) {
-      hapticSelection();
-      setActiveIndex(clamped);
-    }
-  }
-
-  if (!previewCards.length || !focusRole) {
+  if (!passes.length) {
     return (
       <View style={styles.wrap}>
-        <Text style={styles.stepTitle}>Aperçu</Text>
-        <Text style={styles.stepSub}>
-          Aucun type configuré. Revenez à Accès pour activer au moins un type.
-        </Text>
+        <Text style={styles.title}>Aperçu</Text>
+        <Text style={styles.summary}>Aucun type configuré. Revenez à Accès pour activer au moins un type.</Text>
       </View>
     );
   }
 
-  const focusQty = focusRole.quantity;
-  const focusKind = focusRole.group === 'team' ? (focusQty > 1 ? 'badges' : 'badge') : focusQty > 1 ? 'places' : 'place';
-  const focusOfficial = officialAccessByCode(focusRole.code);
-  const hasMore = previewCards.length > 1;
-  const canPrev = hasMore && activeIndex > 0;
-  const canNext = hasMore && activeIndex < previewCards.length - 1;
-  const sheetOpen =
-    detailIndex == null
-      ? null
-      : officialTypes.findIndex((type) => type === officialAccessByCode(previewCards[detailIndex]?.code ?? ''));
-  const sheetIndex = sheetOpen != null && sheetOpen >= 0 ? sheetOpen : null;
-  const detailOpen = sheetIndex != null;
-
-  const detailPane = (
-    <AccessDetailSheet
-      presentation="page"
-      types={officialTypes}
-      index={sheetIndex}
-      onIndexChange={(next) => {
-        const type = officialTypes[next];
-        if (!type) return;
-        const cardAt = previewCards.findIndex((role) => officialAccessByCode(role.code)?.key === type.key);
-        if (cardAt >= 0) {
-          setDetailIndex(cardAt);
-          goTo(cardAt);
-        }
-      }}
-      onClose={() => setDetailIndex(null)}
-      story={storyInputFromDraft(draft, focusOfficial?.name ?? focusRole.label)}
-      getPassData={(type) => {
-        const name = draft.organizer?.trim() || '—';
-        return {
-          eventTitle: draft.title?.trim() || '—',
-          eventWhen: draft.date?.trim() || '—',
-          holderName: name,
-          holderInitials: holderInitials(name),
-          serial: type.num,
-          status: 'active',
-          qr: <AccessQR value={`INVORA:PREVIEW:${type.key}`} size={QR_SIZE} />,
-        };
-      }}
-    />
-  );
-
-  if (detailOpen) {
-    return <View style={styles.wrap}>{detailPane}</View>;
-  }
+  const line =
+    summary ??
+    `${totalAccess} accès`;
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.head}>
-        <Text style={styles.stepTitle}>Aperçu</Text>
-        <Text style={styles.stepSub} numberOfLines={2}>
-          {focusRole.label} · {focusQty} {focusKind}
-          {hasMore ? ` · ${activeIndex + 1} / ${previewCards.length}` : ''}
-          {totalAccess > 0 ? ` · ${totalAccess} place${totalAccess > 1 ? 's' : ''}` : ''}
-          {teamQty > 0 ? ` · ${teamQty} badge${teamQty > 1 ? 's' : ''}` : ''}
-        </Text>
-      </View>
+      <Text style={styles.kicker}>APERÇU</Text>
+      <Text style={styles.title}>Vos accès</Text>
+      <Text style={styles.summary}>
+        <Text style={styles.summaryStrong}>{line}</Text>
+        {paymentAtDistribution ? ' Le paiement se fait à la distribution.' : ''}
+      </Text>
 
-      <View style={styles.carouselShell}>
+      <View
+        style={styles.stage}
+        onLayout={(e) => {
+          const { width, height } = e.nativeEvent.layout;
+          setBox((prev) => (prev.w === width && prev.h === height ? prev : { w: width, h: height }));
+        }}
+      >
         <ScrollView
-          ref={trackRef}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          decelerationRate="fast"
-          snapToInterval={snap}
-          snapToAlignment="start"
-          disableIntervalMomentum
+          style={{ alignSelf: 'stretch' }}
+          contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 6 }}
+          showsVerticalScrollIndicator={false}
           nestedScrollEnabled
-          directionalLockEnabled
-          bounces
-          contentContainerStyle={[styles.track, { paddingHorizontal: side }]}
-          onMomentumScrollEnd={onMomentumEnd}
         >
-          {previewCards.map((role, i) => {
-            const official = officialAccessByCode(role.code);
-            const passType = accessPassTypeFromLabel(
-              role.code?.startsWith('custom_')
-                ? `${role.label} ${role.code}`
-                : role.code || role.label,
-            );
-            const live = accessPassLiveFromDraft(draft, {
-              name: role.label,
-              code: role.code || passType,
-            });
-
-            return (
-              <View
-                key={`${role.code}-${i}`}
-                style={[
-                  styles.slide,
-                  {
-                    width: cardW,
-                    marginRight: i === previewCards.length - 1 ? 0 : gap,
-                  },
-                ]}
-              >
-                {official ? (
-                  <AccessPreviewBoard
-                    type={official}
-                    index={i}
-                    eventTitle={draft.title?.trim() || '—'}
-                    eventWhen={[draft.date, draft.time].filter(Boolean).join(' · ')}
-                    eventWhere={draft.location?.trim() || draft.locationCity?.trim() || ''}
-                    quantity={role.quantity}
-                    quantityKind={role.group === 'team' ? (role.quantity > 1 ? 'badges' : 'badge') : role.quantity > 1 ? 'places' : 'place'}
-                    coverUrl={draft.coverUri?.trim() || draft.coverUrl?.trim() || null}
-                    onPress={() => setDetailIndex(i)}
-                  />
-                ) : (
-                  <View style={[styles.passFrame, { width: cardW, height: cardH }]}>
-                    <View
-                      collapsable={false}
-                      style={{
-                        width: nativeW,
-                        height: nativeH,
-                        transform: [{ scale }],
-                        position: 'absolute',
-                        left: (cardW - nativeW) / 2,
-                        top: (cardH - nativeH) / 2,
-                      }}
-                    >
-                      <OfficialAccessPass type={passType} live={live} size={passSize} />
-                    </View>
-                  </View>
-                )}
-              </View>
-            );
-          })}
+        <View
+          accessibilityLabel="Accès choisis"
+          style={[
+            styles.accessList,
+            { height: stack.cardH + Math.max(0, passes.length - 1) * stack.peek, width: stack.cardW },
+          ]}
+        >
+          {passes.map((pass, i) => (
+            <View key={pass.key} style={{ position: 'absolute', left: 0, right: 0, top: i * stack.peek, zIndex: i, width: stack.cardW }}>
+              <AccessPassCard
+                type={pass.official}
+                name={pass.name}
+                count={pass.quantity}
+                unit={pass.unit}
+                eventTitle={draft.title?.trim() || draft.categoryLabel || undefined}
+                eventDate={draft.date}
+                eventTime={draft.time}
+                eventPlace={draft.location}
+                index={i}
+                onPress={() => select(i)}
+              />
+            </View>
+          ))}
+        </View>
         </ScrollView>
-        {canPrev ? (
-          <PressableClean
-            style={[styles.peekBtn, styles.peekLeft]}
-            onPress={() => goTo(activeIndex - 1)}
-            accessibilityLabel="Accès précédent"
-            pressedOpacity={0.85}
-          >
-            <InvoraIcon name="chevron-back" size={16} color={colors.goldSoft} />
-          </PressableClean>
-        ) : null}
-        {canNext ? (
-          <PressableClean
-            style={[styles.peekBtn, styles.peekRight]}
-            onPress={() => goTo(activeIndex + 1)}
-            accessibilityLabel="Accès suivant"
-            pressedOpacity={0.85}
-          >
-            <InvoraIcon name="chevron-forward" size={16} color={colors.goldSoft} />
-          </PressableClean>
-        ) : null}
       </View>
 
-      {hasMore ? (
-        <View style={styles.swipeHint} accessibilityLabel="Glisser pour voir les autres accès">
-          <InvoraIcon name="chevron-back" size={12} color={colors.textMuted} />
-          <Text style={styles.swipeHintTxt}>
-            Glisser · {activeIndex + 1} / {previewCards.length}
-          </Text>
-          <InvoraIcon name="chevron-forward" size={12} color={colors.textMuted} />
-        </View>
-      ) : null}
+      <Text style={styles.hint}>Aperçu de ce que l’invité reçoit</Text>
+      <View style={styles.noteRow}>
+        <Svg width={13} height={13} viewBox="0 0 24 24" fill="none">
+          <Rect x={3} y={3} width={7} height={7} rx={1.5} stroke="#98A1AF" strokeWidth={1.8} />
+          <Rect x={14} y={3} width={7} height={7} rx={1.5} stroke="#98A1AF" strokeWidth={1.8} />
+          <Rect x={3} y={14} width={7} height={7} rx={1.5} stroke="#98A1AF" strokeWidth={1.8} />
+          <Path d="M14 14h3v3M21 14v7h-7" stroke="#98A1AF" strokeWidth={1.8} strokeLinecap="round" />
+        </Svg>
+        <Text style={styles.note}>Touchez une carte pour l’ouvrir.</Text>
+      </View>
 
-      {focusOfficial ? null : (
-        <Text style={styles.disclaimer}>QR d’aperçu — non scannable à l’entrée.</Text>
-      )}
-
-      {previewCards.length > 1 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipRow}
-        >
-          {previewCards.map((role, i) => {
-            const on = i === activeIndex;
-            return (
-              <PressableClean
-                key={`${role.code}-chip-${i}`}
-                style={[styles.chip, on && styles.chipOn]}
-                onPress={() => goTo(i)}
-                pressedOpacity={0.9}
-              >
-                <Text style={[styles.chipTxt, on && styles.chipTxtOn]} numberOfLines={1}>
-                  {role.label}
-                </Text>
-                <Text style={[styles.chipQty, on && styles.chipQtyOn]}>{String(role.quantity)}</Text>
-              </PressableClean>
-            );
-          })}
-        </ScrollView>
-      ) : null}
+      <InvoraAccessSheet
+        access={opened == null ? null : passes[opened] ?? null}
+        draft={draft}
+        onClose={() => setOpened(null)}
+      />
     </View>
   );
 }
 
 const styles = createThemedStyles(() => ({
   wrap: {
-    gap: spacing.sm,
+    flex: 1,
+    minHeight: 0,
   },
-  head: {
-    gap: 4,
+  kicker: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 10.5,
+    letterSpacing: 2.4,
+    color: '#98A1AF',
+    textAlign: 'right',
   },
-  stepTitle: {
-    fontFamily: fonts.displaySemiBold,
-    fontSize: 26,
-    lineHeight: 30,
-    letterSpacing: -0.4,
+  title: {
+    marginTop: 8,
+    fontFamily: fonts.displayMedium,
+    fontSize: 32,
+    lineHeight: 38,
     color: colors.textPrimary,
   },
-  stepSub: {
+  summary: {
+    marginTop: 8,
     fontFamily: fonts.sans,
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 21,
     color: colors.textSecondary,
   },
-  carouselShell: {
-    marginHorizontal: -spacing.screenGutter,
-    overflow: 'visible',
+  summaryStrong: {
+    fontFamily: fonts.sansSemiBold,
+    color: colors.textPrimary,
+  },
+  stage: {
+    flex: 1,
+    minHeight: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  accessList: {
     position: 'relative',
   },
-  peekBtn: {
-    position: 'absolute',
-    top: '50%',
-    marginTop: -20,
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: `${colors.gold}55`,
-    backgroundColor: colors.surface,
-    zIndex: 4,
-  },
-  peekLeft: {
-    left: 6,
-  },
-  peekRight: {
-    right: 6,
-  },
-  swipeHint: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  swipeHintTxt: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.textMuted,
-  },
-  track: {
-    alignItems: 'flex-start',
-    paddingVertical: 4,
-  },
-  slide: {
-    alignItems: 'center',
-    overflow: 'visible',
-  },
-  passFrame: {
-    overflow: 'visible',
-  },
-  disclaimer: {
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors.textMuted,
+  hint: {
+    marginTop: 16,
     textAlign: 'center',
+    fontFamily: fonts.sans,
+    fontSize: 12.5,
+    color: colors.textSecondary,
   },
-  chipRow: {
-    flexDirection: 'row',
-    gap: 8,
-    paddingVertical: 2,
-  },
-  chip: {
+  noteRow: {
+    marginTop: 6,
+    marginBottom: 4,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    justifyContent: 'center',
+    gap: 7,
   },
-  chipOn: {
-    borderColor: `${colors.gold}66`,
-    backgroundColor: colors.accentSubtle,
-  },
-  chipTxt: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
-    color: colors.textSecondary,
-    maxWidth: 140,
-  },
-  chipTxtOn: {
-    fontFamily: fonts.sansSemiBold,
-    color: colors.foreground,
-  },
-  chipQty: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 12,
+  note: {
+    fontFamily: fonts.sans,
+    fontSize: 11.5,
     color: colors.textMuted,
-  },
-  chipQtyOn: {
-    color: colors.goldSoft,
   },
 }));

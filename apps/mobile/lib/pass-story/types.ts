@@ -38,6 +38,8 @@ export type PassStoryInput = {
   dressCode?: string | null;
   /** Notes invités / réception */
   guestNotes?: string | null;
+  celebrantName1?: string | null;
+  celebrantName2?: string | null;
 };
 
 export type PassStory = {

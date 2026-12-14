@@ -1,4 +1,4 @@
-import { Redirect, useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import {
   Text,
@@ -35,6 +35,7 @@ import {
   VISITOR_PASS_BUCKET_LABELS,
   type VisitorPassBucket,
 } from '@/lib/visitor/pass-buckets';
+import { showEstablishmentSurfaces } from '@/lib/invora-v1';
 import { formatAccessStatus } from '@/lib/wallet-engine';
 import { formatVisitorShareDate } from '@/lib/visitor-share';
 import {
@@ -183,23 +184,23 @@ export function WalletIndexScreen() {
   );
 
   return (
-    <MobileShell showTabs>
+    <MobileShell showTabs ambient={false} backgroundColor="#0B0E13">
       <View style={styles.walletHeader}>
-        <InvoraPageHeader
-          eyebrow={cardsEyebrow}
-          title={cardsTitle}
-          subtitle={cardsSubtitle}
-          monoEyebrow
-          style={styles.walletTitleBlock}
-          brandActions={
-            <PressableClean
-              style={styles.bellBtn}
-              onPress={() => router.push('/(tabs)/wallet/history' as Href)}
-            >
-              <InvoraIcon name="history" size={18} color={colors.textPrimary} />
-            </PressableClean>
-          }
-        />
+        <View style={styles.walletHeaderRow}>
+          <View style={styles.walletTitleBlock}>
+            <Text style={styles.walletEyebrowLux}>{cardsEyebrow}</Text>
+            <Text style={styles.walletTitleLux}>{cardsTitle}</Text>
+            {cardsSubtitle ? <Text style={styles.walletSubLux}>{cardsSubtitle}</Text> : null}
+          </View>
+          <PressableClean
+            style={styles.walletHistoryBtnLux}
+            onPress={() => router.push('/(tabs)/wallet/history' as Href)}
+            accessibilityRole="button"
+            accessibilityLabel="Historique"
+          >
+            <InvoraIcon name="history" size={18} color="#E0C080" />
+          </PressableClean>
+        </View>
       </View>
       {isOffline ? (
         <Text style={styles.offlineHint}>Hors ligne — cartes enregistrées sur cet appareil.</Text>
@@ -250,11 +251,13 @@ export function WalletIndexScreen() {
             action={
               space === 'visitor' ? (
               <View style={styles.emptyActions}>
-                <CtaButton
-                  label="Explorer les lieux"
-                  onPress={() => router.push('/(tabs)/explorer' as Href)}
-                  variant="primary"
-                />
+                {showEstablishmentSurfaces() ? (
+                  <CtaButton
+                    label="Explorer les lieux"
+                    onPress={() => router.push('/(tabs)/explorer' as Href)}
+                    variant="primary"
+                  />
+                ) : null}
                 <CtaButton
                   label="J’ai une invitation"
                   onPress={() => router.push(VISITOR_CLAIM_HREF as Href)}
@@ -558,21 +561,6 @@ export function CompteNotificationsScreen() {
   );
 }
 
-export function CompteHistoriqueScreen() {
-  useTheme();
-  return <Redirect href="/(tabs)/compte" />;
-}
-
-export function CompteActiviteScreen() {
-  useTheme();
-  return <Redirect href="/(tabs)/evenements" />;
-}
-
-export function CompteProfilPublicScreen() {
-  useTheme();
-  return <Redirect href="/(tabs)/compte" />;
-}
-
 export function ComptePreferencesScreen() {
   useTheme();
   return (
@@ -730,48 +718,87 @@ const styles = createThemedStyles(() => ({
   spaceChip: {
     flex: 1,
     minHeight: 44,
-    borderRadius: radius.md,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: 'rgba(197,163,106,0.20)',
+    backgroundColor: '#15191F',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.sm,
   },
   spaceChipActive: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accentSubtle,
+    borderColor: '#E0C080',
+    backgroundColor: 'rgba(197,163,106,0.16)',
   },
   spaceTxt: {
     fontFamily: fonts.sansSemiBold,
     fontSize: 13,
-    color: colors.textMuted,
+    color: '#9A968E',
     textAlign: 'center',
   },
   spaceTxtActive: {
-    color: colors.accentText,
+    color: '#E0C080',
   },
   bucketChip: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 7,
     minHeight: 34,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: 'rgba(197,163,106,0.20)',
+    backgroundColor: '#15191F',
     justifyContent: 'center',
   },
   bucketChipActive: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accentSubtle,
+    borderColor: '#E0C080',
+    backgroundColor: '#E0C080',
   },
   bucketTxt: {
     fontFamily: fonts.sansMedium,
-    fontSize: 11,
-    color: colors.textMuted,
+    fontSize: 12,
+    color: 'rgba(246,243,236,0.82)',
   },
   bucketTxtActive: {
-    color: colors.accentText,
+    fontFamily: fonts.sansSemiBold,
+    color: '#0B0E13',
+  },
+  walletHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  walletEyebrowLux: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 10,
+    letterSpacing: 1.8,
+    textTransform: 'uppercase',
+    color: '#C5A36A',
+    marginBottom: 4,
+  },
+  walletTitleLux: {
+    fontFamily: fonts.displaySemiBold,
+    fontSize: 28,
+    lineHeight: 33,
+    color: '#F6F3EC',
+  },
+  walletSubLux: {
+    fontFamily: fonts.sans,
+    fontSize: 13,
+    lineHeight: 18,
+    color: '#9A968E',
+    marginTop: 4,
+  },
+  walletHistoryBtnLux: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: '#15191F',
+    borderWidth: 1,
+    borderColor: 'rgba(197,163,106,0.22)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 4,
   },
   walletCardTop: {
     flexDirection: 'row',

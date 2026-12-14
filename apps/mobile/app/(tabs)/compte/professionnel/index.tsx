@@ -4,7 +4,9 @@ import { ProfessionalStatusWorkspace } from '@/components/professional/Professio
 
 export default function ProfessionnelScreen() {
   return (
-    <MobileShell header={<ScreenHeader back="/(tabs)/compte" title="Espace établissement" eyebrow="Compte" />}>
+    <MobileShell
+      header={<ScreenHeader back="/(tabs)/compte" transparent brand />}
+    >
       <ProfessionalStatusWorkspace />
     </MobileShell>
   );

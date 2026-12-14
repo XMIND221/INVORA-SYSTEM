@@ -102,7 +102,7 @@ export const PARCHEMIN_DE_NAISSANCE_META = {
   "primarySupportKind": "affiche",
   "palette": {
     "primary": "#8B5E34",
-    "accent": "#D4AF37",
+    "accent": "#9D88E6",
     "text": "#3A2818",
     "surface": "#F2E8D5",
     "ink": "#1F1408"

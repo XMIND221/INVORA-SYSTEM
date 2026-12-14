@@ -9,7 +9,7 @@ import {
   type ListRenderItemInfo,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { MotherCardCollectionItem } from '@/components/mother-cards/MotherCardCollectionItem';
+import { EventFeaturedCard, EventRowCard } from '@/components/mother-cards/EventCollectionCards';
 import { EventOsEmptyHero } from '@/components/eventos/EventOsEmptyHero';
 import { EmptyState } from '@/components/invora/States';
 import { CreatePlusButton } from '@/components/ux/CreatePlusButton';
@@ -25,6 +25,7 @@ import { colors, fonts, radius, spacing,
   createThemedStyles,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
+import { CardBrandWatermark } from '@/components/ux/CardBrandWatermark';
 
 type ListFilter = 'active' | 'draft' | 'all';
 
@@ -92,12 +93,23 @@ export function MotherCardsWorkspace() {
   }, [featured, rest]);
 
   const totalCount = organizerSpaceEvents.length;
+  const counts = useMemo(() => {
+    let active = 0;
+    let draft = 0;
+    let sent = 0;
+    let opened = 0;
+    for (const e of organizerSpaceEvents) {
+      if (e.status === 'draft') draft += 1;
+      else active += 1;
+      sent += e.analytics.invitationsSent ?? 0;
+      opened += e.analytics.invitationsAccepted ?? 0;
+    }
+    return { active, draft, sent, opened };
+  }, [organizerSpaceEvents]);
 
   const renderItem = useCallback(({ item }: ListRenderItemInfo<ListRow>) => {
-    if (item.kind === 'featured') {
-      return <MotherCardCollectionItem event={item.event} featured />;
-    }
-    return <MotherCardCollectionItem event={item.event} />;
+    if (item.kind === 'featured') return <EventFeaturedCard event={item.event} />;
+    return <EventRowCard event={item.event} />;
   }, []);
 
   const keyExtractor = useCallback((item: ListRow) => `${item.kind}-${item.event.id}`, []);
@@ -128,8 +140,7 @@ export function MotherCardsWorkspace() {
     <EventOsEmptyHero onCreate={() => void goToCreate()} creating={creating} />
   );
 
-  return (
-    <View style={styles.shell}>
+  const listHeader = (
       <View style={styles.header}>
         <InvoraPageHeader
           eyebrow="Collection"
@@ -144,14 +155,27 @@ export function MotherCardsWorkspace() {
         />
 
         {totalCount > 0 ? (
-          <View style={styles.filters}>
-            <FilterChip label="En cours" active={filter === 'active'} onPress={() => setFilter('active')} />
-            <FilterChip label="Brouillons" active={filter === 'draft'} onPress={() => setFilter('draft')} />
-            <FilterChip label="Tous" active={filter === 'all'} onPress={() => setFilter('all')} />
-          </View>
+          <>
+            <View style={styles.summary}>
+              <CardBrandWatermark />
+              <Summary value={totalCount} label="Événements" />
+              <View style={styles.summaryDiv} />
+              <Summary value={counts.sent} label="Invitations" />
+              <View style={styles.summaryDiv} />
+              <Summary value={counts.opened} label="Ouvertes" />
+            </View>
+            <View style={styles.filters}>
+              <FilterChip label="En cours" count={counts.active} active={filter === 'active'} onPress={() => setFilter('active')} />
+              <FilterChip label="Brouillons" count={counts.draft} active={filter === 'draft'} onPress={() => setFilter('draft')} />
+              <FilterChip label="Tous" count={totalCount} active={filter === 'all'} onPress={() => setFilter('all')} />
+            </View>
+          </>
         ) : null}
       </View>
+  );
 
+  return (
+    <View style={styles.shell}>
       <FlatList
         data={session && !isLoading && !isError && rows.length > 0 ? rows : []}
         renderItem={renderItem}
@@ -165,6 +189,7 @@ export function MotherCardsWorkspace() {
         windowSize={4}
         updateCellsBatchingPeriod={50}
         removeClippedSubviews
+        ListHeaderComponent={listHeader}
         ListEmptyComponent={listEmpty}
         refreshControl={
           <RefreshControl
@@ -178,12 +203,23 @@ export function MotherCardsWorkspace() {
   );
 }
 
+function Summary({ value, label }: { value: number; label: string }) {
+  return (
+    <View style={styles.summaryCell}>
+      <Text style={styles.summaryValue}>{value.toLocaleString('fr-FR')}</Text>
+      <Text style={styles.summaryLabel}>{label}</Text>
+    </View>
+  );
+}
+
 const FilterChip = memo(function FilterChip({
   label,
+  count,
   active,
   onPress,
 }: {
   label: string;
+  count: number;
   active: boolean;
   onPress: () => void;
 }) {
@@ -191,8 +227,11 @@ const FilterChip = memo(function FilterChip({
     <Pressable
       onPress={onPress}
       style={[styles.filterChip, active && styles.filterChipActive]}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: active }}
     >
       <Text style={[styles.filterText, active && styles.filterTextActive]}>{label}</Text>
+      <Text style={[styles.filterCount, active && styles.filterCountActive]}>{count}</Text>
     </Pressable>
   );
 });
@@ -200,39 +239,56 @@ const FilterChip = memo(function FilterChip({
 const styles = createThemedStyles(() => ({
   shell: { flex: 1 },
   header: {
-    paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,
+    paddingBottom: spacing.md,
     gap: spacing.md,
   },
+  summary: {
+    overflow: 'hidden',
+    flexDirection: 'row',
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceInverse,
+  },
+  summaryCell: { flex: 1, gap: 2 },
+  summaryValue: { fontFamily: fonts.displaySemiBold, fontSize: 22, color: colors.textOnInverse },
+  summaryLabel: { fontFamily: fonts.sans, fontSize: 11, color: colors.textOnInverse, opacity: 0.6 },
+  summaryDiv: { width: 1, marginHorizontal: spacing.sm, backgroundColor: 'rgba(128,128,128,0.3)' },
   filters: {
     flexDirection: 'row',
-    gap: spacing.xs,
+    padding: 3,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surfaceInteractive,
   },
   filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 9,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: 'rgba(255,255,255,0.05)',
   },
-  filterChipActive: {
-    borderColor: 'transparent',
-    backgroundColor: colors.gold,
+  filterChipActive: { backgroundColor: colors.surface },
+  filterText: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.textSecondary },
+  filterTextActive: { fontFamily: fonts.sansSemiBold, color: colors.textPrimary },
+  filterCount: {
+    minWidth: 20,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 8,
+    overflow: 'hidden',
+    textAlign: 'center',
+    fontFamily: fonts.monoSemiBold,
+    fontSize: 10,
+    color: colors.textMuted,
+    backgroundColor: colors.surface,
   },
-  filterText: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    color: colors.mutedForeground,
-  },
-  filterTextActive: {
-    fontFamily: fonts.sansSemiBold,
-    color: colors.background,
-  },
+  filterCountActive: { color: colors.textOnAccent, backgroundColor: colors.accent },
   body: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
+    paddingTop: 0,
+    paddingBottom: 110,
     flexGrow: 1,
   },
   loading: {

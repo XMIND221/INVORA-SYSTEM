@@ -91,8 +91,8 @@ const styles = createThemedStyles(() => ({
     borderWidth: 1,
     borderColor: colors.glassBorder,
   },
-  image: { ...StyleSheet.absoluteFillObject },
-  gradient: { ...StyleSheet.absoluteFillObject },
+  image: { ...StyleSheet.absoluteFill },
+  gradient: { ...StyleSheet.absoluteFill },
   cardBody: {
     position: 'absolute',
     left: 0,

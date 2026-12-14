@@ -92,14 +92,14 @@ type Props = {
 };
 
 const CHROMA_PALETTE = [
-  '#F6DE8B',
+  '#B5A3DE',
   '#EE8F5F',
   '#E4703A',
-  '#D4AF37',
+  '#9D88E6',
   '#C9A0E8',
   '#7AB8E8',
   '#6EE7C5',
-  '#F6DE8B',
+  '#B5A3DE',
 ] as const;
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
     backgroundColor: INVORA_BRAND_COLORS.noir,
   },
   artWrap: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   art: {
     width: '100%',
@@ -516,10 +516,10 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   vignette: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   veil: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: INVORA_BRAND_COLORS.noir,
   },
   ui: {
@@ -581,7 +581,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sealOrbit: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderRadius: 999,
     borderWidth: 1.5,
   },

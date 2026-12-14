@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useRouter } from 'expo-router';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect } from 'expo-router';
 import { ScrollView, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { SmartWalletCard } from '@/components/wallet/SmartWalletCard';

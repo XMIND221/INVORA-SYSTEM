@@ -322,7 +322,7 @@ const styles = createThemedStyles(() => ({
     paddingBottom: spacing.sm,
     gap: 8,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(212,175,55,0.22)',
+    borderBottomColor: 'rgba(157,136,230,0.22)',
   },
   body: {
     paddingHorizontal: spacing.lg,
@@ -347,7 +347,7 @@ const styles = createThemedStyles(() => ({
     padding: spacing.lg,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: 'rgba(212,175,55,0.35)',
+    borderColor: 'rgba(157,136,230,0.35)',
     backgroundColor: colors.surface,
   },
   gateTitle: { fontFamily: fonts.sansBold, fontSize: 20, color: colors.textPrimary },

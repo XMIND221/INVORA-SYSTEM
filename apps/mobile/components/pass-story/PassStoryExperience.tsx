@@ -8,7 +8,7 @@ import {
   StyleSheet,
   Text,
   View,
-  type ViewToken,
+  type ListViewToken as ViewToken,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PassReadyAccess, type PassReadyAccessHandle } from '@/components/pass-story/PassReadyAccess';
@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   sub: {
     fontFamily: fonts.sansMedium,
     fontSize: 15,
-    color: '#C9A24B',
+    color: '#7C67AD',
     textAlign: 'center',
   },
   event: {
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.accent,
   },
   dotMariage: {
-    backgroundColor: '#C9A24B',
+    backgroundColor: '#7C67AD',
   },
   scrollHint: {
     position: 'absolute',
@@ -277,6 +277,6 @@ const styles = StyleSheet.create({
   scrollHintArrow: {
     fontFamily: fonts.sans,
     fontSize: 16,
-    color: 'rgba(201,162,75,0.85)',
+    color: 'rgba(124,103,173,0.85)',
   },
 });

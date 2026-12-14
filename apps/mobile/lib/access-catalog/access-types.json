@@ -171,13 +171,7 @@
       "label": "ACCÈS VIP",
       "group": "guest",
       "color": "#D4AF37",
-      "metal": {
-        "id": "gold",
-        "label": "OR",
-        "hi": "#FFF1C4",
-        "mid": "#E9C770",
-        "lo": "#B8892E"
-      },
+      "metal": null,
       "description": "Les invités de marque : un circuit dédié et un service premium du début à la fin.",
       "zones": [
         "Entrée VIP",
@@ -233,13 +227,7 @@
       "label": "ACCÈS TRÈS VIP",
       "group": "guest",
       "color": "#C8CDDA",
-      "metal": {
-        "id": "platinum",
-        "label": "PLATINE",
-        "hi": "#FFFFFF",
-        "mid": "#D9D9E2",
-        "lo": "#9A9AA6"
-      },
+      "metal": null,
       "description": "Le niveau le plus élevé : un accès total et un accompagnement personnel.",
       "zones": [
         "Entrée prestige",
@@ -396,13 +384,7 @@
       "label": "ACCÈS JURY",
       "group": "guest",
       "color": "#C9A15A",
-      "metal": {
-        "id": "paleGold",
-        "label": "OR PÂLE",
-        "hi": "#FFFBF0",
-        "mid": "#F0E3C2",
-        "lo": "#C9B485"
-      },
+      "metal": null,
       "description": "Les membres du jury des concours et remises de prix.",
       "zones": [
         "Entrée VIP",
@@ -457,13 +439,7 @@
       "label": "ACCÈS OFFICIEL",
       "group": "guest",
       "color": "#7F9CC4",
-      "metal": {
-        "id": "institutional",
-        "label": "OR OFFICIEL",
-        "hi": "#F4E2A8",
-        "mid": "#D4B25A",
-        "lo": "#8E6E26"
-      },
+      "metal": null,
       "description": "Les officiels et représentants des institutions, reçus selon le protocole.",
       "zones": [
         "Entrée officielle",
@@ -824,13 +800,7 @@
       "label": "INSTITUTIONNEL",
       "group": "team",
       "color": "#3D7BFF",
-      "metal": {
-        "id": "iridescent",
-        "label": "IRISÉ",
-        "hi": "#F3E4FF",
-        "mid": "#B388FF",
-        "lo": "#7AB8E8"
-      },
+      "metal": null,
       "description": "Les partenaires institutionnels ou associatifs, avec leur badge équipe.",
       "zones": [
         "Entrée principale",
@@ -884,13 +854,7 @@
       "label": "FINANCIER",
       "group": "team",
       "color": "#D98A4A",
-      "metal": {
-        "id": "copper",
-        "label": "CUIVRE",
-        "hi": "#FFD9B8",
-        "mid": "#E59A5E",
-        "lo": "#A9592A"
-      },
+      "metal": null,
       "description": "Les marques qui financent l’événement, reçues comme des hôtes.",
       "zones": [
         "Entrée VIP",

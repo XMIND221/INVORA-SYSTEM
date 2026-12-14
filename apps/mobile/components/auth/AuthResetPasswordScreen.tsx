@@ -11,6 +11,7 @@ import { useTheme } from '@/hooks/useTheme';
 import { finalizeAuthSession } from '@/lib/auth-session';
 import { supabase } from '@/lib/supabase';
 import { checkOtpRateLimit, logOtpAttempt } from '@/services/passwordless-auth.service';
+import { passwordProblem } from '@/lib/password-policy';
 
 const PAD = 24;
 const MIN_PASSWORD = 8;
@@ -89,8 +90,9 @@ export function AuthResetPasswordScreen() {
       notify('Code', 'Le code reçu par e-mail contient 6 chiffres.');
       return;
     }
-    if (pwd.length < MIN_PASSWORD) {
-      notify('Mot de passe', `Au moins ${String(MIN_PASSWORD)} caractères.`);
+    const problem = passwordProblem(pwd);
+    if (problem) {
+      notify('Mot de passe', problem);
       return;
     }
     if (pwd !== pwd2) {

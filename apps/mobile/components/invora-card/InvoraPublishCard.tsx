@@ -10,9 +10,9 @@ import { invoraLightTheme } from '@/lib/invora-card/palette';
 import { resolveCardModel } from '@/lib/invora-card/resolve-card-model';
 import { fonts } from '@/constants/theme';
 
-const INVORA_GOLD = '#D4AF37';
-const INVORA_GOLD_LIGHT = '#F0D78C';
-const INVORA_GOLD_DEEP = '#8B6914';
+const INVORA_GOLD = '#9D88E6';
+const INVORA_GOLD_LIGHT = '#B3A2DA';
+const INVORA_GOLD_DEEP = '#422F70';
 
 type TitleLayout =
   | { mode: 'single'; text: string }

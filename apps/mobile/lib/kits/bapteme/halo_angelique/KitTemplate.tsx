@@ -101,7 +101,7 @@ export const HALO_ANGELIQUE_META = {
   "label": "Halo Angélique",
   "primarySupportKind": "affiche",
   "palette": {
-    "primary": "#D4AF37",
+    "primary": "#9D88E6",
     "accent": "#E8D9B5",
     "text": "#3A2F1F",
     "surface": "#FBF6EA",
@@ -117,7 +117,7 @@ export const HALO_ANGELIQUE_META = {
     "cercle",
     "ivoire"
   ],
-  "brief": "Cercle doré radieux, photo dans le halo, fond ivoire.",
+  "brief": "Cercle lavande radieux, photo dans le halo, fond ivoire.",
   "templateId": "halo-circle-ivory",
   "photoComposition": "circle"
 } as const;

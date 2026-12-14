@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { InvoraFieldLabel } from '@/components/ux/InvoraFieldLabel';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import { feedback } from '@/lib/feedback';
 import {
@@ -68,9 +69,9 @@ export function AddGuestPanel({
   const [typeIndex, setTypeIndex] = useState(0);
   const [pickerContacts, setPickerContacts] = useState<DeviceContact[] | null>(null);
   const [pickerQuery, setPickerQuery] = useState('');
-  const lastNameRef = useRef<TextInput>(null);
-  const phoneRef = useRef<TextInput>(null);
-  const emailRef = useRef<TextInput>(null);
+  const lastNameRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const phoneRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const emailRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const compactForm = compact || embedded || registerOnly;
 
   useEffect(() => {
@@ -285,7 +286,7 @@ export function AddGuestPanel({
 
       {showListPaste ? (
         <View style={styles.listPaste}>
-          <Text style={styles.fieldLabel}>Une personne par ligne</Text>
+          <InvoraFieldLabel>Une personne par ligne</InvoraFieldLabel>
           <Text style={styles.hint}>
             Exemple : Fatou Diop, +221 77 123 45 67
           </Text>
@@ -311,7 +312,7 @@ export function AddGuestPanel({
       {!hideTypeChips ? (
         types.length > 0 ? (
           <View style={styles.typeBlock}>
-            <Text style={styles.fieldLabel}>Type d’accès</Text>
+            <InvoraFieldLabel>Type d’accès</InvoraFieldLabel>
             <View style={styles.typeRow}>
               {types.map((t, idx) => (
                 <Pressable
@@ -352,7 +353,7 @@ export function AddGuestPanel({
 
       {!showListPaste ? (
         <>
-          <Text style={styles.fieldLabel}>Saisie manuelle</Text>
+          <InvoraFieldLabel>Saisie manuelle</InvoraFieldLabel>
           <View style={styles.nameRow}>
             <View style={styles.nameHalf}>
               <Text style={styles.miniLabel}>Prénom</Text>
@@ -550,9 +551,11 @@ const styles = createThemedStyles(() => ({
   },
   fieldLabel: {
     fontFamily: fonts.sansSemiBold,
-    fontSize: 12,
-    letterSpacing: 0.4,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
     color: colors.textPrimary,
+    textAlign: 'left',
   },
   miniLabel: {
     fontFamily: fonts.sansMedium,

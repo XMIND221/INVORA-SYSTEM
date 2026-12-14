@@ -40,7 +40,7 @@ export type VenueSocialEditableField = keyof VenueSocialCopy;
 
 const PALETTE = {
   fond: '#0B0E13',
-  or: '#D4AF37',
+  or: '#B9A6F7', // améthyste (plus d'or)
   ivoire: '#FFF8EE',
   reflet: '#FAD5C0',
   braise: '#E4703A',
@@ -169,7 +169,7 @@ function SocialCardMedallion({
           height: inner,
           borderRadius: inner / 2,
           borderWidth: Math.max(1, uu(1)),
-          borderColor: 'rgba(212,175,55,0.35)',
+          borderColor: 'rgba(185,166,247,0.35)',
           overflow: 'hidden',
           backgroundColor: PALETTE.fond,
           alignItems: 'center',
@@ -222,7 +222,7 @@ function ContactBottomBand({
         <View
           style={{
             borderTopWidth: Math.max(StyleSheet.hairlineWidth, uu(1)),
-            borderTopColor: 'rgba(212,175,55,0.42)',
+            borderTopColor: 'rgba(185,166,247,0.42)',
             paddingTop: uu(14),
             gap: uu(10),
           }}
@@ -253,7 +253,7 @@ function ContactBottomBand({
                 style={{
                   maxWidth: width * 0.88,
                   borderWidth: Math.max(1, uu(1)),
-                  borderColor: 'rgba(212,175,55,0.32)',
+                  borderColor: 'rgba(185,166,247,0.32)',
                   borderRadius: 999,
                   paddingVertical: uu(10),
                   paddingHorizontal: uu(18),
@@ -652,7 +652,7 @@ export function VenueSocialCardFace({
 
 export const VenueSocialConstellationCard = forwardRef<VenueSocialCardHandle, FaceProps>(
   function VenueSocialConstellationCard(props, ref) {
-    const shotRef = useRef<ViewShot>(null);
+    const shotRef = useRef<React.ComponentRef<typeof ViewShot>>(null);
     const { network, width, height } = props;
 
     useImperativeHandle(ref, () => ({

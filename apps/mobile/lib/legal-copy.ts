@@ -13,26 +13,30 @@ export type LegalDocument = {
   sections: LegalSection[];
 };
 
-export const LEGAL_UPDATED = '7 octobre 2026';
+export const LEGAL_UPDATED = '8 décembre 2026';
+
+/** Identité légale de l’éditeur — entreprise individuelle, avis NINEA. */
+export const LEGAL_PUBLISHER =
+  'L’éditeur de l’application INVORA est l’entreprise individuelle NDIAYE MAMADOU, gérant Mamadou Ndiaye, NINEA 011136357, RCCM SN DKR 2024 A 13065, Yoff, Quartier Ouest Foire, villa n° 29, Dakar, Sénégal, téléphone +221 77 722 37 55.';
 
 export const PRIVACY_DOCUMENT: LegalDocument = {
   id: 'privacy',
   title: 'Politique de confidentialité',
   updated: LEGAL_UPDATED,
   intro:
-    'INVORA est une application d’événements et d’accès (invitations, Pass QR, établissements). Cette page décrit les données réellement utilisées. Aucune adresse d’entreprise n’est inventée ici.',
+    'INVORA est une application d’événements et d’accès (invitations, Pass QR, établissements). Cette page décrit les données réellement utilisées.',
   sections: [
     {
       heading: 'Qui traite vos données',
-      body: 'L’éditeur de l’application INVORA. Les données sont hébergées sur Supabase. Le paiement, quand il a lieu, passe par PayTech — actuellement en mode test.',
+      body: `${LEGAL_PUBLISHER} Les données sont hébergées sur Supabase. Le paiement, quand il a lieu, passe par Bictorys — actuellement en mode test.`,
     },
     {
       heading: 'Ce que nous collectons',
-      body: 'Compte : e-mail, mot de passe (stocké par Supabase Auth), nom si vous le renseignez. Événements : titre, dates, lieu, invités (nom, téléphone WhatsApp). Accès : codes, scans QR, Pass dans l’app ou via la page de récupération. Lieux professionnels : dossier d’établissement si vous en créez un. Paiement test : références de transaction PayTech, pas de numéro de carte dans INVORA.',
+      body: 'Compte : e-mail, mot de passe (stocké par Supabase Auth), nom si vous le renseignez. Événements : titre, dates, lieu, invités (nom, téléphone WhatsApp). Accès : codes, scans QR, Pass dans l’app ou via la page de récupération. Lieux professionnels : dossier d’établissement si vous en créez un. Paiement test : références de transaction Bictorys, pas de numéro de carte dans INVORA.',
     },
     {
       heading: 'À quoi ça sert',
-      body: 'Créer et gérer vos événements, envoyer et réclamer un accès, afficher le QR à l’entrée, publier un lieu approuvé dans Explorer, recharger des crédits ou acheter un billet (PayTech test).',
+      body: 'Créer et gérer vos événements, envoyer et réclamer un accès, afficher le QR à l’entrée, publier un lieu approuvé dans Explorer, recharger des crédits ou acheter un billet (Bictorys test).',
     },
     {
       heading: 'Ce que nous ne faisons pas',
@@ -40,7 +44,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
     },
     {
       heading: 'Partage',
-      body: 'Supabase (hébergement et authentification). PayTech (paiement en test). Meta WhatsApp Cloud API quand l’organisateur envoie depuis INVORA (numéro, lien d’invitation, code secret). L’organisateur voit les invités de son événement. Un scan est enregistré pour le contrôle d’accès.',
+      body: 'Supabase (hébergement et authentification). Bictorys (paiement en test). Meta WhatsApp Cloud API quand l’organisateur envoie depuis INVORA (numéro, lien d’invitation, code secret). L’organisateur voit les invités de son événement. Un scan est enregistré pour le contrôle d’accès.',
     },
     {
       heading: 'Vos droits',
@@ -69,6 +73,10 @@ export const TERMS_DOCUMENT: LegalDocument = {
     'En créant un compte INVORA, vous acceptez ces règles. Elles décrivent le service tel qu’il existe aujourd’hui, pas un produit promis.',
   sections: [
     {
+      heading: 'Éditeur',
+      body: LEGAL_PUBLISHER,
+    },
+    {
       heading: 'Le service',
       body: 'INVORA permet de créer des événements privés (Mother Cards), d’inviter des personnes, de récupérer un Pass (dans l’app ou sur la page HTTPS), et de scanner un QR à l’entrée. Les établissements publics n’apparaissent dans Explorer que s’ils sont approuvés et publiés.',
     },
@@ -82,7 +90,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
     },
     {
       heading: 'Paiement',
-      body: 'PayTech est en mode test. Un paiement peut débiter un petit montant de test au lieu du prix affiché. Ce n’est pas un encaissement commercial définitif. Les crédits ou billets de test sont ajoutés après confirmation du prestataire.',
+      body: 'Bictorys est en mode test. Le montant débité est le prix affiché. Ce n’est pas un encaissement commercial définitif tant que Bictorys n’a pas validé la billetterie. Les crédits ou billets de test sont ajoutés après confirmation du prestataire.',
     },
     {
       heading: 'Contenu',

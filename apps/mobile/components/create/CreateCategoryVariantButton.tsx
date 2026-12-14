@@ -183,7 +183,7 @@ const styles = createThemedStyles(() => ({
     elevation: 3,
   },
   compactVeil: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   compactCheck: {
     position: 'absolute',

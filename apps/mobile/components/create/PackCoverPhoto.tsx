@@ -43,7 +43,7 @@ export function PackCoverPhoto({ assetModule, fallbackUri }: Props) {
 
 const styles = StyleSheet.create({
   slot: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   img: {
     width: '100%',

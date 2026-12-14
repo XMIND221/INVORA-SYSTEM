@@ -10,6 +10,8 @@ export type PublicClaimPreview = {
   location: string;
   coverUrl: string | null;
   status: string;
+  /** Description création, tags inclus (noms, phrase, notes). */
+  description: string;
 };
 
 export type PublicClaimPreviewResult =
@@ -31,6 +33,7 @@ function mapPreviewRow(row: Record<string, unknown>): PublicClaimPreview {
           ? String(row.cover_url)
           : null,
     status: String(row.status ?? ''),
+    description: row.description != null ? String(row.description) : '',
   };
 }
 
@@ -47,7 +50,7 @@ async function fetchPublicClaimPreviewFallback(key: string): Promise<PublicClaim
 
   let query = supabase
     .from('events')
-    .select('id, slug, title, starts_at, ends_at, location, cover_url, status, universe');
+    .select('id, slug, title, starts_at, ends_at, location, cover_url, status, universe, description');
 
   query = isUuid ? query.eq('id', key) : query.eq('slug', key);
 

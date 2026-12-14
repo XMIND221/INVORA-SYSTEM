@@ -28,6 +28,24 @@ export function VenueDiscoveryCodeChip({ code, style, variant = 'default' }: Pro
 
   const dark = variant === 'vitrine';
 
+  if (dark) {
+    return (
+      <PressableClean
+        onPress={() => void copy()}
+        pressedOpacity={0.86}
+        accessibilityRole="button"
+        accessibilityLabel={`Code découverte ${label}, copier`}
+        style={[styles.wrapVitrinePill, style]}
+      >
+        <Text style={styles.kickerVitrinePill}>Code découverte :</Text>
+        <Text style={styles.codeVitrinePill} numberOfLines={1}>
+          {label}
+        </Text>
+        <InvoraIcon name="copy-link" size={13} color="#B9A6F7" />
+      </PressableClean>
+    );
+  }
+
   return (
     <PressableClean
       onPress={() => void copy()}
@@ -55,12 +73,35 @@ const styles = createThemedStyles(() => ({
     paddingHorizontal: spacing.sm,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: 'rgba(212,175,55,0.35)',
+    borderColor: 'rgba(157,136,230,0.35)',
     backgroundColor: colors.surfaceElevated,
   },
   wrapVitrine: {
     backgroundColor: 'rgba(11,14,19,0.55)',
-    borderColor: 'rgba(212,175,55,0.42)',
+    borderColor: 'rgba(157,136,230,0.42)',
+  },
+  wrapVitrinePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 13,
+    borderRadius: 999,
+    backgroundColor: '#1C1A28',
+    borderWidth: 1,
+    borderColor: 'rgba(185,166,247,0.28)',
+  },
+  kickerVitrinePill: {
+    fontFamily: fonts.sans,
+    fontSize: 11,
+    color: '#A8ADB8',
+  },
+  codeVitrinePill: {
+    fontFamily: fonts.monoMedium,
+    fontSize: 12,
+    letterSpacing: 0.8,
+    color: '#BBB0D6',
   },
   kicker: {
     fontFamily: fonts.sansMedium,

@@ -52,8 +52,8 @@ export const PassReadyDuo = forwardRef<PassReadyDuoHandle, Props>(function PassR
   ref,
 ) {
   const { width: winW } = useWindowDimensions();
-  const motherShotRef = useRef<ViewShot>(null);
-  const accessShotRef = useRef<ViewShot>(null);
+  const motherShotRef = useRef<React.ComponentRef<typeof ViewShot>>(null);
+  const accessShotRef = useRef<React.ComponentRef<typeof ViewShot>>(null);
 
   const coverRaw =
     resolveEventCoverUri(pass.event.coverUrl) ||

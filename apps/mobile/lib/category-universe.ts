@@ -37,7 +37,7 @@ const U = (
 });
 
 export const CATEGORY_UNIVERSES: Record<CreativeCategorySlug, CategoryUniverse> = {
-  mariage: U('mariage', 'Mariage', 'heart', '#D4AF37', '#1A1028', 'ceremony', 'creation-elegant', 'Un jour, une signature', 'floral'),
+  mariage: U('mariage', 'Mariage', 'heart', '#9D88E6', '#1A1028', 'ceremony', 'creation-elegant', 'Un jour, une signature', 'floral'),
   bapteme: U('bapteme', 'Baptême', 'water', '#4A90D9', '#FDF2F8', 'ceremony', 'creation-soft', 'Moment de grâce', 'floral'),
   anniversaire: U('anniversaire', 'Anniversaire', 'gift', '#FF6B9D', '#1A1028', 'celebration', 'creation-playful', 'Célébrez en grand', 'neon'),
   ceremonie_religieuse: U('ceremonie_religieuse', 'Cérémonie religieuse', 'sparkles', '#F59E0B', '#1C1917', 'ceremony', 'creation-soft', 'Foi & communauté', 'floral'),

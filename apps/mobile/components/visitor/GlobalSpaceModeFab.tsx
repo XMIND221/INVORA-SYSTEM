@@ -176,9 +176,9 @@ export function GlobalSpaceModeFab() {
           >
             <LinearGradient
               colors={[
-                'rgba(246,222,139,0.08)',
-                'rgba(212,175,55,0.16)',
-                'rgba(246,222,139,0.06)',
+                'rgba(181,163,222,0.08)',
+                'rgba(157,136,230,0.16)',
+                'rgba(181,163,222,0.06)',
               ]}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
@@ -194,7 +194,7 @@ export function GlobalSpaceModeFab() {
                   colors={[
                     'transparent',
                     'rgba(255,248,220,0.5)',
-                    'rgba(246,222,139,0.22)',
+                    'rgba(181,163,222,0.22)',
                     'transparent',
                   ]}
                   start={{ x: 0, y: 0.5 }}

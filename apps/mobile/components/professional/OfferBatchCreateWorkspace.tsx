@@ -1,15 +1,12 @@
-import { useCallback, useMemo, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { EmptyState } from '@/components/states/EmptyState';
 import { LoadingState } from '@/components/states/LoadingState';
 import { PressableClean } from '@/components/PressableClean';
-import { CtaButton } from '@/components/ux/CtaButton';
-import { InvoraIcon } from '@/components/ux/InvoraIcon';
-import { SectionHeader } from '@/components/ux/SectionHeader';
-import { SurfaceCard } from '@/components/ux/SurfaceCard';
-import { TextField } from '@/components/ux/TextField';
+import { InvoraIon } from '@/components/invora/IconSymbol';
+import { LUX, VenueChip, VenueHead, VenueScroll } from '@/components/professional/venue/VenueUi';
 import { feedback } from '@/lib/feedback';
 import { getSupabaseMessage } from '@/lib/supabase-errors';
 import { isDuplicateOfferName } from '@/lib/venue-offer-names';
@@ -17,7 +14,7 @@ import { venueOfferCatalog } from '@/lib/venue-visitor-pass';
 import type { EstablishmentType } from '@/types/professional-application';
 import { professionalApplicationService } from '@/services/professional-application.service';
 import { createTicketType, formatTicketTypeError, listTicketTypes } from '@/services/ticket-types.service';
-import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
+import { colors, fonts, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 type DraftRow = {
@@ -69,6 +66,24 @@ export function OfferBatchCreateWorkspace() {
       });
     }, [load]),
   );
+
+  /** Présélection venue de l'écran Accès (`?preset=code1,code2`). */
+  const presetParam = useLocalSearchParams<{ preset?: string }>().preset;
+  const presetApplied = useRef(false);
+  useEffect(() => {
+    if (presetApplied.current || !presetParam || eventId === undefined || !catalog.length) return;
+    const codes = presetParam.split(',').map((c) => c.trim()).filter(Boolean);
+    const rows: Record<string, DraftRow> = {};
+    for (const opt of catalog) {
+      if (codes.includes(opt.code)) {
+        rows[opt.code] = { key: opt.code, name: opt.label, priceText: '0', quantityText: '100', unlimited: false };
+      }
+    }
+    if (Object.keys(rows).length) {
+      presetApplied.current = true;
+      setSelected((prev) => ({ ...rows, ...prev }));
+    }
+  }, [presetParam, catalog, eventId]);
 
   const drafts = useMemo(() => [...Object.values(selected), ...custom.filter((r) => r.name.trim())], [
     selected,
@@ -144,6 +159,16 @@ export function OfferBatchCreateWorkspace() {
     }
   }
 
+  function removeRow(key: string) {
+    setSelected((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    setCustom((rows) => rows.filter((r) => r.key !== key));
+  }
+
   if (eventId === undefined && !error) {
     return <LoadingState message="Chargement…" />;
   }
@@ -153,155 +178,166 @@ export function OfferBatchCreateWorkspace() {
       <EmptyState
         icon="alert-circle"
         title="Aucun établissement"
-        description="Créez d'abord votre établissement pour proposer des accès d'entrée."
+        description="Créez d’abord votre établissement pour proposer des accès."
       />
     );
   }
 
-  return (
-    <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-      <SectionHeader
-        eyebrow="Accès"
-        title="Créer un ou plusieurs accès"
-        description="Sélectionnez un ou plusieurs types du catalogue — adulte, enfant, famille, etc. — puis définissez prix et stock pour chacun."
-        titleVariant="braise"
-        monoEyebrow
-      />
+  const rows = [...Object.values(selected), ...custom];
 
-      <SurfaceCard elevated style={styles.card}>
-        <Text style={styles.help}>Catalogue — sélectionnez un ou plusieurs types</Text>
-        <View style={styles.chips}>
-          {catalog.map((opt) => {
-            const on = Boolean(selected[opt.code]);
-            return (
-              <PressableClean
-                key={opt.code}
-                style={[styles.chip, on && styles.chipOn]}
-                onPress={() => toggleCatalog(opt.code, opt.label)}
-                pressedOpacity={0.9}
-              >
-                <Text style={[styles.chipTxt, on && styles.chipTxtOn]}>{opt.label}</Text>
-              </PressableClean>
-            );
-          })}
-        </View>
-      </SurfaceCard>
-
-      {Object.values(selected).map((row) => (
-        <SurfaceCard key={row.key} elevated style={styles.card}>
-          <TextField
-            label="Nom"
+  function rowCard(row: DraftRow, free: boolean) {
+    const price = parseInt(row.priceText.replace(/\s/g, ''), 10) || 0;
+    return (
+      <View key={row.key} style={styles.rowCard}>
+        <View style={styles.rowHead}>
+          <TextInput
+            style={styles.nameInput}
             value={row.name}
             onChangeText={(name) => patchRow(row.key, { name })}
+            placeholder={free ? 'Nom de l’accès (ex. Tarif réduit)' : 'Nom'}
+            placeholderTextColor={LUX.faint}
           />
-          <TextField
-            label="Prix (FCFA)"
-            value={row.priceText}
-            onChangeText={(priceText) => patchRow(row.key, { priceText })}
-            keyboardType="number-pad"
-          />
-          <PressableClean
-            style={styles.check}
-            onPress={() => patchRow(row.key, { unlimited: !row.unlimited })}
-            pressedOpacity={0.85}
-          >
-            <View style={[styles.box, row.unlimited && styles.boxOn]}>
-              {row.unlimited ? <InvoraIcon name="checkmark" size={12} color={colors.textOnAccent} /> : null}
-            </View>
-            <Text style={styles.checkTxt}>Stock illimité</Text>
+          <PressableClean onPress={() => removeRow(row.key)} hitSlop={10} accessibilityLabel="Retirer">
+            <InvoraIon name="close" size={16} color={LUX.muted} />
           </PressableClean>
-          {row.unlimited ? null : (
-            <TextField
-              label="Stock"
-              value={row.quantityText}
-              onChangeText={(quantityText) => patchRow(row.key, { quantityText })}
-              keyboardType="number-pad"
+        </View>
+        <View style={styles.fields}>
+          <View style={styles.field}>
+            <Text style={styles.fieldLbl}>Prix</Text>
+            <View style={styles.inputWrap}>
+              <TextInput
+                style={styles.input}
+                value={row.priceText}
+                onChangeText={(priceText) => patchRow(row.key, { priceText: priceText.replace(/[^0-9]/g, '') })}
+                keyboardType="number-pad"
+                placeholder="0"
+                placeholderTextColor={LUX.faint}
+              />
+              <Text style={styles.unit}>{price === 0 ? 'Gratuit' : 'F'}</Text>
+            </View>
+          </View>
+          <View style={styles.field}>
+            <Text style={styles.fieldLbl}>Stock</Text>
+            {row.unlimited ? (
+              <PressableClean style={styles.inputWrap} onPress={() => patchRow(row.key, { unlimited: false })}>
+                <Text style={styles.unlimited}>Illimité</Text>
+                <InvoraIon name="infinite" size={15} color={LUX.gold} />
+              </PressableClean>
+            ) : (
+              <View style={styles.inputWrap}>
+                <TextInput
+                  style={styles.input}
+                  value={row.quantityText}
+                  onChangeText={(quantityText) => patchRow(row.key, { quantityText: quantityText.replace(/[^0-9]/g, '') })}
+                  keyboardType="number-pad"
+                  placeholderTextColor={LUX.faint}
+                />
+                <PressableClean onPress={() => patchRow(row.key, { unlimited: true })} hitSlop={8} accessibilityLabel="Stock illimité">
+                  <InvoraIon name="infinite" size={15} color={LUX.muted} />
+                </PressableClean>
+              </View>
+            )}
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.root}>
+      <VenueScroll>
+        <VenueHead
+          kicker="NOUVEL ACCÈS"
+          title="Créer des accès"
+          meta="Choisissez les types, puis fixez prix et stock"
+        />
+
+        <View style={styles.chips}>
+          {catalog.map((opt) => (
+            <VenueChip
+              key={opt.code}
+              label={opt.label}
+              icon={selected[opt.code] ? 'checkmark' : 'add'}
+              on={Boolean(selected[opt.code])}
+              onPress={() => toggleCatalog(opt.code, opt.label)}
             />
-          )}
-        </SurfaceCard>
-      ))}
+          ))}
+          <VenueChip label="Autre" icon="create-outline" onPress={() => setCustom((r) => [...r, emptyCustom()])} />
+        </View>
 
-      {custom.map((row) => (
-        <SurfaceCard key={row.key} elevated style={styles.card}>
-          <TextField
-            label="Nom libre"
-            value={row.name}
-            onChangeText={(name) => patchRow(row.key, { name })}
-            placeholder="Ex. Tarif réduit"
-          />
-          <TextField
-            label="Prix (FCFA)"
-            value={row.priceText}
-            onChangeText={(priceText) => patchRow(row.key, { priceText })}
-            keyboardType="number-pad"
-          />
-          <TextField
-            label="Stock"
-            value={row.quantityText}
-            onChangeText={(quantityText) => patchRow(row.key, { quantityText })}
-            keyboardType="number-pad"
-          />
-        </SurfaceCard>
-      ))}
+        {rows.length === 0 ? (
+          <Text style={styles.hint}>Touchez un type ci-dessus pour l’ajouter.</Text>
+        ) : (
+          rows.map((row) => rowCard(row, !selected[row.key]))
+        )}
 
-      <CtaButton
-        label="Ajouter une ligne libre"
-        variant="secondary"
-        onPress={() => setCustom((rows) => [...rows, emptyCustom()])}
-      />
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+      </VenueScroll>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-
-      <CtaButton
-        label={
-          submitting
-            ? 'Création…'
-            : drafts.length === 0
-              ? 'Choisissez au moins un type'
-              : `Créer ${drafts.length} type${drafts.length > 1 ? 's' : ''}`
-        }
-        onPress={() => void handleCreate()}
-        disabled={submitting || drafts.length === 0}
-        loading={submitting}
-      />
-    </ScrollView>
+      <View style={styles.footer}>
+        <PressableClean
+          style={[styles.cta, (submitting || drafts.length === 0) && styles.ctaOff]}
+          onPress={() => void handleCreate()}
+          disabled={submitting || drafts.length === 0}
+          pressedOpacity={0.9}
+          accessibilityRole="button"
+        >
+          <Text style={styles.ctaTxt}>
+            {submitting
+              ? 'Création…'
+              : drafts.length === 0
+                ? 'Choisissez au moins un type'
+                : `Créer ${drafts.length} accès`}
+          </Text>
+          {drafts.length > 0 && !submitting ? <InvoraIon name="arrow-forward" size={16} color={LUX.onGold} /> : null}
+        </PressableClean>
+      </View>
+    </View>
   );
 }
 
 const styles = createThemedStyles(() => ({
-  body: {
-    paddingHorizontal: spacing.lg,
-    paddingBottom: 120,
-    gap: spacing.md,
+  root: { flex: 1 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  hint: { fontFamily: fonts.sans, fontSize: 12.5, color: LUX.muted, textAlign: 'center', paddingVertical: 10 },
+  rowCard: {
+    gap: 8,
+    padding: 12,
+    borderRadius: 16,
+    backgroundColor: LUX.surface,
+    borderWidth: 1,
+    borderColor: LUX.border,
   },
-  card: { gap: spacing.sm },
-  help: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: {
+  rowHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  nameInput: { flex: 1, fontFamily: fonts.sansSemiBold, fontSize: 14.5, color: LUX.ivory, paddingVertical: 2 },
+  fields: { flexDirection: 'row', gap: 8 },
+  field: { flex: 1, gap: 4 },
+  fieldLbl: { fontFamily: fonts.monoSemiBold, fontSize: 9, letterSpacing: 1.2, color: LUX.gold },
+  inputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 40,
     paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: radius.pill,
+    borderRadius: 11,
+    backgroundColor: LUX.inputBg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: LUX.border,
   },
-  chipOn: { backgroundColor: colors.foreground, borderColor: colors.foreground },
-  chipTxt: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.foreground },
-  chipTxtOn: { color: colors.background },
-  check: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  box: {
-    width: 18,
-    height: 18,
-    borderRadius: 4,
-    borderWidth: 1,
-    borderColor: colors.border,
+  input: { flex: 1, fontFamily: fonts.monoSemiBold, fontSize: 14, color: LUX.ivory, paddingVertical: 0 },
+  unit: { fontFamily: fonts.sans, fontSize: 11.5, color: LUX.muted },
+  unlimited: { flex: 1, fontFamily: fonts.sansSemiBold, fontSize: 13, color: LUX.gold },
+  error: { fontFamily: fonts.sans, fontSize: 12.5, color: LUX.error },
+  footer: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14, borderTopWidth: 1, borderTopColor: colors.border },
+  cta: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: LUX.goldBright,
   },
-  boxOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  checkTxt: { fontFamily: fonts.sans, fontSize: 13, color: colors.textPrimary },
-  error: { fontFamily: fonts.sans, fontSize: 13, color: colors.error },
+  ctaOff: { opacity: 0.45 },
+  ctaTxt: { fontFamily: fonts.sansBold, fontSize: 14.5, color: LUX.onGold },
 }));

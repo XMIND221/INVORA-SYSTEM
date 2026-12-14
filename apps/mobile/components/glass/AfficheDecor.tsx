@@ -149,7 +149,7 @@ export const AfficheDecor = memo(function AfficheDecor({ layout, width: W, heigh
     );
   } else if (layout === 'decale') {
     const r = rand(11);
-    const palette = [accent, '#F5C84C', '#5B8DEF', '#E86A5A', '#5FB58C'];
+    const palette = [accent, '#8E72CF', '#5B8DEF', '#E86A5A', '#5FB58C'];
     body = (
       <>
         <Glow id={`g-dec-${uid}`} cx={W * 0.85} cy={H * 0.12} r={W * 0.55} color="#FFFFFF" o={0.7} />

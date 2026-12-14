@@ -126,16 +126,16 @@ export function PublicVenueGallery({ uris, venueTitle }: Props) {
 }
 
 const styles = createThemedStyles(() => ({
-  row: { gap: spacing.sm, paddingVertical: 2 },
+  row: { gap: 10, paddingVertical: 2, paddingRight: 8 },
   thumbWrap: {
-    width: 148,
-    height: 110,
-    borderRadius: radius.lg,
+    width: 172,
+    height: 112,
+    borderRadius: 14,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: 'rgba(185,166,247,0.18)',
   },
-  thumb: { width: '100%', height: '100%', backgroundColor: colors.surfaceElevated },
+  thumb: { width: '100%', height: '100%', backgroundColor: '#1C1A28' },
   modal: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.92)',

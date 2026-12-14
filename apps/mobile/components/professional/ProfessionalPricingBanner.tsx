@@ -24,7 +24,7 @@ export function ProfessionalPricingBanner({ planCode: _planCode, planStatus: _pl
       </Text>
       <View style={styles.row}>
         <Text style={styles.badge}>Gratuit</Text>
-        {isPaytechTestMode() ? <Text style={styles.test}>PayTech test</Text> : null}
+        {isPaytechTestMode() ? <Text style={styles.test}>Bictorys test</Text> : null}
       </View>
     </View>
   );

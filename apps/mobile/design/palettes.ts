@@ -238,9 +238,9 @@ export const INVORA_PALETTE = {
     "famille": {
       "name": "Famille & Célébrations",
       "defaultGlass": "perle",
-      "tint": "#E8C68C",
-      "accentText": "#7A5820",
-      "dateDiscText": "#7A5820",
+      "tint": "#CBBEDF",
+      "accentText": "#54436F",
+      "dateDiscText": "#54436F",
       "announce": "SAVE THE DATE"
     },
     "religion": {
@@ -620,13 +620,13 @@ export const INVORA_PALETTE = {
     },
     {
       "id": "or",
-      "name": "Or liquide",
+      "name": "Améthyste profonde",
       "mode": "dark",
-      "base": "#0B0905",
+      "base": "#0B0A12",
       "aura": [
         {
           "type": "radial",
-          "css": "radial-gradient(ellipse 80% 46% at 50% 0%, rgba(232,190,90,0.6) 0%, rgba(232,190,90,0) 70%)",
+          "css": "radial-gradient(ellipse 80% 46% at 50% 0%, rgba(150,120,210,0.6) 0%, rgba(150,120,210,0) 70%)",
           "shape": "ellipse",
           "rx": 80,
           "ry": 46,
@@ -634,18 +634,18 @@ export const INVORA_PALETTE = {
           "cy": 0,
           "stops": [
             {
-              "color": "rgba(232,190,90,0.6)",
+              "color": "rgba(150,120,210,0.6)",
               "at": 0
             },
             {
-              "color": "rgba(232,190,90,0)",
+              "color": "rgba(150,120,210,0)",
               "at": 70
             }
           ]
         },
         {
           "type": "radial",
-          "css": "radial-gradient(ellipse 55% 36% at 92% 82%, rgba(180,120,40,0.45) 0%, rgba(180,120,40,0) 70%)",
+          "css": "radial-gradient(ellipse 55% 36% at 92% 82%, rgba(90,70,150,0.45) 0%, rgba(90,70,150,0) 70%)",
           "shape": "ellipse",
           "rx": 55,
           "ry": 36,
@@ -653,18 +653,18 @@ export const INVORA_PALETTE = {
           "cy": 82,
           "stops": [
             {
-              "color": "rgba(180,120,40,0.45)",
+              "color": "rgba(90,70,150,0.45)",
               "at": 0
             },
             {
-              "color": "rgba(180,120,40,0)",
+              "color": "rgba(90,70,150,0)",
               "at": 70
             }
           ]
         },
         {
           "type": "radial",
-          "css": "radial-gradient(ellipse 50% 32% at 6% 60%, rgba(255,220,150,0.25) 0%, rgba(255,220,150,0) 70%)",
+          "css": "radial-gradient(ellipse 50% 32% at 6% 60%, rgba(210,195,240,0.25) 0%, rgba(210,195,240,0) 70%)",
           "shape": "ellipse",
           "rx": 50,
           "ry": 32,
@@ -672,11 +672,11 @@ export const INVORA_PALETTE = {
           "cy": 60,
           "stops": [
             {
-              "color": "rgba(255,220,150,0.25)",
+              "color": "rgba(210,195,240,0.25)",
               "at": 0
             },
             {
-              "color": "rgba(255,220,150,0)",
+              "color": "rgba(210,195,240,0)",
               "at": 70
             }
           ]
@@ -684,11 +684,11 @@ export const INVORA_PALETTE = {
       ],
       "glassFill": {
         "type": "linear",
-        "css": "linear-gradient(150deg, rgba(255,226,160,0.16) 0%, rgba(255,255,255,0.04) 45%, rgba(212,175,55,0.12) 100%)",
+        "css": "linear-gradient(150deg, rgba(225,215,245,0.16) 0%, rgba(255,255,255,0.04) 45%, rgba(140,115,200,0.12) 100%)",
         "angle": 150,
         "stops": [
           {
-            "color": "rgba(255,226,160,0.16)",
+            "color": "rgba(225,215,245,0.16)",
             "at": 0
           },
           {
@@ -696,99 +696,99 @@ export const INVORA_PALETTE = {
             "at": 45
           },
           {
-            "color": "rgba(212,175,55,0.12)",
+            "color": "rgba(140,115,200,0.12)",
             "at": 100
           }
         ]
       },
       "rim": {
         "type": "linear",
-        "css": "linear-gradient(120deg,#8A6420 0%,#F6E3A1 22%,#B8892E 45%,#FFF1C4 62%,#9C7224 82%,#E9C770 100%)",
+        "css": "linear-gradient(120deg,#4E3F7A 0%,#E3DAF7 22%,#7C689C 45%,#F1ECFB 62%,#5A4A85 82%,#B9A6F7 100%)",
         "angle": 120,
         "stops": [
           {
-            "color": "#8A6420",
+            "color": "#4E3F7A",
             "at": 0
           },
           {
-            "color": "#F6E3A1",
+            "color": "#E3DAF7",
             "at": 22
           },
           {
-            "color": "#B8892E",
+            "color": "#7C689C",
             "at": 45
           },
           {
-            "color": "#FFF1C4",
+            "color": "#F1ECFB",
             "at": 62
           },
           {
-            "color": "#9C7224",
+            "color": "#5A4A85",
             "at": 82
           },
           {
-            "color": "#E9C770",
+            "color": "#B9A6F7",
             "at": 100
           }
         ]
       },
       "titleFill": {
         "type": "linear",
-        "css": "linear-gradient(180deg,#FFF4CF 0%,#E9C770 48%,#C29436 72%,#F3DC8E 100%)",
+        "css": "linear-gradient(180deg,#F4F0FC 0%,#B9A6F7 48%,#8D79C2 72%,#D6CBF4 100%)",
         "angle": 180,
         "stops": [
           {
-            "color": "#FFF4CF",
+            "color": "#F4F0FC",
             "at": 0
           },
           {
-            "color": "#E9C770",
+            "color": "#B9A6F7",
             "at": 48
           },
           {
-            "color": "#C29436",
+            "color": "#8D79C2",
             "at": 72
           },
           {
-            "color": "#F3DC8E",
+            "color": "#D6CBF4",
             "at": 100
           }
         ]
       },
-      "text": "#FBF5E6",
-      "accent": "#E9C770",
+      "text": "#F4F1EA",
+      "accent": "#B9A6F7",
       "chip": {
-        "fill": "rgba(233,199,112,0.08)",
-        "border": "rgba(233,199,112,0.34)"
+        "fill": "rgba(185,166,247,0.08)",
+        "border": "rgba(185,166,247,0.34)"
       },
       "dateDisc": {
         "fill": {
           "type": "linear",
-          "css": "linear-gradient(145deg,#FFF1C4 0%,#E9C770 42%,#B8892E 78%,#F3DC8E 100%)",
+          "css": "linear-gradient(145deg,#F1ECFB 0%,#B9A6F7 42%,#7C689C 78%,#D6CBF4 100%)",
           "angle": 145,
           "stops": [
             {
-              "color": "#FFF1C4",
+              "color": "#F1ECFB",
               "at": 0
             },
             {
-              "color": "#E9C770",
+              "color": "#B9A6F7",
               "at": 42
             },
             {
-              "color": "#B8892E",
+              "color": "#7C689C",
               "at": 78
             },
             {
-              "color": "#F3DC8E",
+              "color": "#D6CBF4",
               "at": 100
             }
           ]
         },
-        "text": "#2A1D05"
+        "text": "#1C1630"
       },
-      "halo": "rgba(233,199,112,0.18)",
-      "swatch": "linear-gradient(135deg,#8A6420 0%,#F6E3A1 35%,#B8892E 62%,#FFF1C4 100%)"
+      "halo": "rgba(185,166,247,0.18)",
+      "swatch": "linear-gradient(135deg,#4E3F7A 0%,#E3DAF7 35%,#7C689C 62%,#F1ECFB 100%)"
     },
     {
       "id": "nacre",

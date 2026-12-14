@@ -24,7 +24,7 @@ export const VENUE_SOCIAL_ATMOSPHERES: readonly VenueSocialAtmosphere[] = [
   {
     id: 'or',
     veil: ['rgba(28,20,6,0.42)', 'rgba(36,24,8,0.38)', 'rgba(12,9,4,0.96)'],
-    wash: ['transparent', 'rgba(212,175,55,0.58)'],
+    wash: ['transparent', 'rgba(157,136,230,0.58)'],
     landVeil: ['rgba(40,28,8,0.45)', '#120E06'],
   },
   {

@@ -9,6 +9,7 @@ import type { SubcategoryVariant } from '@/lib/event-subcategory-families';
 import { defaultCreateUniverse, INVORA_V1 } from '@/lib/invora-v1';
 import { categoryFamiliesForUniverse } from '@/lib/mode-operating-system';
 import { applyCategorySmartDefaults } from '@/lib/smart-create-engine';
+import { createVariantCoverUriForLabel, isCreateVariantOffered } from '@/lib/create-variant-covers';
 import { glassTypePhotoUri, resolveGlassTypeId } from '@/lib/glass/resolve-type';
 import { colors, fonts, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -28,8 +29,12 @@ export function CreateCategoryScreen() {
     }
   }, [draft.universe, updateDraft]);
 
+  /** Seuls les types retenus par le fondateur (ceux dont il a donné la couverture) sont proposés. */
   const families = useMemo(
-    () => categoryFamiliesForUniverse(universe),
+    () =>
+      categoryFamiliesForUniverse(universe)
+        .map((f) => ({ ...f, variants: f.variants.filter((v) => isCreateVariantOffered(v.id)) }))
+        .filter((f) => f.variants.length > 0),
     [universe],
   );
 
@@ -45,6 +50,7 @@ export function CreateCategoryScreen() {
     }, 700);
     const defaults = applyCategorySmartDefaults(variant.slug, variant.label, { universe });
     const packCover =
+      createVariantCoverUriForLabel(variant.label) ||
       glassTypePhotoUri(resolveGlassTypeId(variant.slug, variant.label)) || variant.image?.trim() || '';
     updateDraft({
       ...defaults,
@@ -53,8 +59,11 @@ export function CreateCategoryScreen() {
       photoSkipped: Boolean(packCover),
       packThemeColor: null,
       packThemeName: null,
+      managementMode: 'solo',
+      // Nouveau type : le titre et la phrase d'ambiance d'un ancien choix ne doivent pas rester.
+      ...(variant.label !== draft.categoryLabel ? { title: '', subtitle: '' } : {}),
     });
-    router.push('/(tabs)/evenements/create/gestion');
+    router.push('/(tabs)/evenements/create/essentiel');
   }
 
   return (

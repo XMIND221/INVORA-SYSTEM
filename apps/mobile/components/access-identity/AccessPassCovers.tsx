@@ -29,7 +29,7 @@ const DISPLAY_SEMIBOLD = 'SpaceGrotesk_600SemiBold';
 const SERIF = 'PlayfairDisplay_400Regular';
 const SERIF_ITALIC = 'PlayfairDisplay_400Regular_Italic';
 
-const absoluteSvgStyle = StyleSheet.absoluteFillObject;
+const absoluteSvgStyle = StyleSheet.absoluteFill;
 
 /** PRNG déterministe (mulberry32) — remplace `Math.random()` du ZIP pour un cover VVIP stable. */
 function mulberry32(seed: number) {
@@ -59,16 +59,16 @@ const InviteCover = () => (
     <Defs>
       <LinearGradient id="invite-bg" x1="0" y1="0" x2="1" y2="1">
         <Stop offset="0" stopColor="#f5e9d4" />
-        <Stop offset="0.55" stopColor="#e8d0a3" />
-        <Stop offset="1" stopColor="#c9a874" />
+        <Stop offset="0.55" stopColor="#beb3d8" />
+        <Stop offset="1" stopColor="#9587b6" />
       </LinearGradient>
       <Pattern id="inv-p" width={40} height={40} patternUnits="userSpaceOnUse">
-        <Path d="M0 20h40M20 0v40" stroke="#8a6a3a" strokeWidth={0.4} opacity={0.3} />
+        <Path d="M0 20h40M20 0v40" stroke="#594c78" strokeWidth={0.4} opacity={0.3} />
       </Pattern>
     </Defs>
     <Rect width="400" height="300" fill="url(#invite-bg)" />
     <Rect width="400" height="300" fill="url(#inv-p)" />
-    <SvgText x="200" y="180" textAnchor="middle" fontFamily={SERIF} fontSize="120" fill="#8a6a3a" opacity={0.15} fontWeight="800">
+    <SvgText x="200" y="180" textAnchor="middle" fontFamily={SERIF} fontSize="120" fill="#594c78" opacity={0.15} fontWeight="800">
       I
     </SvgText>
   </Svg>
@@ -108,9 +108,9 @@ const VipCover = () => (
         <Stop offset="1" stopColor="#0a0604" />
       </LinearGradient>
       <LinearGradient id="vip-gold-g" x1="0" x2="1">
-        <Stop offset="0" stopColor="#d4af37" />
-        <Stop offset="0.5" stopColor="#f5e08c" />
-        <Stop offset="1" stopColor="#8a6a1a" />
+        <Stop offset="0" stopColor="#9d88e6" />
+        <Stop offset="0.5" stopColor="#b5a4dd" />
+        <Stop offset="1" stopColor="#463371" />
       </LinearGradient>
     </Defs>
     <Rect width="400" height="300" fill="url(#vip-bg)" />
@@ -482,15 +482,15 @@ const JuryCover = () => (
     <Path
       d="M200 60 L215 120 L275 120 L228 155 L245 215 L200 178 L155 215 L172 155 L125 120 L185 120 Z"
       fill="none"
-      stroke="#f0c860"
+      stroke="#9880d0"
       strokeWidth={1.5}
     />
     <Path
       d="M200 90 L210 128 L248 128 L218 150 L228 188 L200 165 L172 188 L182 150 L152 128 L190 128 Z"
-      fill="#f0c860"
+      fill="#9880d0"
       opacity={0.15}
     />
-    <SvgText x="200" y="270" textAnchor="middle" fontFamily={SERIF} fontSize="18" fill="#f0c860" letterSpacing="6">
+    <SvgText x="200" y="270" textAnchor="middle" fontFamily={SERIF} fontSize="18" fill="#9880d0" letterSpacing="6">
       JURY
     </SvgText>
   </Svg>
@@ -505,14 +505,14 @@ const AutoriteCover = () => (
       </LinearGradient>
     </Defs>
     <Rect width="400" height="300" fill="url(#autorite-bg)" />
-    <Rect x="80" y="60" width="240" height="180" fill="none" stroke="#d0b060" strokeWidth={2} />
-    <Rect x="90" y="70" width="220" height="160" fill="none" stroke="#d0b060" strokeWidth={0.5} />
+    <Rect x="80" y="60" width="240" height="180" fill="none" stroke="#8c79b7" strokeWidth={2} />
+    <Rect x="90" y="70" width="220" height="160" fill="none" stroke="#8c79b7" strokeWidth={0.5} />
     <Path
       d="M200 100 L 220 140 L 260 145 L 230 175 L 240 215 L 200 195 L 160 215 L 170 175 L 140 145 L 180 140 Z"
-      fill="#d0b060"
+      fill="#8c79b7"
       opacity={0.25}
     />
-    <SvgText x="200" y="260" textAnchor="middle" fontFamily={SERIF} fontSize="12" fill="#d0b060" letterSpacing="6">
+    <SvgText x="200" y="260" textAnchor="middle" fontFamily={SERIF} fontSize="12" fill="#8c79b7" letterSpacing="6">
       RÉPUBLIQUE · INVORA
     </SvgText>
   </Svg>

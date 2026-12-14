@@ -72,8 +72,16 @@ export async function fetchEventSeatingConfig(eventId: string): Promise<SeatingP
     .eq('id', eventId)
     .maybeSingle();
 
-  if (error) return local;
-  const remote = parsePersist((data as { seating_config?: unknown } | null)?.seating_config);
+  let remoteRaw: unknown = (data as { seating_config?: unknown } | null)?.seating_config;
+  if (error) {
+    /* seating_config n'est pas lisible en direct (codes d'accès invités) : lecture organisateur. */
+    const rpc = await (
+      supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
+    )('get_my_event_seating_config', { p_event_id: eventId });
+    if (rpc.error) return local;
+    remoteRaw = rpc.data;
+  }
+  const remote = parsePersist(remoteRaw);
   const row = remote ?? local;
   if (row) {
     optionMemory.set(eventId, row.option);

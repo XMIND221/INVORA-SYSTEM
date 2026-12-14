@@ -65,7 +65,7 @@ const styles = createThemedStyles(() => ({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  imageLayer: { ...StyleSheet.absoluteFillObject },
+  imageLayer: { ...StyleSheet.absoluteFill },
   image: { width: '100%', height: '100%' },
   content: {
     flex: 1,

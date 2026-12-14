@@ -102,7 +102,7 @@ export const SERMENT_EDITORIAL_META = {
   "primarySupportKind": "affiche",
   "palette": {
     "primary": "#1F1F1F",
-    "accent": "#C9A14A",
+    "accent": "#7C67AC",
     "text": "#1A1A1A",
     "surface": "#F7F4EE",
     "ink": "#0A0A0A"

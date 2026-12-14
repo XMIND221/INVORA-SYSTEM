@@ -39,6 +39,24 @@ function deferNonCritical(work: () => void) {
   runWhenIdle(work);
 }
 
+const SESSION_READ_MS = 6000;
+
+function readSessionWithin(ms: number) {
+  return new Promise<Awaited<ReturnType<typeof getSession>>>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('session-timeout')), ms);
+    void getSession().then(
+      (session) => {
+        clearTimeout(timer);
+        resolve(session);
+      },
+      (error: unknown) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
@@ -65,9 +83,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void upsertDeviceSession(null).catch(() => undefined);
     });
 
-    void getSession()
+    const watchdog = setTimeout(() => {
+      if (!mounted) return;
+      setLoading(false);
+    }, SESSION_READ_MS);
+
+    void readSessionWithin(SESSION_READ_MS)
       .then((s) => {
         if (!mounted) return;
+        clearTimeout(watchdog);
         setSession(s);
         setUser(s?.user ?? null);
         setLoading(false);
@@ -80,18 +104,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           });
         }
       })
-      .catch(async () => {
-        // Refresh token AsyncStorage obsolète (reset MDP, session révoquée).
-        try {
-          await supabase.auth.signOut({ scope: 'local' });
-        } catch {
-          /* ignore */
-        }
+      .catch(() => {
+        // Refresh token obsolète, ou lecture de session qui ne répond pas.
         if (!mounted) return;
+        clearTimeout(watchdog);
         setSession(null);
         setUser(null);
         setProfile(null);
         setLoading(false);
+        void supabase.auth.signOut({ scope: 'local' }).catch(() => undefined);
       });
 
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
@@ -119,6 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     return () => {
       mounted = false;
+      clearTimeout(watchdog);
       sub.subscription.unsubscribe();
     };
   }, [loadProfile]);

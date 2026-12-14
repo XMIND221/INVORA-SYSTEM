@@ -3,6 +3,7 @@ import { buildPassLink, buildBulkShareText as composeBulkShareText } from '@/lib
 import { buildOfficialCardClaimUrl, guestClaimStatusLabel } from '@/lib/inviter-official-card-flow';
 import { env } from '@/lib/env';
 import { logEventAction } from '@/lib/log-event-action';
+import { buildShareableClaimUrl } from '@/lib/public-claim-url';
 import { supabase } from '@/lib/supabase';
 import { listTeamMembersSafe } from '@/services/event-team.service';
 import type {
@@ -232,7 +233,7 @@ export async function enqueueInviterDistributions(
     p_event_id: eventId,
     p_invitation_ids: invitationIds,
     p_channels: channels,
-    p_claim_url: options?.claimUrl?.trim() || null,
+    p_claim_url: options?.claimUrl?.trim() || buildShareableClaimUrl(eventId),
   });
 
   if (error) throw error;
@@ -261,18 +262,20 @@ export async function distributeInvitationsNow(
 
   const channels: DistributionChannel[] =
     options?.channels && options.channels.length > 0 ? options.channels : ['whatsapp'];
+  const resolvedClaimUrl =
+    options?.claimUrl?.trim() || buildShareableClaimUrl(eventId);
 
   const { data, error } = await Promise.race([
     supabase.functions.invoke('invite-distribute', {
       body: {
         eventId,
         invitationIds,
-        claimUrl: options?.claimUrl?.trim() || null,
+        claimUrl: resolvedClaimUrl,
         channels,
       },
     }),
     new Promise<{ data: null; error: { message: string } }>((resolve) =>
-      setTimeout(() => resolve({ data: null, error: { message: 'Envoi WhatsApp trop long' } }), 10000),
+      setTimeout(() => resolve({ data: null, error: { message: 'Envoi WhatsApp trop long' } }), 25000),
     ),
   ]);
 

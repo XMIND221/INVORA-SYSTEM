@@ -45,7 +45,7 @@ export const ESSENCE_VARIANTS: Record<EssenceCardVariantId, EssenceVariantStyle>
     letterSpacing: 3.2,
     veilColors: ['transparent', 'transparent', 'rgba(22,20,18,0.58)', 'rgba(22,20,18,0.95)'],
     veilLocations: [0, 0.52, 0.72, 1],
-    accent: '#D8CCAA',
+    accent: '#BCB4CE',
     cut: 'arch',
   },
   gala_prive: {
@@ -56,7 +56,7 @@ export const ESSENCE_VARIANTS: Record<EssenceCardVariantId, EssenceVariantStyle>
     letterSpacing: 0.2,
     veilColors: ['transparent', 'transparent', 'rgba(8,8,8,0.62)', 'rgba(8,8,8,0.96)'],
     veilLocations: [0, 0.54, 0.74, 1],
-    accent: '#C8A848',
+    accent: '#7A65AB',
     cut: 'prestige',
   },
   business: {
@@ -133,7 +133,7 @@ export const ESSENCE_VARIANTS: Record<EssenceCardVariantId, EssenceVariantStyle>
     letterSpacing: 0,
     veilColors: ['transparent', 'transparent', 'rgba(6,6,6,0.65)', 'rgba(6,6,6,0.98)'],
     veilLocations: [0, 0.54, 0.74, 1],
-    accent: '#C8A848',
+    accent: '#7A65AB',
     cut: 'prestige',
   },
   sport: {
@@ -156,7 +156,7 @@ export const ESSENCE_VARIANTS: Record<EssenceCardVariantId, EssenceVariantStyle>
     letterSpacing: 0.8,
     veilColors: ['transparent', 'transparent', 'rgba(32,24,14,0.58)', 'rgba(32,24,14,0.92)'],
     veilLocations: [0, 0.52, 0.72, 1],
-    accent: '#D0A858',
+    accent: '#8773B5',
     cut: 'diagonal',
   },
   culturel: {
@@ -168,7 +168,7 @@ export const ESSENCE_VARIANTS: Record<EssenceCardVariantId, EssenceVariantStyle>
     letterSpacing: 0.2,
     veilColors: ['transparent', 'transparent', 'rgba(28,22,14,0.58)', 'rgba(28,22,14,0.93)'],
     veilLocations: [0, 0.54, 0.74, 1],
-    accent: '#D0B878',
+    accent: '#9A8CBC',
     cut: 'heritage',
   },
 };

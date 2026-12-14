@@ -96,7 +96,7 @@ export function SupportGenerationCenter({
   const [sheetSupport, setSheetSupport] = useState<InvoraSupportSpec | null>(null);
   const [registerSupport, setRegisterSupport] = useState<InvoraSupportSpec | null>(null);
   const [regenTick, setRegenTick] = useState(0);
-  const railRef = useRef<ScrollView>(null);
+  const railRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   const eventCover = resolveEventCoverUri(coverUri, event.coverUrl);
 

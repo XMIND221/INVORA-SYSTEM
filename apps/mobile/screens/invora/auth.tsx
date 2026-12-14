@@ -8,7 +8,6 @@ import {
   Text,
   TextInput,
   View,
-  type TextInput as TextInputType,
 } from 'react-native';
 import { AuthIdentifierScreen } from '@/components/auth/AuthIdentifierScreen';
 import { MobileShell } from '@/components/invora/MobileShell';
@@ -18,6 +17,7 @@ import { TextField } from '@/components/ux/TextField';
 import {
   consumePendingAuthIdentifier,
   peekPendingAuthIdentifier,
+  restorePendingAuthIdentifier,
   setPendingAuthIdentifier,
 } from '@/lib/auth-pending-identifier';
 import { supabase } from '@/lib/supabase';
@@ -39,17 +39,27 @@ export function AuthVerifyScreen() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const params = useLocalSearchParams<{ email?: string }>();
-  const pending = peekPendingAuthIdentifier();
+  const [pending, setPending] = useState(() => peekPendingAuthIdentifier());
   const identifier = String(params.email ?? pending.identifier ?? '');
   const kind = pending.kind;
+  const isSignup = pending.purpose === 'signup';
+
+  // Application fermée puis rouverte sur cet écran : on reprend l'email gardé sur le téléphone.
+  useEffect(() => {
+    if (pending.identifier) return;
+    void restorePendingAuthIdentifier().then((saved) => {
+      if (saved) setPending(saved);
+    });
+  }, [pending.identifier]);
   const [code, setCode] = useState(['', '', '', '', '', '']);
   const [secs, setSecs] = useState(45);
   const [busy, setBusy] = useState(false);
-  const refs = useRef<(TextInputType | null)[]>([]);
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const refs = useRef<(React.ComponentRef<typeof TextInput> | null)[]>([]);
 
   useEffect(() => {
-    if (identifier) setPendingAuthIdentifier(kind, identifier);
-  }, [identifier, kind]);
+    if (identifier) setPendingAuthIdentifier(kind, identifier, pending.purpose);
+  }, [identifier, kind, pending.purpose]);
 
   useEffect(() => {
     if (secs <= 0) return;
@@ -60,20 +70,30 @@ export function AuthVerifyScreen() {
   const filled = code.join('').length === 6;
 
   function updateDigit(i: number, v: string) {
-    const digit = v.replace(/\D/g, '').slice(-1);
+    const digits = v.replace(/\D/g, '');
+    if (!digits) {
+      const next = [...code];
+      next[i] = '';
+      setCode(next);
+      return;
+    }
     const next = [...code];
-    next[i] = digit;
+    const chunk = digits.slice(0, 6 - i);
+    for (let n = 0; n < chunk.length; n += 1) next[i + n] = chunk[n];
     setCode(next);
-    if (digit && i < 5) refs.current[i + 1]?.focus();
+    setCodeError(null);
+    const focusAt = Math.min(i + chunk.length, 5);
+    refs.current[focusAt]?.focus();
   }
 
   async function onValidate() {
     if (!identifier) {
-      Alert.alert('Session', 'Retournez à l\'écran précédent et saisissez votre WhatsApp ou email.');
+      setCodeError('Retournez à l’écran précédent et saisissez votre email ou votre numéro.');
       router.replace('/auth/enter');
       return;
     }
     setBusy(true);
+    setCodeError(null);
     try {
       const { session, error } = await verifyOtp({
         kind,
@@ -81,7 +101,7 @@ export function AuthVerifyScreen() {
         token: code.join(''),
       });
       if (error || !session) {
-        Alert.alert('Code', error ?? 'Code invalide ou expiré.');
+        setCodeError(error ?? 'Code invalide ou expiré.');
         return;
       }
       consumePendingAuthIdentifier();
@@ -92,6 +112,10 @@ export function AuthVerifyScreen() {
           kind === 'email' ? 'email' : 'sms',
           queryClient,
         );
+        // Inscription : l'email est confirmé, on choisit maintenant le mot de passe.
+        if (data.user.user_metadata?.password_set === false) {
+          router.replace('/auth/create-password' as never);
+        }
       }
     } finally {
       setBusy(false);
@@ -101,9 +125,11 @@ export function AuthVerifyScreen() {
   return (
     <MobileShell bg="hero" header={<ScreenHeader back="/auth/enter" />}>
       <View style={styles.verify}>
-        <Text style={styles.title}>Entrez votre code</Text>
+        <Text style={styles.title}>{isSignup ? 'Confirmez votre email' : 'Entrez votre code'}</Text>
         <Text style={styles.sub}>
-          Code à 6 chiffres envoyé à {identifier || (kind === 'phone' ? 'votre téléphone' : 'votre email')}.
+          {kind === 'email'
+            ? `Code à 6 chiffres envoyé à ${identifier || 'votre adresse'}. Il est valable 10 minutes. Pensez aux courriers indésirables.`
+            : `Code à 6 chiffres envoyé sur WhatsApp au ${identifier || 'votre numéro'}. Il est valable 10 minutes.`}
         </Text>
         <View style={styles.otpRow}>
           {code.map((c, i) => (
@@ -115,11 +141,19 @@ export function AuthVerifyScreen() {
               style={styles.otpCell}
               value={c}
               keyboardType="number-pad"
-              maxLength={1}
+              maxLength={i === 0 ? 6 : 1}
+              textContentType={i === 0 ? 'oneTimeCode' : 'none'}
+              autoComplete={i === 0 ? 'one-time-code' : 'off'}
               onChangeText={(v) => updateDigit(i, v)}
+              onKeyPress={({ nativeEvent }) => {
+                if (nativeEvent.key === 'Backspace' && !code[i] && i > 0) {
+                  refs.current[i - 1]?.focus();
+                }
+              }}
             />
           ))}
         </View>
+        {codeError ? <Text style={styles.codeError}>{codeError}</Text> : null}
         <Text style={styles.resend}>
           {secs > 0 ? (
             `Renvoyer dans ${secs}s`
@@ -128,9 +162,17 @@ export function AuthVerifyScreen() {
               onPress={() => {
                 const parsed = parseAuthIdentifier(identifier);
                 if (!parsed) return;
-                void sendOtp(parsed).then(({ error }) => {
-                  if (error) Alert.alert('Code', error);
-                  else setSecs(45);
+                const resend = kind === 'phone' || !isSignup
+                  ? sendOtp(parsed)
+                  : supabase.auth
+                      .resend({ type: 'signup', email: identifier })
+                      .then(({ error }) => ({ error: error ? 'Envoi impossible pour le moment. Réessayez dans une minute.' : null }));
+                void resend.then(({ error }) => {
+                  if (error) setCodeError(error);
+                  else {
+                    setCodeError(null);
+                    setSecs(45);
+                  }
                 });
               }}
             >
@@ -139,7 +181,7 @@ export function AuthVerifyScreen() {
           )}
         </Text>
         <CtaButton
-          label="Valider"
+          label={isSignup ? 'Confirmer' : 'Valider'}
           disabled={!filled || busy}
           loading={busy}
           onPress={() => void onValidate()}
@@ -257,8 +299,17 @@ const styles = createThemedStyles(() => ({
   },
   sub: { marginTop: 8, fontSize: 14, color: colors.textSecondary },
   otpRow: { marginTop: 32, flexDirection: 'row', gap: 8 },
+  codeError: {
+    marginTop: 16,
+    textAlign: 'center',
+    fontSize: 14,
+    lineHeight: 20,
+    color: colors.danger,
+  },
   otpCell: {
     flex: 1,
+    minWidth: 0,
+    width: 0,
     height: 56,
     borderRadius: radius.lg,
     borderWidth: 1,

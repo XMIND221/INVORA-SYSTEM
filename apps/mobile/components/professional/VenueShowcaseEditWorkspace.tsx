@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useFocusEffect } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
@@ -32,7 +32,7 @@ import { invalidateVisitorDiscovery } from '@/lib/visitor-discovery-cache';
 import { mergeVenueGalleryUrls } from '@/lib/organizer-dashboard';
 import { VITRINE, VITRINE_GALLERY_MAX, vitrineFonts } from '@/lib/venue-vitrine-theme';
 import { VenueStaticMap } from '@/components/ux/VenueStaticMap';
-import { VenueContactBand, type VenueContactBandItem } from '@/components/visitor/VenueContactBand';
+import { type VenueContactBandItem } from '@/components/visitor/VenueContactBand';
 import { VenueLogoMedallion } from '@/components/visitor/VenueLogoMedallion';
 import { VenueVitrineSection } from '@/components/visitor/VenueVitrineSection';
 import { detectCurrentRegion, geocodeAddress } from '@/services/location.service';
@@ -47,7 +47,7 @@ import {
   pickGalleryImageFromCamera,
   pickGalleryImagesFromDevice,
 } from '@/lib/pick-gallery-images';
-import { createThemedStyles } from '@/constants/theme';
+import { colors, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -94,6 +94,18 @@ type EditSheet =
   | 'onSite'
   | 'accessFlags'
   | 'logo';
+
+const DEEP_LINK_SHEETS: Exclude<EditSheet, null>[] = [
+  'lieu',
+  'horaires',
+  'adresse',
+  'contact',
+  'typeVille',
+  'afterPurchase',
+  'onSite',
+  'accessFlags',
+  'logo',
+];
 
 type SoftChecks = {
   cover: boolean;
@@ -232,7 +244,7 @@ export function VenueShowcaseEditWorkspace() {
   const [zoneError, setZoneError] = useState<string | null>(null);
 
   const displayCover = useCoverDisplayUri(coverLocal ?? venue?.coverUrl ?? null);
-  const nameRef = useRef<TextInput>(null);
+  const nameRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const typeLabel = useMemo(() => {
     if (!application) return '';
@@ -417,6 +429,17 @@ export function VenueShowcaseEditWorkspace() {
     await load();
     setRefreshing(false);
   }
+
+  /** Ouverture directe d'une section depuis la fiche profil (`?section=horaires`). */
+  const sectionParam = useLocalSearchParams<{ section?: string }>().section;
+  const sectionConsumed = useRef<string | null>(null);
+  useEffect(() => {
+    if (!venue || !sectionParam || sectionConsumed.current === sectionParam) return;
+    if (!DEEP_LINK_SHEETS.includes(sectionParam as Exclude<EditSheet, null>)) return;
+    sectionConsumed.current = sectionParam;
+    openSheet(sectionParam as Exclude<EditSheet, null>);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [venue, sectionParam]);
 
   function openSheet(kind: EditSheet) {
     setZoneError(null);
@@ -834,11 +857,10 @@ export function VenueShowcaseEditWorkspace() {
   const lieuPreview = (about || description).trim();
   const hasCover = Boolean(displayCover);
   const breathePrimary = !hasCover ? 'cover' : !lieuPreview ? 'lieu' : offerCount === 0 ? 'offers' : null;
-  /** Aligné MobileShell `showTabs` — laisse la BottomNav flottante libre. */
-  const tabClearance = 112;
-  const stickyH = 118;
-  const contactBandH = 88;
-  const stickyPad = tabClearance + stickyH + contactBandH;
+  /** Plus de barre du bas dans l'espace établissement : seule la zone sûre compte. */
+  const tabClearance = Math.max(insets.bottom, 10);
+  const stickyH = 66;
+  const stickyPad = tabClearance + stickyH + 16;
 
   return (
     <View style={styles.root}>
@@ -1126,6 +1148,12 @@ export function VenueShowcaseEditWorkspace() {
               onPress={() => openSheet('horaires')}
             />
             <PracticalRow
+              label="Contact"
+              value={contactItems.map((c) => c.label).join(' · ')}
+              empty="Ajouter téléphone, e-mail ou site"
+              onPress={() => openSheet('contact')}
+            />
+            <PracticalRow
               label="Adresse"
               value={
                 [address, cityLabel].filter(Boolean).join(' · ') || ''
@@ -1245,53 +1273,41 @@ export function VenueShowcaseEditWorkspace() {
         <Text style={styles.footerMark}>INVORA · Vitrine du lieu</Text>
       </ScrollView>
 
-      <View style={[styles.contactDock, { bottom: tabClearance + stickyH }]}>
-        <VenueContactBand
-          items={contactItems}
-          emptyLabel="Ajouter le contact de l'établissement"
-          onEmptyPress={() => openSheet('contact')}
-        />
-      </View>
-
-      <View style={[styles.sticky, { bottom: tabClearance }]}>
-        <View style={styles.checklistRow}>
-          <View style={styles.gaugeCol}>
-            <Text style={styles.gaugeLabel}>Prêt à publier · {softScore}/{SOFT_CHECK_TOTAL}</Text>
-            <View style={styles.gaugeTrack}>
-              <View
-                style={[
-                  styles.gaugeFill,
-                  { width: `${(softScore / SOFT_CHECK_TOTAL) * 100}%` },
-                ]}
-              />
-            </View>
+      <View style={[styles.sticky, { paddingBottom: tabClearance }]}>
+        <PressableClean
+          style={styles.gaugeCol}
+          onPress={() => openSheet('checklist')}
+          pressedOpacity={0.85}
+          accessibilityRole="button"
+          accessibilityLabel="Voir la checklist"
+        >
+          <Text style={styles.gaugeLabel}>
+            {softScore === SOFT_CHECK_TOTAL ? 'Tout est prêt' : `À compléter · ${softScore}/${SOFT_CHECK_TOTAL}`}
+          </Text>
+          <View style={styles.gaugeTrack}>
+            <View style={[styles.gaugeFill, { width: `${(softScore / SOFT_CHECK_TOTAL) * 100}%` }]} />
           </View>
-          <PressableClean onPress={() => openSheet('checklist')} pressedOpacity={0.85}>
-            <Text style={styles.checklistLink}>
-              {softScore === SOFT_CHECK_TOTAL ? 'Tout est prêt' : 'Voir la checklist'}
-            </Text>
-          </PressableClean>
-        </View>
-        <View style={styles.stickyBtns}>
-          <PressableClean
-            style={styles.btnSave}
-            onPress={() => void handleBarSave()}
-            disabled={savingZone}
-            pressedOpacity={0.88}
-          >
-            <Text style={styles.btnSaveTxt}>{savingZone ? '…' : 'Enregistrer'}</Text>
-          </PressableClean>
-          <PressableClean
-            style={styles.btnPublish}
-            onPress={() => void handlePublishToggle()}
-            disabled={publishing}
-            pressedOpacity={0.88}
-          >
-            <Text style={styles.btnPublishTxt}>
-              {publishing ? '…' : isPublished ? 'Dépublier' : 'Publier'}
-            </Text>
-          </PressableClean>
-        </View>
+        </PressableClean>
+        <PressableClean
+          style={styles.btnSave}
+          onPress={() => void handleBarSave()}
+          disabled={savingZone}
+          pressedOpacity={0.88}
+          accessibilityRole="button"
+        >
+          <Text style={styles.btnSaveTxt}>{savingZone ? '…' : 'Enregistrer'}</Text>
+        </PressableClean>
+        <PressableClean
+          style={[styles.btnPublish, isPublished && styles.btnUnpublish]}
+          onPress={() => void handlePublishToggle()}
+          disabled={publishing}
+          pressedOpacity={0.88}
+          accessibilityRole="button"
+        >
+          <Text style={[styles.btnPublishTxt, isPublished && styles.btnUnpublishTxt]}>
+            {publishing ? '…' : isPublished ? 'Dépublier' : 'Publier'}
+          </Text>
+        </PressableClean>
       </View>
 
       <EditSheetModal
@@ -1780,7 +1796,7 @@ const styles = createThemedStyles(() => ({
     borderRadius: 0,
     marginHorizontal: -20,
   },
-  coverImage: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
+  coverImage: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
   changePhotoBtn: {
     position: 'absolute',
     top: 14,
@@ -2141,90 +2157,74 @@ const styles = createThemedStyles(() => ({
     marginTop: 4,
     marginBottom: 8,
   },
-  contactDock: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-  },
 
+  /* Barre basse — jetons du thème actif */
   sticky: {
     position: 'absolute',
     left: 0,
     right: 0,
-    paddingTop: 12,
-    paddingBottom: 12,
-    paddingHorizontal: 18,
-    gap: 10,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: VITRINE.line,
-    backgroundColor: VITRINE.bgDeep,
-  },
-  checklistRow: {
+    bottom: 0,
     flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    gap: 12,
+    alignItems: 'center',
+    gap: 8,
+    paddingTop: 10,
+    paddingHorizontal: 14,
+    borderTopWidth: 1,
+    borderTopColor: VITRINE.line,
+    backgroundColor: VITRINE.bg,
   },
-  gaugeCol: { flex: 1, gap: 7 },
+  gaugeCol: { flex: 1, gap: 6, minWidth: 0 },
   gaugeLabel: {
     fontFamily: vitrineFonts.uiSemiBold,
-    fontSize: 10.5,
-    letterSpacing: 0.7,
+    fontSize: 10,
+    letterSpacing: 0.6,
     textTransform: 'uppercase',
-    color: VITRINE.accent,
+    color: colors.accentText,
   },
   gaugeTrack: {
-    height: 2,
-    borderRadius: 1,
-    backgroundColor: 'rgba(244,239,230,0.10)',
+    height: 3,
+    borderRadius: 2,
+    backgroundColor: colors.accentSubtle,
     overflow: 'hidden',
   },
   gaugeFill: {
     height: '100%',
-    backgroundColor: VITRINE.accent,
-    borderRadius: 1,
+    backgroundColor: colors.accentText,
+    borderRadius: 2,
   },
-  checklistLink: {
-    fontFamily: vitrineFonts.uiMedium,
-    fontSize: 12,
-    color: VITRINE.accentText,
-    paddingBottom: 2,
-  },
-  stickyBtns: { flexDirection: 'row', gap: 10 },
   btnSave: {
-    flex: 1,
-    height: 46,
+    height: 40,
+    paddingHorizontal: 14,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(244,239,230,0.18)',
+    borderColor: VITRINE.lineStrong,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
   },
   btnSaveTxt: {
     fontFamily: vitrineFonts.uiBold,
-    fontSize: 13.5,
+    fontSize: 13,
     color: VITRINE.text,
   },
   btnPublish: {
-    flex: 1,
-    height: 46,
+    height: 40,
+    paddingHorizontal: 16,
     borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: VITRINE.accent,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'transparent',
+    backgroundColor: colors.button,
   },
   btnPublishTxt: {
     fontFamily: vitrineFonts.uiBold,
-    fontSize: 13.5,
-    color: VITRINE.accentText,
+    fontSize: 13,
+    color: colors.buttonText,
   },
+  btnUnpublish: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.error },
+  btnUnpublishTxt: { color: colors.error },
 
   sheetRoot: { flex: 1, justifyContent: 'flex-end' },
   sheetVeil: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: 'rgba(8,7,6,0.62)',
   },
   sheetCard: {

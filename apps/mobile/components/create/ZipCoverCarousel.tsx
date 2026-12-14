@@ -214,12 +214,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#121212',
   },
   fill: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderWidth: 0,
     borderRadius: 0,
   },
   iconCenter: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
   },

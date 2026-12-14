@@ -116,7 +116,7 @@ const styles = createThemedStyles(() => ({
     overflow: 'hidden',
   },
   coverWrap: { height: 132, position: 'relative' },
-  cover: { ...StyleSheet.absoluteFillObject },
+  cover: { ...StyleSheet.absoluteFill },
   statusBadge: {
     position: 'absolute',
     top: spacing.md,

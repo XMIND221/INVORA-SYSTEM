@@ -8,7 +8,11 @@ export type PaytechEnv = 'prod' | 'test' | 'unset';
 
 export function readPaytechEnv(): PaytechEnv {
   const extra = Constants.expoConfig?.extra as Record<string, string> | undefined;
-  const raw = (extra?.EXPO_PUBLIC_PAYTECH_ENV ?? process.env.EXPO_PUBLIC_PAYTECH_ENV ?? '').trim();
+  const raw = (
+    extra?.EXPO_PUBLIC_BICTORYS_ENV ??
+    process.env.EXPO_PUBLIC_BICTORYS_ENV ??
+    ''
+  ).trim();
   if (raw === 'prod' || raw === 'test') return raw;
   return 'unset';
 }

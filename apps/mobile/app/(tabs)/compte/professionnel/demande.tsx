@@ -7,11 +7,13 @@ export default function ProfessionnelDemandeScreen() {
   return (
     <MobileShell
       keyboard
+      scroll={false}
+      style={{ paddingBottom: 0 }}
       header={
         <ScreenHeader
           back={'/(tabs)/compte/professionnel' as Href}
-          eyebrow="Professionnel"
-          title="Publier un établissement"
+          transparent
+          brand
         />
       }
     >

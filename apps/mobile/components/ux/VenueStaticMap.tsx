@@ -8,7 +8,7 @@ const ZOOM = 15;
 const COLS = 3;
 const ROWS = 3;
 const NIGHT = '#0B0E13';
-const GOLD = '#D4AF37';
+const GOLD = '#9D88E6';
 const MEDAL = 44;
 const TIP = 7;
 
@@ -102,7 +102,7 @@ const styles = StyleSheet.create({
     backgroundColor: NIGHT,
   },
   grid: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   row: {
     flex: 1,
@@ -113,9 +113,9 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   goldEdge: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(212,175,55,0.28)',
+    borderColor: 'rgba(157,136,230,0.28)',
   },
   pin: {
     position: 'absolute',
@@ -144,7 +144,7 @@ const styles = StyleSheet.create({
     height: MEDAL - 10,
     borderRadius: (MEDAL - 10) / 2,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(212,175,55,0.35)',
+    borderColor: 'rgba(157,136,230,0.35)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -169,6 +169,6 @@ const styles = StyleSheet.create({
     bottom: 4,
     fontSize: 8,
     letterSpacing: 0.3,
-    color: 'rgba(212,175,55,0.55)',
+    color: 'rgba(157,136,230,0.55)',
   },
 });

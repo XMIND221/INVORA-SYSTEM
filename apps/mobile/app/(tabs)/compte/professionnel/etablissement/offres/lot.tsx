@@ -1,20 +1,11 @@
-import type { Href } from 'expo-router';
-import { MobileShell } from '@/components/invora/MobileShell';
-import { ScreenHeader } from '@/components/invora/ScreenHeader';
+import { VenueShell } from '@/components/professional/venue/VenueShell';
 import { OfferBatchCreateWorkspace } from '@/components/professional/OfferBatchCreateWorkspace';
 
-export default function ProfessionnelOffresLotScreen() {
+/** Créer un ou plusieurs accès. */
+export default function Screen() {
   return (
-    <MobileShell
-      header={
-        <ScreenHeader
-          back={'/(tabs)/compte/professionnel/etablissement/offres' as Href}
-          eyebrow="Offres"
-          title="Créer un ou plusieurs accès"
-        />
-      }
-    >
+    <VenueShell back="/(tabs)/compte/professionnel/etablissement/offres" keyboard>
       <OfferBatchCreateWorkspace />
-    </MobileShell>
+    </VenueShell>
   );
 }

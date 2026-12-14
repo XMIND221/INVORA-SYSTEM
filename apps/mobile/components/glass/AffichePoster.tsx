@@ -14,6 +14,8 @@ import { paintSocialCard, type SocialPaletteId } from '@/lib/glass/social-palett
 import type { EventMotif } from '@/lib/event-motif';
 import { fonts } from '@/constants/theme';
 import type { GlassEvent, Moment } from '@/components/glass/GlassPoster';
+import { InvoraWordmark } from '@/components/ux/InvoraWordmark';
+import { INVORA_BRAND } from '@/lib/invora-brand-assets';
 
 /**
  * Affiche INVORA — une direction artistique par famille (composition),
@@ -202,8 +204,8 @@ export function AffichePoster({
           slug: event.slug,
           print: foilFor(famId, true).stops[1]!,
           bright: foilFor(famId, false).stops[1]!,
-          sealInk: assets('brand/symbol-ink.svg'),
-          sealWhite: assets('brand/symbol-white.svg'),
+          sealInk: INVORA_BRAND.symboleNoir,
+          sealWhite: INVORA_BRAND.symboleBlanc,
         })}
       </View>
     );
@@ -633,7 +635,7 @@ export function AffichePoster({
         >
           <View style={{ width: 40 * k, height: 1, backgroundColor: gold, opacity: 0.6 }} />
           <Text style={{ fontFamily: fonts.monoMedium, fontSize: 15 * k, letterSpacing: 4, color: paint.sub }}>VIA</Text>
-          <Text style={{ fontFamily: fonts.display, fontSize: 20 * k, letterSpacing: 6, color: ink }}>INVORA</Text>
+          <InvoraWordmark height={20 * k} tint={ink} />
           <View style={{ width: 40 * k, height: 1, backgroundColor: gold, opacity: 0.6 }} />
         </View>
       ) : null}

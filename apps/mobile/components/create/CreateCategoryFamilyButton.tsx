@@ -185,7 +185,7 @@ const styles = createThemedStyles(() => ({
     elevation: 4,
   },
   compactVeil: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   compactBadge: {
     position: 'absolute',

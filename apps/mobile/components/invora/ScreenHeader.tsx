@@ -52,10 +52,10 @@ export function ScreenHeader({
   const iconColor = tone === 'light' ? colors.warmForeground : colors.foreground;
   const btnBorder =
     tone === 'light'
-      ? 'rgba(212,175,55,0.42)'
+      ? 'rgba(157,136,230,0.42)'
       : isLightCanvas()
         ? colors.borderStrong
-        : 'rgba(212,175,55,0.32)';
+        : 'rgba(157,136,230,0.32)';
   const btnBg =
     tone === 'light'
       ? 'rgba(11,14,19,0.45)'
@@ -159,7 +159,7 @@ const styles = createThemedStyles(() => ({
   headerSolid: {
     backgroundColor: colors.bgBase,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(212,175,55,0.28)',
+    borderBottomColor: 'rgba(157,136,230,0.28)',
   },
   navRow: {
     flexDirection: 'row',
@@ -174,7 +174,7 @@ const styles = createThemedStyles(() => ({
     height: 40,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(212,175,55,0.32)',
+    borderColor: 'rgba(157,136,230,0.32)',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.04)',

@@ -64,6 +64,8 @@ export function storyInputFromDraft(
     subtitle: draft.subtitle?.trim() || null,
     dressCode: draft.dressCode?.trim() || null,
     guestNotes: draft.guestNotes?.trim() || null,
+    celebrantName1: draft.celebrantName1?.trim() || null,
+    celebrantName2: draft.celebrantName2?.trim() || null,
   };
 }
 
@@ -80,5 +82,7 @@ export function storyInputFromDigitalPass(pass: DigitalPass): PassStoryInput {
     subtitle: pass.event.subtitle || null,
     dressCode: pass.event.dressCode || null,
     guestNotes: pass.event.guestNotes || null,
+    celebrantName1: pass.event.celebrantName1 || null,
+    celebrantName2: pass.event.celebrantName2 || null,
   };
 }

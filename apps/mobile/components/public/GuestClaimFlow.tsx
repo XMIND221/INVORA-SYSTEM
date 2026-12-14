@@ -11,19 +11,18 @@ import {
   View,
 } from 'react-native';
 import { AccessEventStory } from '@/components/access-catalog/AccessEventStory';
-import { OfficialInvoraCard } from '@/components/official-card/OfficialInvoraCard';
 import { GuestPassExperience } from '@/components/public/GuestPassExperience';
+import { GuestEventPoster } from '@/components/public/GuestEventPoster';
 import { ProductErrorScreen } from '@/components/errors/ProductErrorScreen';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { FadeInView } from '@/components/ux/FadeInView';
 import { InvoraBrandMark } from '@/components/ux/InvoraBrandMark';
 import { useAuth } from '@/contexts/AuthContext';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
+import { parseEventCreateMetadata } from '@/lib/event-create-metadata';
 import { inviterAccessLabel } from '@/lib/invora-supports';
 import { productErrorFromClaimReason, type ProductErrorCode } from '@/lib/error-states';
-import { invoraCardPropsFromLive } from '@/lib/invora-card/build-props-from-live';
 import { INVORA_CARD_HEIGHT, INVORA_CARD_WIDTH } from '@/lib/invora-card/types';
-import { resolveEventCoverUri } from '@/lib/resolve-event-cover';
 import { parseAuthIdentifier } from '@/services/passwordless-auth.service';
 import { fetchDigitalPass } from '@/services/digital-pass.service';
 import {
@@ -34,7 +33,6 @@ import { listGuestPassesForDevice } from '@/services/guest-access.service';
 import { reconcileUserInvitations } from '@/services/in-app-invite.service';
 import {
   fetchPublicClaimPreview,
-  formatClaimEventDateTime,
   type PublicClaimPreview,
 } from '@/services/public-claim.service';
 import type { DigitalPass } from '@/types/digital-pass';
@@ -44,6 +42,22 @@ import { colors, fonts, radius, spacing,
 import { useTheme } from '@/hooks/useTheme';
 
 type Step = 'welcome' | 'secret' | 'whatsapp' | 'pass';
+
+function storyFromClaimPreview(preview: PublicClaimPreview) {
+  const meta = parseEventCreateMetadata(preview.description);
+  return {
+    eventTitle: preview.title,
+    startsAt: preview.startsAt,
+    location: preview.location,
+    coverUrl: preview.coverUrl,
+    organizerName: meta.organizer || null,
+    categorySlug: meta.categorySlug || null,
+    subtitle: meta.subtitle || null,
+    guestNotes: meta.guestNotes || null,
+    celebrantName1: meta.celebrantName1 || null,
+    celebrantName2: meta.celebrantName2 || null,
+  };
+}
 
 const CARD_ASPECT = INVORA_CARD_HEIGHT / INVORA_CARD_WIDTH;
 const CARD_H_PAD = spacing.lg * 2;
@@ -157,22 +171,6 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
   }, [eventRef]);
 
   const parsedWhatsapp = useMemo(() => parseAuthIdentifier(whatsapp), [whatsapp]);
-  const { date, time } = formatClaimEventDateTime(preview?.startsAt ?? null);
-
-  const cardProps = useMemo(() => {
-    if (!preview) return null;
-    return invoraCardPropsFromLive({
-      title: preview.title,
-      dateLabel: date,
-      location: preview.location,
-      coverUri: resolveEventCoverUri(preview.coverUrl),
-      coverUrl: preview.coverUrl,
-      universe: 'inviter',
-      mode: 'communication',
-      eventId: preview.id,
-      eventSlug: preview.slug,
-    });
-  }, [preview, date]);
 
   async function finishClaimWithPhone(phoneE164: string) {
     const claimResult = await claimInviterGuestAccess(
@@ -332,20 +330,11 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
         <InvoraBrandMark variant="symbole" height={56} luminous chroma style={styles.brandMark} />
         {step === 'secret' ? (
           <View style={styles.section}>
-            {cardProps && !keyboardVisible ? (
-              <View style={[styles.cardFrame, { width: cardSize.width, height: cardSize.height }]}>
-                <OfficialInvoraCard {...cardProps} width={cardSize.width} height={cardSize.height} />
-              </View>
+            {!keyboardVisible ? (
+              <GuestEventPoster preview={preview} maxHeight={440} maxWidth={cardSize.width} />
             ) : null}
 
-            <AccessEventStory
-              input={{
-                eventTitle: preview.title,
-                startsAt: preview.startsAt,
-                location: preview.location,
-                coverUrl: preview.coverUrl,
-              }}
-            />
+            <AccessEventStory input={storyFromClaimPreview(preview)} />
 
             <Text style={styles.stepTitle}>Code secret</Text>
             <Text style={styles.hint}>
@@ -361,7 +350,6 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
               onChangeText={setSecretCode}
               autoCapitalize="characters"
               autoCorrect={false}
-              autoFocus
             />
             {error ? <Text style={styles.error}>{error}</Text> : null}
             <CtaButton
@@ -375,6 +363,9 @@ export function GuestClaimFlow({ eventRef, initialSecret }: Props) {
 
         {step === 'whatsapp' ? (
           <View style={styles.section}>
+            {!keyboardVisible ? (
+              <GuestEventPoster preview={preview} maxHeight={300} maxWidth={cardSize.width} />
+            ) : null}
             <Text style={styles.stepTitle}>Numéro WhatsApp</Text>
             <Text style={styles.hint}>
               Entrez le WhatsApp que l’organisateur a enregistré pour vous.

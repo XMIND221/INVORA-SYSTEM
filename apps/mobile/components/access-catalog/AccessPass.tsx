@@ -7,6 +7,7 @@ import { ACCESS_STATUS, AccessStatus, AccessType, FONT, INK, MOTION, ND } from '
 import { AccessQR } from '@/components/access-catalog/AccessQR';
 import { InvoraAccessSymbol, InvoraAccessWordmark } from '@/components/access-catalog/InvoraAccessSymbol';
 import { useReducedMotion } from '@/components/access-catalog/useReducedMotion';
+import { InvoraWordmark } from '@/components/ux/InvoraWordmark';
 
 export type PassData = {
   eventTitle: string;
@@ -111,7 +112,7 @@ export function AccessPass({ type, data, width = 360 }: Props) {
               <View style={s.brand}>
                 <InvoraAccessSymbol size={22} />
                 <View style={{ gap: 2 }}>
-                  <Text style={s.brandTitle}>INVORA</Text>
+                  <InvoraWordmark height={14} />
                   <Text style={s.brandSub}>VERIFIED ACCESS</Text>
                 </View>
               </View>

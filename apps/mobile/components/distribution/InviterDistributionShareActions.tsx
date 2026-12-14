@@ -312,9 +312,9 @@ const styles = createThemedStyles(() => ({
     gap: spacing.sm,
     padding: spacing.sm,
     borderRadius: radius.md,
-    backgroundColor: 'rgba(212,175,55,0.12)',
+    backgroundColor: 'rgba(157,136,230,0.12)',
     borderWidth: 1,
-    borderColor: 'rgba(212,175,55,0.35)',
+    borderColor: 'rgba(157,136,230,0.35)',
   },
   coachText: {
     flex: 1,

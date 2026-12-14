@@ -130,7 +130,7 @@ const styles = createThemedStyles(() => ({
     marginBottom: spacing.md,
     gap: 4,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(212,175,55,0.22)',
+    borderBottomColor: 'rgba(157,136,230,0.22)',
     paddingBottom: spacing.sm,
   },
   navRow: {
@@ -145,7 +145,7 @@ const styles = createThemedStyles(() => ({
     height: 40,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(212,175,55,0.32)',
+    borderColor: 'rgba(157,136,230,0.32)',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'rgba(255,255,255,0.04)',

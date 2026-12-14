@@ -76,7 +76,7 @@ export default function CreditPurchaseSuccessScreen() {
       ? `${creditsAdded} crédits ont été ajoutés à votre portefeuille.`
       : status === 'failed'
         ? 'Le paiement a été annulé ou a échoué. Aucun crédit n’a été débité.'
-        : 'Si votre paiement PayTech est confirmé, vos crédits seront ajoutés automatiquement sous quelques secondes.';
+        : 'Si votre paiement Bictorys est confirmé, vos crédits seront ajoutés automatiquement sous quelques secondes.';
 
   return (
     <MobileShell

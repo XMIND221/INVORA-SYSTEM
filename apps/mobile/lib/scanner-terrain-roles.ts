@@ -50,7 +50,7 @@ export const TERRAIN_SCANNER_ROLES: TerrainScannerRoleDef[] = [
     defaultGate: 'vip',
     permissions: ['scan.vip', 'scan.vvip', 'scan.standard', 'gate.vip', 'gate.main'],
     allowedAccessTypes: ['VIP', 'VVIP', 'Standard'],
-    accent: '#D4AF37',
+    accent: '#9D88E6',
     icon: 'star',
   },
   {

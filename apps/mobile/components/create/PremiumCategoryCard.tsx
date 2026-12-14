@@ -55,7 +55,7 @@ const styles = createThemedStyles(() => ({
   selected: { borderColor: colors.foreground, borderWidth: 2 },
   thumb: { width: 84, height: '100%' },
   thumbOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     width: 84,
   },
   body: {

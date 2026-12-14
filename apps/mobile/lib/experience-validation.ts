@@ -34,7 +34,8 @@ export function validateCategoryStep(draft: ExperienceCreateDraft): string[] {
 }
 
 export function validateGestionStep(draft: ExperienceCreateDraft): string[] {
-  if (!draft.managementMode) return ['Choisissez solo ou collaboratif'];
+  // Étape « Gestion » retirée (déc. 2026) : un événement sans choix est géré en solo.
+  void draft;
   return [];
 }
 

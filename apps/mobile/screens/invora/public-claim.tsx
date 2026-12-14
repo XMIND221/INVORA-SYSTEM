@@ -7,6 +7,7 @@ import { ScreenHeader } from '@/components/invora/ScreenHeader';
 import { ProductErrorScreen } from '@/components/errors/ProductErrorScreen';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
+import { showEstablishmentSurfaces } from '@/lib/invora-v1';
 import { inviteEntryHref, parseInviteEntry } from '@/lib/invite-entry';
 import { normalizeClaimRef } from '@/lib/claim-ref';
 import type { ProductErrorCode } from '@/lib/error-states';
@@ -41,6 +42,10 @@ export function PublicClaimScreen() {
   async function onContinue() {
     const entry = parseInviteEntry(typed);
     if (entry.kind === 'visitor_venue') {
+      if (!showEstablishmentSurfaces()) {
+        setError('link_invalid');
+        return;
+      }
       const href = inviteEntryHref(entry);
       if (href) {
         await setExperience('visiteur', { navigate: false });

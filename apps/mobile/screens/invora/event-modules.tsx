@@ -114,7 +114,7 @@ export function JourJScreen() {
   return (
     <MobileShell showTabs
       bg={isInviter ? 'inviter' : 'vendre'}
-      header={<ScreenHeader back={ev('')} eyebrow="Hub" title="Terrain" />}
+      header={<ScreenHeader back={ev('')} eyebrow="Hub" title="Agents scanner" />}
     >
       <ScrollView
         contentContainerStyle={styles.mesAccesBody}
@@ -147,7 +147,7 @@ export function EventScannerScreen() {
   return (
     <MobileShell showTabs
       bg={isInviter ? 'inviter' : 'vendre'}
-      header={<ScreenHeader back={ev('/jour-j')} eyebrow="Terrain" title="Scanner" />}
+      header={<ScreenHeader back={ev('/jour-j')} eyebrow="Agents scanner" title="Scanner" />}
       scroll={false}
     >
       <HubModuleGate eventId={eventId} module="scanner">
@@ -164,9 +164,9 @@ export function EventScannerScreen() {
 export function StudioScreen() {
   useTheme();
   const { event, eventId, ev , isLoading, refetch } = useEventParams();
-  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
   const hub = useExperienceHub(eventId);
   const { user } = useAuth();
+  if (!event) return <EventUnavailable isLoading={isLoading} refetch={refetch} />;
   const isInviter = event.universe === 'inviter';
 
   if (isInviter) {
@@ -408,7 +408,7 @@ export function MesAccesScreen() {
           categorySlug={event.category}
           readOnly={hub.event ? isEventReadOnly(hub.event) : false}
           onRefresh={onRefresh}
-          openOnAdd={intent === 'add' || tab === 'guests'}
+          openOnAdd={intent === 'add'}
         />
         </HubModuleGate>
     </MobileShell>

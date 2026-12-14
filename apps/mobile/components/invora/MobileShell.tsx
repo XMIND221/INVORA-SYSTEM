@@ -15,6 +15,8 @@ type Props = {
   header?: ReactNode;
   style?: ViewStyle;
   bg?: ShellBg;
+  /** Couleur de fond explicite (ex. `#0B0E13` pour les écrans luxe sombres). */
+  backgroundColor?: string;
   scroll?: boolean;
   /** Remonte le contenu au-dessus du clavier (formulaires). */
   keyboard?: boolean;
@@ -28,6 +30,7 @@ export function MobileShell({
   header,
   style,
   bg = 'default',
+  backgroundColor,
   scroll = true,
   keyboard = false,
   ambient,
@@ -93,7 +96,7 @@ export function MobileShell({
   }
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.bgBase }]}>
+    <View style={[styles.root, { backgroundColor: backgroundColor ?? colors.bgBase }]}>
       {chrome}
     </View>
   );

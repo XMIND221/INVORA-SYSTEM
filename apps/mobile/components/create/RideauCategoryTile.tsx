@@ -20,7 +20,7 @@ import {
 import { fonts } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
-const GOLD = '#E8C98A';
+const GOLD = '#AF9FD3';
 const INK = '#F6EFE3';
 const SUB = '#D6D0C6';
 
@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0B0E13',
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: 'rgba(232,201,138,0.30)',
+    borderColor: 'rgba(175,159,211,0.30)',
     overflow: 'hidden',
     shadowColor: 'rgb(40,25,10)',
     shadowOpacity: 0.22,
@@ -195,14 +195,14 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   cardSelected: {
-    borderColor: 'rgba(232,201,138,0.70)',
+    borderColor: 'rgba(175,159,211,0.70)',
   },
   photoClip: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     overflow: 'hidden',
   },
   photoLayer: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   sheen: {
     position: 'absolute',
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
     height: 26,
     borderRadius: 13,
     borderWidth: 1,
-    borderColor: 'rgba(232,201,138,0.5)',
+    borderColor: 'rgba(175,159,211,0.5)',
     alignItems: 'center',
     justifyContent: 'center',
   },

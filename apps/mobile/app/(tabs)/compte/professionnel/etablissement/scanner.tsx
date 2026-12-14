@@ -1,25 +1,11 @@
-import type { Href } from 'expo-router';
-import { MobileShell } from '@/components/invora/MobileShell';
-import { ScreenHeader } from '@/components/invora/ScreenHeader';
-import { LeaveVenueSpacesButton } from '@/components/professional/LeaveVenueSpacesButton';
+import { VenueShell } from '@/components/professional/venue/VenueShell';
 import { VenueScannerWorkspace } from '@/components/professional/VenueScannerWorkspace';
 
-/** Scanner établissement — header Accueil (eyebrow + titre) via ScreenHeader aligné. */
-export default function ProfessionnelScannerScreen() {
+/** Scanner — valide les accès présentés par les visiteurs. */
+export default function Screen() {
   return (
-    <MobileShell
-      showTabs
-      header={
-        <ScreenHeader
-          back={'/(tabs)/compte/professionnel/etablissement' as Href}
-          eyebrow="Établissement"
-          title="Scanner"
-          right={<LeaveVenueSpacesButton />}
-        />
-      }
-      scroll={false}
-    >
+    <VenueShell>
       <VenueScannerWorkspace />
-    </MobileShell>
+    </VenueShell>
   );
 }

@@ -36,7 +36,7 @@ export const GlassPosterStage = forwardRef<GlassPosterHandle, Props>(function Gl
   { typeId, event, format = 'post', moment = 'annonce', maxHeight = 420, maxWidth, paletteId = 'auto', posterStyle },
   ref,
 ) {
-  const inner = useRef<View>(null);
+  const inner = useRef<React.ComponentRef<typeof View>>(null);
   const { width: winW } = useWindowDimensions();
   const [srcW, srcH] = glassPosterSize(format);
   const capW = maxWidth ?? Math.max(240, winW - 40);

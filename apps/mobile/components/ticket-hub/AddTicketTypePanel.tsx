@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { InvoraFieldLabel } from '@/components/ux/InvoraFieldLabel';
 import { QuoteSummaryCard } from '@/components/ux/QuoteSummaryCard';
 import { TicketBenefitsEditor } from '@/components/ticket-hub/TicketBenefitsEditor';
 import { PressableClean } from '@/components/PressableClean';
@@ -106,7 +107,7 @@ export function AddTicketTypePanel({ eventId, onCreated, onCancel }: Props) {
         ))}
       </View>
 
-      <Text style={styles.fieldLabel}>Nom</Text>
+      <InvoraFieldLabel>Nom</InvoraFieldLabel>
       <TextInput
         value={name}
         onChangeText={setName}
@@ -115,7 +116,7 @@ export function AddTicketTypePanel({ eventId, onCreated, onCancel }: Props) {
         placeholderTextColor={colors.mutedForeground}
       />
 
-      <Text style={styles.fieldLabel}>Prix (FCFA)</Text>
+      <InvoraFieldLabel>Prix (FCFA)</InvoraFieldLabel>
       <TextInput
         value={priceText}
         onChangeText={setPriceText}
@@ -125,7 +126,7 @@ export function AddTicketTypePanel({ eventId, onCreated, onCancel }: Props) {
         placeholderTextColor={colors.mutedForeground}
       />
 
-      <Text style={styles.fieldLabel}>Quantité</Text>
+      <InvoraFieldLabel>Quantité</InvoraFieldLabel>
       <TextInput
         value={qtyText}
         onChangeText={setQtyText}
@@ -146,7 +147,7 @@ export function AddTicketTypePanel({ eventId, onCreated, onCancel }: Props) {
             { label: 'Frais de service INVORA (brut)', value: formatFcfa(quote.invoraGrossFcfa ?? quote.commissionPerTicketFcfa) },
             { label: 'Potentiel net total', value: formatFcfa((quote.venueNetFcfa ?? 0) * quantity) },
           ]}
-          hint="Grille officielle · présence 0 F · +10 % visiteur · le lieu conserve 100 % du billet · INVORA net = frais de service − PayTech (après paiement, mode test)."
+          hint="Grille officielle · présence 0 F · +10 % visiteur · le lieu conserve 100 % du billet · INVORA net = frais de service − Bictorys (après paiement, mode test)."
         />
       ) : null}
 
@@ -199,9 +200,12 @@ const styles = createThemedStyles(() => ({
   chipText: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
   chipTextActive: { color: '#3B82F6', fontFamily: fonts.sansMedium },
   fieldLabel: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    color: colors.mutedForeground,
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
+    color: colors.textPrimary,
+    textAlign: 'left',
     marginBottom: spacing.xs,
     marginTop: spacing.sm,
   },

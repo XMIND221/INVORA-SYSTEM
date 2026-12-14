@@ -270,7 +270,7 @@ export const VENUE_SOCIAL_FIELD_COLOR: Record<keyof VenueSocialCopy | 'caption',
   invitation: '#F4C6A8',
   nom: '#FFF8EE',
   lieu: '#7EB8FF',
-  offre: '#E6C35C',
+  offre: '#927BC7',
   cta: '#E4703A',
   caption: '#C4C4CF',
 };

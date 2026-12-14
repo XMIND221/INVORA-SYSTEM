@@ -1,5 +1,10 @@
 import Constants from 'expo-constants';
 import { getDeviceId } from '@/lib/device-id';
+import {
+  formatInvoraCode,
+  isValidOfficialInvoraCode,
+  looksLikeOfficialInvoraCode,
+} from '@/lib/invora-official-code';
 import { deleteSecureItem, getSecureItem, setSecureItem } from '@/lib/secure-storage';
 import { parseTerrainRoleFromLabel, permissionsForTerrainRole } from '@/lib/scanner-terrain-roles';
 import { mapUniversalPassValidation } from '@/lib/universal-pass';
@@ -88,7 +93,12 @@ function mapSession(row: Record<string, unknown>, sessionToken?: string): Scanne
 export async function activateScannerTempSession(code: string): Promise<ScannerTempSession> {
   const deviceId = await getDeviceId();
   const appVersion = Constants.expoConfig?.version ?? null;
-  const trimmed = code.trim();
+  // Saisie libre acceptée (minuscules, espaces, sans tirets) → format officiel INVORA.
+  const trimmed = formatInvoraCode(code);
+  if (looksLikeOfficialInvoraCode(trimmed) && !isValidOfficialInvoraCode(trimmed)) {
+    // Clé de contrôle fausse : faute de frappe, inutile d'interroger le serveur.
+    throw new Error('scanner_code_invalid');
+  }
   const isSecurityCode = /^INV-SEC-/i.test(trimmed);
 
   const { data, error } = await (

@@ -55,7 +55,7 @@ const ORIGINAL_PACK: StudioColorPackMeta = {
   id: 'original',
   label: 'Kit natif',
   subtitle: "Design d'origine",
-  swatch: ['#B8893C', '#E8D9B5', '#FBF6EA'],
+  swatch: ['#6C589C', '#E8D9B5', '#FBF6EA'],
   textureId: 'none',
   textureKind: 'none',
   textureOpacity: 0,

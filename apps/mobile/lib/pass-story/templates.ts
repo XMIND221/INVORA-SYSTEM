@@ -21,6 +21,7 @@ export function formatPassStoryDate(iso: string | null | undefined): string | nu
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    timeZone: 'UTC', // heure de Dakar
   });
 }
 

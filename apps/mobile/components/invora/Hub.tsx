@@ -50,7 +50,7 @@ export function SmartHubPanel({ event }: { event: MockEvent }) {
         </View>
         <View style={styles.progressTrack}>
           <LinearGradient
-            colors={isInviter ? ['#E8C547', '#C9A227'] : ['#6B8EFF', '#3B82F6']}
+            colors={isInviter ? ['#CFC3FA', '#9D88E6'] : ['#6B8EFF', '#3B82F6']}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 0 }}
             style={[styles.progressFill, { width: `${pct}%` }]}
@@ -120,10 +120,10 @@ export function HubThreeDoors({ event }: { event: MockEvent }) {
               <LinearGradient
                 colors={
                   isInviter
-                    ? ['rgba(212,175,55,0.1)', colors.card]
+                    ? ['rgba(157,136,230,0.1)', colors.card]
                     : ['rgba(59,130,246,0.1)', colors.card]
                 }
-                style={StyleSheet.absoluteFillObject}
+                style={StyleSheet.absoluteFill}
               />
               <IconWell icon={d.icon} universe={event.universe} />
               <Text style={styles.doorTitle}>{d.title}</Text>

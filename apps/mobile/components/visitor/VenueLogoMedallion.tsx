@@ -34,7 +34,7 @@ export function VenueLogoMedallion({
   const medallion = (
     <View style={[styles.wrap, { width: ring, height: ring }, style]}>
       <LinearGradient
-        colors={['#F2D998', '#E3AB55', '#B8892E', '#E8C06A']}
+        colors={['#BBACDE', '#8C75C3', '#644D99', '#9B86CC']}
         start={{ x: 0.1, y: 0 }}
         end={{ x: 0.9, y: 1 }}
         style={[styles.ring, { width: ring, height: ring, borderRadius: ring / 2 }]}
@@ -95,7 +95,7 @@ const styles = createThemedStyles(() => ({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(227,171,85,0.08)',
+    backgroundColor: 'rgba(140,117,195,0.08)',
   },
   emptyHint: {
     fontFamily: vitrineFonts.uiMedium,

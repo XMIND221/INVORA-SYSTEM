@@ -1,7 +1,11 @@
-import type { Href } from 'expo-router';
-import { Redirect } from 'expo-router';
+import { VenueShell } from '@/components/professional/venue/VenueShell';
+import { VenueTeamWorkspace } from '@/components/professional/VenueTeamWorkspace';
 
-/** Alias — le cockpit Terrain est unifié sur /scanner. */
-export default function ProfessionnelEquipeScreen() {
-  return <Redirect href={'/(tabs)/compte/professionnel/etablissement/scanner' as Href} />;
+/** Équipe — personnes qui accueillent et scannent sur place. */
+export default function Screen() {
+  return (
+    <VenueShell keyboard>
+      <VenueTeamWorkspace />
+    </VenueShell>
+  );
 }

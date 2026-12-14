@@ -18,7 +18,7 @@ export function isIntegrationRequired(id: IntegrationId): boolean {
   return INVORA_V1_INTEGRATIONS[id].required;
 }
 
-/** PayTech est le rail lieux. CinetPay / wallets natifs restent optionnels. */
+/** Bictorys est le rail de paiement, en test. */
 export function assertV1Integration(id: IntegrationId): void {
   const integration = INVORA_V1_INTEGRATIONS[id];
   if (integration.required && !integration.enabled) {

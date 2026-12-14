@@ -12,7 +12,9 @@ import { useRouter, useSegments } from 'expo-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRole } from '@/contexts/RoleContext';
 import { hapticLight } from '@/lib/haptics';
+import { INVORA_V1 } from '@/lib/invora-v1';
 import { resolveRouteKey } from '@/lib/navigation-engine';
+import { setThemeSpace } from '@/lib/theme-store';
 import {
   experienceHomeRoute,
   experienceToBackendRole,
@@ -45,6 +47,7 @@ export function InvoraExperienceProvider({ children }: { children: ReactNode }) 
   const userId = user?.id;
 
   const [experience, setExperienceState] = useState<InvoraExperienceId>(() => {
+    if (!INVORA_V1.venueVisitorLive) return 'organisateur';
     const peek = peekPreferredExperience(userId);
     if (peek) return peek;
     return availableRoles.includes('organisateur') ? 'organisateur' : 'visiteur';
@@ -55,8 +58,9 @@ export function InvoraExperienceProvider({ children }: { children: ReactNode }) 
 
   useEffect(() => {
     if (!userId) {
-      experienceRef.current = 'visiteur';
-      setExperienceState('visiteur');
+      const loggedOut = INVORA_V1.venueVisitorLive ? 'visiteur' : 'organisateur';
+      experienceRef.current = loggedOut;
+      setExperienceState(loggedOut);
       setReady(true);
       return;
     }
@@ -64,12 +68,16 @@ export function InvoraExperienceProvider({ children }: { children: ReactNode }) 
     void readPreferredExperience(userId).then((stored) => {
       if (cancelled) return;
       const latest = peekPreferredExperience(userId);
-      const next = latest ?? stored;
+      const remembered = latest ?? stored;
+      const next = !INVORA_V1.venueVisitorLive && remembered === 'visiteur' ? 'organisateur' : remembered;
       if (next) {
         experienceRef.current = next;
         setExperienceState(next);
+        if (next !== remembered && userId) void writePreferredExperience(userId, next);
       } else {
-        const initial = availableRoles.includes('organisateur') ? 'organisateur' : 'visiteur';
+        const initial = !INVORA_V1.venueVisitorLive || availableRoles.includes('organisateur')
+          ? 'organisateur'
+          : 'visiteur';
         experienceRef.current = initial;
         setExperienceState(initial);
         void writePreferredExperience(userId, initial);
@@ -84,6 +92,7 @@ export function InvoraExperienceProvider({ children }: { children: ReactNode }) 
 
   const setExperience = useCallback(
     async (next: InvoraExperienceId, opts?: { navigate?: boolean }) => {
+      if (next === 'visiteur' && !INVORA_V1.venueVisitorLive) next = 'organisateur';
       if (next === experienceRef.current) {
         if (opts?.navigate === true) router.replace(experienceHomeRoute(next) as never);
         return;
@@ -108,6 +117,19 @@ export function InvoraExperienceProvider({ children }: { children: ReactNode }) 
     },
     [prepareSpace, router, segments, userId],
   );
+
+  /*
+   * Thème lié à l'espace : organisateur (et espace établissement, même ouvert
+   * depuis le profil visiteur) = clair ; visiteur = sombre.
+   */
+  const routeKey = resolveRouteKey(segments as string[]);
+  const themeSpace =
+    experience === 'organisateur' || routeKey.startsWith('compte/professionnel')
+      ? 'organisateur'
+      : 'visiteur';
+  useEffect(() => {
+    setThemeSpace(themeSpace);
+  }, [themeSpace]);
 
   const value = useMemo(
     (): InvoraExperienceContextValue => ({

@@ -19,6 +19,7 @@ export function resolveEffectivePermissions(
 
   if (availableRoles.includes('organisateur') || availableRoles.includes('admin')) {
     keys.add('events.view');
+    keys.add('events.create');
     keys.add('events.manage');
   }
 

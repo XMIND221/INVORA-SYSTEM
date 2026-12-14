@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { InvoraFieldLabel } from '@/components/ux/InvoraFieldLabel';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
 import type { InvoraIconName } from '@/lib/invora-icon-registry';
 import { feedback } from '@/lib/feedback';
@@ -57,7 +58,7 @@ function CopyField({ label, value, onOpen }: { label: string; value: string; onO
       pressedOpacity={0.9}
     >
       <View style={styles.fieldBody}>
-        <Text style={styles.fieldLabel}>{label}</Text>
+        <InvoraFieldLabel>{label}</InvoraFieldLabel>
         <Text style={styles.fieldValue} numberOfLines={1}>
           {value || '—'}
         </Text>
@@ -242,10 +243,12 @@ const styles = createThemedStyles(() => ({
   },
   fieldBody: { flex: 1, minWidth: 0 },
   fieldLabel: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 10,
-    letterSpacing: 0.4,
-    color: colors.mutedForeground,
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
+    color: colors.textPrimary,
+    textAlign: 'left',
   },
   fieldValue: {
     fontFamily: fonts.sans,

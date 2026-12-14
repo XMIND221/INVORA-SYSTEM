@@ -60,7 +60,7 @@ export async function ensureLocalImageUri(uri: string): Promise<string> {
   return local;
 }
 
-export async function captureViewToImage(viewRef: RefObject<View | null>): Promise<string> {
+export async function captureViewToImage(viewRef: RefObject<React.ComponentRef<typeof View> | null>): Promise<string> {
   if (!viewRef.current) throw new Error('Capture Mother Card indisponible.');
   const uri = await captureRef(viewRef, { format: 'png', quality: 1, result: 'tmpfile' });
   const local = normalizeShareableFileUri(uri);

@@ -1,12 +1,13 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Circle } from 'react-native-svg';
+import { MotionEnter } from '@/components/ux/MotionEnter';
 import { CachedCoverImage } from '@/components/media/CachedCoverImage';
 import { PressableClean } from '@/components/PressableClean';
-import { Badge } from '@/components/ux/Badge';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
-import { SurfaceCard } from '@/components/ux/SurfaceCard';
 import { isEventReadOnly } from '@/lib/archive-system';
 import { accueilStatusLabel } from '@/lib/accueil-home';
 import type { MockEvent } from '@/lib/invora-mock';
@@ -150,8 +151,8 @@ export function InviterHubWorkspace({ event, hub }: Props) {
     return { steps: withPlan, next, remaining, brief, title, cta, doneCount: withPlan.length - remaining };
   }, [claimed, isLive, registered, scansToday, seatingOption, sent, total]);
 
+  // Pas d'entrée « Distribution » : l'envoi se fait depuis Invités.
   const dests: Dest[] = useMemo(() => {
-    const leftToSend = Math.max(0, registered - sent);
     const rows: Dest[] = [];
     rows.push(
       {
@@ -163,9 +164,9 @@ export function InviterHubWorkspace({ event, hub }: Props) {
       },
       {
         id: 'guests',
-        icon: 'people',
-        title: 'Invités',
-        subtitle: total > 0 ? `${registered} / ${total} enregistrés` : 'Types et liste',
+        icon: 'id-card',
+        title: 'Ma liste d’invités',
+        subtitle: total > 0 ? `${registered} / ${total} enregistrés · ajouter, envoyer` : 'Types et liste',
         route: 'mes-acces',
       },
       {
@@ -184,22 +185,11 @@ export function InviterHubWorkspace({ event, hub }: Props) {
         route: 'plan-de-salle',
       },
       {
-        id: 'distribute',
-        icon: 'megaphone',
-        title: 'Distribution',
-        subtitle:
-          leftToSend > 0
-            ? `${leftToSend} à envoyer`
-            : sent > 0
-              ? `${sent} envoyée${sent > 1 ? 's' : ''}`
-              : 'WhatsApp ou email',
-        route: INVITER_DISTRIBUTION_ROUTE,
-      },
-      {
+        // Une seule entrée pour le jour J : agents + scan (ex « Terrain » et « Équipe terrain »).
         id: 'scanner',
         icon: 'scan',
-        title: 'Terrain',
-        subtitle: scansToday > 0 ? `${scansToday} scan${scansToday > 1 ? 's' : ''} aujourd’hui` : 'Scanner · équipe',
+        title: 'Agents scanner',
+        subtitle: scansToday > 0 ? `${scansToday} scan${scansToday > 1 ? 's' : ''} aujourd’hui` : 'Agents et accès scanner',
         route: 'jour-j',
       },
       {
@@ -217,15 +207,6 @@ export function InviterHubWorkspace({ event, hub }: Props) {
         route: 'cartes-sociales',
       },
     );
-    if (access.canAccessModule('equipe') || access.canAccessModule('scanner-share')) {
-      rows.push({
-        id: 'team',
-        icon: 'equipe',
-        title: 'Équipe terrain',
-        subtitle: 'Agents et accès scanner',
-        route: 'jour-j',
-      });
-    }
     if (access.canAccessModule('parametres')) {
       rows.push({
         id: 'settings',
@@ -236,13 +217,20 @@ export function InviterHubWorkspace({ event, hub }: Props) {
       });
     }
     return rows.filter((a) => {
-      if (a.id === 'team' || a.id === 'settings') return true;
+      if (a.id === 'settings') return true;
       // Réservé à l'organisateur (le serveur le vérifie aussi).
       if (a.id === 'broadcast') return access.canAccessModule('parametres');
       const mod = hubModuleFromRoute(a.route);
+      if (a.id === 'scanner') {
+        return (
+          (mod != null && access.canAccessModule(mod)) ||
+          access.canAccessModule('equipe') ||
+          access.canAccessModule('scanner-share')
+        );
+      }
       return mod != null && access.canAccessModule(mod);
     });
-  }, [access, claimed, registered, scansToday, seatingOption, sent, total]);
+  }, [access, claimed, registered, scansToday, seatingOption, total]);
 
   function open(route: string) {
     const [path, query] = route.split('?');
@@ -274,193 +262,464 @@ export function InviterHubWorkspace({ event, hub }: Props) {
       ? 'Jour J'
       : accueilStatusLabel(eventRecord.status);
 
+  const countdown = (() => {
+    const iso = event.startsAt;
+    if (!iso) return null;
+    const start = new Date(iso);
+    if (Number.isNaN(start.getTime())) return null;
+    const today = new Date();
+    const d0 = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+    const d1 = Date.UTC(start.getFullYear(), start.getMonth(), start.getDate());
+    const days = Math.round((d1 - d0) / 86_400_000);
+    if (days > 1) return { big: `J-${String(days)}`, small: 'avant le jour J' };
+    if (days === 1) return { big: 'Demain', small: 'le jour J' };
+    if (days === 0) return { big: 'Aujourd’hui', small: 'c’est le jour J' };
+    return { big: 'Terminé', small: `il y a ${String(-days)} j` };
+  })();
+
+  const funnelBase = Math.max(registered, 1);
+  const funnel = [
+    { id: 'reg', label: 'Enregistrés', value: registered, ratio: total > 0 ? registered / total : 0, hint: total > 0 ? `sur ${String(total)} places` : '' },
+    { id: 'sent', label: 'Invitations envoyées', value: sent, ratio: sent / funnelBase, hint: '' },
+    { id: 'open', label: 'Cartes ouvertes', value: claimed, ratio: claimed / funnelBase, hint: '' },
+    { id: 'scan', label: 'Entrées scannées aujourd’hui', value: scansToday, ratio: scansToday / funnelBase, hint: '' },
+  ];
+
+  const has = (id: string) => dests.some((d) => d.id === id);
+  type Quick = { id: string; icon: InvoraIconName; label: string; route: string; wa?: boolean };
+  const quickAll: Quick[] = [
+    { id: 'guests', icon: 'person-add', label: 'Ajouter', route: 'mes-acces?intent=add' },
+    { id: 'broadcast', icon: 'logo-whatsapp', label: 'Prévenir', route: 'prevenir', wa: true },
+    { id: 'scanner', icon: 'scan', label: 'Scanner', route: 'jour-j' },
+    { id: 'stats', icon: 'stats', label: 'Suivi', route: 'statistiques' },
+  ];
+  const quick = quickAll.filter((q) => has(q.id) && !(isReadOnly && q.id !== 'stats'));
+
+  const pct = agenda.steps.length ? Math.round((agenda.doneCount / agenda.steps.length) * 100) : 0;
+  const groups: { id: string; title: string; ids: string[] }[] = [
+    { id: 'prep', title: 'Préparer', ids: ['vorax', 'guests', 'broadcast', 'seating'] },
+    { id: 'day', title: 'Jour J & suivi', ids: ['scanner', 'stats', 'social'] },
+    { id: 'settings', title: 'Réglages', ids: ['settings'] },
+  ];
+
   return (
     <View style={styles.wrap}>
-      <View style={styles.identity}>
-        <View style={styles.cover}>
-          <CachedCoverImage
-            uri={coverUri}
-            source={coverSource}
-            packModule={packModule}
-            style={styles.coverImg}
-            contentFit="cover"
-            placeholderColors={gradients.inviter}
-            recyclingKey={eventRecord.id}
-            priority="high"
-          />
-        </View>
-        <View style={styles.identityCopy}>
-          <View style={styles.identityTop}>
-            <Text style={styles.title} numberOfLines={2}>
-              {event.title}
-            </Text>
-            <Badge label={statusLabel} tone={isLive ? 'pro' : isPublished ? 'pro' : 'warning'} />
+      {/* ── Couverture immersive ─────────────────────────────── */}
+      <MotionEnter preset={FLOW_MOTION_HUB}>
+      <View style={styles.hero}>
+        <CachedCoverImage
+          uri={coverUri}
+          source={coverSource}
+          packModule={packModule}
+          style={styles.coverImg}
+          contentFit="cover"
+          placeholderColors={gradients.inviter}
+          recyclingKey={eventRecord.id}
+          priority="high"
+        />
+        <LinearGradient
+          colors={['rgba(11,14,19,0.05)', 'rgba(11,14,19,0.55)', 'rgba(11,14,19,0.94)']}
+          locations={[0, 0.45, 1]}
+          style={StyleSheet.absoluteFill}
+        />
+        <View style={styles.heroTop}>
+          <View style={[styles.statusPill, isLive && styles.statusPillLive]}>
+            <View style={[styles.statusDot, (isLive || isPublished) && styles.statusDotOn]} />
+            <Text style={styles.statusTxt}>{statusLabel.toUpperCase()}</Text>
           </View>
-          <Text style={styles.meta} numberOfLines={1}>
-            {when} · {place}
+          {countdown ? (
+            <View style={styles.countdown}>
+              <Text style={styles.countdownBig}>{countdown.big}</Text>
+              <Text style={styles.countdownSmall}>{countdown.small}</Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.heroBottom}>
+          <Text style={styles.heroTitle} numberOfLines={2}>
+            {event.title}
           </Text>
+          <View style={styles.heroMetaRow}>
+            <InvoraIcon name="calendar" size={13} color="rgba(255,255,255,0.75)" />
+            <Text style={styles.heroMeta} numberOfLines={1}>
+              {when}
+            </Text>
+            {place && place !== '—' ? (
+              <>
+                <InvoraIcon name="location" size={13} color="rgba(255,255,255,0.75)" />
+                <Text style={[styles.heroMeta, styles.flexShrink]} numberOfLines={1}>
+                  {place}
+                </Text>
+              </>
+            ) : null}
+          </View>
+          <View style={styles.heroStats}>
+            <HeroStat value={total > 0 ? `${registered}/${total}` : String(registered)} label="Invités" />
+            <View style={styles.heroDivider} />
+            <HeroStat value={String(sent)} label="Envoyées" />
+            <View style={styles.heroDivider} />
+            <HeroStat value={String(claimed)} label="Ouvertes" />
+            <View style={styles.heroDivider} />
+            <HeroStat value={String(scansToday)} label="Scans" />
+          </View>
         </View>
       </View>
+      </MotionEnter>
 
+      {/* ── Raccourcis ───────────────────────────────────────── */}
+      {quick.length > 0 ? (
+        <MotionEnter delay={60}>
+          <View style={styles.quickRow}>
+            {quick.map((q) => (
+              <PressableClean
+                key={q.id}
+                style={styles.quick}
+                onPress={() => open(q.route)}
+                pressedOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel={q.label}
+              >
+                <View style={[styles.quickIcon, q.wa && styles.quickIconWa]}>
+                  <InvoraIcon name={q.icon} size={20} color={q.wa ? '#FFFFFF' : colors.accentText} />
+                </View>
+                <Text style={styles.quickLbl}>{q.label}</Text>
+              </PressableClean>
+            ))}
+          </View>
+        </MotionEnter>
+      ) : null}
+
+      {/* ── Prochaine étape ──────────────────────────────────── */}
       {isReadOnly ? (
         <View style={styles.archivedBanner}>
+          <InvoraIcon name="lock-closed" size={14} color={colors.textMuted} />
           <Text style={styles.archivedTxt}>
             {isArchived ? 'Événement archivé — lecture seule' : 'Événement clôturé — lecture seule'}
           </Text>
         </View>
       ) : (
-        <SurfaceCard elevated hairline style={styles.mission}>
-          <Text style={styles.missionKicker}>
-            {agenda.remaining === 0 ? 'Prêt' : `À faire · ${agenda.doneCount}/${agenda.steps.length}`}
-          </Text>
-          <Text style={styles.missionTitle}>{agenda.title}</Text>
+        <MotionEnter delay={120}>
+        <View style={styles.mission}>
+          <View style={styles.missionTop}>
+            <Ring pct={pct} />
+            <View style={styles.missionCopy}>
+              <Text style={styles.missionKicker}>
+                {agenda.remaining === 0
+                  ? 'TOUT EST PRÊT'
+                  : `PROCHAINE ÉTAPE · ${String(agenda.doneCount)}/${String(agenda.steps.length)}`}
+              </Text>
+              <Text style={styles.missionTitle}>{agenda.title}</Text>
+            </View>
+          </View>
           <Text style={styles.missionBrief}>{agenda.brief}</Text>
-          <View style={styles.track}>
-            {agenda.steps.map((step) => {
+
+          <View style={styles.stepper}>
+            {agenda.steps.map((step, i) => {
               const current = step.id === agenda.next.id && !step.done;
               return (
                 <PressableClean
                   key={step.id}
-                  style={styles.trackStep}
+                  style={styles.stepCell}
                   onPress={() => open(step.route)}
                   pressedOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${step.label}${step.done ? ', terminé' : ''}`}
                 >
-                  <View
-                    style={[
-                      styles.trackBar,
-                      step.done && styles.trackBarDone,
-                      current && styles.trackBarNow,
-                    ]}
-                  />
-                  <Text style={[styles.trackLbl, current && styles.trackLblNow]} numberOfLines={1}>
+                  <View style={styles.stepLineRow}>
+                    <View style={[styles.stepLine, step.done && agenda.steps[i - 1]?.done && styles.stepLineDone, i === 0 && styles.stepLineHidden]} />
+                    <View style={[styles.stepDot, step.done && styles.stepDotDone, current && styles.stepDotNow]}>
+                      {step.done ? (
+                        <InvoraIcon name="checkmark" size={11} color={colors.textOnInverse} />
+                      ) : (
+                        <Text style={[styles.stepNum, current && styles.stepNumNow]}>{i + 1}</Text>
+                      )}
+                    </View>
+                    <View
+                      style={[
+                        styles.stepLine,
+                        step.done && agenda.steps[i + 1]?.done && styles.stepLineDone,
+                        i === agenda.steps.length - 1 && styles.stepLineHidden,
+                      ]}
+                    />
+                  </View>
+                  <Text style={[styles.stepLbl, current && styles.stepLblNow]} numberOfLines={1}>
                     {step.label}
                   </Text>
                 </PressableClean>
               );
             })}
           </View>
-          <CtaButton label={agenda.cta} variant="braise" onPress={() => open(agenda.next.route)} />
-        </SurfaceCard>
+
+          <CtaButton
+            label={agenda.cta}
+            variant="braise"
+            icon={<InvoraIcon name="arrow-forward" size={15} color={colors.textOnAccent} />}
+            onPress={() => open(agenda.next.route)}
+          />
+        </View>
+        </MotionEnter>
       )}
 
-      <View style={styles.destList}>
-        {dests.map((d) => (
-          <PressableClean
-            key={d.id}
-            style={styles.destRow}
-            onPress={() => open(d.route)}
-            pressedOpacity={0.92}
-          >
-            <View style={styles.destIcon}>
-              <InvoraIcon name={d.icon} size={18} color={colors.goldSoft} />
+      {/* ── Parcours des invitations ─────────────────────────── */}
+      {registered > 0 || total > 0 ? (
+        <MotionEnter delay={180}>
+          <View style={styles.funnel}>
+            <View style={styles.funnelHead}>
+              <Text style={styles.groupTitleInline}>PARCOURS DES INVITATIONS</Text>
+              <PressableClean onPress={() => open('statistiques')} pressedOpacity={0.8} accessibilityRole="button">
+                <Text style={styles.funnelLink}>Détails ›</Text>
+              </PressableClean>
             </View>
-            <View style={styles.destCopy}>
-              <Text style={styles.destTitle}>{d.title}</Text>
-              <Text style={styles.destSub} numberOfLines={1}>
-                {d.subtitle}
-              </Text>
+            {funnel.map((f, i) => (
+              <View key={f.id} style={styles.funnelRow}>
+                <View style={styles.funnelLabels}>
+                  <Text style={styles.funnelLabel}>{f.label}</Text>
+                  <Text style={styles.funnelValue}>
+                    {f.value}
+                    {i > 0 && registered > 0 ? (
+                      <Text style={styles.funnelPct}>  {Math.round(Math.min(1, f.ratio) * 100)} %</Text>
+                    ) : f.hint ? (
+                      <Text style={styles.funnelPct}>  {f.hint}</Text>
+                    ) : null}
+                  </Text>
+                </View>
+                <View style={styles.funnelTrack}>
+                  <View
+                    style={[
+                      styles.funnelBar,
+                      { width: `${String(Math.max(f.value > 0 ? 3 : 0, Math.round(Math.min(1, f.ratio) * 100)))}%` },
+                      i === 3 && styles.funnelBarScan,
+                    ]}
+                  />
+                </View>
+              </View>
+            ))}
+          </View>
+        </MotionEnter>
+      ) : null}
+
+      {/* ── Espaces de l'événement ───────────────────────────── */}
+      {groups.map((g) => {
+        const rows = g.ids.map((id) => dests.find((d) => d.id === id)).filter((d): d is Dest => !!d);
+        if (rows.length === 0) return null;
+        return (
+          <MotionEnter key={g.id} delay={240}>
+          <View style={styles.group}>
+            <Text style={styles.groupTitle}>{g.title.toUpperCase()}</Text>
+            <View style={styles.destList}>
+              {rows.map((d, i) => (
+                <PressableClean
+                  key={d.id}
+                  style={[styles.destRow, i === rows.length - 1 && styles.destRowLast]}
+                  onPress={() => open(d.route)}
+                  pressedOpacity={0.92}
+                  accessibilityRole="button"
+                >
+                  <View style={[styles.destIcon, d.id === 'broadcast' && styles.destIconWa]}>
+                    <InvoraIcon
+                      name={d.id === 'broadcast' ? 'logo-whatsapp' : d.icon}
+                      size={18}
+                      color={d.id === 'broadcast' ? '#FFFFFF' : colors.accentText}
+                    />
+                  </View>
+                  <View style={styles.destCopy}>
+                    <Text style={styles.destTitle}>{d.title}</Text>
+                    <Text style={styles.destSub} numberOfLines={1}>
+                      {d.subtitle}
+                    </Text>
+                  </View>
+                  <View style={styles.chev}>
+                    <InvoraIcon name="chevron-forward" size={13} color={colors.textSecondary} />
+                  </View>
+                </PressableClean>
+              ))}
             </View>
-            <InvoraIcon name="chevron-forward" size={14} color={colors.textMuted} />
-          </PressableClean>
-        ))}
+          </View>
+          </MotionEnter>
+        );
+      })}
+    </View>
+  );
+}
+
+function Ring({ pct }: { pct: number }) {
+  const size = 58;
+  const stroke = 5;
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  return (
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size} style={styles.ringSvg}>
+        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.border} strokeWidth={stroke} fill="none" />
+        <Circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke={colors.accent}
+          strokeWidth={stroke}
+          fill="none"
+          strokeDasharray={`${String(c)} ${String(c)}`}
+          strokeDashoffset={c * (1 - pct / 100)}
+          strokeLinecap="round"
+        />
+      </Svg>
+      <View style={styles.ringCenter}>
+        <Text style={styles.ringTxt}>{pct}%</Text>
       </View>
     </View>
   );
 }
 
+function HeroStat({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={styles.heroStat}>
+      <Text style={styles.heroStatValue} numberOfLines={1}>
+        {value}
+      </Text>
+      <Text style={styles.heroStatLabel} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+const ON_DARK = '#FFFFFF';
+const FLOW_MOTION_HUB = 'hub-enter' as const;
+
 const styles = createThemedStyles(() => ({
-  wrap: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
-    gap: spacing.lg,
-  },
-  identity: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
-  cover: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.md,
+  wrap: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xl, gap: spacing.lg },
+  flexShrink: { flexShrink: 1 },
+
+  hero: {
+    height: 300,
+    borderRadius: radius.xl,
     overflow: 'hidden',
     backgroundColor: '#0B0E13',
-    flexGrow: 0,
-    flexShrink: 0,
+    justifyContent: 'space-between',
   },
-  coverImg: {
-    ...StyleSheet.absoluteFillObject,
-    width: '100%',
-    height: '100%',
+  coverImg: { ...StyleSheet.absoluteFill, width: '100%', height: '100%' },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', padding: spacing.md },
+  countdown: {
+    alignItems: 'flex-end',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
+    backgroundColor: 'rgba(11,14,19,0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
   },
-  identityCopy: { flex: 1, minWidth: 0, gap: 6 },
-  identityTop: {
+  countdownBig: { fontFamily: fonts.displaySemiBold, fontSize: 18, color: ON_DARK },
+  countdownSmall: { fontFamily: fonts.sans, fontSize: 10, color: 'rgba(255,255,255,0.65)' },
+
+  quickRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
+  quick: { flex: 1, alignItems: 'center', gap: 6 },
+  quickIcon: {
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  quickIconWa: { backgroundColor: colors.whatsapp, borderColor: colors.whatsapp },
+  quickLbl: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.textSecondary },
+
+  missionTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  missionCopy: { flex: 1, minWidth: 0, gap: 4 },
+  ringSvg: { transform: [{ rotate: '-90deg' }] },
+  ringCenter: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
+  ringTxt: { fontFamily: fonts.monoSemiBold, fontSize: 12, color: colors.textPrimary },
+
+  funnel: {
+    gap: 12,
+    padding: spacing.lg,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  funnelHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  groupTitleInline: { fontFamily: fonts.monoSemiBold, fontSize: 10, letterSpacing: 1.6, color: colors.textMuted },
+  funnelLink: { fontFamily: fonts.sansSemiBold, fontSize: 12, color: colors.accentText },
+  funnelRow: { gap: 6 },
+  funnelLabels: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
+  funnelLabel: { flex: 1, fontFamily: fonts.sans, fontSize: 13, color: colors.textSecondary },
+  funnelValue: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.textPrimary },
+  funnelPct: { fontFamily: fonts.mono, fontSize: 11, color: colors.textMuted },
+  funnelTrack: { height: 6, borderRadius: 3, backgroundColor: colors.surfaceInteractive, overflow: 'hidden' },
+  funnelBar: { height: 6, borderRadius: 3, backgroundColor: colors.accent },
+  funnelBarScan: { backgroundColor: colors.whatsapp },
+  statusPill: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  title: {
-    flex: 1,
-    fontFamily: fonts.displaySemiBold,
-    fontSize: 20,
-    lineHeight: 24,
-    letterSpacing: -0.3,
-    color: colors.textPrimary,
-  },
-  meta: {
-    fontFamily: fonts.sans,
-    fontSize: 13,
-    color: colors.textSecondary,
-  },
-  mission: { gap: 8 },
-  missionKicker: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 10,
-    letterSpacing: 1.4,
-    textTransform: 'uppercase',
-    color: colors.goldSoft,
-  },
-  missionTitle: {
-    fontFamily: fonts.displaySemiBold,
-    fontSize: 22,
-    lineHeight: 26,
-    letterSpacing: -0.3,
-    color: colors.textPrimary,
-  },
-  missionBrief: {
-    fontFamily: fonts.sans,
-    fontSize: 14,
-    lineHeight: 20,
-    color: colors.textSecondary,
-  },
-  track: {
-    flexDirection: 'row',
+    alignItems: 'center',
     gap: 6,
-    marginTop: 4,
-    marginBottom: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+    backgroundColor: 'rgba(11,14,19,0.55)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.18)',
   },
-  trackStep: { flex: 1, gap: 6, minWidth: 0 },
-  trackBar: {
-    height: 3,
-    borderRadius: 2,
-    backgroundColor: colors.border,
+  statusPillLive: { borderColor: colors.accent },
+  statusDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.5)' },
+  statusDotOn: { backgroundColor: colors.whatsapp },
+  statusTxt: { fontFamily: fonts.monoSemiBold, fontSize: 10, letterSpacing: 1.4, color: ON_DARK },
+  heroBottom: { padding: spacing.lg, gap: 8 },
+  heroTitle: { fontFamily: fonts.displaySemiBold, fontSize: 30, lineHeight: 34, letterSpacing: -0.6, color: ON_DARK },
+  heroMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  heroMeta: { fontFamily: fonts.sans, fontSize: 13, color: 'rgba(255,255,255,0.8)', marginRight: 6 },
+  heroStats: {
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255,255,255,0.16)',
   },
-  trackBarDone: { backgroundColor: colors.gold },
-  trackBarNow: { backgroundColor: colors.goldSoft },
-  trackLbl: {
-    fontFamily: fonts.sans,
-    fontSize: 9,
-    letterSpacing: 0.2,
-    color: colors.textMuted,
-    textAlign: 'center',
+  heroStat: { flex: 1, minWidth: 0, gap: 1 },
+  heroStatValue: { fontFamily: fonts.displaySemiBold, fontSize: 18, color: ON_DARK },
+  heroStatLabel: { fontFamily: fonts.sans, fontSize: 10, color: 'rgba(255,255,255,0.6)' },
+  heroDivider: { width: 1, marginHorizontal: 8, backgroundColor: 'rgba(255,255,255,0.16)' },
+
+  mission: {
+    gap: 10,
+    padding: spacing.lg,
+    borderRadius: radius.xl,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
-  trackLblNow: {
-    color: colors.textPrimary,
-    fontFamily: fonts.sansSemiBold,
+  missionKicker: { fontFamily: fonts.monoSemiBold, fontSize: 10, letterSpacing: 1.6, color: colors.accentText },
+  missionTitle: { fontFamily: fonts.displaySemiBold, fontSize: 20, lineHeight: 25, letterSpacing: -0.3, color: colors.textPrimary },
+  missionBrief: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.textSecondary },
+
+  stepper: { flexDirection: 'row', marginTop: 6, marginBottom: 6 },
+  stepCell: { flex: 1, minWidth: 0, alignItems: 'center', gap: 6 },
+  stepLineRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch' },
+  stepLine: { flex: 1, height: 2, backgroundColor: colors.border },
+  stepLineDone: { backgroundColor: colors.accent },
+  stepLineHidden: { backgroundColor: 'transparent' },
+  stepDot: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceInteractive,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
+  stepDotDone: { backgroundColor: colors.surfaceInverse, borderColor: colors.surfaceInverse },
+  stepDotNow: { backgroundColor: colors.accentSubtle, borderColor: colors.accent, borderWidth: 2 },
+  stepNum: { fontFamily: fonts.monoSemiBold, fontSize: 10, color: colors.textMuted },
+  stepNumNow: { color: colors.accentText },
+  stepLbl: { fontFamily: fonts.sans, fontSize: 10, color: colors.textMuted },
+  stepLblNow: { fontFamily: fonts.sansSemiBold, color: colors.textPrimary },
+
+  group: { gap: 8 },
+  groupTitle: { marginLeft: 4, fontFamily: fonts.monoSemiBold, fontSize: 10, letterSpacing: 1.6, color: colors.textMuted },
   destList: {
-    gap: 0,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
@@ -472,42 +731,43 @@ const styles = createThemedStyles(() => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 12,
+    paddingVertical: 13,
     paddingHorizontal: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border,
   },
+  destRowLast: { borderBottomWidth: 0 },
   destIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 38,
+    height: 38,
+    borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: `${colors.gold}18`,
+    backgroundColor: colors.accentSubtle,
   },
+  destIconWa: { backgroundColor: colors.whatsapp },
   destCopy: { flex: 1, minWidth: 0 },
-  destTitle: {
-    fontFamily: fonts.sansSemiBold,
-    fontSize: 15,
-    color: colors.textPrimary,
+  destTitle: { fontFamily: fonts.sansSemiBold, fontSize: 15, color: colors.textPrimary },
+  destSub: { marginTop: 1, fontFamily: fonts.sans, fontSize: 12, color: colors.textMuted },
+  chev: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surfaceInteractive,
   },
-  destSub: {
-    marginTop: 1,
-    fontFamily: fonts.sans,
-    fontSize: 12,
-    color: colors.textMuted,
-  },
+
   archivedBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
     padding: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.surfaceElevated,
     borderWidth: 1,
     borderColor: colors.border,
   },
-  archivedTxt: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 13,
-    color: colors.textMuted,
-    textAlign: 'center',
-  },
+  archivedTxt: { fontFamily: fonts.sansMedium, fontSize: 13, color: colors.textMuted, textAlign: 'center' },
 }));

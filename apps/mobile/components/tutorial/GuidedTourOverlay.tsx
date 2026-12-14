@@ -105,7 +105,7 @@ export function GuidedTourOverlay({
           />
         </>
       ) : (
-        <View style={[styles.scrim, StyleSheet.absoluteFillObject]} />
+        <View style={[styles.scrim, StyleSheet.absoluteFill]} />
       )}
 
       <View style={[styles.card, { top: cardTop, marginHorizontal: spacing.lg }]}>

@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
+import { InvoraFieldLabel } from '@/components/ux/InvoraFieldLabel';
 import {
   COLLABORATOR_ROLE_OPTIONS,
   COLLABORATOR_STATUS_LABELS,
@@ -141,7 +142,7 @@ function Field({
 }) {
   return (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <InvoraFieldLabel>{label}</InvoraFieldLabel>
       <TextInput
         style={styles.input}
         value={value}
@@ -170,7 +171,14 @@ const styles = createThemedStyles(() => ({
   headerSub: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground, lineHeight: 17 },
   form: { gap: spacing.sm },
   field: { gap: 4 },
-  fieldLabel: { fontFamily: fonts.sansMedium, fontSize: 12, color: colors.mutedForeground },
+  fieldLabel: {
+    fontFamily: fonts.sansSemiBold,
+    fontSize: 13,
+    lineHeight: 18,
+    letterSpacing: 0.1,
+    color: colors.textPrimary,
+    textAlign: 'left',
+  },
   input: {
     borderWidth: 1,
     borderColor: colors.border,

@@ -10,6 +10,7 @@ import { paintSocialCard, type SocialCardPaint, type SocialPaletteId } from '@/l
 import { fonts } from '@/constants/theme';
 import { AffichePoster } from '@/components/glass/AffichePoster';
 import type { PosterStyleId } from '@/components/glass/AfficheTemplates';
+import { InvoraWordmark } from '@/components/ux/InvoraWordmark';
 
 export type Format = 'story' | 'post' | 'lien';
 export type Moment = 'annonce' | 'rebours' | 'jourj' | 'merci';
@@ -60,6 +61,8 @@ const PosterPhoto = memo(function PosterPhoto({
   bleed,
   width,
   height,
+  offsetX = 0,
+  offsetY = 0,
 }: {
   uri?: string;
   assetPath?: string;
@@ -68,9 +71,13 @@ const PosterPhoto = memo(function PosterPhoto({
   bleed?: boolean;
   width: number;
   height: number;
+  offsetX?: number;
+  offsetY?: number;
 }) {
   const source = uri ? { uri } : assetPath ? assets(assetPath) : null;
   if (!source) return null;
+  const cx = Math.max(-1, Math.min(1, offsetX));
+  const cy = Math.max(-1, Math.min(1, offsetY));
   return (
     <Image
       source={source as never}
@@ -86,7 +93,13 @@ const PosterPhoto = memo(function PosterPhoto({
               height: height + 240,
               opacity: 0.95,
             }
-          : { position: 'absolute', left: '-5%', top: '-8.5%', width: '110%', height: '110%' }
+          : {
+              position: 'absolute',
+              left: `${-12 + cx * 12}%`,
+              top: `${-12 + cy * 12}%`,
+              width: '124%',
+              height: '124%',
+            }
       }
     />
   );
@@ -317,7 +330,15 @@ export function GlassPoster({
                 borderColor: 'rgba(255,255,255,0.35)',
               }}
             >
-              <PosterPhoto uri={photoUri} assetPath={photoAsset} assets={assets} width={W} height={H} />
+              <PosterPhoto
+                uri={photoUri}
+                assetPath={photoAsset}
+                assets={assets}
+                width={W}
+                height={H}
+                offsetX={event.photoOffsetX}
+                offsetY={event.photoOffsetY}
+              />
             </View>
             <LinearGradient
               colors={asColors(paint.disc.colors)}
@@ -451,7 +472,7 @@ export function GlassPoster({
           }}
         >
           <Text style={{ fontFamily: fonts.monoMedium, fontSize: 15, letterSpacing: 4, color: paint.sub }}>VIA</Text>
-          <Text style={{ fontFamily: fonts.display, fontSize: 18, letterSpacing: 5, color: paint.ink }}>INVORA</Text>
+          <InvoraWordmark height={18} tint={paint.ink} />
         </View>
       ) : null}
     </View>

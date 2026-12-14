@@ -21,7 +21,7 @@ import { colors, fonts, radius, spacing,
 } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
-const ACCENT = '#D4AF37';
+const ACCENT = '#9D88E6';
 
 type Props = {
   eventId: string;

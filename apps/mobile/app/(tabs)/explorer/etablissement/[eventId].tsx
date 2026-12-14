@@ -1,10 +1,10 @@
 import { useLocalSearchParams } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { MobileShell } from '@/components/invora/MobileShell';
 import { ScreenHeader } from '@/components/invora/ScreenHeader';
 import { FavoriteToggleButton } from '@/components/visitor/FavoriteToggleButton';
 import { PublicVenueOffersWorkspace } from '@/components/visitor/PublicVenueOffersWorkspace';
 import { usePublishedVenueProfile } from '@/hooks/usePublishedVenueProfile';
-import { colors } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 
 export default function ExplorerEtablissementOffresScreen() {
@@ -18,7 +18,8 @@ export default function ExplorerEtablissementOffresScreen() {
     <MobileShell
       scroll={false}
       ambient={false}
-      style={{ backgroundColor: colors.bgBase, paddingBottom: 0 }}
+      backgroundColor="#0B0E13"
+      style={{ backgroundColor: '#0B0E13', paddingBottom: 0 }}
       header={
         <ScreenHeader
           back="/(tabs)/explorer"
@@ -31,6 +32,7 @@ export default function ExplorerEtablissementOffresScreen() {
         />
       }
     >
+      <StatusBar style="light" />
       <PublicVenueOffersWorkspace />
     </MobileShell>
   );

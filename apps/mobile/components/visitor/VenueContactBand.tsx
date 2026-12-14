@@ -45,7 +45,7 @@ export function VenueContactBand({
         style={StyleSheet.absoluteFill}
       />
       <LinearGradient
-        colors={['rgba(227,171,85,0.22)', 'transparent']}
+        colors={['rgba(140,117,195,0.22)', 'transparent']}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
         style={styles.topGlow}
@@ -95,7 +95,7 @@ export function VenueContactBand({
 const styles = createThemedStyles(() => ({
   shell: {
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: 'rgba(227,171,85,0.35)',
+    borderTopColor: 'rgba(140,117,195,0.35)',
     paddingTop: 10,
     paddingBottom: 12,
     paddingHorizontal: 16,
@@ -129,8 +129,8 @@ const styles = createThemedStyles(() => ({
     paddingVertical: 10,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: 'rgba(227,171,85,0.28)',
-    backgroundColor: 'rgba(227,171,85,0.08)',
+    borderColor: 'rgba(140,117,195,0.28)',
+    backgroundColor: 'rgba(140,117,195,0.08)',
   },
   chipIcon: {
     width: 28,
@@ -140,7 +140,7 @@ const styles = createThemedStyles(() => ({
     justifyContent: 'center',
     backgroundColor: 'rgba(15,13,12,0.55)',
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(227,171,85,0.25)',
+    borderColor: 'rgba(140,117,195,0.25)',
   },
   chipLabel: {
     flexShrink: 1,
@@ -158,8 +158,8 @@ const styles = createThemedStyles(() => ({
     borderRadius: 12,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: 'rgba(227,171,85,0.35)',
-    backgroundColor: 'rgba(227,171,85,0.04)',
+    borderColor: 'rgba(140,117,195,0.35)',
+    backgroundColor: 'rgba(140,117,195,0.04)',
   },
   emptyChipTxt: {
     fontFamily: vitrineFonts.uiMedium,

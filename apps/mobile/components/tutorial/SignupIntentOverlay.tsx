@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableClean } from '@/components/PressableClean';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { parseInviteEntry, inviteEntryHref } from '@/lib/invite-entry';
+import { showEstablishmentSurfaces } from '@/lib/invora-v1';
 import { SIGNUP_INTENT_CHOICES, type SignupIntentId } from '@/lib/signup-tutorial';
 import { colors, fonts, radius, spacing, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
@@ -47,7 +48,7 @@ export function SignupIntentOverlay({ visible, onResolved }: Props) {
       style={[styles.root, Platform.OS === 'web' ? styles.webHost : null]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={[styles.scrim, StyleSheet.absoluteFillObject]} />
+      <View style={[styles.scrim, StyleSheet.absoluteFill]} />
       <View style={[styles.card, { marginTop: insets.top + 72, marginHorizontal: spacing.lg }]}>
         <Text style={styles.kicker}>Bienvenue</Text>
         <Text style={styles.title}>Comment veux-tu commencer ?</Text>
@@ -55,7 +56,7 @@ export function SignupIntentOverlay({ visible, onResolved }: Props) {
           Choisis une option pour ouvrir le bon espace. Tu pourras changer ensuite.
         </Text>
         <View style={styles.choices}>
-          {SIGNUP_INTENT_CHOICES.map((choice) => (
+          {SIGNUP_INTENT_CHOICES.filter((choice) => showEstablishmentSurfaces() || choice.id !== 'explorer').map((choice) => (
             <PressableClean
               key={choice.id}
               style={[styles.choice, pasteOpen && choice.id === 'invitation' && styles.choiceOn]}

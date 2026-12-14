@@ -11,7 +11,7 @@ export async function signInWithEmail(email: string, password: string) {
 export async function signUpWithEmail(
   email: string,
   password: string,
-  metadata?: { full_name?: string; primary_role?: UserRole },
+  metadata?: { full_name?: string; primary_role?: UserRole; password_set?: boolean },
 ) {
   return supabase.auth.signUp({
     email: email.trim(),

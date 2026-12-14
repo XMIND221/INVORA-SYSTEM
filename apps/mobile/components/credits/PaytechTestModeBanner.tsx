@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
+import { InvoraIon } from '@/components/invora/IconSymbol';
 import { colors, fonts, createThemedStyles } from '@/constants/theme';
 import { useTheme } from '@/hooks/useTheme';
 import { isPaytechTestMode, readPaytechEnv } from '@/lib/paytech-env';
@@ -13,12 +14,19 @@ export function PaytechTestModeBanner({ context = 'credits' }: Props) {
   if (env === 'prod') return null;
 
   if (env === 'unset') {
+    // Sur iPhone, aucun paiement dans l'app (règle Apple 3.1.1) : rien à annoncer.
+    if (Platform.OS === 'ios') return null;
     return (
-      <View style={styles.bannerUnset}>
-        <Text style={styles.titleUnset}>Paiement indisponible</Text>
-        <Text style={styles.body}>
-          PayTech n’est pas configuré sur cette app. Les achats sont bloqués — contactez INVORA.
-        </Text>
+      <View style={[styles.banner, styles.bannerUnset]}>
+        <View style={[styles.icon, styles.iconUnset]}>
+          <InvoraIon name="lock-closed" size={16} color={RED} />
+        </View>
+        <View style={styles.copy}>
+          <Text style={[styles.title, { color: RED }]}>Achat momentanément indisponible</Text>
+          <Text style={styles.body}>
+            L’achat de crédits n’est pas encore ouvert. Votre solde reste utilisable normalement.
+          </Text>
+        </View>
       </View>
     );
   }
@@ -27,43 +35,46 @@ export function PaytechTestModeBanner({ context = 'credits' }: Props) {
 
   const body =
     context === 'tickets'
-      ? 'Mode test : PayTech débite 100–150 F au lieu du prix affiché. Le billet est émis après confirmation.'
-      : 'Mode test : PayTech débite 100–150 F au lieu du prix affiché. Les crédits du pack sont ajoutés après confirmation.';
+      ? 'Mode test Bictorys : le visiteur paie le prix affiché. Le billet est émis après confirmation. Aucun encaissement réel.'
+      : 'Mode test Bictorys : le prix affiché est celui qui est demandé. Les crédits sont ajoutés après confirmation. Aucun encaissement réel.';
 
   return (
-    <View style={styles.banner}>
-      <Text style={styles.title}>PayTech test</Text>
-      <Text style={styles.body}>{body}</Text>
+    <View style={[styles.banner, styles.bannerTest]}>
+      <View style={[styles.icon, styles.iconTest]}>
+        <InvoraIon name="flask" size={16} color={AMBER} />
+      </View>
+      <View style={styles.copy}>
+        <Text style={[styles.title, { color: AMBER }]}>Bictorys test</Text>
+        <Text style={styles.body}>{body}</Text>
+      </View>
     </View>
   );
 }
 
+const RED = '#E4572E';
+const AMBER = '#5F42A2';
+
 const styles = createThemedStyles(() => ({
   banner: {
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.warning,
-    gap: 4,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    padding: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+    backgroundColor: colors.card,
   },
-  bannerUnset: {
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.destructive,
-    gap: 4,
-  },
+  bannerUnset: { borderColor: 'rgba(228,87,46,0.4)', backgroundColor: 'rgba(228,87,46,0.08)' },
+  bannerTest: { borderColor: 'rgba(95,66,162,0.4)', backgroundColor: 'rgba(95,66,162,0.08)' },
+  icon: { width: 34, height: 34, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  iconUnset: { backgroundColor: 'rgba(228,87,46,0.14)' },
+  iconTest: { backgroundColor: 'rgba(95,66,162,0.14)' },
+  copy: { flex: 1, minWidth: 0, gap: 3 },
   title: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
+    fontFamily: fonts.monoSemiBold,
+    fontSize: 11,
     letterSpacing: 1.2,
     textTransform: 'uppercase',
-    color: colors.warning,
-  },
-  titleUnset: {
-    fontFamily: fonts.sansMedium,
-    fontSize: 12,
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
-    color: colors.destructive,
   },
   body: {
     fontFamily: fonts.sans,

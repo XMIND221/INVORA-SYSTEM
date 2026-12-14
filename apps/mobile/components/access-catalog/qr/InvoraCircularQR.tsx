@@ -1,7 +1,8 @@
 // INVORA — QR circulaire (React Native + web via react-native-svg).
 // Remplace le QR carré DANS le disque ivoire existant du pass : même token, même taille de module.
 import React, { useMemo } from 'react';
-import { View, ViewStyle, StyleProp } from 'react-native';
+import { Image, View, ViewStyle, StyleProp } from 'react-native';
+import { INVORA_BRAND } from '@/lib/invora-brand-assets';
 import Svg, { Path } from 'react-native-svg';
 import { buildCircularQR, EyeShape } from './circularQr';
 
@@ -44,8 +45,23 @@ export function InvoraCircularQR({
         <Path d={g.data} fill={QR_COLORS.ink} />
         <Path d={g.ornament} fill={ornament === 'copper' ? QR_COLORS.copper : QR_COLORS.ink} />
         <Path d={g.eyes} fill={QR_COLORS.ink} />
-        {g.logo ? <Path d={g.logo} fill={symbol === 'copper' ? QR_COLORS.copperDeep : QR_COLORS.ink} /> : null}
       </Svg>
+      {g.logoRadius ? (
+        // Symbole officiel (image du logo final), jamais redessiné.
+        <Image
+          source={INVORA_BRAND.symboleNoir}
+          resizeMode="contain"
+          accessible={false}
+          style={{
+            position: 'absolute',
+            width: (size * g.logoRadius) / g.radius,
+            height: (size * g.logoRadius) / g.radius,
+            left: size / 2 - (size * g.logoRadius) / g.radius / 2,
+            top: size / 2 - (size * g.logoRadius) / g.radius / 2,
+            ...(symbol === 'copper' ? { tintColor: QR_COLORS.copperDeep } : null),
+          }}
+        />
+      ) : null}
     </View>
   );
 }

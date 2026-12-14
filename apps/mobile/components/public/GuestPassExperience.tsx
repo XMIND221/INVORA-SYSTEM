@@ -1,16 +1,19 @@
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, Share, Text, View } from 'react-native';
-import { AccessDetailSheet } from '@/components/access-catalog/AccessDetailSheet';
-import { AccessPreviewBoard } from '@/components/access-catalog/AccessPreviewBoard';
-import { AccessQR } from '@/components/access-catalog/AccessQR';
-import { QR_SIZE } from '@/components/access-catalog/AccessPass';
+import { AccessEventStory } from '@/components/access-catalog/AccessEventStory';
+import { AccessPassCard } from '@/components/create/AccessPassCard';
+import { InvoraAccessSheet } from '@/components/create/InvoraAccessSheet';
+import type { PassTier } from '@/components/create/InvoraPassCard';
+import type { ExperienceCreateDraft } from '@/types/experience-create';
 import { InvoraCircularQR } from '@/components/access-catalog/qr/InvoraCircularQR';
 import { OpeningReveal, resolveOpeningFamily } from '@/components/pass-story/MariageReveal';
 import { GuestSeatPicker } from '@/components/seating-plan/GuestSeatPicker';
 import { OptionalAccountPrompt } from '@/components/public/OptionalAccountPrompt';
 import { CtaButton } from '@/components/ux/CtaButton';
 import { officialAccessForPass } from '@/lib/access-catalog/accessTheme';
+import { parseEventCreateMetadata } from '@/lib/event-create-metadata';
+import { fetchPublicClaimPreview, type PublicClaimPreview } from '@/services/public-claim.service';
 import { catalogPassFieldsFromDigitalPass, storyInputFromDigitalPass } from '@/lib/access-catalog/from-live';
 import { formatPassStoryDate } from '@/lib/pass-story';
 import { toScannableQr } from '@/lib/qr-payload';
@@ -36,6 +39,17 @@ export function GuestPassExperience({
   const [saving, setSaving] = useState(false);
   const [revealDone, setRevealDone] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [brief, setBrief] = useState<PublicClaimPreview | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchPublicClaimPreview(pass.eventId).then((result) => {
+      if (!cancelled && result.ok) setBrief(result.preview);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pass.eventId]);
 
   const handleContinueWithoutAccount =
     onContinueWithoutAccount ?? (() => router.replace(redirectPath as never));
@@ -52,7 +66,54 @@ export function GuestPassExperience({
     [pass.accessTypeLabel, pass.passType],
   );
   const fields = useMemo(() => catalogPassFieldsFromDigitalPass(pass), [pass]);
-  const story = useMemo(() => storyInputFromDigitalPass(pass), [pass]);
+  const story = useMemo(() => {
+    const base = storyInputFromDigitalPass(pass);
+    const meta = parseEventCreateMetadata(brief?.description);
+    return {
+      ...base,
+      subtitle: base.subtitle || meta.subtitle || null,
+      guestNotes: base.guestNotes || meta.guestNotes || null,
+      organizerName: meta.organizer || base.organizerName,
+      categorySlug: base.categorySlug || meta.categorySlug || null,
+      celebrantName1: base.celebrantName1 || meta.celebrantName1 || null,
+      celebrantName2: base.celebrantName2 || meta.celebrantName2 || null,
+    };
+  }, [pass, brief]);
+  const sheetAccess = useMemo(
+    () => ({
+      key: official.key,
+      code: official.key,
+      tier: tierForAccess(official.key),
+      name: official.name,
+      quantity: 1,
+      unit: 'place',
+      official,
+      eyebrow: official.name,
+      title: official.label,
+      description: official.description,
+      zones: official.zones,
+      perks: official.perks,
+    }),
+    [official],
+  );
+  const sheetDraft = useMemo(() => {
+    const meta = parseEventCreateMetadata(brief?.description);
+    return {
+      title: pass.event.title,
+      categoryLabel: meta.categoryLabel ?? '',
+      categorySlug: story.categorySlug ?? meta.categorySlug ?? '',
+      date: localDay(pass.event.startsAt) ?? '',
+      time: localTime(pass.event.startsAt) ?? '',
+      location: pass.event.location ?? '',
+      locationAddress: '',
+      organizer: story.organizerName ?? '',
+      subtitle: story.subtitle ?? '',
+      guestNotes: story.guestNotes ?? '',
+      celebrantName1: story.celebrantName1 ?? '',
+      celebrantName2: story.celebrantName2 ?? '',
+      coverUrl: pass.event.coverUrl ?? '',
+    } as unknown as ExperienceCreateDraft;
+  }, [brief?.description, pass, story]);
   const openingFamily = resolveOpeningFamily(pass.event.title) ?? 'prestige';
   const qrValue = toScannableQr(pass.qrPayload) ?? pass.qrPayload;
   const eventWhen = formatPassStoryDate(pass.event.startsAt) ?? '';
@@ -101,16 +162,22 @@ export function GuestPassExperience({
         </Text>
         <Text style={styles.event}>{pass.event.title}</Text>
 
-        <AccessPreviewBoard
-          type={official}
-          eventTitle={pass.event.title}
-          eventWhen={eventWhen}
-          eventWhere={pass.event.location?.trim() || ''}
-          quantity={1}
-          quantityKind="place"
-          coverUrl={pass.event.coverUrl}
-          onPress={() => setSheetOpen(true)}
-        />
+        {/* Même carte que l’aperçu de l’organisateur (étape 6). */}
+        <View style={{ width: '100%', maxWidth: 420, alignSelf: 'center', marginTop: 8 }}>
+          <AccessPassCard
+            type={official}
+            name={official.name}
+            count={1}
+            unit="place"
+            eventTitle={pass.event.title}
+            eventDate={localDay(pass.event.startsAt)}
+            eventTime={localTime(pass.event.startsAt)}
+            eventPlace={pass.event.location?.trim() || undefined}
+            onPress={() => setSheetOpen(true)}
+          />
+        </View>
+
+        <AccessEventStory input={story} />
 
         <GuestSeatPicker eventKey={pass.eventId} />
 
@@ -143,21 +210,12 @@ export function GuestPassExperience({
         </View>
       </ScrollView>
 
-      <AccessDetailSheet
-        types={[official]}
-        index={sheetOpen ? 0 : null}
-        onIndexChange={() => undefined}
+      {/* Même fenêtre que l’étape 6 de l’organisateur, avec le vrai QR. */}
+      <InvoraAccessSheet
+        access={sheetOpen ? sheetAccess : null}
+        draft={sheetDraft}
         onClose={() => setSheetOpen(false)}
-        story={story}
-        getPassData={() => ({
-          eventTitle: fields.eventTitle,
-          eventWhen: fields.eventWhen,
-          holderName: fields.holderName,
-          holderInitials: fields.holderInitials,
-          serial: fields.serial,
-          status: fields.status,
-          qr: <AccessQR value={qrValue} size={QR_SIZE} />,
-        })}
+        guest={{ holderName: fields.holderName, qrValue }}
       />
 
       <Modal visible={qrFullscreen} transparent animationType="fade" onRequestClose={() => setQrFullscreen(false)}>
@@ -175,6 +233,29 @@ export function GuestPassExperience({
       </Modal>
     </View>
   );
+}
+
+function tierForAccess(key: string): PassTier {
+  const k = key.toLowerCase();
+  if (k === 'vip' || k === 'vvip') return 'vip';
+  if (k.includes('fam')) return 'famille';
+  return 'invite';
+}
+
+/** Date locale AAAA-MM-JJ pour la carte. */
+function localDay(iso?: string | null): string | undefined {
+  if (!iso) return undefined;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return undefined;
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function localTime(iso?: string | null): string | undefined {
+  if (!iso || !iso.includes('T')) return undefined;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return undefined;
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
 const styles = createThemedStyles(() => ({

@@ -4,17 +4,15 @@ import { INVORA_V1 } from '@/lib/invora-v1';
 export const FULL_CREATE_STEPS = [
   'Univers',
   'Catégorie',
-  'Gestion',
   'Événement',
   'Affiche',
   'Accès',
   'Aperçu',
 ] as const;
 
-/** Parcours V1 INVITER — 6e étape = aperçu des accès choisis */
+/** Parcours V1 INVITER (étape « Gestion » retirée en déc. 2026) — 5e étape = aperçu des accès choisis */
 export const V1_CREATE_STEPS = [
   'Catégorie',
-  'Gestion',
   'Événement',
   'Affiche',
   'Accès',
@@ -40,7 +38,7 @@ export function createFlowStepNumber(
     intent: 'Univers',
     category: 'Catégorie',
     photo: 'Affiche',
-    gestion: 'Gestion',
+    gestion: 'Événement',
     essentiel: 'Événement',
     participants: 'Accès',
     publish: 'Aperçu',

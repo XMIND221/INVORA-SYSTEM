@@ -1,5 +1,5 @@
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated } from 'react-native';
+import { forwardRef, memo, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import { Animated, Platform } from 'react-native';
 import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { useReducedMotion } from '@/components/access-catalog/useReducedMotion';
 import type { Plan, PlanSeat, PlanTable, Viewport, ZoneId } from '@/modules/seating-plan';
@@ -7,7 +7,48 @@ import type { AccessPaint } from './accessReserved';
 import { PLAN_APPEAR_MS, PLAN_EASE, PLAN_MOVE_MS, PLAN_TABLE_MS, shortestRot } from './planMotion';
 import { SEAT_THEME, seatPalette, zoneColor } from './tokens';
 
-const AnimatedG = Animated.createAnimatedComponent(G);
+/**
+ * Groupe SVG animable. Animated force `collapsable={false}`, que le DOM refuse sur le
+ * web : on le retire avant de rendre le <G>. La rotation se fait autour de (0,0),
+ * l’origine par défaut (pas d’originX/originY : invalide en attribut DOM sur le web).
+ */
+const PlanG = forwardRef<G<unknown>, ComponentProps<typeof G> & { collapsable?: boolean }>(
+  function PlanG({ collapsable: _collapsable, ...rest }, ref) {
+    return <G ref={ref} {...rest} />;
+  },
+);
+const AnimatedG = Animated.createAnimatedComponent(PlanG);
+
+/**
+ * Zone touchable d’un élément SVG. Sur iOS / Android : `onPress` de react-native-svg.
+ * Sur le web, `onPress` produit des gestionnaires « responder » refusés par le DOM
+ * (avertissement onResponderTerminate) et `onClick` n’atteint pas l’élément : on branche
+ * donc un écouteur de clic natif directement sur le <g> rendu.
+ */
+function TapG({ onPress, children }: { onPress?: () => void; children: ReactNode }) {
+  const ref = useRef<unknown>(null);
+  const handler = useRef(onPress);
+  handler.current = onPress;
+  const active = !!onPress;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !active) return;
+    const inst = ref.current as { elementRef?: { current?: Element | null } } | Element | null;
+    const el =
+      inst && 'addEventListener' in (inst as object)
+        ? (inst as Element)
+        : ((inst as { elementRef?: { current?: Element | null } } | null)?.elementRef?.current ?? null);
+    if (!el) return;
+    const onClick = () => handler.current?.();
+    el.addEventListener('click', onClick);
+    return () => el.removeEventListener('click', onClick);
+  }, [active]);
+  if (Platform.OS !== 'web') return <G onPress={onPress}>{children}</G>;
+  return (
+    <G ref={ref as never} {...(active ? { cursor: 'pointer' } : null)}>
+      {children}
+    </G>
+  );
+}
 
 function contentBox(plan: Plan) {
   let x1 = Infinity;
@@ -166,7 +207,7 @@ export function NativePlanView({
             {body}
           </MotionG>
         ) : (
-          <G key={e.id} x={e.cx} y={e.cy} rotation={e.rot} originX={0} originY={0}>
+          <G key={e.id} x={e.cx} y={e.cy} rotation={e.rot}>
             {body}
           </G>
         );
@@ -355,7 +396,7 @@ function MotionG({
   }, [ax, ay, ar, reduce, rot, x, y]);
 
   return (
-    <AnimatedG x={ax} y={ay} rotation={ar} originX={0} originY={0} opacity={opacity} scale={scale}>
+    <AnimatedG x={ax} y={ay} rotation={ar} opacity={opacity} scale={scale}>
       {children}
     </AnimatedG>
   );
@@ -502,7 +543,8 @@ function SeatStatic({
   const body = { x: -seat.w / 2, y: -seat.d / 2, w: seat.w, h: seat.d * 0.72, r: Math.min(seat.w * 0.26, 7) };
   const ink = dim ? SEAT_THEME.ink300 : c.text;
   return (
-    <G x={seat.x} y={seat.y} rotation={seat.rot} originX={0} originY={0} onPress={onPress}>
+    <G x={seat.x} y={seat.y} rotation={seat.rot}>
+      <TapG onPress={onPress}>
       {seat.kind === 'stand' ? (
         <Circle r={seat.w * 0.46} fill={c.fill} stroke={c.line} strokeWidth={1.25} />
       ) : tiny ? (
@@ -522,6 +564,7 @@ function SeatStatic({
       )}
       <SeatNumber seat={seat} color={ink} />
       <SeatOccupant seat={seat} name={occupant} color={ink} />
+      </TapG>
     </G>
   );
 }
@@ -601,12 +644,10 @@ const SeatGlyph = memo(function SeatGlyph({
       x={ax}
       y={ay}
       rotation={ar}
-      originX={0}
-      originY={0}
       opacity={opacity}
       scale={scale}
-      onPress={gone ? undefined : onPress}
     >
+      <TapG onPress={gone ? undefined : onPress}>
       {seat.kind === 'stand' ? (
         <Circle r={seat.w * 0.46} fill={c.fill} stroke={c.line} strokeWidth={1.25} />
       ) : tiny ? (
@@ -626,6 +667,7 @@ const SeatGlyph = memo(function SeatGlyph({
       )}
       <SeatNumber seat={seat} color={ink} />
       <SeatOccupant seat={seat} name={occupant} color={ink} />
+      </TapG>
     </AnimatedG>
   );
 });

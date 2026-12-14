@@ -255,7 +255,7 @@ const styles = createThemedStyles(() => ({
   thread: { gap: 8 },
   bubble: { gap: 4, padding: 12, borderRadius: radius.md, borderWidth: 1, maxWidth: '92%' },
   bubbleUser: { alignSelf: 'flex-start', backgroundColor: colors.surface, borderColor: colors.border },
-  bubbleAdmin: { alignSelf: 'flex-end', backgroundColor: 'rgba(212,175,55,0.10)', borderColor: 'rgba(212,175,55,0.35)' },
+  bubbleAdmin: { alignSelf: 'flex-end', backgroundColor: 'rgba(157,136,230,0.10)', borderColor: 'rgba(157,136,230,0.35)' },
   bubbleInternal: { borderStyle: 'dashed' },
   bubbleMeta: { fontFamily: fonts.sansMedium, fontSize: 11, color: colors.textMuted },
   bubbleBody: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 20, color: colors.textPrimary },

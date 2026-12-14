@@ -102,7 +102,7 @@ export const MINUIT_SOUVERAIN_META = {
   "primarySupportKind": "affiche",
   "palette": {
     "primary": "#0D1B2A",
-    "accent": "#D4AF37",
+    "accent": "#9D88E6",
     "text": "#FFFFFF",
     "surface": "#0D1B2A",
     "ink": "#FFFFFF"

@@ -115,7 +115,7 @@ const styles = createThemedStyles(() => ({
     gap: spacing.sm,
     paddingBottom: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: 'rgba(212,175,55,0.22)',
+    borderBottomColor: 'rgba(157,136,230,0.22)',
     marginBottom: 2,
   },
   actions: {

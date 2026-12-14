@@ -5,6 +5,7 @@ import { SignupIntentOverlay } from '@/components/tutorial/SignupIntentOverlay';
 import { useAuth } from '@/contexts/AuthContext';
 import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
 import { waitForTourTarget, type TourRect } from '@/lib/guided-tour-targets';
+import { showEstablishmentSurfaces } from '@/lib/invora-v1';
 import { parseInviteEntry } from '@/lib/invite-entry';
 import {
   GUIDED_TOUR_STEPS,
@@ -129,13 +130,19 @@ export function SignupTutorialHost() {
 
   async function onIntentResolved(intent: SignupIntentId, href?: string) {
     if (intent === 'explorer') {
-      await setExperience('visiteur', { navigate: false });
-      router.replace('/(tabs)/explorer' as never);
+      if (!showEstablishmentSurfaces()) {
+        await setExperience('organisateur', { navigate: false });
+        router.replace('/(tabs)/accueil' as never);
+      } else {
+        await setExperience('visiteur', { navigate: false });
+        router.replace('/(tabs)/explorer' as never);
+      }
     } else if (intent === 'organiser') {
       await setExperience('organisateur', { navigate: false });
       router.replace('/(tabs)/accueil' as never);
     } else if (intent === 'invitation' && href) {
       const entry = parseInviteEntry(href);
+      if (entry.kind === 'visitor_venue' && !showEstablishmentSurfaces()) return;
       if (entry.kind === 'visitor_venue') {
         await setExperience('visiteur', { navigate: false });
       }

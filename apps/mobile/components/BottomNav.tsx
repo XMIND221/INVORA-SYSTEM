@@ -1,13 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { BottomTabBarProps } from 'expo-router/tabs';
 import { useRouter, useSegments } from 'expo-router';
-import { Animated, Easing, Image, Platform, Text, View } from 'react-native';
+import { Animated, Easing, Image, Platform, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableClean } from '@/components/PressableClean';
 import { InvoraIcon } from '@/components/ux/InvoraIcon';
-import { useAuth } from '@/contexts/AuthContext';
 import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
 import { useHideAppTabBar } from '@/hooks/useCreateFlowRoute';
 import { useKeyboardVisible } from '@/hooks/useKeyboardVisible';
@@ -18,19 +17,10 @@ import {
   VENUE_CHROME_ROUTES,
   type VenueChromeTabId,
 } from '@/hooks/useVenueChromeRoute';
-import {
-  useEventHubChromeEventId,
-  useEventHubChromeRoute,
-  useEventHubChromeSegment,
-} from '@/hooks/useEventHubChromeRoute';
-import {
-  EVENT_HUB_CHROME_TABS,
-  eventHubChromeHref,
-  eventHubChromeTabForSegment,
-  type EventHubChromeTabId,
-} from '@/lib/event-hub-chrome';
 import { LeaveVenueSpacesButton } from '@/components/professional/LeaveVenueSpacesButton';
+import { feedback } from '@/lib/feedback';
 import { hapticSelection } from '@/lib/haptics';
+import { VENUE_VISITOR_LATER } from '@/lib/invora-v1';
 import { resolveRouteKey } from '@/lib/navigation-engine';
 import { INVORA_BRAND } from '@/lib/invora-brand-assets';
 import { TourTarget } from '@/lib/guided-tour-targets';
@@ -56,18 +46,40 @@ const ICON_MAP: Record<string, { icon: InvoraIconName; iconActive: InvoraIconNam
   compte: { icon: 'compte', iconActive: 'compte' },
 };
 
+/** iOS garde le flou. Android : un fond plein, le flou blanchit tout l'écran à l'appui. */
+function DockSurface({
+  tint,
+  style,
+  children,
+}: {
+  tint: 'dark' | 'light';
+  style?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  if (Platform.OS !== 'ios') {
+    return <View style={style}>{children}</View>;
+  }
+  return (
+    <BlurView intensity={72} tint={tint} style={style}>
+      {children}
+    </BlurView>
+  );
+}
+
 function TabButton({
   active,
   label,
   icon,
   onPress,
   compact,
+  darkMode,
 }: {
   active: boolean;
   label: string;
   icon: InvoraIconName;
   onPress: () => void;
   compact?: boolean;
+  darkMode?: boolean;
 }) {
   const mark = useRef(new Animated.Value(active ? 1 : 0)).current;
 
@@ -108,11 +120,16 @@ function TabButton({
       <InvoraIcon
         name={icon}
         size={compact ? 17 : 19}
-        color={active ? colors.gold : colors.textMuted}
+        color={active ? (darkMode ? '#CFC3FA' : colors.gold) : (darkMode ? '#9A968E' : colors.textMuted)}
         variant={active ? 'filled' : 'duotone'}
       />
       <Text
-        style={[styles.label, active && styles.labelActive, compact && styles.labelCompact]}
+        style={[
+          styles.label,
+          darkMode && styles.labelDark,
+          active && (darkMode ? styles.labelActiveDark : styles.labelActive),
+          compact && styles.labelCompact,
+        ]}
         numberOfLines={1}
       >
         {label}
@@ -121,14 +138,35 @@ function TabButton({
   );
 }
 
-/** Sceau central — commutateur d’espace, chrome instrument. */
-function SpaceModeOrb() {
+/** Sceau central — commutateur d’espace, légèrement animé et lumineux. */
+function SpaceModeOrb({ darkMode }: { darkMode?: boolean }) {
   const { isDark } = useTheme();
-  const { session } = useAuth();
-  const { experience, setExperience } = useInvoraExperience();
+  const { experience } = useInvoraExperience();
   const lock = useRef(false);
   const contentOpacity = useRef(new Animated.Value(1)).current;
-  const mark = isDark ? INVORA_BRAND.symboleNoir : INVORA_BRAND.symbole;
+  const pulse = useRef(new Animated.Value(0)).current;
+  const mark = darkMode ? INVORA_BRAND.symbole : isDark ? INVORA_BRAND.symboleNoir : INVORA_BRAND.symbole;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 1900,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulse, {
+          toValue: 0,
+          duration: 1900,
+          easing: Easing.inOut(Easing.sin),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
 
   useEffect(() => {
     Animated.sequence([
@@ -147,49 +185,60 @@ function SpaceModeOrb() {
     ]).start();
   }, [contentOpacity, experience]);
 
-  const isOrganizer = experience === 'organisateur';
-  const modeLabel = isOrganizer ? 'Organisateur' : 'Visiteur';
-  const modeShort = isOrganizer ? 'ORG' : 'VIS';
-  const next = isOrganizer ? 'visiteur' : 'organisateur';
+  const orbScale = pulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.045],
+  });
+  const haloOpacity = pulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.25, 0.72],
+  });
+  const haloScale = pulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.98, 1.12],
+  });
 
   function onToggle() {
-    if (!session || lock.current) return;
+    if (lock.current) return;
     lock.current = true;
     hapticSelection();
-    void setExperience(next).finally(() => {
-      setTimeout(() => {
-        lock.current = false;
-      }, 220);
-    });
+    feedback.info(VENUE_VISITOR_LATER, 4200);
+    setTimeout(() => {
+      lock.current = false;
+    }, 500);
   }
 
   return (
     <TourTarget id="space-switch">
       <View style={styles.orbGlow}>
-        <PressableClean
-          style={styles.orb}
-          onPress={onToggle}
-          pressedOpacity={0.92}
-          accessibilityRole="button"
-          accessibilityState={{ disabled: !session }}
-          accessibilityLabel={`Mode ${modeLabel}`}
-          accessibilityHint={
-            session
-              ? `Passer en ${next === 'visiteur' ? 'Visiteur' : 'Organisateur'}`
-              : 'Connectez-vous pour changer d’espace'
-          }
-        >
-          <Animated.View style={[styles.orbContent, { opacity: contentOpacity }]}>
-            <Image
-              source={mark}
-              style={styles.orbLogo}
-              accessibilityIgnoresInvertColors
-            />
-            <Text style={styles.orbLabel} numberOfLines={1}>
-              {modeShort}
-            </Text>
-          </Animated.View>
-        </PressableClean>
+        <Animated.View
+          pointerEvents="none"
+          style={[
+            styles.orbHalo,
+            { opacity: haloOpacity, transform: [{ scale: haloScale }] },
+          ]}
+        />
+        <Animated.View style={{ transform: [{ scale: orbScale }] }}>
+          <PressableClean
+            style={[styles.orb, darkMode && styles.orbDark]}
+            onPress={onToggle}
+            pressedOpacity={0.92}
+            accessibilityRole="button"
+            accessibilityLabel="Prochainement"
+            accessibilityHint="Prochainement"
+          >
+            <Animated.View style={[styles.orbContent, { opacity: contentOpacity }]}>
+              <Image
+                source={mark}
+                style={styles.orbLogo}
+                accessibilityIgnoresInvertColors
+              />
+              <Text style={[styles.orbLabel, darkMode && styles.orbLabelDark]} numberOfLines={1}>
+                Bientôt
+              </Text>
+            </Animated.View>
+          </PressableClean>
+        </Animated.View>
       </View>
     </TourTarget>
   );
@@ -205,24 +254,24 @@ const VENUE_CHROME_TABS: { id: VenueChromeTabId; label: string; icon: InvoraIcon
 
 export function BottomNav({ state }: BottomTabBarProps) {
   const { isDark } = useTheme();
+  const { isVisitor } = useInvoraExperience();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const segments = useSegments();
   const resolvedNav = useResolvedNavigation();
   const hideAppTabBar = useHideAppTabBar();
   const venueChrome = useVenueChromeRoute();
-  const eventHubChrome = useEventHubChromeRoute();
-  const eventHubEventId = useEventHubChromeEventId();
-  const eventHubSegment = useEventHubChromeSegment();
   const keyboardVisible = useKeyboardVisible();
 
-  if (hideAppTabBar || keyboardVisible) {
+  // Espace établissement : pas de barre du bas, on navigue par le tableau de bord et le retour.
+  if (hideAppTabBar || keyboardVisible || venueChrome) {
     return null;
   }
 
-  const lipColors = isDark
-    ? (['rgba(212,175,55,0.55)', 'rgba(212,175,55,0.08)', 'transparent'] as const)
-    : (['rgba(139,115,32,0.62)', 'rgba(166,134,31,0.18)', 'transparent'] as const);
+  const darkChrome = isDark || isVisitor;
+  const lipColors = darkChrome
+    ? (['rgba(157,136,230,0.55)', 'rgba(157,136,230,0.08)', 'transparent'] as const)
+    : (['rgba(107,88,145,0.62)', 'rgba(84,61,136,0.18)', 'transparent'] as const);
 
   const venueActive = venueChromeTabForRoute(resolveRouteKey(segments as string[]));
 
@@ -230,21 +279,11 @@ export function BottomNav({ state }: BottomTabBarProps) {
     router.replace(VENUE_CHROME_ROUTES[id] as never);
   }
 
-  function openEventHubTab(id: EventHubChromeTabId) {
-    if (!eventHubEventId) return;
-    router.replace(eventHubChromeHref(eventHubEventId, id) as never);
-  }
-
   if (venueChrome) {
     return (
       <View style={[styles.outer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
         <View style={styles.dock}>
-          <BlurView
-            intensity={Platform.OS === 'ios' ? 72 : 48}
-            tint={isDark ? 'dark' : 'light'}
-            style={styles.blur}
-            experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
-          >
+        <DockSurface tint={isDark ? 'dark' : 'light'} style={styles.blur}>
             <LinearGradient
               colors={lipColors}
               locations={[0, 0.12, 0.28]}
@@ -264,43 +303,7 @@ export function BottomNav({ state }: BottomTabBarProps) {
                 />
               ))}
             </View>
-          </BlurView>
-        </View>
-      </View>
-    );
-  }
-
-  if (eventHubChrome && eventHubEventId) {
-    const hubActive = eventHubChromeTabForSegment(eventHubSegment);
-    return (
-      <View style={[styles.outer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
-        <View style={styles.dock}>
-          <BlurView
-            intensity={Platform.OS === 'ios' ? 72 : 48}
-            tint={isDark ? 'dark' : 'light'}
-            style={styles.blur}
-            experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
-          >
-            <LinearGradient
-              colors={lipColors}
-              locations={[0, 0.12, 0.28]}
-              style={styles.goldLip}
-              pointerEvents="none"
-            />
-            <View style={[styles.inner, styles.innerCompact, styles.venueInner]} pointerEvents="box-none">
-              <LeaveVenueSpacesButton placement="dock" label="Accueil" />
-              {EVENT_HUB_CHROME_TABS.map((tab) => (
-                <TabButton
-                  key={tab.id}
-                  active={hubActive === tab.id}
-                  label={tab.label}
-                  icon={tab.icon}
-                  onPress={() => openEventHubTab(tab.id)}
-                  compact
-                />
-              ))}
-            </View>
-          </BlurView>
+        </DockSurface>
         </View>
       </View>
     );
@@ -337,34 +340,44 @@ export function BottomNav({ state }: BottomTabBarProps) {
           icon={(tabDef?.icon as InvoraIconName | undefined) ?? (active ? icons.iconActive : icons.icon)}
           onPress={() => navigateTab(route.name)}
           compact={compact}
+          darkMode={darkChrome}
         />
       </TourTarget>
     );
   };
 
   return (
-    <View style={[styles.outer, !grouped && styles.outerWide, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
-      <View style={styles.dock}>
-        <BlurView
-          intensity={Platform.OS === 'ios' ? 72 : 48}
-          tint={isDark ? 'dark' : 'light'}
-          style={styles.blur}
-          experimentalBlurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
-        >
+    <View
+      style={[
+        styles.outer,
+        !grouped && styles.outerWide,
+        isVisitor && styles.outerVisitorDark,
+        { paddingBottom: Math.max(insets.bottom, spacing.sm) },
+      ]}
+    >
+      <View style={[styles.dock, isVisitor && styles.dockVisitorDark]}>
+        <DockSurface tint={darkChrome ? 'dark' : 'light'} style={styles.blur}>
           <LinearGradient
             colors={lipColors}
             locations={[0, 0.12, 0.28]}
             style={styles.goldLip}
             pointerEvents="none"
           />
-          <View style={[styles.inner, compact && styles.innerCompact, grouped ? styles.innerGrouped : styles.innerSpread]}>
+          <View
+            style={[
+              styles.inner,
+              compact && styles.innerCompact,
+              grouped ? styles.innerGrouped : styles.innerSpread,
+              isVisitor && styles.innerVisitorDark,
+            ]}
+          >
             {leftTabs.map(renderTab)}
             <View style={grouped ? undefined : styles.orbSpread}>
-              <SpaceModeOrb />
+              <SpaceModeOrb darkMode={darkChrome} />
             </View>
             {rightTabs.map(renderTab)}
           </View>
-        </BlurView>
+        </DockSurface>
       </View>
     </View>
   );
@@ -383,12 +396,19 @@ const styles = createThemedStyles(() => ({
   outerWide: {
     paddingHorizontal: spacing.xs,
   },
+  outerVisitorDark: {
+    backgroundColor: 'transparent',
+  },
   dock: {
     borderRadius: radius.lg,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: isLightCanvas() ? colors.borderStrong : 'rgba(212,175,55,0.32)',
+    borderColor: isLightCanvas() ? colors.borderStrong : 'rgba(157,136,230,0.32)',
     backgroundColor: isLightCanvas() ? colors.surfaceElevated : 'rgba(11,14,19,0.55)',
+  },
+  dockVisitorDark: {
+    borderColor: 'rgba(157,136,230,0.38)',
+    backgroundColor: 'rgba(11,14,19,0.48)',
   },
   blur: {
     borderRadius: radius.lg,
@@ -408,6 +428,15 @@ const styles = createThemedStyles(() => ({
     height: 64,
     paddingHorizontal: 6,
     backgroundColor: isLightCanvas() ? colors.glass : 'rgba(11,14,19,0.42)',
+  },
+  innerVisitorDark: {
+    backgroundColor: 'rgba(11,14,19,0.34)',
+  },
+  labelDark: {
+    color: '#9A968E',
+  },
+  labelActiveDark: {
+    color: '#CFC3FA',
   },
   innerCompact: {
     height: 58,
@@ -479,11 +508,22 @@ const styles = createThemedStyles(() => ({
     flexShrink: 0,
     marginHorizontal: 2,
     borderRadius: 26,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.22,
-    shadowRadius: 8,
-    elevation: 5,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#CFC3FA',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.35,
+    shadowRadius: 10,
+    elevation: 6,
+  },
+  orbHalo: {
+    position: 'absolute',
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    borderWidth: 1.5,
+    borderColor: 'rgba(185,166,247,0.65)',
+    backgroundColor: 'rgba(185,166,247,0.12)',
   },
   orb: {
     width: 52,
@@ -493,7 +533,11 @@ const styles = createThemedStyles(() => ({
     justifyContent: 'center',
     backgroundColor: colors.surfaceInverse,
     borderWidth: 1,
-    borderColor: isLightCanvas() ? 'rgba(255,255,255,0.14)' : 'rgba(22,17,14,0.12)',
+    borderColor: 'rgba(185,166,247,0.42)',
+  },
+  orbDark: {
+    backgroundColor: '#15191F',
+    borderColor: 'rgba(185,166,247,0.62)',
   },
   orbContent: {
     alignItems: 'center',
@@ -506,6 +550,9 @@ const styles = createThemedStyles(() => ({
     letterSpacing: 1.1,
     textAlign: 'center',
     color: colors.textOnInverse,
+  },
+  orbLabelDark: {
+    color: '#CFC3FA',
   },
   orbLogo: {
     width: 24,

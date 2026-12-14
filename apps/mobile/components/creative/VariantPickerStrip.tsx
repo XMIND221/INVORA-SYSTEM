@@ -27,7 +27,7 @@ type Props = {
 function swatchColors(variant: CreativeVariant, index: number): [string, string, string] {
   const preset = variantPresetFromCreative(variant);
   const primary = preset.palette.primary || PALETTE_FALLBACK[index % PALETTE_FALLBACK.length]!;
-  const accent = preset.palette.accent || '#D4AF37';
+  const accent = preset.palette.accent || '#9D88E6';
   const text = preset.palette.text || '#FAFAF9';
   return [primary, accent, text];
 }
