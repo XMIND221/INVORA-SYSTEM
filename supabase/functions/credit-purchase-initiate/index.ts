@@ -1,8 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import {
-  createPayTechCheckoutSession,
-  readPayTechConfig,
-} from '../_shared/credit-payments/paytech-provider.ts';
+  createBictorysCheckout,
+  readBictorysConfig,
+} from '../_shared/credit-payments/bictorys-provider.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -106,17 +106,13 @@ Deno.serve(async (req) => {
       );
     }
 
-    const config = readPayTechConfig();
-    const session = await createPayTechCheckoutSession({
+    const config = readBictorysConfig('credits');
+    const session = await createBictorysCheckout({
       config,
       refCommand,
-      itemName: packLabel,
       amountFcfa,
-      credits,
-      paymentTransactionId,
-      userId: userData.user.id,
-      commandName: briefEventId ? 'Frais de création rapide INVORA' : undefined,
-      purpose: briefEventId ? 'invora_brief_order_fee' : undefined,
+      successUrl: config.successUrl,
+      cancelUrl: config.cancelUrl,
     });
 
     const supabaseAdmin = createClient(

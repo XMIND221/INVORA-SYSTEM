@@ -16,8 +16,10 @@ export type SendResult =
   | { ok: false; provider: string; error: string };
 
 function normalizePhone(phone: string): string {
-  const digits = phone.replace(/\D/g, '');
-  if (digits.startsWith('00')) return digits.slice(2);
+  let digits = phone.replace(/\D/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.length === 9 && /^[367]\d{8}$/.test(digits)) return `221${digits}`;
+  if (digits.length === 10 && /^0[367]\d{8}$/.test(digits)) return `221${digits.slice(1)}`;
   return digits;
 }
 
@@ -113,11 +115,15 @@ export async function sendViaTermii(
   return { ok: true, provider: 'termii', messageId };
 }
 
+const INVITATION_ACCESS_TEMPLATE = 'invora_serie_entete';
+const INVITATION_APPROVED_IMAGE_TEMPLATE = 'invora_invitation_entete';
+const INVITATION_HEADER_IMAGE = 'https://invoravenue.com/brand/invora-acces-officiel.jpg';
+
 function templateNameForKind(kind: string | null | undefined, hasInvoraLink: boolean): string | null {
   if (kind === 'invitation_sent') {
     const raw = (Deno.env.get('WHATSAPP_TEMPLATE_INVITE') ?? '').trim();
-    if (raw.endsWith('_bouton')) return raw;
-    return 'invora_invitation_bouton';
+    if (raw) return raw;
+    return INVITATION_ACCESS_TEMPLATE;
   }
   if (kind === 'event_reminder') return 'invora_rappel_bouton';
   if (kind === 'ticket_distributed') return 'invora_billet_bouton';
@@ -145,7 +151,10 @@ function isInvoraButtonLink(link: string): boolean {
 
 function templateLang(template?: string | null): string {
   const raw = (Deno.env.get('WHATSAPP_TEMPLATE_LANG') ?? 'fr').trim() || 'fr';
-  if ((template === 'invora_invitation' || template?.endsWith('_bouton')) && raw === 'en_US') return 'fr';
+  if (
+    (template === 'invora_invitation' || template?.endsWith('_bouton') || template?.endsWith('_entete') || template?.endsWith('_video') || template?.endsWith('_image'))
+    && raw === 'en_US'
+  ) return 'fr';
   return raw;
 }
 
@@ -160,9 +169,31 @@ function extractHttpsUrl(text: string): string {
   return (match?.[0] ?? '').replace(/[.,;:!?)]+$/, '');
 }
 
+function invitationClaimCode(item: DispatchItem): string {
+  const vars = item.variables ?? {};
+  const direct = varText(vars, 'claim_secret').replace(/\s+/g, '');
+  if (/^[A-Za-z0-9]{4,15}$/.test(direct)) return direct.toUpperCase();
+  const link = varText(vars, 'secure_link') || extractHttpsUrl(item.body);
+  try {
+    const code = new URL(link).searchParams.get('code')?.replace(/\s+/g, '') ?? '';
+    if (/^[A-Za-z0-9]{4,15}$/.test(code)) return code.toUpperCase();
+  } catch {
+    /* lien relatif */
+  }
+  return '';
+}
+
+function holderWithClaimCode(item: DispatchItem): string {
+  const holder = varText(item.variables, 'holder_name') || 'Invité';
+  if (/, code /i.test(holder)) return holder;
+  const code = invitationClaimCode(item);
+  if (!code) return holder;
+  return `${holder}, code ${code}`;
+}
+
 function invitationTemplateParams(item: DispatchItem, withLink: boolean): string[] {
   const vars = item.variables ?? {};
-  const holder = varText(vars, 'holder_name') || 'Invité';
+  const holder = holderWithClaimCode(item);
   const eventName = varText(vars, 'event_name') || 'votre événement';
   const base = [holder || 'Invité', eventName];
   if (!withLink) return base;
@@ -185,78 +216,87 @@ function invitationButtonSuffix(item: DispatchItem): string {
   return (relative || 'i/demo').slice(0, 900);
 }
 
-/** WhatsApp Cloud API — template requis pour un premier contact (utility). */
-export async function sendViaWhatsApp(
-  item: DispatchItem,
-  token: string,
-  phoneNumberId: string,
-): Promise<SendResult> {
-  const to = item.recipientPhone ? normalizePhone(item.recipientPhone) : '';
-  if (!to) {
-    return { ok: false, provider: 'whatsapp', error: 'missing_recipient_phone' };
+function templateUnavailable(error: string | undefined): boolean {
+  const text = error ?? '';
+  return /132001|132012|132015|132016|131053|pending|not approved|does not exist|temporarily unavailable|header|media/i.test(text);
+}
+
+async function invitationHeaderReady(): Promise<boolean> {
+  try {
+    const res = await fetch(INVITATION_HEADER_IMAGE, { method: 'HEAD' });
+    const type = (res.headers.get('content-type') ?? '').toLowerCase();
+    if (res.ok && type.startsWith('image/')) return true;
+    if (res.ok && !type) return true;
+  } catch {
+    /* HEAD souvent bloqué : on tente un GET court */
   }
+  try {
+    const res = await fetch(INVITATION_HEADER_IMAGE, {
+      method: 'GET',
+      headers: { Range: 'bytes=0-64' },
+    });
+    const type = (res.headers.get('content-type') ?? '').toLowerCase();
+    return res.ok && (type.startsWith('image/') || type === 'application/octet-stream');
+  } catch {
+    return false;
+  }
+}
 
-  // « Prévenir les invités » : modèle utilitaire Meta à 3 variables (invité, événement, message),
-  // envoyé par le même appel Graph API que les autres messages ci-dessous.
-  const broadcastTemplate = (Deno.env.get('WHATSAPP_TEMPLATE_BROADCAST') ?? '').trim() || 'invora_info_evenement';
-  const broadcastPayload = item.kind === 'event_broadcast'
-    ? {
-        messaging_product: 'whatsapp',
-        to,
-        type: 'template',
-        template: {
-          name: broadcastTemplate,
-          language: { code: templateLang(broadcastTemplate) },
-          components: [
-            {
-              type: 'body',
-              parameters: [
-                (varText(item.variables, 'guest_name') || 'Invité').slice(0, 60),
-                (varText(item.variables, 'event_name') || 'votre événement').slice(0, 120),
-                (varText(item.variables, 'message') || item.body.replace(/\s+/g, ' ').trim()).slice(0, 600),
-              ].map((text) => ({ type: 'text', text })),
-            },
-          ],
-        },
-      }
+function invitationUsesUrlButton(template: string): boolean {
+  return template.endsWith('_bouton') || template.endsWith('_entete') || template.endsWith('_video') || template.endsWith('_image');
+}
+
+function whatsAppTemplateBody(
+  item: DispatchItem,
+  to: string,
+  template: string,
+  header: 'image' | null,
+) {
+  const urlButton = invitationUsesUrlButton(template);
+  const headerParameter = header === 'image'
+    ? { type: 'image', image: { link: INVITATION_HEADER_IMAGE } }
     : null;
-
-  const link = varText(item.variables, 'secure_link') || extractHttpsUrl(item.body);
-  const template = templateNameForKind(item.kind, isInvoraButtonLink(link));
-  const urlButton = Boolean(template?.endsWith('_bouton'));
-  const payload = broadcastPayload ?? (template
-    ? {
-        messaging_product: 'whatsapp',
-        to,
-        type: 'template',
-        template: {
-          name: template,
-          language: { code: templateLang(template) },
-          components: [
-            {
-              type: 'body',
-              parameters: invitationTemplateParams(item, !urlButton).map((text) => ({ type: 'text', text })),
-            },
-            ...(urlButton
-              ? [
-                  {
-                    type: 'button',
-                    sub_type: 'url',
-                    index: '0',
-                    parameters: [{ type: 'text', text: invitationButtonSuffix(item) }],
-                  },
-                ]
-              : []),
-          ],
+  return {
+    messaging_product: 'whatsapp',
+    to,
+    type: 'template',
+    template: {
+      name: template,
+      language: { code: templateLang(template) },
+      components: [
+        ...(headerParameter
+          ? [
+              {
+                type: 'header',
+                parameters: [headerParameter],
+              },
+            ]
+          : []),
+        {
+          type: 'body',
+          parameters: invitationTemplateParams(item, !urlButton).map((text) => ({ type: 'text', text })),
         },
-      }
-    : {
-        messaging_product: 'whatsapp',
-        to,
-        type: 'text',
-        text: { body: item.body.slice(0, 4096) },
-      });
+        ...(urlButton
+          ? [
+              {
+                type: 'button',
+                sub_type: 'url',
+                index: '0',
+                parameters: [{ type: 'text', text: invitationButtonSuffix(item) }],
+              },
+            ]
+          : []),
+      ],
+    },
+  };
+}
 
+async function postWhatsAppMessage(
+  phoneNumberId: string,
+  token: string,
+  payload: unknown,
+  queueId: string,
+): Promise<SendResult> {
   const res = await fetch(
     `https://graph.facebook.com/v25.0/${phoneNumberId}/messages`,
     {
@@ -280,8 +320,98 @@ export async function sendViaWhatsApp(
       error: json.error?.message ?? `whatsapp_http_${res.status}`,
     };
   }
-  const messageId = json.messages?.[0]?.id ?? `wa-${item.queueId}`;
+  const messageId = json.messages?.[0]?.id ?? `wa-${queueId}`;
   return { ok: true, provider: 'whatsapp', messageId };
+}
+
+/** WhatsApp Cloud API — template requis pour un premier contact (utility). */
+export async function sendViaWhatsApp(
+  item: DispatchItem,
+  token: string,
+  phoneNumberId: string,
+): Promise<SendResult> {
+  const to = item.recipientPhone ? normalizePhone(item.recipientPhone) : '';
+  if (!to) {
+    return { ok: false, provider: 'whatsapp', error: 'missing_recipient_phone' };
+  }
+
+  // « Prévenir les invités » : modèle utilitaire Meta à 3 variables (invité, événement, message).
+  if (item.kind === 'event_broadcast') {
+    const name = (Deno.env.get('WHATSAPP_TEMPLATE_BROADCAST') ?? '').trim() || 'invora_info_evenement';
+    const clean = (s: string, max: number) => s.replace(/\s+/g, ' ').trim().slice(0, max);
+    const params = [
+      clean(varText(item.variables, 'guest_name') || 'Invité', 60),
+      clean(varText(item.variables, 'event_name') || 'votre événement', 120),
+      clean(varText(item.variables, 'message') || item.body, 600),
+    ];
+    return postWhatsAppMessage(phoneNumberId, token, {
+      messaging_product: 'whatsapp',
+      to,
+      type: 'template',
+      template: {
+        name,
+        language: { code: templateLang(name) },
+        components: [{ type: 'body', parameters: params.map((text) => ({ type: 'text', text })) }],
+      },
+    }, item.queueId);
+  }
+
+  const link = varText(item.variables, 'secure_link') || extractHttpsUrl(item.body);
+  const template = templateNameForKind(item.kind, isInvoraButtonLink(link));
+  if (!template) {
+    return postWhatsAppMessage(phoneNumberId, token, {
+      messaging_product: 'whatsapp',
+      to,
+      type: 'text',
+      text: { body: item.body.slice(0, 4096) },
+    }, item.queueId);
+  }
+
+  if (item.kind === 'event_reminder') {
+    return { ok: false, provider: 'whatsapp', error: 'reminder_is_notification' };
+  }
+
+  if (item.kind === 'invitation_sent') {
+    const imageReady = await invitationHeaderReady();
+    const approved = imageReady
+      ? (template.endsWith('_entete') || template === INVITATION_ACCESS_TEMPLATE
+        ? template
+        : INVITATION_ACCESS_TEMPLATE)
+      : 'invora_invitation_bouton';
+    const header = imageReady && approved !== 'invora_invitation_bouton' ? 'image' : null;
+    const access = await postWhatsAppMessage(
+      phoneNumberId,
+      token,
+      whatsAppTemplateBody(item, to, approved, header),
+      item.queueId,
+    );
+    if (access.ok) return access;
+    if (approved !== 'invora_invitation_bouton' && templateUnavailable(access.error)) {
+      const bouton = await postWhatsAppMessage(
+        phoneNumberId,
+        token,
+        whatsAppTemplateBody(item, to, 'invora_invitation_bouton', null),
+        item.queueId,
+      );
+      if (bouton.ok || !templateUnavailable(bouton.error)) return bouton;
+    }
+    if (access.ok || !templateUnavailable(access.error)) return access;
+
+    const approvedImage = await postWhatsAppMessage(
+      phoneNumberId,
+      token,
+      whatsAppTemplateBody(item, to, INVITATION_APPROVED_IMAGE_TEMPLATE, 'image'),
+      item.queueId,
+    );
+    if (approvedImage.ok || !templateUnavailable(approvedImage.error)) return approvedImage;
+  }
+
+  return postWhatsAppMessage(
+    phoneNumberId,
+    token,
+    whatsAppTemplateBody(item, to, template, null),
+    item.queueId,
+  );
 }
 
 /** Simulation traçable (dev / absence de clés API) */

@@ -1,8 +1,10 @@
 import type { PaymentAdapter } from './types.ts';
+import { bictorysAdapter } from './bictorys.ts';
 import { genericHmacAdapter } from './generic-hmac.ts';
 import { waveAdapter } from './wave.ts';
 
 const ADAPTERS: Record<string, PaymentAdapter> = {
+  bictorys: bictorysAdapter,
   'generic-hmac': genericHmacAdapter,
   wave: waveAdapter,
   orange_money: {
@@ -23,6 +25,7 @@ export function resolvePaymentAdapter(providerId: string, adapterKey?: string): 
 export function paymentWebhookSecret(providerId: string): string | undefined {
   return (
     Deno.env.get(`PAYMENT_WEBHOOK_SECRET_${providerId}`)?.trim() ||
+    (providerId === 'bictorys' ? Deno.env.get('BICTORYS_WEBHOOK_SECRET')?.trim() : '') ||
     Deno.env.get('PAYMENT_WEBHOOK_SECRET')?.trim()
   );
 }

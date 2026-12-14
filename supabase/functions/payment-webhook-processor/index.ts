@@ -46,9 +46,9 @@ Deno.serve(async (req) => {
   const adapterKey = String(config.adapter ?? providerId);
   const adapter = resolvePaymentAdapter(providerId, adapterKey);
 
-  const paytechEnv = (Deno.env.get('PAYTECH_ENV') ?? '').trim();
+  const bictorysEnv = (Deno.env.get('BICTORYS_ENV') ?? '').trim();
   const skipVerify =
-    paytechEnv !== 'prod' && Deno.env.get('PAYMENT_WEBHOOK_SKIP_VERIFY') === 'true';
+    bictorysEnv === 'test' && Deno.env.get('PAYMENT_WEBHOOK_SKIP_VERIFY') === 'true';
   if (!skipVerify) {
     if (!secret) {
       return new Response(JSON.stringify({ error: 'webhook_secret_missing' }), {

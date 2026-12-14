@@ -106,8 +106,8 @@
     </div>
 
     <form id="form" class="hidden" autocomplete="off">
-      <p>Code secret et numéro WhatsApp enregistrés par l’organisateur.</p>
-      <label for="secret">Code secret</label>
+      <p>Saisissez d’abord la série indiquée au début du message, puis votre numéro WhatsApp.</p>
+      <label for="secret">Votre série</label>
       <input id="secret" name="secret" inputmode="text" autocomplete="one-time-code" required minlength="4" />
       <label for="phone">WhatsApp</label>
       <input id="phone" name="phone" type="tel" inputmode="tel" placeholder="+221 77…" required />
@@ -182,7 +182,7 @@
       if (reason === 'phone_not_found' || reason === 'invalid_phone') {
         return 'Ce numéro ne correspond à aucun invité de cet événement.';
       }
-      if (reason === 'invalid_secret') return 'Le code secret ne correspond pas.';
+      if (reason === 'invalid_secret') return 'Cette série ne correspond pas au message.';
       if (reason === 'rate_limited') return 'Trop de tentatives. Réessayez plus tard.';
       if (reason === 'insufficient_credits') return 'Récupération indisponible. Contactez l’organisateur.';
       return 'Impossible de récupérer votre accès.';

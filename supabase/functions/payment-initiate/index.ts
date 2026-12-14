@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
       p_buyer_name: body.buyerName.trim(),
       p_buyer_phone: phone,
       p_buyer_email: body.buyerEmail ?? null,
-      p_provider_id: body.providerId ?? 'wave',
+      p_provider_id: body.providerId ?? 'bictorys',
       p_device_id: body.deviceId ?? null,
     });
 

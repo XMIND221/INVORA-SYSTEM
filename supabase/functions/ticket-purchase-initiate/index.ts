@@ -1,8 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import {
-  createPayTechCheckoutSessionGeneric,
-  readPayTechConfigForTickets,
-} from '../_shared/credit-payments/paytech-provider.ts';
+  createBictorysCheckout,
+  readBictorysConfig,
+} from '../_shared/credit-payments/bictorys-provider.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -93,7 +93,7 @@ Deno.serve(async (req) => {
             p_buyer_name: body.buyerName.trim(),
             p_buyer_phone: body.buyerPhone.trim(),
             p_buyer_email: body.buyerEmail?.trim() || null,
-            p_provider_id: 'paytech',
+            p_provider_id: 'bictorys',
             p_device_id: body.deviceId ?? null,
           })
         : supabaseAdmin.rpc('initiate_vendre_checkout', {
@@ -103,7 +103,7 @@ Deno.serve(async (req) => {
             p_buyer_name: body.buyerName.trim(),
             p_buyer_phone: body.buyerPhone.trim(),
             p_buyer_email: body.buyerEmail?.trim() || null,
-            p_provider_id: 'paytech',
+            p_provider_id: 'bictorys',
             p_device_id: body.deviceId ?? null,
           });
 
@@ -198,24 +198,14 @@ Deno.serve(async (req) => {
       }
     }
 
-    const config = readPayTechConfigForTickets();
-    const cardCount = lines.length > 0 ? lines.length : Math.max(1, Math.trunc(Number(body.quantity ?? 1)));
+    const config = readBictorysConfig('tickets');
     const eventQ = `&eventId=${encodeURIComponent(body.eventId)}`;
-    const session = await createPayTechCheckoutSessionGeneric({
+    const session = await createBictorysCheckout({
       config,
       refCommand: `ticket_${paymentAttemptId}`,
-      itemName: cardCount > 1 ? `INVORA — ${cardCount} cartes` : 'Billet/pass INVORA',
       amountFcfa,
-      commandName: cardCount > 1 ? `Achat ${cardCount} cartes INVORA` : 'Achat billet/pass INVORA',
       successUrl: `${config.successUrl}&attempt=${encodeURIComponent(paymentAttemptId)}${eventQ}`,
       cancelUrl: `${config.cancelUrl}&attempt=${encodeURIComponent(paymentAttemptId)}${eventQ}`,
-      customField: {
-        payment_attempt_id: paymentAttemptId,
-        transaction_id: transactionId,
-        user_id: userData.user.id,
-        purpose: 'invora_ticket_purchase',
-        quantity: cardCount,
-      },
     });
 
     const { error: updateError } = await supabaseAdmin.rpc('update_payment_attempt_checkout', {
