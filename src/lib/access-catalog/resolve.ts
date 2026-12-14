@@ -8,6 +8,8 @@ export type AccessTypeV3 = {
   label: string;
   color: string;
   description: string;
+  zones: string[];
+  perks: string[];
   level: number;
   tier: string;
   zone: string;
@@ -16,6 +18,8 @@ export type AccessTypeV3 = {
   tokens: {
     ink: string;
     tint: string;
+    edge: string;
+    rimTile: string;
     rimHi: string;
     rimLo: string;
     glow: string;
@@ -27,6 +31,46 @@ export type AccessTypeV3 = {
 };
 
 const TYPES = (raw as { types: AccessTypeV3[] }).types;
+
+const ACCESS_MARK: Record<string, string> = {
+  inv: 'STANDARD',
+  fam: 'FAMILLE',
+  vip: 'VIP',
+  vvip: 'VVIP',
+  par: 'PARTICIPANT',
+  cnf: 'CONFÉRENCE',
+  for: 'FORMATION',
+  jry: 'JURY',
+  aut: 'OFFICIEL',
+  prs: 'PRESSE',
+  org: 'STAFF',
+  stf: 'STAFF',
+  sec: 'SÉCURITÉ',
+  pho: 'PHOTO',
+  vid: 'VIDÉO',
+  tec: 'TECHNIQUE',
+  ptn: 'PARTENAIRE',
+  spo: 'SPONSOR',
+  ben: 'BÉNÉVOLE',
+  loge: 'LOGE',
+};
+
+/** Marque courte sous INVORA : Standard, Famille, VIP, Loge… */
+export function accessTypeMark(key: string, name?: string | null): string {
+  const known = ACCESS_MARK[key];
+  if (known) return known;
+  const blob = `${key} ${name ?? ''}`
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+  if (blob.includes('loge')) return 'LOGE';
+  if (blob.includes('famille') || blob.includes('family')) return 'FAMILLE';
+  if (blob.includes('vvip')) return 'VVIP';
+  if (blob.includes('vip')) return 'VIP';
+  if (blob.includes('standard') || blob.includes('invite')) return 'STANDARD';
+  const word = (name ?? key).trim().split(/[\s/]+/)[0] ?? key;
+  return word.toLocaleUpperCase('fr-FR');
+}
 
 const CODE_BY_KEY: Record<string, string> = {
   inv: 'standard',
@@ -127,21 +171,22 @@ function norm(rawValue: string): string {
     .replace(/[^a-z0-9]+/g, '_');
 }
 
-export function officialAccessForPass(labelOrCode: string): AccessTypeV3 {
+export function findOfficialAccess(labelOrCode: string): AccessTypeV3 | null {
   const rawValue = (labelOrCode ?? '').trim();
-  if (!rawValue) return TYPES[0]!;
-  const byCode = TYPES.find((type) => CODE_BY_KEY[type.key] === rawValue);
+  if (!rawValue) return null;
+  const lowered = rawValue.toLowerCase();
+  const byCode = TYPES.find((type) => CODE_BY_KEY[type.key] === lowered || CODE_BY_KEY[type.key] === rawValue);
   if (byCode) return byCode;
-  const byKey = TYPES.find((type) => type.key === rawValue.toLowerCase());
+  const byKey = TYPES.find((type) => type.key === lowered || type.appId === lowered);
   if (byKey) return byKey;
   const n = norm(rawValue);
   const mapped = LABEL_TO_CODE[n];
-  if (mapped) {
-    return TYPES.find((type) => CODE_BY_KEY[type.key] === mapped) ?? TYPES[0]!;
-  }
-  return (
-    TYPES.find((type) => norm(type.name) === n || norm(type.label) === n) ?? TYPES[0]!
-  );
+  if (mapped) return TYPES.find((type) => CODE_BY_KEY[type.key] === mapped) ?? null;
+  return TYPES.find((type) => norm(type.name) === n || norm(type.label) === n) ?? null;
+}
+
+export function officialAccessForPass(labelOrCode: string): AccessTypeV3 {
+  return findOfficialAccess(labelOrCode) ?? TYPES[0]!;
 }
 
 export function accessFondSrc(type: AccessTypeV3): string {

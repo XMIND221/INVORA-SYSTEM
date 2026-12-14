@@ -73,3 +73,6 @@ _import/real-time-card-composer-main/
 .tmp-e2e/
 apps/mobile/assets/venue-visitor-pass/zip-runtime/
 .env*
+
+# Exports web de test (régénérables)
+apps/mobile/dist-phase*/

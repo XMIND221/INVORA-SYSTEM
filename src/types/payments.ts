@@ -36,6 +36,8 @@ export interface CheckoutInitResult {
   checkoutUrl: string;
   expiresAt?: string;
   quote?: Record<string, unknown>;
+  /** Offre à 0 FCFA : le billet est déjà émis, aucune page PayTech. */
+  free?: boolean;
 }
 
 export interface PaymentAttemptView {

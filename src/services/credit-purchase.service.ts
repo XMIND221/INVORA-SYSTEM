@@ -196,13 +196,13 @@ export function formatFcfa(amount: number): string {
 }
 
 export function formatPaymentMethodLabel(method: string | null | undefined): string {
-  if (!method?.trim()) return 'PayTech';
+  if (!method?.trim()) return 'Bictorys';
   const normalized = method.trim().toLowerCase();
   if (normalized.includes('wave')) return 'Wave';
   if (normalized.includes('orange') || normalized.includes('om')) return 'Orange Money';
   if (normalized.includes('card') || normalized.includes('carte') || normalized.includes('visa')) {
     return 'Carte bancaire';
   }
-  if (normalized === 'paytech') return 'PayTech';
+  if (normalized === 'paytech' || normalized === 'bictorys') return 'Bictorys';
   return method.trim();
 }

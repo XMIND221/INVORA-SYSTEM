@@ -2,7 +2,7 @@
 
 Ce fichier est la reprise du projet. Le lire en premier si le chat est perdu ou si le travail continue sur un autre ordinateur. Il ne contient aucun mot de passe, aucune clé et aucun jeton. Ces secrets restent hors de Git.
 
-Dernière mise à jour : 2 décembre 2026.
+Dernière mise à jour : 8 décembre 2026.
 
 ## Reprendre sur un autre ordinateur
 
@@ -124,14 +124,14 @@ Bloqué, il manque une information que seul le propriétaire peut donner :
 
 Mis en attente par le propriétaire, ne pas les faire sans un nouvel ordre :
 
-1. Nom de la société, adresse, NINEA, téléphone public.
+1. Fait. Éditeur : entreprise individuelle NDIAYE MAMADOU, NINEA 011136357, RCCM SN DKR 2024 A 13065, Yoff Quartier Ouest Foire villa n° 29, Dakar, +221 77 722 37 55. Écrit dans `apps/mobile/lib/legal-copy.ts` et `supabase/functions/_shared/legal-docs.ts`. Pas de nom commercial INVORA sur l’avis. Le WhatsApp public reste +221 78 464 15 65.
 2. Conditions de vente, mentions légales et texte de remboursement validés par un avocat.
 4. La suppression de compte retire aussi les numéros restés sur les invitations.
 5. Retirer les comptes de test qui reçoivent des crédits sans paiement.
 6. Passer PayTech en production et refuser un montant différent du prix.
 7. Retirer « mode test » des textes. Les textes légaux disent encore que PayTech est en test. Ne pas les changer tant que le point 6 est en attente.
 16. L’écran partenaire doit dire la même chose que le parrainage.
-17. WhatsApp : carte SIM, numéro Meta, paiement Meta, modèles validés avec `https://invoravenue.com`. Ne pas lancer `scripts/create-whatsapp-invite-template.mjs` tant qu’un compte WhatsApp Business réel n’existe pas.
+17. WhatsApp. Le numéro `+221 78 464 15 65` (`1521589797701679`) est `VERIFIED` et `CONNECTED` depuis le 5 décembre 2026. Le compte INVORA ACCESS (`1139655745359249`) est `ACTIVE`, examen `APPROVED`. L’application `INVORA Business Messaging` (`29548356938147615`) est abonnée. Les modèles Utilitaire en français `APPROVED` : `invora_serie_entete` (invitations, actif depuis le 8 décembre 2026), `invora_invitation_entete`, `invora_invitation_bouton`, `invora_rappel_bouton`, `invora_billet_bouton`, `invora_lien_bouton`. Ne pas les recréer ni les modifier : une modification les renvoie en examen. `invora_serie_entete` : image officielle, phrase pour tout événement, le code dans le prénom, consigne de saisir cette série puis le numéro WhatsApp, bouton Voir mon accès. Meta refuse un bouton « copier le code » et le mot « code secret ». Le jeton sans expiration est dans `.env.whatsapp`. La ligne de commande Supabase reste inutilisable (`Invalid access token`) : les fonctions se déploient depuis le tableau de bord. `EXPO_PUBLIC_WHATSAPP_CLOUD=1` est allumé. Le bouton WhatsApp de la carte ouvre encore le téléphone. Le code secret est ajouté au prénom par `enqueue_inviter_distributions` (« Bonjour Nom, code XXXXXX »). Les rappels restent des notifications dans l’application, pas un message WhatsApp. `notification-dispatch` et `invite-distribute` envoient `invora_serie_entete` avec l’image `https://invoravenue.com/brand/invora-acces-officiel.jpg`. L’entreprise n’est pas vérifiée.
 20. Compte Apple Developer et création de l’application dans App Store Connect.
 21. `eas init` avec le vrai identifiant du projet.
 22. Fiche du store : texte, captures iPhone, catégorie, âge, URL d’assistance, URL de confidentialité.

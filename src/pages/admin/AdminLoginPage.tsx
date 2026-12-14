@@ -68,7 +68,7 @@ export default function AdminLoginPage() {
     <div className="admin-shell flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <p className="admin-eyebrow mb-3">INVORA</p>
+          <img src="/brand/invora-typo-nuit.png" alt="INVORA" className="block w-auto mb-3" style={{ height: 14 }} />
           <h1 className="admin-title">Administration</h1>
           <p className="mt-3 text-sm text-[var(--admin-muted)]">
             Accès réservé — permission admin.global

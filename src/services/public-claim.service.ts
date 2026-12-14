@@ -10,6 +10,7 @@ export type PublicClaimPreview = {
   location: string;
   coverUrl: string | null;
   status: string;
+  description: string;
 };
 
 export type PublicClaimPreviewResult =
@@ -31,6 +32,7 @@ function mapPreviewRow(row: Record<string, unknown>): PublicClaimPreview {
           ? String(row.cover_url)
           : null,
     status: String(row.status ?? ''),
+    description: row.description != null ? String(row.description) : '',
   };
 }
 
@@ -39,7 +41,7 @@ async function fetchPublicClaimPreviewFallback(key: string): Promise<PublicClaim
 
   let query = supabase
     .from('events')
-    .select('id, slug, title, starts_at, ends_at, location, cover_url, status, universe');
+    .select('id, slug, title, starts_at, ends_at, location, cover_url, status, universe, description');
 
   query = isUuid ? query.eq('id', key) : query.eq('slug', key);
 
@@ -59,8 +61,26 @@ export async function fetchPublicClaimPreview(ref: string): Promise<PublicClaimP
 
   try {
     const data = await rpcCall<Record<string, unknown>>('get_public_claim_preview', { p_key: key });
-    if (!data?.found) return { ok: false, reason: 'not_found' };
-    return { ok: true, preview: mapPreviewRow(data) };
+    if (data?.found) return { ok: true, preview: mapPreviewRow(data) };
+
+    // Fallback: if the link carried an invitation/pass reference (e.g. from qr_payload = invora://pass/INV-...)
+    try {
+      const passData = await rpcCall<Record<string, unknown>>('get_digital_pass_by_reference', {
+        p_reference: key,
+        p_device_id: null,
+      });
+      const resolvedEventId = passData?.eventId != null ? String(passData.eventId).trim() : '';
+      if (resolvedEventId) {
+        const retry = await rpcCall<Record<string, unknown>>('get_public_claim_preview', {
+          p_key: resolvedEventId,
+        });
+        if (retry?.found) return { ok: true, preview: mapPreviewRow(retry) };
+      }
+    } catch {
+      // ignore fallback errors
+    }
+
+    return { ok: false, reason: 'not_found' };
   } catch (e) {
     const msg = e instanceof Error ? e.message : '';
     if (isProd) {
@@ -88,7 +108,29 @@ export function formatClaimEventDateTime(startsAt: string | null): { date: strin
       day: 'numeric',
       month: 'long',
       year: 'numeric',
+      timeZone: 'UTC', // heure de Dakar (UTC+0)
     }),
-    time: d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+    time: d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }),
+  };
+}
+
+const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+const JOURS = ['Dim.', 'Lun.', 'Mar.', 'Mer.', 'Jeu.', 'Ven.', 'Sam.'];
+
+export function formatClaimParts(startsAt: string | null) {
+  if (!startsAt) return null;
+  const d = new Date(startsAt);
+  if (Number.isNaN(d.getTime())) return null;
+  // Heure de Dakar (UTC+0) : méthodes UTC pour avoir la même date sur tous les appareils.
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const time = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+  return {
+    chip: `${dd}.${mm}.${d.getUTCFullYear()}`,
+    day: String(d.getUTCDate()),
+    month: MOIS[d.getUTCMonth()]!.replace('.', '').toUpperCase(),
+    dateLong: `${JOURS[d.getUTCDay()]} ${d.getUTCDate()} ${MOIS[d.getUTCMonth()]}`,
+    time,
+    when: `${dd} ${MOIS[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)} · ${time}`,
   };
 }

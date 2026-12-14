@@ -92,6 +92,53 @@ export async function initiateInviterCheckout(
   return { error: error?.message ?? 'checkout_failed' };
 }
 
+const VENDRE_CHECKOUT_ERRORS: Record<string, string> = {
+  missing_fields: 'Informations manquantes pour finaliser l’achat.',
+  invalid_quantity: 'Quantité invalide.',
+  invalid_lines: 'Panier invalide.',
+  invalid_phone: 'Numéro de téléphone invalide.',
+  checkout_rate_limited: 'Trop de tentatives — réessayez dans quelques minutes.',
+  rate_limited: 'Trop de tentatives — réessayez dans quelques minutes.',
+  event_not_found: 'Événement introuvable.',
+  venue_not_published: 'Cet établissement n’est plus publié.',
+  venue_not_authorized: 'Cet établissement n’est plus autorisé à vendre.',
+  ticket_type_unavailable: 'Cette offre n’est plus disponible.',
+  insufficient_stock: 'Stock insuffisant pour la quantité demandée.',
+  checkout_already_opening: 'Un paiement est déjà ouvert pour cette commande.',
+  checkout_failed: 'Le paiement n’a pas pu démarrer.',
+};
+
+function friendlyVendreCheckoutError(message: string): string {
+  const known = Object.keys(VENDRE_CHECKOUT_ERRORS).find((key) => message.includes(key));
+  return known ? VENDRE_CHECKOUT_ERRORS[known] : message;
+}
+
+function webCheckoutDeviceId(): string {
+  if (typeof window === 'undefined') return 'server';
+  let id = localStorage.getItem('invora_claim_device_id');
+  if (!id) {
+    id = `web-${crypto.randomUUID().slice(0, 12)}`;
+    localStorage.setItem('invora_claim_device_id', id);
+  }
+  return id;
+}
+
+async function readEdgeError(error: { message: string; context?: unknown }, data: unknown): Promise<string> {
+  if (data && typeof data === 'object' && 'error' in data && typeof (data as { error?: unknown }).error === 'string') {
+    return String((data as { error: string }).error);
+  }
+  const response = (error as { context?: { json?: () => Promise<unknown> } }).context;
+  if (response && typeof response.json === 'function') {
+    try {
+      const body = (await response.json()) as { error?: unknown };
+      if (typeof body?.error === 'string' && body.error) return body.error;
+    } catch {
+      /* le corps a déjà été lu */
+    }
+  }
+  return error.message || 'checkout_failed';
+}
+
 export async function initiateVendreCheckout(input: {
   eventId: string;
   ticketTypeId: string;
@@ -101,40 +148,34 @@ export async function initiateVendreCheckout(input: {
   buyerEmail?: string;
   providerId: string;
 }): Promise<CheckoutInitResult | { error: string }> {
-  try {
-    const { data, error } = await supabase.functions.invoke('payment-initiate', { body: input });
-    if (!error && data?.checkout) return data.checkout as CheckoutInitResult;
-  } catch {
-    /* fallback RPC */
-  }
-
-  const { data, error } = await (
-    supabase.rpc as (fn: string, args: Record<string, unknown>) => ReturnType<typeof supabase.rpc>
-  )('initiate_vendre_checkout', {
-    p_event_id: input.eventId,
-    p_ticket_type_id: input.ticketTypeId,
-    p_quantity: input.quantity,
-    p_buyer_name: input.buyerName,
-    p_buyer_phone: input.buyerPhone,
-    p_buyer_email: input.buyerEmail ?? null,
-    p_provider_id: input.providerId,
+  const seats = Math.max(1, Math.trunc(Number(input.quantity) || 1));
+  const { data, error } = await supabase.functions.invoke('ticket-purchase-initiate-web', {
+    body: {
+      eventId: input.eventId,
+      lines: [{ ticketTypeId: input.ticketTypeId, seats }],
+      buyerName: input.buyerName,
+      buyerPhone: input.buyerPhone,
+      buyerEmail: input.buyerEmail,
+      deviceId: webCheckoutDeviceId(),
+      returnBaseUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
+    },
   });
 
-  if (!error && data && typeof data === 'object') {
-    const row = data as Record<string, unknown>;
-    return {
-      transactionId: String(row.transactionId),
-      paymentAttemptId: String(row.paymentAttemptId),
-      amountFcfa: Number(row.amountFcfa),
-      currency: String(row.currency ?? 'XOF'),
-      checkoutUrl: String(row.checkoutUrl),
-    };
+  if (error || !data || (typeof data === 'object' && data.error && !data.transactionId)) {
+    const raw = error ? await readEdgeError(error, data) : String(data?.error ?? 'checkout_failed');
+    if (paymentsMockEnabled()) return { error: 'checkout_requires_live_quote' };
+    return { error: friendlyVendreCheckoutError(raw) };
   }
 
-  if (paymentsMockEnabled()) {
-    return { error: 'checkout_requires_live_quote' };
-  }
-  return { error: error?.message ?? 'checkout_failed' };
+  const row = data as Record<string, unknown>;
+  return {
+    transactionId: String(row.transactionId ?? ''),
+    paymentAttemptId: row.paymentAttemptId != null ? String(row.paymentAttemptId) : '',
+    amountFcfa: Number(row.amountFcfa ?? 0),
+    currency: String(row.currency ?? 'XOF'),
+    checkoutUrl: row.checkoutUrl != null ? String(row.checkoutUrl) : '',
+    free: Boolean(row.free),
+  };
 }
 
 /** Simulation dev : déclenche webhook → confirmation backend */

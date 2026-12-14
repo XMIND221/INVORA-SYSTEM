@@ -10,20 +10,45 @@ export type ClaimAccessResult =
     }
   | { ok: false; reason: string };
 
-function getWebDeviceId(): string {
-  if (typeof window === 'undefined') return 'server';
-  let id = localStorage.getItem('invora_claim_device_id');
-  if (!id) {
-    id = `web-${crypto.randomUUID().slice(0, 12)}`;
-    localStorage.setItem('invora_claim_device_id', id);
+let memoryDeviceId: string | null = null;
+
+function generateDeviceId(): string {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return `web-${crypto.randomUUID().slice(0, 12)}`;
+    }
+  } catch {
+    // ignore
   }
-  return id;
+  return `web-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+export function getWebDeviceId(): string {
+  if (typeof window === 'undefined') return 'server';
+  try {
+    let id = localStorage.getItem('invora_claim_device_id');
+    if (!id) {
+      id = generateDeviceId();
+      localStorage.setItem('invora_claim_device_id', id);
+    }
+    return id;
+  } catch {
+    if (!memoryDeviceId) memoryDeviceId = generateDeviceId();
+    return memoryDeviceId;
+  }
 }
 
 function normalizePhone(phone: string): string {
-  const digits = phone.replace(/\D/g, '');
+  let digits = phone.replace(/\D/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
   if (!digits || digits.length < 8) return '';
-  return phone.trim().startsWith('+') ? `+${digits}` : `+${digits}`;
+  if (digits.length === 9 && /^[73]\d{8}$/.test(digits)) {
+    return `+221${digits}`;
+  }
+  if (digits.length === 10 && /^0[73]\d{8}$/.test(digits)) {
+    return `+221${digits.slice(1)}`;
+  }
+  return `+${digits}`;
 }
 
 function mapClaimResult(data: unknown): ClaimAccessResult {
@@ -98,18 +123,19 @@ const PHONE_RE = /^\+?[0-9\s().-]{8,20}$/;
 export function parsePhoneIdentifier(raw: string): string | null {
   const value = raw.trim();
   if (!value || value.includes('@')) return null;
-  const digits = value.replace(/\D/g, '');
-  if (PHONE_RE.test(value) && digits.length >= 8) {
-    return value.startsWith('+') ? `+${digits}` : `+${digits}`;
-  }
-  return null;
+  if (!PHONE_RE.test(value)) return null;
+  const e164 = normalizePhone(value);
+  return e164 || null;
 }
 
 export type DigitalPassView = {
   reference: string;
+  signature: string | null;
   holderName: string;
   accessTypeLabel: string;
   qrPayload: string;
+  /** Jeton d'accès lié à cet appareil : sert à obtenir le QR live signé (renouvelé chaque minute). */
+  publicToken?: string | null;
   eventTitle: string;
   eventDate: string | null;
   eventLocation: string | null;
@@ -123,11 +149,16 @@ export async function fetchDigitalPassByReference(reference: string): Promise<Di
     });
     if (!data || typeof data !== 'object') return null;
     const event = (data.event ?? {}) as Record<string, unknown>;
+    const ref = String(data.reference ?? reference).trim();
+    const sig = data.signature != null ? String(data.signature).trim() : null;
+    const shortQr = `invora://pass/${ref}`;
     return {
-      reference: String(data.reference ?? reference),
+      reference: ref,
+      signature: sig,
       holderName: String(data.holderName ?? 'Invité'),
       accessTypeLabel: String(data.accessTypeLabel ?? 'Accès'),
-      qrPayload: String(data.qrPayload ?? ''),
+      qrPayload: shortQr,
+      publicToken: data.publicToken != null ? String(data.publicToken).trim() || null : null,
       eventTitle: String(event.title ?? 'Événement'),
       eventDate: event.startsAt != null ? String(event.startsAt) : null,
       eventLocation: event.location != null ? String(event.location) : null,
@@ -145,6 +176,10 @@ export function guestClaimErrorMessage(reason?: string): string {
       return 'Le code secret ne correspond pas à cet événement.';
     case 'phone_not_found':
       return 'Le numéro saisi ne correspond à aucun accès enregistré pour cet événement.';
+    case 'already_claimed_other_device':
+      return 'Cette invitation a déjà été ouverte sur un autre téléphone.';
+    case 'missing_device_id':
+      return 'Impossible de lier cet accès à cet appareil. Réessayez.';
     case 'expired':
     case 'link_expired':
       return 'Ce lien de récupération a expiré.';

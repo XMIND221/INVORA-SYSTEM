@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { Navigate, useSearchParams, type RouteObject } from 'react-router-dom';
+import { Navigate, useLocation, useParams, useSearchParams, type RouteObject } from 'react-router-dom';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { AdminGuard } from '@/components/admin/AdminGuard';
 import { ADMIN_LEGACY_REDIRECTS, ADMIN_ROUTES, LOVABLE_ROUTES, ROUTES } from '@/lib/constants';
@@ -8,18 +8,16 @@ import { ExplorerVenuePublicRedirect } from '@/pages/lovable/LegacyRouteRedirect
 
 // WelcomePage legacy conservée dans pages/lovable/ — plus servie à `/`.
 // App utilisateur officielle = apps/mobile. Port 8080 = Admin Vite.
-const InvitePublicPage = lazy(() => import('@/pages/lovable/InvitePublicPage'));
 const InviteClaimBySlugPage = lazy(() => import('@/pages/lovable/InviteClaimBySlugPage'));
 const PublicLegalPage = lazy(() => import('@/pages/lovable/PublicLegalPage'));
 const PublicTicketingPage = lazy(() => import('@/pages/lovable/PublicTicketingPage'));
 const TicketPurchasePage = lazy(() => import('@/pages/lovable/TicketPurchasePage'));
-const TicketPublicPage = lazy(() => import('@/pages/lovable/TicketPublicPage'));
-
-const PaymentStatusPage = lazy(() => import('@/pages/lovable/PaymentStatusPage'));
 const NotFoundPage = lazy(() => import('@/pages/lovable/NotFoundPage'));
 const AuthPage = lazy(() => import('@/pages/lovable/AuthPage'));
 const PublicReferralOfferPage = lazy(() => import('@/pages/lovable/PublicReferralOfferPage'));
-const CreditPurchaseReturnPage = lazy(() => import('@/pages/lovable/CreditPurchaseReturnPage'));
+const PublicHomePage = lazy(() => import('@/pages/lovable/PublicHomePage'));
+const SupportPage = lazy(() => import('@/pages/lovable/SupportPage'));
+const PayInvoicePage = lazy(() => import('@/pages/lovable/PayInvoicePage'));
 
 const AdminLoginPage = lazy(() => import('@/pages/admin/AdminLoginPage'));
 const AdminSpacePage = lazy(() => import('@/pages/admin/AdminSpacePage'));
@@ -41,11 +39,48 @@ const wrap = (el: ReactNode) => (
   <Suspense fallback={<PageFallback />}>{el}</Suspense>
 );
 
+/** Lien partenaire /p/<code>/<événement> → billetterie publique, code partenaire conservé. */
+function PartnerEventLinkRedirect() {
+  const { partnerCode, eventId } = useParams<{ partnerCode: string; eventId: string }>();
+  if (!eventId) return <Navigate to="/" replace />;
+  const qs = partnerCode ? `?partner=${encodeURIComponent(partnerCode)}` : '';
+  return <Navigate to={`/billetterie/${encodeURIComponent(eventId)}${qs}`} replace />;
+}
+
 function PublicParrainageRedirect() {
   const [params] = useSearchParams();
   const ref = params.get('ref')?.trim();
   if (ref) return <Navigate to={`/r/${encodeURIComponent(ref.toUpperCase())}`} replace />;
   return wrap(<PublicReferralOfferPage />);
+}
+
+function decodeBase64EventId(raw: string): string | null {
+  try {
+    const clean = decodeURIComponent(raw).replace(/^\/+|\/+$/g, '');
+    if (!clean.startsWith('eyJ')) return null;
+    const normalized = clean.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = normalized.length % 4 === 0 ? '' : '='.repeat(4 - (normalized.length % 4));
+    const json = JSON.parse(atob(normalized + pad)) as { eventId?: unknown };
+    return typeof json?.eventId === 'string' && json.eventId.trim() ? json.eventId.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+function FallbackOrClaimPage() {
+  const location = useLocation();
+  const path = location.pathname;
+  const search = location.search;
+  const looksLikeClaim =
+    Boolean(decodeBase64EventId(path)) ||
+    /\/(i|invora:)\//i.test(path) ||
+    /\/(INV|PASS|INVORA)[-_]/i.test(path) ||
+    /[?&](code|sig|ref|event)=/i.test(search) ||
+    /^\/[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\/?$/i.test(path);
+  if (looksLikeClaim) {
+    return <InviteClaimBySlugPage />;
+  }
+  return <NotFoundPage />;
 }
 
 /** Adresses de l’ancien espace organisateur : elles renvoient vers l’accueil du site. */
@@ -78,22 +113,20 @@ const OLD_APP_PATHS = [
 ];
 
 export const lovableRoutes: RouteObject[] = [
-  { path: LOVABLE_ROUTES.root, element: <Navigate to={ADMIN_ROUTES.login} replace /> },
+  { path: LOVABLE_ROUTES.root, element: wrap(<PublicHomePage />) },
+  { path: '/support', element: wrap(<SupportPage />) },
+  { path: '/payer/:token', element: wrap(<PayInvoicePage />) },
   { path: LOVABLE_ROUTES.auth, element: wrap(<AuthPage />) },
   { path: ROUTES.auth, element: wrap(<AuthPage />) },
-  { path: '/invite/:token', element: wrap(<InvitePublicPage />) },
   { path: '/i/:slug', element: wrap(<InviteClaimBySlugPage />) },
+  { path: '/i/:slug/*', element: wrap(<InviteClaimBySlugPage />) },
+  { path: '/public/claim', element: wrap(<InviteClaimBySlugPage />) },
   { path: '/legal', element: wrap(<PublicLegalPage />) },
   { path: '/legal/:docId', element: wrap(<PublicLegalPage />) },
   { path: '/billetterie/:eventId', element: wrap(<PublicTicketingPage />) },
   { path: '/billetterie/:eventId/acheter', element: wrap(<TicketPurchasePage />) },
   { path: '/explorer/etablissement/:eventId', element: wrap(<ExplorerVenuePublicRedirect />) },
-  { path: '/checkout/*', element: <Navigate to="/" replace /> },
-  { path: '/paiement/statut/:attemptId', element: wrap(<PaymentStatusPage />) },
-  { path: '/credits/achat/succes', element: wrap(<CreditPurchaseReturnPage mode="success" />) },
-  { path: '/credits/achat/annule', element: wrap(<CreditPurchaseReturnPage mode="cancel" />) },
-  { path: '/ticket/:token', element: wrap(<TicketPublicPage />) },
-  { path: '/p/:partnerCode/:eventId', element: <Navigate to={ADMIN_ROUTES.login} replace /> },
+  { path: '/p/:partnerCode/:eventId', element: <PartnerEventLinkRedirect /> },
   { path: '/r/:code', element: wrap(<PublicReferralOfferPage />) },
   { path: '/public/parrainage', element: <PublicParrainageRedirect /> },
   { path: ADMIN_ROUTES.login, element: wrap(<AdminLoginPage />) },
@@ -119,7 +152,7 @@ export const lovableRoutes: RouteObject[] = [
   ...OLD_APP_PATHS.map((path) => ({ path, element: <Navigate to="/" replace /> })),
   { path: LOVABLE_ROUTES.adminCreditsPayments, element: <Navigate to={ADMIN_ROUTES.payments} replace /> },
   { path: LOVABLE_ROUTES.adminPayouts, element: <Navigate to={ADMIN_ROUTES.payouts} replace /> },
-  { path: '*', element: wrap(<NotFoundPage />), errorElement: wrap(<NotFoundPage />) },
+  { path: '*', element: wrap(<FallbackOrClaimPage />), errorElement: wrap(<NotFoundPage />) },
 ];
 
 registerLovableManifest({

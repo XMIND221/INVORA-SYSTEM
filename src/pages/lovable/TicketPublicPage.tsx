@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useLiveEntryQr } from '@/hooks/useLiveEntryQr';
 import { useParams } from 'react-router-dom';
 import { Download, Mail, MessageCircle, Wallet } from 'lucide-react';
 import { lovableTicketPublic } from '@/lib/constants';
@@ -9,7 +8,7 @@ import { VENDRE_ENGINE_COPY } from '@/integration/lovable/product-copy';
 import { usePublicTicket } from '@/hooks/usePublicTicket';
 import { useAuth } from '@/hooks/useAuth';
 import { useInvalidateWallet } from '@/hooks/useWalletAccesses';
-import { TicketQrDisplay } from '@/components/lovable/TicketQrDisplay';
+import { LiveDoorQr } from '@/components/lovable/TicketQrDisplay';
 import {
   LoadingPage,
   NetworkErrorState,
@@ -22,7 +21,6 @@ export default function TicketPublicPage() {
   const { user, isAuthenticated } = useAuth();
   const invalidateWallet = useInvalidateWallet();
   const ticketQuery = usePublicTicket(token);
-  const liveQr = useLiveEntryQr(token);
   const data = ticketQuery.data;
   const isError = ticketQuery.isError;
   const refetch = ticketQuery.refetch;
@@ -120,7 +118,7 @@ export default function TicketPublicPage() {
         )}
 
         <div className="mt-6 p-6 flex flex-col items-center bg-surface border border-border rounded-2xl">
-          <TicketQrDisplay payload={liveQr ?? ticket.qrPayload} codeLabel={ticket.uniqueCode} />
+          <LiveDoorQr token={token} fallbackPayload={ticket.qrPayload} codeLabel={ticket.uniqueCode} />
           <p className="text-[10px] uppercase tracking-widest text-muted-foreground mt-2">
             Statut : {ticket.scannedAt ? 'utilisé' : ticket.paymentStatus}
           </p>

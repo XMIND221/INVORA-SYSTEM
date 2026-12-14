@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { OfficialAccessPassWeb } from '@/components/claim/OfficialAccessPassWeb';
+import { ClaimInvitationGlass } from '@/components/claim/ClaimInvitationGlass';
+import { ClaimSeatPickerWeb } from '@/components/claim/ClaimSeatPickerWeb';
 import {
   LoadingPage,
   NetworkErrorState,
@@ -12,20 +14,52 @@ import {
   guestClaimErrorMessage,
   parsePhoneIdentifier,
   PHONE_NOT_FOUND_DETAIL,
-  verifyEventClaimSecret,
   type DigitalPassView,
 } from '@/services/guest-claim.service';
 import {
   fetchPublicClaimPreview,
-  formatClaimEventDateTime,
+  formatClaimParts,
   type PublicClaimPreview,
 } from '@/services/public-claim.service';
+import { supabase } from '@/supabase/client';
+import { useLiveEntryQr } from '@/hooks/useLiveEntryQr';
+import { compactLiveQrPayload } from '@/lib/invora-medallion-qr';
 
 type Step = 'welcome' | 'secret' | 'whatsapp' | 'pass';
 
+function decodeBase64EventId(raw: string): string | null {
+  try {
+    const clean = decodeURIComponent(raw).replace(/^\/+|\/+$/g, '');
+    if (!clean.startsWith('eyJ')) return null;
+    const normalized = clean.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = normalized.length % 4 === 0 ? '' : '='.repeat(4 - (normalized.length % 4));
+    const json = JSON.parse(atob(normalized + pad)) as { eventId?: unknown };
+    return typeof json?.eventId === 'string' && json.eventId.trim() ? json.eventId.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function InviteClaimBySlugPage() {
   const { slug } = useParams<{ slug: string }>();
-  const eventRef = decodeURIComponent(slug?.trim() ?? '');
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const rawSlug = (() => {
+    const fromBase64Path = decodeBase64EventId(location.pathname);
+    if (fromBase64Path) return fromBase64Path;
+    const param = slug?.trim();
+    if (param && param.toLowerCase() !== 'i' && param.toLowerCase() !== 'pass') {
+      return decodeBase64EventId(param) ?? param;
+    }
+    const segments = location.pathname
+      .split('/')
+      .map((s) => s.trim())
+      .filter((s) => s && !['i', 'pass', 'invite', 'invora:', 'public', 'claim'].includes(s.toLowerCase()));
+    const last = segments[segments.length - 1] ?? searchParams.get('ref')?.trim() ?? searchParams.get('event')?.trim() ?? '';
+    return decodeBase64EventId(last) ?? last;
+  })();
+  const eventRef = decodeURIComponent(rawSlug);
+  const codeFromLink = (searchParams.get('code') ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
 
   const [step, setStep] = useState<Step>('secret');
   const [preview, setPreview] = useState<PublicClaimPreview | null>(null);
@@ -33,19 +67,20 @@ export default function InviteClaimBySlugPage() {
   const [previewError, setPreviewError] = useState<'not_found' | 'service_unavailable' | 'network' | null>(
     null,
   );
-  const [secretCode, setSecretCode] = useState('');
+  const [secretCode, setSecretCode] = useState(codeFromLink);
   const [whatsapp, setWhatsapp] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [phoneNotFound, setPhoneNotFound] = useState(false);
   const [secretInvalid, setSecretInvalid] = useState(false);
-  const [firstName, setFirstName] = useState<string | null>(null);
   const [pass, setPass] = useState<DigitalPassView | null>(null);
+  const [eventCategory, setEventCategory] = useState<string | null>(null);
+  // QR de porte signé (HMAC serveur) et renouvelé chaque minute : une capture
+  // d'écran expire vite, et le QR ne peut pas être fabriqué à partir de la référence.
+  const liveQr = useLiveEntryQr(pass?.publicToken ?? undefined);
 
   const eventKey = preview?.id ?? eventRef;
   const parsedWhatsapp = useMemo(() => parsePhoneIdentifier(whatsapp), [whatsapp]);
-  const { date, time } = formatClaimEventDateTime(preview?.startsAt ?? null);
-
   const loadPreview = async () => {
     if (!eventRef) return;
     setPreviewLoading(true);
@@ -65,33 +100,42 @@ export default function InviteClaimBySlugPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventRef]);
 
-  async function onSubmitSecret() {
-    setError(null);
-    setSecretInvalid(false);
-    const code = secretCode.trim();
-    if (code.length < 4) {
-      setError('Entrez le code secret reçu avec votre invitation.');
+  useEffect(() => {
+    if (step === 'pass' || phoneNotFound || secretInvalid) {
+      window.scrollTo(0, 0);
+    }
+  }, [step, phoneNotFound, secretInvalid, pass]);
+
+  useEffect(() => {
+    const id = preview?.id;
+    if (!id) {
+      setEventCategory(null);
       return;
     }
+    let cancelled = false;
+    void supabase
+      .from('events')
+      .select('creative_category')
+      .eq('id', id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled) setEventCategory(data?.creative_category ?? null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [preview?.id]);
 
-    setBusy(true);
-    try {
-      const result = await verifyEventClaimSecret(eventKey, code);
-      if (!result.ok) {
-        setSecretInvalid(true);
-        return;
-      }
-      setStep('whatsapp');
-    } catch {
-      setError('Vérification impossible. Réessayez.');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function onSubmitWhatsapp() {
+  async function onSubmitClaim() {
     setError(null);
     setPhoneNotFound(false);
+    setSecretInvalid(false);
+
+    const code = secretCode.trim();
+    if (code.length < 4) {
+      setError('Entrez la série indiquée au début de votre message.');
+      return;
+    }
     if (!parsedWhatsapp) {
       setError('Entrez un numéro WhatsApp valide (+221…).');
       return;
@@ -99,7 +143,7 @@ export default function InviteClaimBySlugPage() {
 
     setBusy(true);
     try {
-      const claimResult = await claimInviterGuestAccess(eventKey, secretCode.trim(), parsedWhatsapp);
+      const claimResult = await claimInviterGuestAccess(eventKey, code, parsedWhatsapp);
       if (!claimResult.ok) {
         if (claimResult.reason === 'phone_not_found') {
           setPhoneNotFound(true);
@@ -107,22 +151,25 @@ export default function InviteClaimBySlugPage() {
         }
         if (claimResult.reason === 'invalid_secret') {
           setSecretInvalid(true);
-          setStep('secret');
           return;
         }
         setError(guestClaimErrorMessage(claimResult.reason));
         return;
       }
 
-      setFirstName(claimResult.firstName ?? null);
-
       const digitalPass = await fetchDigitalPassByReference(claimResult.reference);
-      if (!digitalPass) {
-        setError('Impossible de générer votre carte d\'accès.');
-        return;
-      }
-
-      setPass(digitalPass);
+      setPass(
+        digitalPass ?? {
+          reference: claimResult.reference,
+          signature: null,
+          holderName: claimResult.firstName ?? 'Invité',
+          accessTypeLabel: claimResult.accessTypeCode ?? 'Accès',
+          qrPayload: claimResult.reference,
+          eventTitle: preview?.title ?? 'Événement',
+          eventDate: preview?.startsAt ?? null,
+          eventLocation: preview?.location ?? null,
+        },
+      );
       setStep('pass');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Génération impossible.');
@@ -133,7 +180,7 @@ export default function InviteClaimBySlugPage() {
 
   if (!eventRef) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-[#0B0E13] text-[#E9EBEF]">
         <NotFoundState title="Lien invalide" backTo="/" />
       </div>
     );
@@ -141,7 +188,7 @@ export default function InviteClaimBySlugPage() {
 
   if (previewLoading) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-[#0B0E13] text-[#E9EBEF]">
         <LoadingPage />
       </div>
     );
@@ -150,7 +197,7 @@ export default function InviteClaimBySlugPage() {
   if (!preview) {
     if (previewError === 'network' || previewError === 'service_unavailable') {
       return (
-        <div className="min-h-screen bg-background px-6 flex items-center">
+        <div className="min-h-screen bg-[#0B0E13] px-6 flex items-center text-[#E9EBEF]">
           <NetworkErrorState
             message="Impossible de charger l'invitation."
             onRetry={() => void loadPreview()}
@@ -159,7 +206,7 @@ export default function InviteClaimBySlugPage() {
       );
     }
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-[#0B0E13] text-[#E9EBEF]">
         <NotFoundState
           title="Lien expiré ou introuvable"
           description="Ce lien ne correspond à aucune invitation. Vérifiez le message reçu. Aide :"
@@ -173,14 +220,14 @@ export default function InviteClaimBySlugPage() {
 
   if (phoneNotFound) {
     return (
-      <div className="min-h-screen bg-background px-6 pt-16 max-w-md mx-auto">
-        <h1 className="font-serif italic text-2xl">Numéro introuvable.</h1>
+      <div className="min-h-screen bg-[#0B0E13] px-6 pt-16 max-w-md mx-auto text-[#E9EBEF]">
+        <h1 className="text-2xl">Numéro introuvable.</h1>
         <p className="text-sm text-muted-foreground mt-4 leading-relaxed whitespace-pre-line">
           {PHONE_NOT_FOUND_DETAIL}
         </p>
         <button
           type="button"
-          className="w-full mt-8 py-3 rounded-xl bg-foreground text-background text-sm uppercase tracking-widest"
+          className="w-full mt-8 h-[52px] rounded-[22px] border border-[#D4AF37]/70 bg-[#10141B] text-sm tracking-wide text-[#E9EBEF]"
           onClick={() => {
             setPhoneNotFound(false);
             setWhatsapp('');
@@ -194,14 +241,14 @@ export default function InviteClaimBySlugPage() {
 
   if (secretInvalid) {
     return (
-      <div className="min-h-screen bg-background px-6 pt-16 max-w-md mx-auto">
-        <h1 className="font-serif italic text-2xl">Code secret invalide</h1>
+      <div className="min-h-screen bg-[#0B0E13] px-6 pt-16 max-w-md mx-auto text-[#E9EBEF]">
+        <h1 className="text-2xl">Série introuvable</h1>
         <p className="text-sm text-muted-foreground mt-4">
-          Le code saisi ne correspond pas à cet événement.
+          La série saisie ne correspond pas à ce message. Reprenez celle indiquée au début de l’invitation.
         </p>
         <button
           type="button"
-          className="w-full mt-8 py-3 rounded-xl bg-foreground text-background text-sm uppercase tracking-widest"
+          className="w-full mt-8 h-[52px] rounded-[22px] border border-[#D4AF37]/70 bg-[#10141B] text-sm tracking-wide text-[#E9EBEF]"
           onClick={() => {
             setSecretInvalid(false);
             setSecretCode('');
@@ -215,165 +262,79 @@ export default function InviteClaimBySlugPage() {
   }
 
   if (step === 'pass' && pass) {
-    const eventDateLabel = pass.eventDate
-      ? new Date(pass.eventDate).toLocaleString('fr-FR')
-      : '';
+    const startsAt = pass.eventDate ?? preview.startsAt;
+    const parts = formatClaimParts(startsAt);
 
     return (
-      <div className="min-h-screen bg-background pb-8">
-        <div className="px-6 pt-12">
-          <p className="eyebrow mb-2">Votre carte d&apos;accès</p>
-          <h1 className="font-serif italic text-3xl">{pass.eventTitle}</h1>
-          <p className="font-mono text-[10px] tracking-widest text-muted-foreground mt-2 uppercase">
-            {eventDateLabel}
-            {pass.eventLocation ? ` · ${pass.eventLocation}` : ''}
-          </p>
-
-          <div className="mt-6">
-            <OfficialAccessPassWeb
-              accessLabel={pass.accessTypeLabel}
-              eventTitle={pass.eventTitle}
-              eventWhen={[eventDateLabel, pass.eventLocation].filter(Boolean).join(' · ')}
-              holderName={pass.holderName}
-              serial={pass.reference}
-              qrPayload={pass.qrPayload}
-            />
-          </div>
-          <div className="mt-6 space-y-2 rounded-2xl border border-border bg-surface p-4">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Votre soirée</p>
-            <p className="text-sm leading-relaxed text-foreground">
-              {pass.holderName}, votre accès {pass.accessTypeLabel || 'Invité'} est prêt pour {pass.eventTitle}
-              {eventDateLabel ? ` · ${eventDateLabel}` : ''}
-              {pass.eventLocation ? ` · ${pass.eventLocation}` : ''}.
-            </p>
-            <p className="text-[9px] text-muted-foreground">Présentez le QR circulaire à l&apos;entrée.</p>
-          </div>
+      <div className="min-h-dvh bg-[#0B0E13] pb-28 text-[#E9EBEF]">
+        <div className="mx-auto max-w-md space-y-4 px-4 pt-6">
+          <OfficialAccessPassWeb
+            accessLabel={pass.accessTypeLabel}
+            eventTitle={pass.eventTitle || preview.title}
+            eventWhen={parts?.when ?? ''}
+            eventDate={parts?.when.split(' · ')[0] ?? ''}
+            eventTime={parts?.time ?? ''}
+            eventStartsAt={startsAt}
+            eventLocation={pass.eventLocation || preview.location}
+            eventDescription={preview.description}
+            holderName={pass.holderName}
+            reference={pass.reference}
+            qrPayload={liveQr.payload ? compactLiveQrPayload(liveQr.payload) : pass.qrPayload || pass.reference}
+            eventCategory={eventCategory}
+          />
+          <ClaimSeatPickerWeb eventKey={eventKey} whatsapp={parsedWhatsapp} />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background pb-8">
-      <div className="px-6 pt-12 max-w-md mx-auto">
-        {step === 'welcome' ? (
-          <div className="space-y-6">
-            <div className="text-center">
-              <p className="eyebrow mb-2">INVORA</p>
-              <h1 className="font-serif italic text-3xl">Bienvenue</h1>
-              <p className="text-sm text-muted-foreground mt-3">
-                Vous avez reçu une invitation.
-                <br />
-                Récupérez votre accès sécurisé.
-              </p>
-            </div>
+    <div className="h-dvh overflow-hidden bg-[#0B0E13] text-[#E9EBEF]">
+      <div className="mx-auto flex h-full max-w-md flex-col gap-3 px-4 py-3">
+        <ClaimInvitationGlass
+          title={preview.title}
+          startsAt={preview.startsAt}
+          location={preview.location}
+          coverUrl={preview.coverUrl}
+          compact
+        />
 
-            <div className="rounded-2xl overflow-hidden border border-border bg-surface">
-              {preview.coverUrl ? (
-                <img
-                  src={preview.coverUrl}
-                  alt=""
-                  className="w-full h-40 object-cover"
-                />
-              ) : (
-                <div className="w-full h-40 bg-muted" />
-              )}
-              <div className="p-5 space-y-2">
-                <p className="font-serif italic text-xl">{preview.title}</p>
-                <p className="text-sm text-muted-foreground">📅 {date}</p>
-                <p className="text-sm text-muted-foreground">🕐 {time}</p>
-                {preview.location ? (
-                  <p className="text-sm text-muted-foreground">📍 {preview.location}</p>
-                ) : null}
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="w-full py-3 rounded-xl bg-foreground text-background text-sm uppercase tracking-widest"
-              onClick={() => setStep('secret')}
-            >
-              Continuer
-            </button>
-          </div>
-        ) : null}
-
-        {step === 'secret' ? (
-          <div className="space-y-4">
-            <h2 className="font-serif italic text-2xl">Code secret</h2>
-            <p className="text-sm text-muted-foreground">
-              Saisissez le code secret reçu avec votre Mother Card ou votre message d&apos;invitation.
+        <form
+          className="shrink-0 space-y-2.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void onSubmitClaim();
+          }}
+        >
+          <input
+            type="text"
+            className="h-11 w-full rounded-2xl border border-white/10 bg-[#161B24] px-4 text-center text-base uppercase tracking-[0.26em] text-[#E9EBEF] outline-none placeholder:text-xs placeholder:tracking-[0.14em] placeholder:text-[#6E7787]"
+            placeholder="CODE / SÉRIE (EX. ABCD1234)"
+            value={secretCode}
+            onChange={(e) => setSecretCode(e.target.value.toUpperCase())}
+            autoCapitalize="characters"
+            autoCorrect="off"
+          />
+          <input
+            type="tel"
+            className="h-11 w-full rounded-2xl border border-white/10 bg-[#161B24] px-4 text-center text-base text-[#E9EBEF] outline-none placeholder:text-sm placeholder:text-[#6E7787]"
+            placeholder="Numéro WhatsApp (+221 77 123 45 67)"
+            value={whatsapp}
+            onChange={(e) => setWhatsapp(e.target.value)}
+          />
+          {error ? (
+            <p className="rounded-xl border border-[#E57373]/40 bg-[#E57373]/10 px-3 py-2 text-center text-xs leading-4 text-[#E57373]">
+              {error}
             </p>
-            <input
-              type="text"
-              className="w-full px-4 py-3 rounded-xl border border-border bg-surface text-center text-xl tracking-widest uppercase"
-              placeholder="ABCD1234"
-              value={secretCode}
-              onChange={(e) => setSecretCode(e.target.value)}
-              autoFocus
-            />
-            {error ? <p className="text-sm text-destructive">{error}</p> : null}
-            <button
-              type="button"
-              disabled={busy}
-              className="w-full py-3 rounded-xl bg-foreground text-background text-sm uppercase tracking-widest disabled:opacity-50"
-              onClick={() => void onSubmitSecret()}
-            >
-              {busy ? 'Vérification…' : 'Continuer'}
-            </button>
-            <button
-              type="button"
-              className="w-full py-3 text-sm text-muted-foreground"
-              onClick={() => setStep('welcome')}
-            >
-              Retour
-            </button>
-          </div>
-        ) : null}
-
-        {step === 'whatsapp' ? (
-          <div className="space-y-4">
-            <h2 className="font-serif italic text-2xl">Numéro WhatsApp</h2>
-            <p className="text-sm text-muted-foreground">
-              Numéro WhatsApp utilisé lors de votre inscription.
-            </p>
-            {firstName ? (
-              <p className="text-sm text-[color:var(--color-gold,#c9a227)]">Bonjour {firstName}</p>
-            ) : null}
-            <input
-              type="tel"
-              className="w-full px-4 py-3 rounded-xl border border-border bg-surface"
-              placeholder="+221 77 123 45 67"
-              value={whatsapp}
-              onChange={(e) => setWhatsapp(e.target.value)}
-              autoFocus
-            />
-            {error ? <p className="text-sm text-destructive">{error}</p> : null}
-            <button
-              type="button"
-              disabled={busy}
-              className="w-full py-3 rounded-xl bg-foreground text-background text-sm uppercase tracking-widest disabled:opacity-50"
-              onClick={() => void onSubmitWhatsapp()}
-            >
-              {busy ? 'Récupération…' : 'Récupérer mon accès'}
-            </button>
-            <button
-              type="button"
-              className="w-full py-3 text-sm text-muted-foreground"
-              onClick={() => {
-                setStep('secret');
-                setWhatsapp('');
-                setError(null);
-              }}
-            >
-              Modifier le code secret
-            </button>
-          </div>
-        ) : null}
-
-        <p className="text-[10px] text-muted-foreground text-center mt-8">
-          Sécurisé par lien unique · code secret · numéro WhatsApp enregistré
-        </p>
+          ) : null}
+          <button
+            type="submit"
+            disabled={busy}
+            className="h-12 w-full rounded-[20px] border border-[#D4AF37]/70 bg-[#10141B] text-sm font-medium tracking-wide text-[#E9EBEF] disabled:opacity-50"
+          >
+            {busy ? 'Récupération…' : 'Voir mon accès'}
+          </button>
+        </form>
       </div>
     </div>
   );

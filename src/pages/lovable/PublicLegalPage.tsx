@@ -9,7 +9,7 @@ export default function PublicLegalPage() {
   return (
     <main className="min-h-screen bg-background text-foreground px-6 py-12">
       <div className="max-w-xl mx-auto">
-        <p className="eyebrow mb-2">INVORA</p>
+        <img src="/brand/invora-typo-nuit.png" alt="INVORA" className="block w-auto mb-2" style={{ height: 13 }} />
         <h1 className="font-serif italic text-3xl">{doc.title}</h1>
         <p className="text-xs text-muted-foreground mt-2">Mise à jour · {doc.updated}</p>
         <p className="text-sm leading-relaxed mt-6">{doc.intro}</p>

@@ -8,7 +8,7 @@ function renderBootstrapError(message: string, detail?: string) {
   root.innerHTML = `
     <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#0a0a0a;color:#fafafa;font-family:Inter,system-ui,sans-serif;">
       <div style="max-width:420px;text-align:center;">
-        <p style="font-size:10px;letter-spacing:0.3em;text-transform:uppercase;opacity:0.5;margin:0 0 12px;">INVORA</p>
+        <img src="/brand/invora-typo-nuit.png" alt="INVORA" style="height:12px;width:auto;display:block;margin:0 auto 12px;opacity:0.7" />
         <h1 style="font-size:1.25rem;font-weight:500;margin:0 0 8px;">Impossible de démarrer l'application</h1>
         <p style="font-size:0.875rem;opacity:0.7;margin:0 0 16px;">${message}</p>
         ${detail ? `<pre style="text-align:left;font-size:11px;opacity:0.6;overflow:auto;padding:12px;border:1px solid #333;border-radius:8px;white-space:pre-wrap;">${detail}</pre>` : ''}

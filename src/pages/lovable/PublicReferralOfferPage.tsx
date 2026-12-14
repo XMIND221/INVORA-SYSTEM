@@ -66,7 +66,7 @@ export default function PublicReferralOfferPage() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-4 px-6 text-center">
-      <span className="text-lg font-semibold tracking-[0.35em] text-foreground">INVORA</span>
+      <img src="/brand/invora-typo-nuit.png" alt="INVORA" className="block w-auto mx-auto" style={{ height: 20 }} />
       {error ? (
         <p className="text-sm text-muted-foreground">{error}</p>
       ) : !offer ? (

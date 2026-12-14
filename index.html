@@ -2,6 +2,25 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      (function () {
+        var hash = window.location.hash || '';
+        var search = window.location.search || '';
+        if (hash.indexOf('access_token=') === -1 && hash.indexOf('code=') === -1 && search.indexOf('code=') === -1) return;
+        var next = '';
+        try {
+          next = new URLSearchParams(window.location.search).get('next') || '';
+        } catch (e) {}
+        var allowed = [
+          'invora://auth/callback',
+          'exp://192.168.1.65:8082/--/auth/callback',
+          'exp://192.168.1.16:8082/--/auth/callback',
+          'exp://192.168.137.1:8082/--/auth/callback',
+        ];
+        if (allowed.indexOf(next) < 0) return;
+        window.location.replace(next + hash);
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>INVORA — accès numérique</title>
     <meta
@@ -19,7 +38,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Cinzel:wght@500;600&family=Cormorant+Garamond:ital,wght@0,500;1,500;1,600&family=Cormorant+SC:wght@600;700&family=Great+Vibes&display=swap"
       rel="stylesheet"
     />
   </head>

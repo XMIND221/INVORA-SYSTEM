@@ -78,7 +78,7 @@ export function AdminSidebar({ onNavigate }: { onNavigate?: () => void }) {
           I
         </span>
         <span>
-          <span className="block text-[15px] font-semibold tracking-tight text-[var(--admin-fg)]">INVORA</span>
+          <img src="/brand/invora-typo-nuit.png" alt="INVORA" className="block w-auto" style={{ height: 15 }} />
           <span className="block text-[11px] text-[var(--admin-muted)]">Centre de contrôle</span>
         </span>
       </Link>

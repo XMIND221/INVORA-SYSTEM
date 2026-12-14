@@ -1,6 +1,10 @@
 node_modules
-apps/mobile
+apps
 _import
+_ui-package
+_lovable-import
+_paytech-import
+load
 .git
 supabase/.temp
 **/*.md

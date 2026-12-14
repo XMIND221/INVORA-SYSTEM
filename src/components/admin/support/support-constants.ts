@@ -14,7 +14,7 @@ export const SUPPORT_PRIORITY = {
 
 export const SUPPORT_CATEGORIES = [
   { value: 'reclamation', label: 'Réclamation' },
-  { value: 'paiement', label: 'Paiement / PayTech' },
+  { value: 'paiement', label: 'Paiement / Bictorys' },
   { value: 'credits', label: 'Crédits' },
   { value: 'compte', label: 'Compte' },
   { value: 'technique', label: 'Technique' },

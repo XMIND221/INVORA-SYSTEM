@@ -102,37 +102,34 @@ export const WALLET_ENGINE_COPY = {
   historyDesc: 'Date, expérience, type, statut, validation scanner.',
   analyticsDesc: 'Statistiques personnelles — accès actifs, utilisés, taux.',
   searchDesc: 'Nom, téléphone, email, code accès, expérience.',
-  passApple: 'Apple Wallet — pass .pkpass (préparé)',
-  passGoogle: 'Google Wallet — save to phone (préparé)',
-  passDownload: 'Pass téléchargeable PDF/PNG',
   detailInstructions: 'Instructions d’entrée',
 } as const;
 
 export const PARTNER_ENGINE_COPY = {
   title: 'Partenaire',
-  subtitle: 'Vous distribuez l’audience — pas l’événement. Un compte, un wallet, un retrait.',
+  subtitle: 'Code Parrainage sur l’achat de crédits. Pas de commission sur le billet.',
   organizerHint:
-    'Les partenaires reçoivent liens traçables, QR et Media Kit auto. Commissions INVITER & VENDRE via RPC Supabase.',
-  financeNote: 'Commissions prélevées sur la marge INVORA uniquement — jamais calculées dans React.',
+    'Le code Parrainage s’applique à l’achat de crédits. Le billet visiteur ne verse rien au partenaire.',
+  financeNote: 'Aucune commission sur le billet. Le code Parrainage ne porte que sur l’achat de crédits.',
   tracking: 'Partner ID · code partenaire · liens & QR traçables',
 } as const;
 
 export const PARTNER_FAQ = [
   {
     q: 'Comment gagner ?',
-    a: 'Partagez votre lien unique. Chaque vente via ce lien vous rapporte une commission sur la marge INVORA.',
+    a: 'Le client saisit votre code à l’achat de crédits. Le billet ne vous verse rien.',
   },
   {
     q: 'Comment partager ?',
-    a: 'Stories, WhatsApp, email — INVORA vous fournit affiches, visuels et textes prêts à publier.',
+    a: 'Vous transmettez le code Parrainage. Le client le saisit lui-même.',
   },
   {
     q: 'Comment suivre ?',
-    a: 'Clics, ventes et commissions en temps réel sur chaque expérience.',
+    a: 'Clients, clics et commandes de crédits apparaissent dans l’espace partenaire.',
   },
   {
     q: 'Comment retirer ?',
-    a: 'Un seul wallet pour INVITER et VENDRE. Retrait SEPA en 1 à 2 jours ouvrés.',
+    a: 'Vous demandez un retrait en francs CFA. INVORA vérifie, puis paie le solde disponible. Ce n’est pas un virement automatique.',
   },
 ] as const;
 

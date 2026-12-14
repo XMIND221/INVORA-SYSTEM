@@ -19,6 +19,8 @@ export interface OrganizerEventAnalytics {
   scansDone: number;
   attendanceRate: number;
   activePartners: number;
+  /** Recettes billetterie (FCFA), quand l'événement vend des billets. */
+  revenueFcfa?: number;
 }
 
 /** Vue organisateur — dérivée de Supabase (events + event_metrics) */

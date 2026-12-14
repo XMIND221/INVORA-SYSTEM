@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { InvoraSealQr } from '@/components/invora/InvoraSealQr';
 import { renderQrDataUrl } from '@/features/engines/qr.engine';
+import { useLiveEntryQr } from '@/hooks/useLiveEntryQr';
 
 interface TicketQrDisplayProps {
   payload: string;
@@ -60,4 +61,44 @@ export function TicketQrDisplay({
       <p className="font-mono text-[10px] tracking-[0.3em] mt-3 text-muted-foreground">{codeLabel}</p>
     </div>
   );
+}
+
+/** QR de porte. N’affiche le QR figé que si le renouvellement n’existe pas encore en base. */
+export function LiveDoorQr({
+  token,
+  fallbackPayload,
+  codeLabel,
+  size,
+}: {
+  token?: string;
+  fallbackPayload: string;
+  codeLabel: string;
+  size?: number;
+}) {
+  const live = useLiveEntryQr(token);
+  const payload = live.payload ?? (live.allowStatic ? fallbackPayload : null);
+
+  if (live.phase === 'closed') {
+    return (
+      <div className="flex flex-col items-center py-8 text-center">
+        <p className="text-xs text-muted-foreground max-w-xs">
+          Cet accès ne peut plus être présenté à l’entrée.
+        </p>
+        <p className="font-mono text-[10px] tracking-[0.3em] mt-3 text-muted-foreground">{codeLabel}</p>
+      </div>
+    );
+  }
+
+  if (!payload) {
+    return (
+      <div className="flex flex-col items-center py-8 text-center">
+        <p className="text-xs text-muted-foreground max-w-xs">
+          Le QR de la porte se prépare. Une photo figée n’ouvre pas l’entrée.
+        </p>
+        <p className="font-mono text-[10px] tracking-[0.3em] mt-3 text-muted-foreground">{codeLabel}</p>
+      </div>
+    );
+  }
+
+  return <TicketQrDisplay payload={payload} codeLabel={codeLabel} size={size} />;
 }

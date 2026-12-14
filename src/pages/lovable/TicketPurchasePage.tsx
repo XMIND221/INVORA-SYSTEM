@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Loader2, LogIn } from 'lucide-react';
-import { lovableCheckout, lovablePublicTicketing, LOVABLE_ROUTES } from '@/lib/constants';
+import { lovablePublicTicketing, LOVABLE_ROUTES } from '@/lib/constants';
 import { usePublicEventMeta } from '@/hooks/usePublicEventMeta';
 import { useEventTicketTypes } from '@/hooks/useEventTicketTypes';
 import { LoadingPage, NotFoundState } from '@/components/lovable/ui-states';
@@ -15,7 +15,6 @@ import type { PricingBreakdown, VendreTicketType } from '@/types/vendre';
 export default function TicketPurchasePage() {
   const { eventId } = useParams<{ eventId: string }>();
   const [params] = useSearchParams();
-  const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { data: event, isBlocking: eventBlocking } = usePublicEventMeta(eventId);
   const { data: catalog, isBlocking: typesBlocking } = useEventTicketTypes(eventId);
@@ -28,7 +27,8 @@ export default function TicketPurchasePage() {
   const [email, setEmail] = useState('');
   const [pricing, setPricing] = useState<PricingBreakdown | null>(null);
   const [paying, setPaying] = useState(false);
-  const [providerId] = useState('wave');
+  const [payError, setPayError] = useState<string | null>(null);
+  const [issuedFree, setIssuedFree] = useState(false);
 
   useEffect(() => {
     const typeId = params.get('type');
@@ -72,6 +72,8 @@ export default function TicketPurchasePage() {
     if (!check.valid) return;
 
     setPaying(true);
+    setPayError(null);
+    setIssuedFree(false);
     const buyerName = `${firstName} ${lastName}`.trim();
     const initiated = await initiateVendreCheckout({
       eventId,
@@ -80,26 +82,28 @@ export default function TicketPurchasePage() {
       buyerName,
       buyerPhone: phone,
       buyerEmail: email || undefined,
-      providerId,
+      providerId: 'bictorys',
     });
+
+    if ('error' in initiated) {
+      setPayError(initiated.error);
+      setPaying(false);
+      return;
+    }
+
+    if (initiated.free || initiated.amountFcfa <= 0) {
+      setIssuedFree(true);
+      setPaying(false);
+      return;
+    }
+
+    if (initiated.checkoutUrl.startsWith('http')) {
+      window.location.assign(initiated.checkoutUrl);
+      return;
+    }
+
+    setPayError('Aucune page de paiement reçue.');
     setPaying(false);
-
-    if ('error' in initiated) return;
-
-    const back = lovablePublicTicketing(eventId);
-    const qs = new URLSearchParams({
-      universe: 'vendre',
-      amount: String(initiated.amountFcfa),
-      tx: initiated.transactionId,
-      eventId,
-      type: type.id,
-      qty: String(qty),
-      name: buyerName,
-      phone,
-      back,
-    });
-    if (email) qs.set('email', email);
-    navigate(`${lovableCheckout(initiated.paymentAttemptId)}?${qs.toString()}`);
   };
 
   return (
@@ -181,6 +185,13 @@ export default function TicketPurchasePage() {
         <p className="text-xs text-muted-foreground mt-4">
           Paiement validé par le fournisseur → émission billet → wallet.
         </p>
+
+        {issuedFree ? (
+          <p className="mt-4 text-sm text-center">
+            Votre accès est prêt. Aucun paiement n’est demandé.
+          </p>
+        ) : null}
+        {payError ? <p className="mt-4 text-sm text-destructive text-center">{payError}</p> : null}
 
         <button
           type="button"
