@@ -21,7 +21,7 @@ port = 54323
 [auth]
 enabled = true
 site_url = "http://localhost:8080"
-additional_redirect_urls = ["http://localhost:8080", "http://localhost:5173", "invora://"]
+    additional_redirect_urls = ["http://localhost:8080", "http://localhost:5173", "invora://", "invora://auth/callback"]
 jwt_expiry = 3600
 enable_signup = true
 
@@ -57,6 +57,24 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.payments-paytech-webhook]
+verify_jwt = false
+
+[functions.invoice-pdf]
+verify_jwt = false
+
+[functions.invoice-whatsapp-send]
+verify_jwt = false
+
+[functions.auth-whatsapp-otp]
+verify_jwt = false
+
+[functions.invoice-pay-initiate]
+verify_jwt = false
+
+[functions.payments-bictorys-webhook]
+verify_jwt = false
+
+[functions.payments-bictorys-ticket-webhook]
 verify_jwt = false
 
 [functions.credit-payment-return]

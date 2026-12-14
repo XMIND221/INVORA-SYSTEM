@@ -1,6 +1,20 @@
 {
   "framework": "vite",
   "buildCommand": "vite build",
+  "redirects": [
+    { "source": "/checkout", "destination": "/", "permanent": true },
+    { "source": "/checkout/:path*", "destination": "/", "permanent": true },
+    { "source": "/paiement/statut", "destination": "/", "permanent": true },
+    { "source": "/paiement/statut/:path*", "destination": "/", "permanent": true },
+    { "source": "/credits/achat/succes", "destination": "/", "permanent": true },
+    { "source": "/credits/achat/annule", "destination": "/", "permanent": true },
+    { "source": "/ticket", "destination": "/", "permanent": true },
+    { "source": "/ticket/:path*", "destination": "/", "permanent": true },
+    { "source": "/invite", "destination": "/", "permanent": true },
+    { "source": "/invite/:path*", "destination": "/", "permanent": true },
+    { "source": "/pass", "destination": "/", "permanent": true },
+    { "source": "/pass/:path*", "destination": "/", "permanent": true }
+  ],
   "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }],
   "headers": [
     {
@@ -10,7 +24,7 @@
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
         { "key": "X-Frame-Options", "value": "DENY" },
-        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        { "key": "Permissions-Policy", "value": "camera=(self), microphone=(), geolocation=()" },
         { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'; base-uri 'self'; form-action 'self'" }
       ]
     }
