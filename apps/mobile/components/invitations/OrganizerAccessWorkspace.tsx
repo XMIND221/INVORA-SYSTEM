@@ -1,5 +1,7 @@
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'expo-router';
 import { ProductErrorScreen } from '@/components/errors/ProductErrorScreen';
 import { CtaButton } from '@/components/ux/CtaButton';
@@ -27,6 +29,13 @@ export function OrganizerAccessWorkspace() {
   const [resolved, setResolved] = useState('');
   const [secretFromLink, setSecretFromLink] = useState<string | null>(null);
   const [error, setError] = useState<ProductErrorCode | null>(null);
+  const { user } = useAuth();
+  const signedIn = Boolean(user?.id);
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const onLoaded = useCallback(() => setRefreshing(false), []);
+  const showCodeForm = !signedIn || codeOpen || Boolean(error);
 
   if (resolved) {
     return <InviteClaimScreen eventRef={resolved} initialSecret={secretFromLink} />;
@@ -80,25 +89,63 @@ export function OrganizerAccessWorkspace() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.body}
         keyboardShouldPersistTaps="handled"
+        refreshControl={
+          signedIn ? (
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => {
+                setRefreshing(true);
+                setRefreshKey((k) => k + 1);
+              }}
+              tintColor={colors.mutedForeground}
+            />
+          ) : undefined
+        }
       >
         <InvoraPageHeader
           size="hero"
           title="Accès"
-          subtitle="Vos invitations arrivent ici. Vous pouvez aussi coller un lien ou un code reçu."
+          subtitle={
+            signedIn
+              ? 'Les invitations enregistrées sur votre numéro arrivent ici automatiquement.'
+              : 'Collez le lien ou le code reçu pour récupérer votre invitation.'
+          }
           monoEyebrow
         />
 
-        <PhoneInvitationsList />
+        <PhoneInvitationsList refreshKey={refreshKey} onLoaded={onLoaded} />
 
-        {error ? (
+        {signedIn ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showCodeForm }}
+            onPress={() => setCodeOpen((o) => !o)}
+            style={styles.codeToggle}
+          >
+            <Ionicons name="link-outline" size={18} color={colors.foreground} />
+            <View style={styles.codeToggleText}>
+              <Text style={styles.codeToggleTitle}>Vous avez un lien ou un code ?</Text>
+              <Text style={styles.codeToggleSub}>Pour une invitation reçue sur un autre numéro.</Text>
+            </View>
+            <Ionicons
+              name={showCodeForm ? 'chevron-up' : 'chevron-down'}
+              size={18}
+              color={colors.mutedForeground}
+            />
+          </Pressable>
+        ) : null}
+
+        {!showCodeForm ? null : error ? (
           <ProductErrorScreen code={error} onAction={() => setError(null)} />
         ) : (
           <View style={styles.form}>
-            <Text style={styles.lead}>
-              {showEstablishmentSurfaces()
-                ? 'Invitation organisateur, lien événement ou code LIEU d’un établissement. Un lieu visiteur s’ouvre dans l’espace visiteur.'
-                : 'Collez le lien ou le code reçu avec votre invitation.'}
-            </Text>
+            {!signedIn ? (
+              <Text style={styles.lead}>
+                {showEstablishmentSurfaces()
+                  ? 'Invitation organisateur, lien événement ou code LIEU d’un établissement. Un lieu visiteur s’ouvre dans l’espace visiteur.'
+                  : 'Collez le lien ou le code reçu avec votre invitation.'}
+              </Text>
+            ) : null}
             <TextInput
               value={typed}
               onChangeText={(value) => {
@@ -134,6 +181,19 @@ const styles = createThemedStyles(() => ({
   form: {
     gap: spacing.md,
   },
+  codeToggle: {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderStyle: 'dashed' as const,
+  },
+  codeToggleText: { flex: 1, gap: 2 },
+  codeToggleTitle: { fontFamily: fonts.sansSemiBold, fontSize: 14, color: colors.foreground },
+  codeToggleSub: { fontFamily: fonts.sans, fontSize: 12, color: colors.mutedForeground },
   lead: {
     fontFamily: fonts.sans,
     fontSize: 15,
