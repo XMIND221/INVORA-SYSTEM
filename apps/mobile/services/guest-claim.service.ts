@@ -119,3 +119,21 @@ export function guestClaimErrorMessage(reason?: string): string {
       return 'Impossible de récupérer votre accès.';
   }
 }
+
+/** Code personnel d'invité (INV-XXXXXX-XXXXXXXX), collé seul sans le lien. */
+export function looksLikeGuestCode(raw: string): boolean {
+  return /^INV[-\s]?[0-9A-Z]{6}[-\s]?[0-9A-Z]{8}$/i.test(raw.trim());
+}
+
+/**
+ * Retrouve l'événement d'un code invité collé seul. Renvoie la référence publique
+ * (slug) ou null. Le numéro WhatsApp reste vérifié au moment de la récupération.
+ */
+export async function resolveGuestCodeEvent(code: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('resolve_guest_code_event' as never, { p_code: code.trim().toUpperCase() } as never);
+  if (error) {
+    if (!isRpcMissing(error)) console.warn('[guest-claim] resolve code', getSupabaseMessage(error));
+    return null;
+  }
+  return typeof data === 'string' && data.trim() ? data.trim() : null;
+}

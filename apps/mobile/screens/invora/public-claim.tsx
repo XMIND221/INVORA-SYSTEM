@@ -9,6 +9,7 @@ import { CtaButton } from '@/components/ux/CtaButton';
 import { useInvoraExperience } from '@/contexts/InvoraExperienceContext';
 import { showEstablishmentSurfaces } from '@/lib/invora-v1';
 import { inviteEntryHref, parseInviteEntry } from '@/lib/invite-entry';
+import { looksLikeGuestCode, resolveGuestCodeEvent } from '@/services/guest-claim.service';
 import { normalizeClaimRef } from '@/lib/claim-ref';
 import type { ProductErrorCode } from '@/lib/error-states';
 import { colors, fonts, radius, spacing,
@@ -40,6 +41,15 @@ export function PublicClaimScreen() {
   }
 
   async function onContinue() {
+    if (looksLikeGuestCode(typed)) {
+      const eventRef = await resolveGuestCodeEvent(typed);
+      if (eventRef) {
+        setSecretFromLink(typed.trim().toUpperCase());
+        setError(null);
+        setResolved(eventRef);
+        return;
+      }
+    }
     const entry = parseInviteEntry(typed);
     if (entry.kind === 'visitor_venue') {
       if (!showEstablishmentSurfaces()) {

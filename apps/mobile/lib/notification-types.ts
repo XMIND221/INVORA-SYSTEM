@@ -12,6 +12,7 @@ export const NOTIFICATION_TYPES = {
   INVITATION_CLAIMED_ORG: 'invitation_claimed_org',
   INVITATION_OPENED: 'invitation_opened',
   INVITATION_SENT: 'invitation_sent',
+  INVITATION_RECEIVED: 'invitation_received',
   PAYMENT_RECEIVED: 'payment_received',
   ACCESS_USED: 'access_used',
   TICKET_USED: 'ticket_used',
@@ -52,6 +53,7 @@ export function notificationInboxTab(type: NotificationType): Exclude<Notificati
     case NOTIFICATION_TYPES.TICKET_AVAILABLE:
     case NOTIFICATION_TYPES.TICKET_USED:
       return 'tickets';
+    case NOTIFICATION_TYPES.INVITATION_RECEIVED:
     case NOTIFICATION_TYPES.INVITATION_CLAIMED:
     case NOTIFICATION_TYPES.INVITATION_CLAIMED_ORG:
     case NOTIFICATION_TYPES.ACCESS_USED:
@@ -84,6 +86,8 @@ export function resolveNotificationRoute(n: InboxNotification): string {
         : '';
 
   switch (n.type) {
+    case NOTIFICATION_TYPES.INVITATION_RECEIVED:
+      return '/(tabs)/invitations';
     case NOTIFICATION_TYPES.PAYMENT_CONFIRMED:
     case NOTIFICATION_TYPES.TICKET_PURCHASED:
     case NOTIFICATION_TYPES.TICKET_AVAILABLE:
